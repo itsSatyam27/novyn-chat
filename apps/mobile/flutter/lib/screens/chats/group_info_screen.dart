@@ -636,7 +636,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                 width: tileWidth,
                                 child: _GroupFeatureTile(
                                   icon: Icons.palette_outlined,
-                                  title: 'Chat wallpaper',
+                                  title: 'Chat themes',
                                   subtitle: 'Personalise this chat',
                                   tint: const Color(0xFFFCE8F1),
                                   accent: const Color(0xFFC92B72),
