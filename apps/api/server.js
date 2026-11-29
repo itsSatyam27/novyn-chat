@@ -976,6 +976,10 @@ app.get("/api/games/history", requireUser, async (req, res) => {
     return res.status(503).json({ error: "Cloud game history is temporarily unavailable." });
   }
   try {
+    // Repair any finished game whose history write was interrupted. This
+    // derives results only from server-owned final game states, never from a
+    // client-submitted XP value or an unverified local match.
+    await restoreFinishedGameHistoryForUser(req.userKey);
     const matches = await mongoGameHistoryCollection
       .find({ userKey: req.userKey, source: "server" }, { projection: { _id: 0, userKey: 0 } })
       .sort({ playedAt: -1 })
@@ -983,7 +987,7 @@ app.get("/api/games/history", requireUser, async (req, res) => {
       .toArray();
     return res.json({ ok: true, matches });
   } catch (error) {
-    console.warn("[NovynGames] History read failed:", error?.message || error);
+    console.warn("[NovynGames] History read/recovery failed:", error?.message || error);
     return res.status(503).json({ error: "Cloud game history could not be loaded." });
   }
 });
@@ -1773,24 +1777,43 @@ async function deletePersistedGameSession(kind, sessionId) {
 }
 
 async function persistAuthoritativeGameHistoryRecords(records) {
-  if (!mongoGameHistoryCollection || !Array.isArray(records) || !records.length) return;
-  try {
-    await mongoGameHistoryCollection.bulkWrite(
-      records.map((record) => {
-        const { _id, ...fields } = record;
-        return {
-          updateOne: {
-            filter: { _id, userKey: record.userKey },
-            update: { $set: { ...fields, source: "server" } },
-            upsert: true,
-          },
-        };
-      }),
-      { ordered: false },
-    );
-  } catch (error) {
-    console.warn("[NovynGames] Authoritative history write failed:", error?.message || error);
+  if (!mongoGameHistoryCollection || !Array.isArray(records) || !records.length) return false;
+  const operations = records
+    .filter((record) => record?._id && record?.userKey)
+    .map((record) => {
+      const { _id, ...fields } = record;
+      return {
+        updateOne: {
+          filter: { _id, userKey: record.userKey },
+          update: { $set: { ...fields, source: "server" } },
+          upsert: true,
+        },
+      };
+    });
+  if (!operations.length) return true;
+
+  // History writes are idempotent (one account + match ID). Retry transient
+  // Mongo errors here instead of silently losing a finished result after the
+  // live game session has already been marked complete.
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await mongoGameHistoryCollection.bulkWrite(operations, { ordered: false });
+      return true;
+    } catch (error) {
+      lastError = error;
+      console.warn(
+        "[NovynGames] Authoritative history write attempt " + (attempt + 1) +
+          " failed:",
+        error?.message || error
+      );
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+      }
+    }
   }
+  console.warn("[NovynGames] Authoritative history write exhausted retries:", lastError?.message || lastError);
+  return false;
 }
 
 async function restoreFinishedChatGameHistory() {
@@ -1816,6 +1839,68 @@ async function restoreFinishedChatGameHistory() {
   if (restored) {
     console.log("[NovynGames] Verified " + restored + " historical chat-game records.");
   }
+}
+
+const gameHistoryRecoveryInFlight = new Map();
+
+async function restoreFinishedGameHistoryForUser(userKey) {
+  const accountKey = normalizeName(userKey);
+  if (!accountKey || !mongoGameHistoryCollection) return;
+  const activeRecovery = gameHistoryRecoveryInFlight.get(accountKey);
+  if (activeRecovery) return activeRecovery;
+
+  const recovery = (async () => {
+    const recordsById = new Map();
+    const addForAccount = (records) => {
+      for (const record of records || []) {
+        if (normalizeName(record.userKey) === accountKey && record._id) {
+          recordsById.set(record._id, record);
+        }
+      }
+    };
+
+    // Conversation game cards are durable in the chat transcript. Rebuild
+    // account history from those server-authored finished game states.
+    for (const messages of conversations.values()) {
+      if (!Array.isArray(messages)) continue;
+      for (const message of messages) {
+        const game = message?.game;
+        if (game?.state === "finished") {
+          addForAccount(buildTwoPlayerGameHistoryRecords(game, users));
+        }
+      }
+    }
+
+    // Finished random and Raja Mantri sessions are also persisted separately.
+    // A previous transient history-write failure can be repaired while the
+    // completed session is still retained by the server.
+    for (const entry of randomGameSessions.values()) {
+      if (entry?.game?.state === "finished") {
+        addForAccount(buildTwoPlayerGameHistoryRecords(entry.game, users));
+      }
+    }
+    for (const entry of rajaMantriSessions.values()) {
+      if (entry?.game?.phase === "finished") {
+        addForAccount(buildRajaMantriHistoryRecords(entry.game, users));
+      }
+    }
+
+    if (recordsById.size) {
+      const restored = await persistAuthoritativeGameHistoryRecords(
+        Array.from(recordsById.values()),
+      );
+      if (!restored) {
+        throw new Error("Could not restore all finished game records.");
+      }
+    }
+  })().finally(() => {
+    if (gameHistoryRecoveryInFlight.get(accountKey) === recovery) {
+      gameHistoryRecoveryInFlight.delete(accountKey);
+    }
+  });
+
+  gameHistoryRecoveryInFlight.set(accountKey, recovery);
+  return recovery;
 }
 
 function persistRandomGameSession(sessionId, entry) {
