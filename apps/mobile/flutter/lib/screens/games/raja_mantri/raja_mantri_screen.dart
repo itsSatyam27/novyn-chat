@@ -760,22 +760,36 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
 
                 // Content Area
                 Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-                    child: Column(
-                      children: [
-                        // 2x2 Players Grid
-                        _buildPlayersGrid(isDark),
-                        const SizedBox(height: 24),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Keep both 2x2 sections visible in the available game
+                        // viewport instead of placing the board in a scroll view.
+                        final playerTileHeight =
+                            (constraints.maxHeight * 0.155)
+                                .clamp(82.0, 94.0)
+                                .toDouble();
 
-                        // Status Text
-                        _buildStatusBanner(isDark),
-                        const SizedBox(height: 20),
-
-                        // 2x2 selectable chit grid
-                        _buildChitsGrid(isDark),
-                      ],
+                        return Column(
+                          children: [
+                            SizedBox(
+                              height: playerTileHeight * 2 + 10,
+                              child: _buildPlayersGrid(
+                                isDark,
+                                tileHeight: playerTileHeight,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              height: 38,
+                              child: _buildStatusBanner(isDark),
+                            ),
+                            const SizedBox(height: 8),
+                            Expanded(child: _buildChitsGrid(isDark)),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -906,8 +920,9 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     );
   }
 
-  Widget _buildPlayersGrid(bool isDark) {
+  Widget _buildPlayersGrid(bool isDark, {double? tileHeight}) {
     return RajaMantriPlayerGrid(
+      tileHeight: tileHeight,
       children: _players
           .map((player) => _buildPlayerCard(player, isDark))
           .toList(growable: false),
@@ -927,11 +942,11 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     }
 
     return Container(
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF201B36) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor, width: 2.5),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.04),
@@ -949,7 +964,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
               UserAvatar(
                 name: player.name,
                 photoUrl: player.photoUrl,
-                radius: 19,
+                radius: 16,
                 fallbackColor: player.color,
               ),
               const Spacer(),
@@ -1150,8 +1165,12 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
         const spacing = 12.0;
         final count = _players.length;
         final chitWidth = (constraints.maxWidth - spacing) / columns;
-        final chitHeight = chitWidth * (4 / 3);
         final rows = (count + columns - 1) ~/ columns;
+        final availableRowHeight =
+            (constraints.maxHeight - spacing * (rows - 1)) / rows;
+        // Keep the cards comfortably tappable while avoiding the very tall
+        // portrait cards that previously pushed the second row off-screen.
+        final chitHeight = math.min(chitWidth * 0.94, availableRowHeight);
 
         return Column(
           children: List.generate(rows, (row) {
