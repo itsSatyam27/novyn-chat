@@ -269,6 +269,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       duration: const Duration(milliseconds: 900),
     );
     _socketService = context.read<SocketService>();
+    // Prime the cached wallpaper in initState, before the first chat frame.
+    // The socket's openChat call will repeat this value and the server will
+    // later reconcile it if the wallpaper changed on another device.
+    _socketService.primeChatWallpaper(
+      widget.isGroup
+          ? (widget.peer.uid.isNotEmpty
+              ? widget.peer.uid
+              : widget.peer.username)
+          : widget.peer.username,
+      isGroup: widget.isGroup,
+    );
     _socketService.addListener(_syncTypingAnimation);
     _syncTypingAnimation();
     _peerIsOnline = widget.peer.isOnline;
