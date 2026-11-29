@@ -43,6 +43,17 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../widgets/custom_emoji.dart';
 import '../../widgets/chat_link_text.dart';
 
+const String _dinoChatThemeValue = 'builtin:novyn-dino';
+const Color _dinoChatCanvas = Color(0xFFF5F9F1);
+const Color _dinoOutgoingBubble = Color(0xFFDFF0CE);
+const Color _dinoIncomingBubble = Colors.white;
+const Color _dinoChatInk = Color(0xFF2D3A2A);
+const Color _dinoChatMeta = Color(0xFF71816A);
+const Color _dinoChatAccent = Color(0xFF718F5F);
+
+bool _isDinoChatTheme(String value) =>
+    value.trim() == _dinoChatThemeValue;
+
 String _mimeForFile(String filename) {
   final name = filename.toLowerCase();
   if (name.endsWith('.pdf')) return 'application/pdf';
@@ -940,6 +951,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
             decoration: _wallpaperDecoration(snapshot.chatWallpaper),
           ),
         ),
+        if (_isDinoChatTheme(snapshot.chatWallpaper))
+          Positioned.fill(
+            child: IgnorePointer(
+              child: SvgPicture.asset(
+                'assets/images/chat_theme_dino.svg',
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
         if (snapshot.chatWallpaper.trim().isEmpty)
           Positioned.fill(
             child: Builder(
@@ -991,6 +1011,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                     snapshot.peerIsTyping,
                                     peerIsRecordingVoice:
                                         snapshot.peerIsRecordingVoice,
+                                    useDinoTheme:
+                                        _isDinoChatTheme(snapshot.chatWallpaper),
                                   ),
                       ),
                       if (_showJumpToLatest && messages.isNotEmpty)
@@ -1671,6 +1693,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     List<Message> messages,
     bool peerIsTyping, {
     bool peerIsRecordingVoice = false,
+    bool useDinoTheme = false,
   }) {
     if (messages.length > _lastMessageCount) {
       final addedMessages = messages.length - _lastMessageCount;
@@ -1807,6 +1830,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
             messageStatus: socket.messageStatusFor(current.id),
             myUid: _myUid ?? '',
             quickEmojis: _quickEmojis,
+            useDinoTheme: useDinoTheme,
             onReply: _startReply,
             onForward: _showForwardDialog,
           ),
@@ -4397,6 +4421,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         ? const Color(0xFF0B0B17)
         : const Color(0xFFF7F6FF);
     if (value.isEmpty) return BoxDecoration(color: defaultBg);
+    if (_isDinoChatTheme(value)) {
+      return const BoxDecoration(color: _dinoChatCanvas);
+    }
     if (value.startsWith('http://') || value.startsWith('https://')) {
       return BoxDecoration(
           image: DecorationImage(
@@ -4412,17 +4439,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   Future<void> _showWallpaperPicker() async {
     const presets = <Map<String, String>>[
       {'name': 'Default', 'value': ''},
-      {'name': 'Lavender', 'value': '#EDE9FE'},
-      {'name': 'Blush', 'value': '#FCE7F3'},
-      {'name': 'Cloud', 'value': '#F1F5F9'},
-      {'name': 'Mint', 'value': '#D1FAE5'},
-      {'name': 'Peach', 'value': '#FFEDD5'},
-      {'name': 'Midnight', 'value': '#111827'},
-      {'name': 'Amethyst', 'value': '#241B3D'},
-      {'name': 'Deep slate', 'value': '#0F172A'},
-      {'name': 'Ocean', 'value': '#0B2535'},
-      {'name': 'Forest', 'value': '#102A24'},
-      {'name': 'Burgundy', 'value': '#351827'},
+      {'name': 'Dino', 'value': _dinoChatThemeValue},
     ];
 
     await showModalBottomSheet<void>(
@@ -4477,12 +4494,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Chat wallpaper',
+                          Text('Chat themes',
                               style: Theme.of(sheetContext)
                                   .textTheme
                                   .titleLarge
                                   ?.copyWith(fontWeight: FontWeight.w800)),
-                          Text('Personalise your conversation background',
+                          Text('Choose the look and feel of this conversation',
                               style: Theme.of(sheetContext)
                                   .textTheme
                                   .bodySmall
@@ -4493,7 +4510,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                   ],
                 ),
                 const SizedBox(height: 18),
-                Text('PRESETS',
+                Text('CHAT THEMES',
                     style: Theme.of(sheetContext)
                         .textTheme
                         .labelSmall
@@ -4508,25 +4525,34 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                     itemCount: presets.length,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
+                      crossAxisCount: 2,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 14,
-                      childAspectRatio: .94,
+                      childAspectRatio: 1.12,
                     ),
                     itemBuilder: (context, index) {
                       final preset = presets[index];
                       final value = preset['value']!;
                       final selected =
                           context.watch<SocketService>().chatWallpaper == value;
-                      final color = value.isEmpty
-                          ? (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFF0B0B17)
-                              : const Color(0xFFF7F6FF))
-                          : Color(
-                              int.parse('FF${value.substring(1)}', radix: 16));
-                      final foreground = color.computeLuminance() < .35
-                          ? Colors.white
-                          : const Color(0xFF29243D);
+                      final isDino = _isDinoChatTheme(value);
+                      final color = isDino
+                          ? _dinoChatCanvas
+                          : value.isEmpty
+                              ? (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFF0B0B17)
+                                  : const Color(0xFFF7F6FF))
+                              : Color(int.parse(
+                                  'FF${value.substring(1)}',
+                                  radix: 16,
+                                ));
+                      final foreground = isDino
+                          ? _dinoChatInk
+                          : color.computeLuminance() < .35
+                              ? Colors.white
+                              : const Color(0xFF29243D);
+                      final optionAccent =
+                          isDino ? _dinoChatAccent : scheme.primary;
                       return InkWell(
                         onTap: () {
                           context.read<SocketService>().setChatWallpaper(
@@ -4551,59 +4577,79 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
                                     color: selected
-                                        ? scheme.primary
+                                        ? optionAccent
                                         : scheme.outlineVariant,
                                     width: selected ? 2.2 : 1,
                                   ),
                                 ),
-                                child: Stack(
-                                  children: [
-                                    Align(
-                                      alignment: Alignment.topLeft,
-                                      child: Container(
-                                        width: 35,
-                                        height: 13,
-                                        decoration: BoxDecoration(
-                                          color:
-                                              foreground.withValues(alpha: .12),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(9),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      if (isDino)
+                                        SvgPicture.asset(
+                                          'assets/images/chat_theme_dino.svg',
+                                          fit: BoxFit.cover,
                                         ),
-                                      ),
-                                    ),
-                                    Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Container(
-                                        width: 43,
-                                        height: 17,
-                                        decoration: BoxDecoration(
-                                          color:
-                                              foreground.withValues(alpha: .16),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                      ),
-                                    ),
-                                    Align(
-                                      alignment: Alignment.bottomRight,
-                                      child: Container(
-                                        width: 42,
-                                        height: 17,
-                                        decoration: BoxDecoration(
-                                          color: scheme.primary
-                                              .withValues(alpha: .78),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                      ),
-                                    ),
-                                    if (selected)
                                       Align(
-                                        alignment: Alignment.topRight,
-                                        child: Icon(Icons.check_circle_rounded,
-                                            color: scheme.primary, size: 18),
+                                        alignment: Alignment.topLeft,
+                                        child: Container(
+                                          width: 35,
+                                          height: 13,
+                                          decoration: BoxDecoration(
+                                            color: isDino
+                                                ? _dinoIncomingBubble
+                                                : foreground.withValues(alpha: .12),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                        ),
                                       ),
-                                  ],
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Container(
+                                          width: 43,
+                                          height: 17,
+                                          decoration: BoxDecoration(
+                                            color: isDino
+                                                ? _dinoIncomingBubble
+                                                : foreground.withValues(alpha: .16),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                        ),
+                                      ),
+                                      Align(
+                                        alignment: Alignment.bottomRight,
+                                        child: Container(
+                                          width: 42,
+                                          height: 17,
+                                          decoration: BoxDecoration(
+                                            color: isDino
+                                                ? _dinoOutgoingBubble
+                                                : optionAccent.withValues(alpha: .78),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                        ),
+                                      ),
+                                      if (selected)
+                                        Align(
+                                          alignment: Alignment.topRight,
+                                          child: Container(
+                                            width: 19,
+                                            height: 19,
+                                            decoration: BoxDecoration(
+                                              color: optionAccent,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.check_rounded,
+                                              color: Colors.white,
+                                              size: 15,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -4619,7 +4665,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                             ? FontWeight.w800
                                             : FontWeight.w600,
                                         color: selected
-                                            ? scheme.primary
+                                            ? optionAccent
                                             : scheme.onSurface)),
                           ],
                         ),
@@ -4649,7 +4695,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                 _mimeForFile(picked.name),
                               );
                               if (url == null)
-                                throw StateError('Wallpaper upload failed.');
+                                throw StateError('Theme image upload failed.');
                               if (!mounted || !sheetContext.mounted) return;
                               context.read<SocketService>().setChatWallpaper(
                                     url,
@@ -4664,9 +4710,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                     context,
                                     error is StateError
                                         ? error.message.toString()
-                                        : 'Could not upload wallpaper. Please try again.',
+                                        : 'Could not upload this image. Please try again.',
                                     isError: true,
-                                    title: 'Wallpaper upload failed',
+                                    title: 'Theme image upload failed',
                                     icon: Icons.wallpaper_rounded);
                               }
                             } finally {
@@ -4687,7 +4733,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                 ),
                 const SizedBox(height: 4),
                 Center(
-                  child: Text('Wallpaper is saved for this conversation.',
+                  child: Text('Theme is saved for this conversation.',
                       style: Theme.of(sheetContext)
                           .textTheme
                           .bodySmall
@@ -7938,8 +7984,8 @@ class _ChatMenuPopover extends StatelessWidget {
                     const _MenuRow(
                       value: 'wallpaper',
                       icon: Icons.palette_outlined,
-                      title: 'Chat wallpaper',
-                      tint: Color(0xFFC83C77),
+                      title: 'Chat themes',
+                      tint: Color(0xFF718F5F),
                     ),
                     if (!isGroup)
                       _MenuRow(
