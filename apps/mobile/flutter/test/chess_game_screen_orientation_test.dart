@@ -46,9 +46,9 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const ValueKey('chess-practice-portrait-layout')), findsOneWidget);
-    expect(find.text('Chess Practice'), findsOneWidget);
+    expect(find.text('Chess · 1v1 Online'), findsOneWidget);
     expect(find.text('Chess Bot'), findsOneWidget);
     expect(find.text('Rotate your phone to play Chess'), findsNothing);
-    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(GridView), findsOneWidget);\n    expect(find.text('Mic'), findsOneWidget);\n    expect(find.text('Speaker'), findsOneWidget);\n    expect(find.text('Offer draw'), findsOneWidget);\n    expect(find.text('Resign'), findsOneWidget);\n\n    await tester.tap(find.byIcon(Icons.chat_bubble_outline_rounded));\n    await tester.pumpAndSettle();\n    expect(find.text('Quick chat'), findsOneWidget);\n    expect(find.text('Hello'), findsOneWidget);\n    await tester.tap(find.text('Hello'));\n    await tester.pumpAndSettle();\n    expect(find.text('Hello'), findsWidgets);
   });
 }
