@@ -127,8 +127,9 @@ void main() {
     expect(find.text('PvP'), findsOneWidget);
     expect(find.text('Wins'), findsOneWidget);
     expect(find.text('Losses'), findsOneWidget);
-    // No account is provided in this widget test, so cloud progress must
-    // remain explicitly unavailable rather than displaying a fake Level 1.
+    // The account's cloud history has not been loaded in this isolated
+    // widget test, so the Games screen must not present a fabricated Level 1
+    // or zero-XP snapshot as if it were confirmed account progress.
     expect(find.text('Lv—'), findsOneWidget);
     expect(find.text('Game progress not loaded'), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-tictactoe')), findsOneWidget);

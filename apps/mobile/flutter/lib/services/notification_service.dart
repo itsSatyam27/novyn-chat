@@ -18,6 +18,7 @@ import '../models/user_model.dart';
 import 'package:provider/provider.dart';
 import 'auth_service.dart';
 import 'settings_service.dart';
+import 'haptic_service.dart';
 import 'socket_service.dart';
 import 'friend_service.dart';
 import '../screens/chats/chat_detail_screen.dart';
@@ -25,6 +26,7 @@ import '../screens/calls/calls_screen.dart';
 import '../screens/calls/call_screen.dart';
 import '../screens/calls/group_call_screen.dart';
 import '../widgets/user_avatar.dart';
+import '../widgets/in_app_notification_banner.dart';
 
 int _callNotificationId(String callId) {
   var hash = 0x811c9dc5;
@@ -118,10 +120,8 @@ bool _canDisplayNotification(
       if (!_preferenceEnabled(prefs, 'notification_game_invitations')) return false;
       break;
     case 'game_turn':
-      final delivery = prefs.getString('notification_game_turn_delivery') ??
-          (_preferenceEnabled(prefs, 'notification_game_turn') ? 'push' : 'off');
-      if (forPush ? delivery != 'push' : delivery == 'off') return false;
-      break;
+      // Game-turn alerts were removed from Novyn's notification experience.
+      return false;
     case 'game_result':
       if (!_preferenceEnabled(prefs, 'notification_game_results')) return false;
       break;
@@ -282,7 +282,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     return;
   }
   if (notificationType == 'game_invitation' ||
-      notificationType == 'game_turn' ||
       notificationType == 'game_result') {
     await NotificationService.showGameNotification(data);
     return;
@@ -536,6 +535,8 @@ class NotificationService {
   // Deduplicate socket-driven banners/system alerts in the foreground when
   // the server or transport briefly repeats the same sender+content event.
   static final Map<String, DateTime> _recentForegroundMessages = <String, DateTime>{};
+  // A socket retry can repeat the same move packet; buzz once per game update.
+  static final Set<String> _recentGameTurnHapticKeys = <String>{};
   static bool _isDuplicateForegroundMessage(String sender, String body) {
     final key = sender.trim().toLowerCase() + '|' + body.trim();
     final now = DateTime.now();
@@ -616,7 +617,92 @@ class NotificationService {
     }
   }
 
-  static Future<void> showSocialNotification(Map<String, dynamic> data) async {
+  static void _presentInAppNotification(
+    BuildContext context, {
+    required Widget Function(VoidCallback dismiss) builder,
+    Duration duration = const Duration(seconds: 4),
+    bool persistent = false,
+  }) {
+    if (!context.mounted) return;
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+
+    _inAppBannerTimer?.cancel();
+    _inAppBannerEntry?.remove();
+    late final OverlayEntry entry;
+    void dismiss() {
+      _inAppBannerTimer?.cancel();
+      if (identical(_inAppBannerEntry, entry)) {
+        entry.remove();
+        _inAppBannerEntry = null;
+      }
+    }
+
+    entry = OverlayEntry(
+      builder: (overlayContext) {
+        final topInset = MediaQuery.paddingOf(overlayContext).top;
+        return Positioned(
+          top: topInset + 8,
+          left: 12,
+          right: 12,
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: TweenAnimationBuilder<Offset>(
+                  tween: Tween<Offset>(
+                    begin: const Offset(0, -1.08),
+                    end: Offset.zero,
+                  ),
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, offset, child) => FractionalTranslation(
+                    translation: offset,
+                    child: child,
+                  ),
+                  child: builder(dismiss),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    _inAppBannerEntry = entry;
+    overlay.insert(entry);
+    if (!persistent) {
+      _inAppBannerTimer = Timer(duration, dismiss);
+    }
+  }
+
+  static Widget _notificationIcon(
+    BuildContext context,
+    IconData icon, {
+    Color? tone,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final accent = tone ?? colors.primary;
+    return Container(
+      width: 42,
+      height: 42,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: accent.withValues(
+          alpha: Theme.of(context).brightness == Brightness.dark ? .20 : .11,
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, color: accent, size: 22),
+    );
+  }
+
+  static Future<void> showSocialNotification(
+    Map<String, dynamic> data, {
+    BuildContext? context,
+  }) async {
     final type = data['type']?.toString() ?? '';
     const supportedTypes = <String>{
       'friend_request',
@@ -644,6 +730,119 @@ class NotificationService {
     final presence = (prefs.getString('active_smart_presence_mode_v1') ?? 'online')
         .toLowerCase();
     if (presence == 'busy' || presence == 'invisible') return;
+
+    if (context != null &&
+        context.mounted &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      final profile = sender.isEmpty ? null : _socket?.contacts.findUser(sender);
+      final name = profile?.name.trim().isNotEmpty == true
+          ? profile!.name.trim()
+          : (data['displayName']?.toString().trim().isNotEmpty == true
+              ? data['displayName'].toString().trim()
+              : (sender.isEmpty ? 'Novyn' : sender));
+      final title = data['title']?.toString().trim().isNotEmpty == true
+          ? data['title'].toString().trim()
+          : switch (type) {
+              'friend_request' => name,
+              'friend_request_accepted' => 'Request accepted',
+              'friend_request_declined' => 'Request declined',
+              'group_invite' => 'Group invitation',
+              _ => 'Novyn',
+            };
+      final body = data['body']?.toString().trim().isNotEmpty == true
+          ? data['body'].toString().trim()
+          : switch (type) {
+              'friend_request' => 'sent you a friend request',
+              'friend_request_accepted' => 'accepted your friend request',
+              'friend_request_declined' => 'declined your friend request',
+              'group_invite' => 'invited you to a group',
+              _ => 'You have a new notification',
+            };
+      final mutualCount = data['mutualFriendsCount']?.toString();
+      final groupMembers = data['membersCount']?.toString();
+      final subtitle = type == 'friend_request' && mutualCount != null
+          ? '$mutualCount mutual friends'
+          : type == 'group_invite' && groupMembers != null
+              ? '$groupMembers members'
+              : null;
+      final icon = switch (type) {
+        'group_invite' => Icons.groups_rounded,
+        'friend_request_accepted' => Icons.person_add_alt_1_rounded,
+        'friend_request_declined' => Icons.person_remove_alt_1_rounded,
+        _ => Icons.person_add_alt_1_rounded,
+      };
+      _presentInAppNotification(
+        context,
+        builder: (dismiss) {
+          final leading = type == 'friend_request' && profile != null
+              ? UserAvatar(
+                  name: name,
+                  photoUrl: profile.photoUrl,
+                  radius: 21,
+                  fallbackColor: Theme.of(context).colorScheme.primary,
+                )
+              : _notificationIcon(
+                  context,
+                  icon,
+                  tone: type == 'friend_request_declined'
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.primary,
+                );
+          final actions = <InAppNotificationAction>[];
+          if (type == 'friend_request' && sender.isNotEmpty) {
+            actions.add(InAppNotificationAction(
+              label: 'Decline',
+              destructive: true,
+              onPressed: () {
+                dismiss();
+                unawaited(_respondToFriendRequest(context, sender, accept: false));
+              },
+            ));
+            actions.add(InAppNotificationAction(
+              label: 'Accept',
+              primary: true,
+              onPressed: () {
+                dismiss();
+                unawaited(_respondToFriendRequest(context, sender, accept: true));
+              },
+            ));
+          } else if (type == 'friend_request_accepted') {
+            actions.add(InAppNotificationAction(
+              label: 'View contacts',
+              primary: true,
+              onPressed: () {
+                dismiss();
+                _handleSocialTap(type);
+              },
+            ));
+          } else if (type == 'group_invite') {
+            actions.add(InAppNotificationAction(
+              label: 'Open chats',
+              primary: true,
+              onPressed: () {
+                dismiss();
+                _handleSocialTap(type);
+              },
+            ));
+          }
+          return InAppNotificationBanner(
+            title: title,
+            body: body,
+            subtitle: subtitle,
+            leading: leading,
+            actions: actions,
+            onDismiss: dismiss,
+            onTap: type == 'friend_request_accepted' || type == 'group_invite'
+                ? () {
+                    dismiss();
+                    _handleSocialTap(type);
+                  }
+                : null,
+          );
+        },
+      );
+      return;
+    }
 
     final sound = _preferenceEnabled(prefs, 'notification_sound_enabled');
     final vibration = _preferenceEnabled(prefs, 'notification_vibration_enabled');
@@ -691,34 +890,39 @@ class NotificationService {
     );
   }
 
-  static Future<void> showInAppGameTurn(
-    Map<String, dynamic> data,
+  static Future<void> _respondToFriendRequest(
     BuildContext context,
-  ) async {
-    if (!context.mounted) return;
-    final chatId = data['chat']?.toString().trim() ?? '';
-    if (chatId.isEmpty) return;
-    final rawGame = data['game'];
-    final gameTitle = (data['gameTitle'] ??
-            (rawGame is Map ? rawGame['title'] : null))
-        ?.toString()
-        .trim();
-    final body = gameTitle == null || gameTitle.isEmpty
-        ? "It's your turn in a Novyn game"
-        : "It's your turn in $gameTitle";
-    await showInAppMessage(
-      chatId,
-      body,
-      context,
-      isGroup: data['group'] == true || data['kind']?.toString() == 'group',
-      notificationType: 'game_turn',
-      titleOverride: 'Your turn',
-    );
+    String username, {
+    required bool accept,
+  }) async {
+    try {
+      final socket = context.read<SocketService>();
+      if (accept) {
+        await socket.acceptFriendRequest(username);
+      } else {
+        await socket.rejectFriendRequest(username);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              accept
+                  ? 'Could not accept friend request: $error'
+                  : 'Could not decline friend request: $error',
+            ),
+          ),
+        );
+      }
+    }
   }
 
-  static Future<void> showGameNotification(Map<String, dynamic> data) async {
+  static Future<void> showGameNotification(
+    Map<String, dynamic> data, {
+    BuildContext? context,
+  }) async {
     final type = data['type']?.toString() ?? '';
-    if (!const {'game_invitation', 'game_turn', 'game_result'}.contains(type)) return;
+    if (!const {'game_invitation', 'game_result'}.contains(type)) return;
     if (type == 'game_invitation') {
       final expiresAt = int.tryParse(data['expiresAt']?.toString() ?? '');
       if (expiresAt != null &&
@@ -748,6 +952,78 @@ class NotificationService {
         .map((value) => value.toLowerCase()).toSet();
     if (dndEnabled && !favorites.contains(chatId.toLowerCase())) return;
 
+    if (context != null &&
+        context.mounted &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      final gameType = data['gameType']?.toString().toLowerCase() ?? '';
+      final gameName = switch (gameType) {
+        'tictactoe' || 'tic_tac_toe' => 'Tic-Tac-Toe',
+        'rps' || 'rock_paper_scissors' => 'Rock Paper Scissors',
+        'chess' => 'Chess',
+        'rajamantri' => 'Raja Mantri',
+        _ => 'Novyn game',
+      };
+      final sender = data['fromDisplayName']?.toString().trim().isNotEmpty == true
+          ? data['fromDisplayName'].toString().trim()
+          : data['from']?.toString().trim().isNotEmpty == true
+              ? data['from'].toString().trim()
+              : 'Your friend';
+      final isInvitation = type == 'game_invitation';
+      final title = data['title']?.toString().trim().isNotEmpty == true
+          ? data['title'].toString().trim()
+          : (isInvitation ? 'Game invitation' : 'Game complete');
+      final body = data['body']?.toString().trim().isNotEmpty == true
+          ? data['body'].toString().trim()
+          : (isInvitation
+              ? '$sender invited you to play $gameName'
+              : 'Your $gameName match has finished');
+      final xp = data['xp']?.toString() ?? data['xpEarned']?.toString();
+      final subtitle = xp != null && xp.isNotEmpty ? '$gameName · +$xp XP' : gameName;
+      _presentInAppNotification(
+        context,
+        builder: (dismiss) => InAppNotificationBanner(
+          title: title,
+          body: body,
+          subtitle: subtitle,
+          leading: _notificationIcon(
+            context,
+            isInvitation ? Icons.sports_esports_rounded : Icons.emoji_events_rounded,
+            tone: isInvitation
+                ? Theme.of(context).colorScheme.primary
+                : const Color(0xFF0F9D78),
+          ),
+          actions: [
+            InAppNotificationAction(
+              label: isInvitation ? 'Open invite' : 'View result',
+              primary: true,
+              onPressed: () {
+                dismiss();
+                unawaited(_openChatFromNotification(
+                  chatId,
+                  context,
+                  isGroup: isGroup,
+                ));
+              },
+            ),
+            InAppNotificationAction(
+              label: 'Dismiss',
+              onPressed: dismiss,
+            ),
+          ],
+          onDismiss: dismiss,
+          onTap: () {
+            dismiss();
+            unawaited(_openChatFromNotification(
+              chatId,
+              context,
+              isGroup: isGroup,
+            ));
+          },
+        ),
+      );
+      return;
+    }
+
     final sound = _preferenceEnabled(prefs, 'notification_sound_enabled');
     final vibration = _preferenceEnabled(prefs, 'notification_vibration_enabled');
     final channelId = _notificationChannelVariant('novyn_games', sound, vibration);
@@ -761,7 +1037,7 @@ class NotificationService {
     await android?.createNotificationChannel(AndroidNotificationChannel(
       channelId,
       'Novyn Games',
-      description: 'Game invitations, turns and results',
+      description: 'Game invitations and results',
       importance: Importance.high,
       playSound: sound,
       enableVibration: vibration,
@@ -776,7 +1052,7 @@ class NotificationService {
         android: AndroidNotificationDetails(
           channelId,
           'Novyn Games',
-          channelDescription: 'Game invitations, turns and results',
+          channelDescription: 'Game invitations and results',
           importance: Importance.high,
           priority: Priority.high,
           playSound: sound,
@@ -1413,27 +1689,22 @@ class NotificationService {
       mentionOrReply: mentionOrReply,
       forPush: false,
     ) || preferences.getBool('novyn_mute_' + chatKey) == true) return;
-    // Keep the host screen context for navigation. The banner's animated
-    // builder context is disposed as soon as the overlay entry is removed.
     final navigationContext = context;
     final settings = _settings;
     if (!context.mounted ||
         settings == null ||
         !settings.notificationsOn ||
-        _archivedChatNotificationIds.contains(username.trim().toLowerCase()) ||
+        _archivedChatNotificationIds.contains(chatKey) ||
         (settings.doNotDisturbEnabled &&
-            !settings.favoriteChatIds
-                .contains(username.trim().toLowerCase())) ||
+            !settings.favoriteChatIds.contains(chatKey)) ||
         (_presenceAuth?.user?.presenceMode == 'busy' ||
             _presenceAuth?.user?.presenceMode == 'invisible')) {
       return;
     }
 
-    final preview = notificationType == 'game_turn'
+    final preview = settings.messagePreview && !settings.hideNotificationContent
         ? messageBody.trim()
-        : settings.messagePreview && !settings.hideNotificationContent
-            ? messageBody.trim()
-            : (isGroup ? 'New group message' : 'You have a new message');
+        : (isGroup ? 'New group message' : 'You have a new message');
     final senderProfile = isGroup ? null : _socket?.contacts.findUser(username);
     String? groupTitle;
     if (isGroup) {
@@ -1450,155 +1721,49 @@ class NotificationService {
         : (senderProfile?.name.trim().isNotEmpty == true
             ? senderProfile!.name.trim()
             : username));
-    // Foreground messages use only this branded in-app banner. The operating
-    // system notification is reserved for background/terminated delivery.
-    _inAppBannerTimer?.cancel();
-    _inAppBannerEntry?.remove();
-    _inAppBannerEntry = null;
 
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay != null) {
-      late final OverlayEntry entry;
-      entry = OverlayEntry(
-        builder: (overlayContext) {
-          final topInset = MediaQuery.paddingOf(overlayContext).top;
-          return Positioned(
-            top: topInset + 10,
-            left: 14,
-            right: 14,
-            child: TweenAnimationBuilder<Offset>(
-              tween: Tween<Offset>(
-                begin: const Offset(0, -1.15),
-                end: Offset.zero,
+    _presentInAppNotification(
+      context,
+      builder: (dismiss) => InAppNotificationBanner(
+        title: title,
+        body: preview.isEmpty ? 'New message' : preview,
+        leading: isGroup
+            ? _notificationIcon(context, Icons.groups_rounded)
+            : UserAvatar(
+                name: title,
+                photoUrl: senderProfile?.photoUrl ?? '',
+                radius: 21,
+                fallbackColor: Theme.of(context).colorScheme.primary,
               ),
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-              builder: (context, offset, child) => FractionalTranslation(
-                translation: offset,
-                child: child,
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(22),
-                  onTap: () {
-                    _inAppBannerTimer?.cancel();
-                    if (_inAppBannerEntry == entry) {
-                      entry.remove();
-                      _inAppBannerEntry = null;
-                    }
-                    if (navigationContext.mounted) {
-                      unawaited(_openChatFromNotification(
-                        username,
-                        navigationContext,
-                        isGroup: isGroup,
-                      ));
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF242238)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .primary
-                            .withValues(alpha: .16),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: .14),
-                          blurRadius: 26,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .primary
-                                  .withValues(alpha: .55),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: UserAvatar(
-                            name: title,
-                            photoUrl: senderProfile?.photoUrl ?? '',
-                            radius: 24,
-                            fallbackColor:
-                                Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                preview.isEmpty ? 'New message' : preview,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                  fontSize: 13,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 15,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
+        actions: [
+          InAppNotificationAction(
+            label: 'Open chat',
+            primary: true,
+            onPressed: () {
+              dismiss();
+              if (navigationContext.mounted) {
+                unawaited(_openChatFromNotification(
+                  username,
+                  navigationContext,
+                  isGroup: isGroup,
+                ));
+              }
+            },
+          ),
+        ],
+        onTap: () {
+          dismiss();
+          if (navigationContext.mounted) {
+            unawaited(_openChatFromNotification(
+              username,
+              navigationContext,
+              isGroup: isGroup,
+            ));
+          }
         },
-      );
-      _inAppBannerEntry = entry;
-      overlay.insert(entry);
-      if (notificationType == 'game_turn') {
-        _socket?.playIncomingNotificationFeedback(chatKey);
-      }
-      _inAppBannerTimer = Timer(const Duration(seconds: 3), () {
-        if (_inAppBannerEntry == entry) {
-          entry.remove();
-          _inAppBannerEntry = null;
-        }
-      });
-    }
+        onDismiss: dismiss,
+      ),
+    );
   }
 
   static void _onSocketChanged() {
@@ -1785,17 +1950,42 @@ class NotificationService {
     _presenceAuth!.addListener(_syncPresentation);
     _syncPresentation();
     await _initializeLocalNotifications(context);
+    // A new turn is a quiet haptic cue only. No popup, sound, or system alert.
     _socket!.onGameMoveUpdated = (data) {
       if (!context.mounted ||
           WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return;
       }
       final rawGame = data['game'];
-      if (rawGame is! Map || rawGame['state']?.toString() == 'finished') return;
-      final nextTurn = rawGame['turn']?.toString().trim().toLowerCase() ?? '';
-      final account = _socket?.myUsername?.trim().toLowerCase() ?? '';
-      if (account.isEmpty || nextTurn != account) return;
-      unawaited(showInAppGameTurn(Map<String, dynamic>.from(data), context));
+      if (rawGame is! Map) return;
+      final game = Map<String, dynamic>.from(rawGame);
+      if (game['state']?.toString().toLowerCase() == 'finished') return;
+
+      final account = (_presenceAuth?.user?.username ?? _activeUsername ?? '')
+          .trim()
+          .toLowerCase();
+      final nextTurn = game['turn']?.toString().trim().toLowerCase() ?? '';
+      final updatedBy = data['updatedBy']?.toString().trim().toLowerCase() ?? '';
+      if (account.isEmpty ||
+          nextTurn != account ||
+          updatedBy.isEmpty ||
+          updatedBy == account) {
+        return;
+      }
+
+      final messageId = data['messageId']?.toString().trim() ?? '';
+      final updatedAt = game['updatedAt']?.toString().trim() ?? '';
+      if (messageId.isEmpty || updatedAt.isEmpty) return;
+      final eventKey = '$messageId:$updatedAt:$updatedBy';
+      if (!_recentGameTurnHapticKeys.add(eventKey)) return;
+      if (_recentGameTurnHapticKeys.length > 128) {
+        _recentGameTurnHapticKeys.remove(_recentGameTurnHapticKeys.first);
+      }
+
+      unawaited(HapticService.vibrate(
+        NovynHapticType.light,
+        category: HapticCategory.notifications,
+      ));
     };
     _socket!.onIncomingMessage = (
       username,
@@ -1991,6 +2181,7 @@ class NotificationService {
     _inAppBannerEntry = null;
     _activeUsername = null;
     _archivedChatNotificationIds.clear();
+    _recentGameTurnHapticKeys.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('novyn_notification_account');
     _lastRegisteredToken = null;
@@ -2017,41 +2208,42 @@ class NotificationService {
   static void _handleForegroundMessage(
       RemoteMessage message, BuildContext context) {
     final type = message.data['type'];
-    if (type == 'game_turn') {
-      final account = (_presenceAuth?.user?.username ?? _activeUsername ?? '')
-          .trim()
-          .toLowerCase();
-      final recipient = message.data['recipient']?.toString().trim().toLowerCase() ?? '';
-      if (account.isEmpty || (recipient.isNotEmpty && recipient != account)) return;
-      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
-          _socket?.isConnected != true) {
-        unawaited(showInAppGameTurn(message.data, context));
-      }
-      return;
-    }
     if (type == 'game_invitation') {
       final appIsResumed =
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
       final socketCanShowInvitation =
           _socket?.isConnected == true && _socket?.isAuthenticated == true;
 
-      // The app-wide invitation overlay is the foreground surface when the
-      // authenticated socket is live. Avoid stacking a second local alert on
-      // top of that popup; retain the notification as a fallback when offline.
+      // The app-wide invitation overlay handles live invitations when the
+      // authenticated socket is connected. Use the compact card as a
+      // foreground fallback when that live surface is unavailable.
       if (!appIsResumed || !socketCanShowInvitation) {
-        unawaited(showGameNotification(message.data));
+        unawaited(showGameNotification(
+          message.data,
+          context: appIsResumed ? context : null,
+        ));
       }
       return;
     }
     if (type == 'game_result') {
-      unawaited(showGameNotification(message.data));
+      final appIsResumed =
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+      unawaited(showGameNotification(
+        message.data,
+        context: appIsResumed ? context : null,
+      ));
       return;
     }
     if (type == 'friend_request' ||
         type == 'friend_request_accepted' ||
         type == 'friend_request_declined' ||
         type == 'group_invite') {
-      unawaited(showSocialNotification(message.data));
+      final appIsResumed =
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+      unawaited(showSocialNotification(
+        message.data,
+        context: appIsResumed ? context : null,
+      ));
       return;
     }
     if (type == 'call') {
@@ -2078,8 +2270,9 @@ class NotificationService {
       }
       final callId = message.data['callId']?.toString() ?? '';
       if (callStatus == 'ended') {
-        if (callId.isNotEmpty)
+        if (callId.isNotEmpty) {
           unawaited(_localNotifications.cancel(_callNotificationId(callId)));
+        }
         return;
       }
       if (!(_settings?.notificationsOn ?? false) ||
@@ -2100,13 +2293,61 @@ class NotificationService {
         }
         return;
       }
-      final isVideo = message.data['isVideo']?.toString() == '1';
+      final isVideo = message.data['isVideo']?.toString() == '1' ||
+          message.data['isVideo']?.toString().toLowerCase() == 'true';
       if (isIncoming &&
           !(_settings?.notificationPreference(
                 isVideo ? 'videoCallsEnabled' : 'voiceCallsEnabled',
               ) ?? true)) return;
       if (!isIncoming &&
           !(_settings?.notificationPreference('missedCallsEnabled') ?? true)) return;
+
+      final isGroupCall =
+          message.data['groupCall']?.toString().toLowerCase() == 'true';
+      final isAppResumed =
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+              context.mounted;
+      if (isAppResumed && !isGroupCall) {
+        if (isIncoming) {
+          showIncomingCallBanner(message.data, context);
+          return;
+        }
+        _presentInAppNotification(
+          context,
+          builder: (dismiss) => InAppNotificationBanner(
+            title: isVideo ? 'Missed video call' : 'Missed voice call',
+            body: 'You missed a call from $caller',
+            leading: _notificationIcon(
+              context,
+              isVideo ? Icons.videocam_rounded : Icons.call_rounded,
+              tone: isVideo
+                  ? Theme.of(context).colorScheme.tertiary
+                  : Theme.of(context).colorScheme.error,
+            ),
+            actions: [
+              InAppNotificationAction(
+                label: 'Dismiss',
+                onPressed: dismiss,
+              ),
+              InAppNotificationAction(
+                label: 'Call back',
+                primary: true,
+                onPressed: () {
+                  unawaited(_callBackFromNotification(
+                    caller,
+                    isVideo,
+                    context,
+                    dismiss: dismiss,
+                  ));
+                },
+              ),
+            ],
+            onDismiss: dismiss,
+          ),
+        );
+        return;
+      }
+
       final sound = _settings?.notificationPreference('notificationSoundEnabled') ?? true;
       final vibration = _settings?.notificationPreference('notificationVibrationEnabled') ?? true;
       final channelId = _notificationChannelVariant(
@@ -2174,6 +2415,171 @@ class NotificationService {
       // direct-message preview is decrypted locally; ciphertext is never shown.
       if (_socket?.isConnected == true) return;
       unawaited(_showPushMessageNotification(message.data));
+    }
+  }
+
+  static void showIncomingCallBanner(
+    Map<String, dynamic> data,
+    BuildContext context,
+  ) {
+    if (!context.mounted) return;
+    final caller = data['from']?.toString().trim() ??
+        data['callerId']?.toString().trim() ??
+        '';
+    final callId = data['callId']?.toString().trim() ?? '';
+    if (caller.isEmpty || callId.isEmpty) return;
+    final displayName = data['fromDisplayName']?.toString().trim().isNotEmpty == true
+        ? data['fromDisplayName'].toString().trim()
+        : caller;
+    final isVideo = data['isVideo'] == true ||
+        data['isVideo']?.toString() == '1' ||
+        data['isVideo']?.toString().toLowerCase() == 'true';
+    final expiry = int.tryParse(data['callExpiresAt']?.toString() ?? '');
+    final expiresAt = expiry == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(expiry);
+
+    _presentInAppNotification(
+      context,
+      persistent: true,
+      builder: (dismiss) => InAppNotificationBanner(
+        title: isVideo ? 'Incoming video call' : 'Incoming voice call',
+        body: '$displayName is calling you',
+        leading: _notificationIcon(
+          context,
+          isVideo ? Icons.videocam_rounded : Icons.call_rounded,
+          tone: Theme.of(context).colorScheme.primary,
+        ),
+        actions: [
+          InAppNotificationAction(
+            label: 'Decline',
+            destructive: true,
+            onPressed: () {
+              unawaited(_declineIncomingCall(
+                caller,
+                callId,
+                context,
+                dismiss,
+              ));
+            },
+          ),
+          InAppNotificationAction(
+            label: 'Answer',
+            primary: true,
+            onPressed: () {
+              unawaited(_answerIncomingCall(
+                caller,
+                callId,
+                isVideo,
+                context,
+                expiresAt,
+                dismiss,
+              ));
+            },
+          ),
+        ],
+        onDismiss: dismiss,
+      ),
+    );
+  }
+
+  static Future<bool> _ensureNotificationSocketReady(
+    BuildContext context,
+  ) async {
+    final socket = context.read<SocketService>();
+    if (socket.isConnected && socket.isAuthenticated) return true;
+    await socket.reconnectWithCurrentSession();
+    for (var attempt = 0; attempt < 24; attempt++) {
+      if (!context.mounted) return false;
+      if (socket.isConnected && socket.isAuthenticated) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    return socket.isConnected && socket.isAuthenticated;
+  }
+
+  static void _showNotificationConnectionError(BuildContext context) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Could not connect. Please try again.')),
+    );
+  }
+
+  static Future<void> _answerIncomingCall(
+    String caller,
+    String callId,
+    bool isVideo,
+    BuildContext context,
+    DateTime? expiresAt,
+    VoidCallback dismiss,
+  ) async {
+    if (!await _ensureNotificationSocketReady(context)) {
+      _showNotificationConnectionError(context);
+      return;
+    }
+    if (!context.mounted) return;
+    dismiss();
+    await _openIncomingCall(
+      caller,
+      callId,
+      isVideo,
+      context,
+      expiresAt: expiresAt?.millisecondsSinceEpoch,
+      autoAccept: true,
+    );
+  }
+
+  static Future<void> _declineIncomingCall(
+    String caller,
+    String callId,
+    BuildContext context,
+    VoidCallback dismiss,
+  ) async {
+    if (!await _ensureNotificationSocketReady(context)) {
+      _showNotificationConnectionError(context);
+      return;
+    }
+    if (!context.mounted) return;
+    context.read<SocketService>().rejectCall(caller, callId);
+    dismiss();
+  }
+
+  static Future<void> _callBackFromNotification(
+    String username,
+    bool isVideo,
+    BuildContext context, {
+    required VoidCallback dismiss,
+  }) async {
+    if (!await _ensureNotificationSocketReady(context)) {
+      _showNotificationConnectionError(context);
+      return;
+    }
+    if (!context.mounted) return;
+    try {
+      final peer = await context.read<FriendService>().getUser(username);
+      if (!context.mounted) return;
+      final user = peer ?? UserModel(
+        uid: username,
+        name: username,
+        username: username,
+        email: '',
+        bio: '',
+        createdAt: DateTime.now(),
+      );
+      dismiss();
+      await Navigator.of(context, rootNavigator: true).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => CallScreen(
+            peer: user,
+            callType: isVideo ? 'video' : 'voice',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text('Could not start the call: $error')),
+        );
+      }
     }
   }
 
@@ -2363,7 +2769,7 @@ class NotificationService {
       return;
     }
 
-    if (type == 'game_invitation' || type == 'game_turn' || type == 'game_result') {
+    if (type == 'game_invitation' || type == 'game_result') {
       final chatId = message.data['chat']?.toString().trim() ?? '';
       if (chatId.isNotEmpty && context.mounted) {
         await _openChatFromNotification(

@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../theme/novyn_theme.dart';
 import 'chats/chats_screen.dart';
 import 'calls/calls_screen.dart';
-import 'calls/call_screen.dart';
 import 'auth/auth_screen.dart';
 import 'people/people_screen.dart';
 import 'games/home/games_screen.dart';
@@ -15,7 +14,6 @@ import '../services/socket_service.dart';
 import '../services/notification_service.dart';
 import '../services/api_service.dart';
 import '../services/friend_service.dart';
-import '../models/user_model.dart';
 import '../widgets/novyn_dock.dart';
 import '../widgets/novyn_page_route.dart';
 import '../services/settings_service.dart';
@@ -301,36 +299,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       await NotificationService.saveTokenForUser(username);
     }());
 
-    socket.onCallInvite((data) async {
+    socket.onCallInvite((data) {
       final callerId =
           data['from']?.toString() ?? data['callerId']?.toString() ?? '';
-      final callType = data['isVideo'] == true ? 'video' : 'voice';
-      if (callerId.isEmpty || callerId.toLowerCase() == username.toLowerCase() || !mounted) return;
-
-      final caller = UserModel(
-        uid: callerId,
-        name: data['fromDisplayName']?.toString() ?? callerId,
-        username: callerId,
-        email: '',
-        bio: '',
-        createdAt: DateTime.now(),
-      );
-      if (!mounted) return;
-      Navigator.of(context).push<void>(
-        NovynPageRoute<void>(
-          child: CallScreen(
-            peer: caller,
-            callType: callType,
-            isIncoming: true,
-            callerId: callerId,
-            callId: data['callId']?.toString(),
-            callExpiresAt: int.tryParse(data['callExpiresAt']?.toString() ?? '') == null
-                ? null
-                : DateTime.fromMillisecondsSinceEpoch(
-                    int.parse(data['callExpiresAt'].toString()),
-                  ),
-          ),
-        ),
+      if (callerId.isEmpty ||
+          callerId.toLowerCase() == username.toLowerCase() ||
+          !mounted) {
+        return;
+      }
+      // Keep the user on the current screen and show the compact in-app call
+      // card. The full call UI opens only after they tap Answer.
+      NotificationService.showIncomingCallBanner(
+        Map<String, dynamic>.from(data),
+        context,
       );
     });
   }
