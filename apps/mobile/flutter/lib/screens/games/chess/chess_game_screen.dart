@@ -1115,7 +1115,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     );
   }
 
-  Widget _board(Color accent) {  Widget _board(Color accent) {
+  Widget _board(Color accent) {
     final pieces = _boardFromFen();
     final targets = _targets;
     final last = _data['lastMove']?.toString() ?? '';
@@ -1716,12 +1716,11 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             child: _playerCard(opponentIsWhite),
           ),
           const SizedBox(height: 10),
-          Expanded(
-            child: Center(
-              child: SizedBox(
-                width: boardSize,
-                height: boardSize,
-                child: Stack(
+          Center(
+            child: SizedBox(
+              width: boardSize,
+              height: boardSize,
+              child: Stack(
                   fit: StackFit.expand,
                   children: [
                     Transform.rotate(
@@ -1757,10 +1756,8 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                         ),
                       ),
                   ],
-                ),
               ),
             ),
-          ),
           if (_practiceChatBubble.isNotEmpty)
             Align(
               alignment: Alignment.centerRight,
@@ -1902,7 +1899,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     );
   }
 
-  Widget _roundAction(  Widget _roundAction(
+  Widget _roundAction(
     String label,
     IconData icon,
     Color foreground,
