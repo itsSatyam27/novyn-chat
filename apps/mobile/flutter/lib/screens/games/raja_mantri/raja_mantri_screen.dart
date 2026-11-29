@@ -773,8 +773,8 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                         _buildStatusBanner(isDark),
                         const SizedBox(height: 20),
 
-                        // 4 Chits Row
-                        _buildChitsRow(isDark),
+                        // 2x2 selectable chit grid
+                        _buildChitsGrid(isDark),
                       ],
                     ),
                   ),
@@ -1143,18 +1143,29 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     );
   }
 
-  Widget _buildChitsRow(bool isDark) {
+  Widget _buildChitsGrid(bool isDark) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        const columns = 2;
+        const spacing = 12.0;
         final count = _players.length;
-        final totalSpacing = (count - 1) * 10.0;
-        final chitWidth = (constraints.maxWidth - totalSpacing) / count;
+        final chitWidth = (constraints.maxWidth - spacing) / columns;
         final chitHeight = chitWidth * (4 / 3);
+        final rows = (count + columns - 1) ~/ columns;
 
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(count, (index) {
-            return _buildChit(index, chitWidth, chitHeight, isDark);
+        return Column(
+          children: List.generate(rows, (row) {
+            final itemsInRow = math.min(columns, count - row * columns);
+            return Padding(
+              padding: EdgeInsets.only(bottom: row == rows - 1 ? 0 : spacing),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(itemsInRow, (column) {
+                  final index = row * columns + column;
+                  return _buildChit(index, chitWidth, chitHeight, isDark);
+                }),
+              ),
+            );
           }),
         );
       },
