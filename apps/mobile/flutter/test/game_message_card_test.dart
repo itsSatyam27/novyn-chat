@@ -131,6 +131,33 @@ Widget gameCardHost(
   );
 }
 
+Widget offlineBotExitHost(
+  _FakeSocketService socket, {
+  required String gameType,
+}) {
+  final title = gameType == 'rps' ? 'Rock Paper Scissors' : 'Tic-Tac-Toe';
+  return ChangeNotifierProvider<SocketService>.value(
+    value: socket,
+    child: MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () => GameRoomScreen.openOfflineBotMatch(
+                context: context,
+                currentUsername: 'alice',
+                gameType: gameType,
+                title: title,
+              ),
+              child: const Text('Start practice'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 void main() {
   testWidgets('chat game bubble is a summary and opens a dedicated game room', (tester) async {
     final socket = _FakeSocketService();
@@ -429,6 +456,54 @@ void main() {
     expect(find.text('?'), findsNothing);
     expect(find.text('Pick your move'), findsNothing);
     expect(socket.openChatCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leaving an offline Tic-Tac-Toe bot match stays local', (tester) async {
+    final socket = _FakeSocketService();
+    await tester.pumpWidget(offlineBotExitHost(socket, gameType: 'tictactoe'));
+
+    await tester.tap(find.text('Start practice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Playing with AI Bot'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Leave match'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Leave this practice match? Your current game progress will be lost.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave match'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start practice'), findsOneWidget);
+    expect(socket.sentMoveData, isNull);
+    expect(socket.sentMessageId, isNull);
+    expect(socket.sentRandomSessionId, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leaving an offline Rock Paper Scissors bot match stays local', (tester) async {
+    final socket = _FakeSocketService();
+    await tester.pumpWidget(offlineBotExitHost(socket, gameType: 'rps'));
+
+    await tester.tap(find.text('Start practice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Playing with AI Bot'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Leave match'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Leave this practice match? Your current game progress will be lost.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave match'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start practice'), findsOneWidget);
+    expect(socket.sentMoveData, isNull);
+    expect(socket.sentMessageId, isNull);
+    expect(socket.sentRandomSessionId, isNull);
     expect(tester.takeException(), isNull);
   });
 
