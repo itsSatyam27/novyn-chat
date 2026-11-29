@@ -166,5 +166,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1501));
     expect(find.byKey(const ValueKey('last-move-highlight-52')), findsNothing);
     expect(find.byKey(const ValueKey('last-move-highlight-36')), findsNothing);
+
+    // Let the bot finish its reply and the reply's own short highlight timer
+    // expire before disposing the screen.
+    await tester.pump(const Duration(milliseconds: 2100));
+    await tester.pump(const Duration(milliseconds: 1501));
   });
 }
