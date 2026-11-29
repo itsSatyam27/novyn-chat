@@ -70,7 +70,7 @@ void main() {
     );
     expect(
       (playerGrid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
-          .mainAxisExtent,
+          .mainAxisExtent!,
       lessThanOrEqualTo(94),
     );
     expect(tester.takeException(), isNull);
