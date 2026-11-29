@@ -1123,7 +1123,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     final lastTo = last.length >= 4 ? _squareIndex(last.substring(2, 4)) : -1;
     return RepaintBoundary(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.zero,
         child: GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           itemCount: 64,
@@ -1652,7 +1652,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     final userIsWhite = _isWhite;
     final opponentIsWhite = !userIsWhite;
     final width = constraints.maxWidth;
-    const fixedHeight = 56 + 64 + 10 + 64 + 6 + 36 + 8 + 88;
+    const fixedHeight = 340;
     final chatBubbleHeight = _practiceChatBubble.isNotEmpty ? 42.0 : 0.0;
     final maxBoardByHeight = constraints.maxHeight - fixedHeight - chatBubbleHeight;
     final boardSize = math.max(120.0, math.min(width, maxBoardByHeight)).toDouble();
