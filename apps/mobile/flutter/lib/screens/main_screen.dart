@@ -301,37 +301,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       await NotificationService.saveTokenForUser(username);
     }());
 
-    socket.onCallInvite((data) async {
+    socket.onCallInvite((data) {
       final callerId =
           data['from']?.toString() ?? data['callerId']?.toString() ?? '';
-      final callType = data['isVideo'] == true ? 'video' : 'voice';
-      if (callerId.isEmpty || callerId.toLowerCase() == username.toLowerCase() || !mounted) return;
-
-      final caller = UserModel(
-        uid: callerId,
-        name: data['fromDisplayName']?.toString() ?? callerId,
-        username: callerId,
-        email: '',
-        bio: '',
-        createdAt: DateTime.now(),
-      );
-      if (!mounted) return;
-      Navigator.of(context).push<void>(
-        NovynPageRoute<void>(
-          child: CallScreen(
-            peer: caller,
-            callType: callType,
-            isIncoming: true,
-            callerId: callerId,
-            callId: data['callId']?.toString(),
-            callExpiresAt: int.tryParse(data['callExpiresAt']?.toString() ?? '') == null
-                ? null
-                : DateTime.fromMillisecondsSinceEpoch(
-                    int.parse(data['callExpiresAt'].toString()),
-                  ),
-          ),
-        ),
-      );
+      if (callerId.isEmpty ||
+          callerId.toLowerCase() == username.toLowerCase() ||
+          !mounted) {
+        return;
+      }
+      // Keep the user on the current screen and show the compact in-app call
+      // card. The full call UI opens only after they tap Answer.
+      NotificationService.showIncomingCallBanner(data, context);
     });
   }
 
