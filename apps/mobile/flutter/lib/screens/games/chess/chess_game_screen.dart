@@ -35,8 +35,8 @@ class ChessGameScreen extends StatefulWidget {
 }
 
 class _ChessGameScreenState extends State<ChessGameScreen> {
-  static const _lightSquare = Color(0xFFE9E3CE);
-  static const _darkSquare = Color(0xFF4F817D);
+  static const _lightSquare = Color(0xFFEBE3CF);
+  static const _darkSquare = Color(0xFF4F8379);
   static const _whitePieces = 'KQRBNP';
   static const _blackPieces = 'kqrbnp';
 
@@ -44,7 +44,11 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   SocketService? _socket;
   Map<String, dynamic> _game = <String, dynamic>{};
   Timer? _clockTimer;
-  int _now = DateTime.now().millisecondsSinceEpoch;
+  final ValueNotifier<int> _clockNow =
+      ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
+  int get _now => _clockNow.value;
+  StreamSubscription<Map<String, dynamic>>? _gameUpdateSubscription;
+  bool _lastSocketConnected = false;
   int? _selected;
   bool _busy = false;
   bool _botThinking = false;
@@ -141,7 +145,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() => _now = DateTime.now().millisecondsSinceEpoch);
+      _clockNow.value = DateTime.now().millisecondsSinceEpoch;
       final whiteTurn = _fen.split(' ').length > 1 && _fen.split(' ')[1] != 'b';
       if (!_finished && !_timeoutClaimSent && _time(whiteTurn) <= 0) {
         _timeoutClaimSent = true;
@@ -157,13 +161,15 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         return;
       }
       _socket = context.read<SocketService>();
+      _lastSocketConnected = _socket!.isConnected;
+      _socket!.addListener(_handleSocketConnectionState);
+      _gameUpdateSubscription = _socket!.gameUpdateStream.listen(_handleGameUpdatePacket);
       if (_voiceAllowed) {
         _socket!.onChessVoiceInviteCallback = _handleChessVoiceInvite;
         _socket!.onChessVoicePeerJoinedCallback = _handleChessVoicePeerJoined;
         _socket!.onChessVoiceSignalCallback = _handleChessVoiceSignal;
         _socket!.onChessVoicePeerLeftCallback = _handleChessVoicePeerLeft;
       }
-      _socket!.addListener(_syncFromSocket);
       _syncFromSocket();
     });
   }
@@ -171,7 +177,9 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   @override
   void dispose() {
     _clockTimer?.cancel();
-    _socket?.removeListener(_syncFromSocket);
+    _clockNow.dispose();
+    _socket?.removeListener(_handleSocketConnectionState);
+    unawaited(_gameUpdateSubscription?.cancel());
     _socket?.onChessVoiceInviteCallback = null;
     _socket?.onChessVoicePeerJoinedCallback = null;
     _socket?.onChessVoiceSignalCallback = null;
@@ -181,6 +189,56 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     unawaited(SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]));
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     super.dispose();
+  }
+
+  void _handleSocketConnectionState() {
+    if (!mounted || _socket == null || _offlineBot) return;
+    final connected = _socket!.isConnected;
+    if (connected && !_lastSocketConnected) _syncFromSocket();
+    _lastSocketConnected = connected;
+  }
+
+  void _handleGameUpdatePacket(Map<String, dynamic> packet) {
+    if (!mounted || _offlineBot) return;
+    final isRandom = widget.randomSessionId?.isNotEmpty == true;
+    final expectedId = isRandom ? widget.randomSessionId : widget.messageId;
+    final packetId = (isRandom ? packet['sessionId'] : packet['messageId'])
+            ?.toString() ??
+        '';
+    if (expectedId == null || expectedId.isEmpty || packetId != expectedId) return;
+    final rawGame = packet['game'];
+    if (rawGame is Map) {
+      _applyIncomingGame(Map<String, dynamic>.from(rawGame));
+    }
+  }
+
+  void _applyIncomingGame(Map<String, dynamic> latest) {
+    final incomingUpdatedAt = (latest['updatedAt'] as num?)?.toInt() ?? 0;
+    final currentUpdatedAt = (_game['updatedAt'] as num?)?.toInt() ?? 0;
+    if (incomingUpdatedAt > 0 &&
+        currentUpdatedAt > 0 &&
+        incomingUpdatedAt < currentUpdatedAt) {
+      return;
+    }
+    final currentFen = _fen;
+    final nextData = latest['data'];
+    final nextFen = nextData is Map
+        ? nextData['fen']?.toString() ?? currentFen
+        : currentFen;
+    final unchanged = latest['state'] == _game['state'] &&
+        latest['turn'] == _game['turn'] &&
+        nextFen == currentFen &&
+        latest['updatedAt'] == _game['updatedAt'];
+    if (unchanged) return;
+    setState(() {
+      _game = latest;
+      if (nextFen != currentFen) {
+        _selected = null;
+        _message = '';
+      }
+      _timeoutClaimSent = false;
+    });
+    if (_finished && _voiceRoomId != null) _stopChessVoice();
   }
 
   void _syncFromSocket() {
@@ -198,13 +256,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         }
       }
     }
-    if (latest != null) {
-      setState(() {
-        _game = latest!;
-        _selected = null;
-      });
-      if (_finished && _voiceRoomId != null) _stopChessVoice();
-    }
+    if (latest != null) _applyIncomingGame(latest);
   }
 
   List<String> _boardFromFen() {
@@ -528,27 +580,87 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     });
   }
 
+  Map<String, dynamic>? _optimisticMove(String move) {
+    final nextFen = ChessEngine.applyMove(_fen, move);
+    if (nextFen == null) return null;
+    final fields = _fen.split(' ');
+    if (fields.length < 2) return null;
+
+    final movingWhite = fields[1] != 'b';
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final lastMoveAt = (_data['lastMoveAt'] as num?)?.toInt() ?? 0;
+    final elapsed = lastMoveAt > 0 ? math.max(0, now - lastMoveAt) : 0;
+    var whiteTime = (_data['whiteTimeMs'] as num?)?.toInt() ?? 300000;
+    var blackTime = (_data['blackTimeMs'] as num?)?.toInt() ?? 300000;
+    if (movingWhite) {
+      whiteTime = math.max(0, whiteTime - elapsed).toInt();
+    } else {
+      blackTime = math.max(0, blackTime - elapsed).toInt();
+    }
+
+    final evaluation = ChessEngine.evaluate(nextFen);
+    final nextData = Map<String, dynamic>.from(_data)
+      ..['fen'] = nextFen
+      ..['moves'] = <String>[..._moves, move]
+      ..['legalMoves'] = evaluation.finished
+          ? <String>[]
+          : ChessEngine.legalMoves(nextFen)
+      ..['lastMove'] = move
+      ..['lastMoveAt'] = evaluation.finished ? 0 : now
+      ..['whiteTimeMs'] = whiteTime
+      ..['blackTimeMs'] = blackTime
+      ..['check'] = evaluation.inCheck
+      ..['drawOfferBy'] = null
+      ..['canClaimDraw'] = false
+      ..['endReason'] = evaluation.finished ? evaluation.reason : null;
+
+    final white = (_data['white'] ?? _data['player1'])?.toString() ?? '';
+    final black = (_data['black'] ?? _data['player2'])?.toString() ?? '';
+    final nextTurnWhite = nextFen.split(' ')[1] != 'b';
+    final winner = evaluation.winner == 'white'
+        ? white
+        : evaluation.winner == 'black'
+            ? black
+            : evaluation.winner;
+    return <String, dynamic>{
+      ..._game,
+      'state': evaluation.finished ? 'finished' : 'in_progress',
+      'winner': winner,
+      'turn': evaluation.finished ? '' : nextTurnWhite ? white : black,
+      'data': nextData,
+    };
+  }
+
   Future<void> _sendActionData(Map<String, dynamic> payload) async {
     if (_offlineBot) {
       await _handleOfflineBotAction(payload);
       return;
     }
     if (_busy) return;
-    setState(() { _busy = true; _message = ''; });
+    final previousGame = _game;
+    final move = payload['move']?.toString();
+    final optimisticGame = move == null ? null : _optimisticMove(move);
+    setState(() {
+      _busy = true;
+      _message = '';
+      if (optimisticGame != null) {
+        _game = optimisticGame;
+        _selected = null;
+      }
+    });
     try {
       final socket = _socket ?? context.read<SocketService>();
       final result = widget.randomSessionId != null
           ? await socket.moveRandomGame(widget.randomSessionId!, payload)
           : await socket.makeGameMove(widget.messageId ?? '', widget.peerUsername, payload);
       if (result['game'] is Map && mounted) {
-        setState(() {
-          _game = Map<String, dynamic>.from(result['game'] as Map);
-          _selected = null;
-          _timeoutClaimSent = false;
-        });
+        _applyIncomingGame(Map<String, dynamic>.from(result['game'] as Map));
       }
     } catch (error) {
       if (mounted) setState(() {
+        if (optimisticGame != null && identical(_game, optimisticGame)) {
+          _game = previousGame;
+        }
         _selected = null;
         if (payload['action'] == 'claim_timeout') _timeoutClaimSent = false;
         _message = error is StateError ? error.message.toString() : 'Could not sync this move. Reconnect and retry.';
@@ -839,6 +951,8 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   }
 
   Widget _playerCard(bool white) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final whiteToMove = _fen.split(' ').length > 1 && _fen.split(' ')[1] != 'b';
     final active = !_finished && whiteToMove == white;
     final mine = (white ? _data['white'] : _data['black'])
@@ -848,127 +962,108 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         _user;
     final name = _playerName(white);
     final cardBackground = white
-        ? const Color(0xFF4038A8)
-        : const Color(0xFF111318);
-    final cardForeground = Colors.white;
-    final cardMuted = Colors.white.withValues(alpha: .74);
-    final sideAccent = white
-        ? const Color(0xFFC7D2FE)
-        : const Color(0xFFE5E7EB);
-    final timerColor = white
-        ? const Color(0xFF302878)
-        : const Color(0xFF292D37);
+        ? (dark ? colors.surfaceContainerHighest : Colors.white)
+        : const Color(0xFF17191F);
+    final cardForeground = white ? colors.onSurface : Colors.white;
+    final cardMuted = white
+        ? colors.onSurfaceVariant
+        : Colors.white.withValues(alpha: .70);
+    final accent = colors.primary;
+    final timerBackground = active
+        ? accent
+        : white
+            ? colors.surfaceContainerHighest
+            : const Color(0xFF292D36);
+    final timerForeground = active || !white ? Colors.white : colors.onSurface;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
       decoration: BoxDecoration(
         color: cardBackground,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(17),
         border: Border.all(
-          color: active ? sideAccent : sideAccent.withValues(alpha: .20),
+          color: active ? accent.withValues(alpha: .9) : colors.outlineVariant.withValues(alpha: .45),
           width: active ? 2 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: .16),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: dark ? .12 : .07),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: active ? sideAccent : cardMuted.withValues(alpha: .3),
-                    width: 3,
-                  ),
-                ),
-                child: CircleAvatar(
-                  radius: 23,
-                  backgroundColor: white
-                      ? const Color(0xFFE8E7FF)
-                      : const Color(0xFF30343E),
-                  child: Text(
-                    name.isEmpty ? '?' : name[0].toUpperCase(),
-                    style: TextStyle(
-                      color: white ? const Color(0xFF332B86) : Colors.white,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: white
+                ? (dark ? colors.surface : const Color(0xFFF0EEFB))
+                : const Color(0xFF30343E),
+            child: Text(
+              name.isEmpty ? '?' : name[0].toUpperCase(),
+              style: TextStyle(
+                color: white ? accent : Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: cardForeground,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      mine ? 'You · ' + (white ? 'White' : 'Black') : (white ? 'White' : 'Black'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: cardMuted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (active)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: sideAccent.withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'TURN',
-                    style: TextStyle(
-                      color: sideAccent,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: .5,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
-          const SizedBox(height: 13),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: cardForeground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  active
+                      ? 'YOUR TURN'
+                      : mine
+                          ? 'You · ' + (white ? 'White' : 'Black')
+                          : (white ? 'White' : 'Black'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: active ? accent : cardMuted,
+                    fontSize: 9,
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                    letterSpacing: active ? .2 : 0,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 5),
           Container(
-            width: double.infinity,
-            height: 48,
+            width: 54,
+            height: 38,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: timerColor,
-              borderRadius: BorderRadius.circular(15),
+              color: timerBackground,
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Text(
-              _formatClock(white),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                letterSpacing: .5,
+            child: ValueListenableBuilder<int>(
+              valueListenable: _clockNow,
+              builder: (context, _, __) => Text(
+                _formatClock(white),
+                style: TextStyle(
+                  color: timerForeground,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ),
@@ -976,57 +1071,103 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       ),
     );
   }
-
   Widget _board(Color accent) {
     final pieces = _boardFromFen();
     final targets = _targets;
     final last = _data['lastMove']?.toString() ?? '';
     final lastFrom = last.length >= 4 ? _squareIndex(last.substring(0, 2)) : -1;
     final lastTo = last.length >= 4 ? _squareIndex(last.substring(2, 4)) : -1;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(17),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: 64,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8),
-        itemBuilder: (context, index) {
-          final row = index ~/ 8;
-          final col = index % 8;
-          final light = (row + col).isEven;
-          final isLast = index == lastFrom || index == lastTo;
-          final color = index == _selected
-              ? const Color(0xFFE7D34D)
-              : isLast ? const Color(0xFF91B95B) : light ? _lightSquare : _darkSquare;
-          final piece = pieces[index];
-          return GestureDetector(
-            onTap: () => _tapSquare(index, pieces),
-            child: Container(
-              color: color,
-              child: Stack(fit: StackFit.expand, children: [
-                if (piece.isNotEmpty)
-                  Center(child: FittedBox(child: Text(_glyph(piece),
-                    style: TextStyle(fontSize: 48, color: _whitePieces.contains(piece) ? const Color(0xFFFFFEF7) : const Color(0xFF171717),
-                      shadows: const [Shadow(color: Colors.black54, blurRadius: 2, offset: Offset(1, 2))])))),
-                if (targets.contains(index))
-                  Center(child: Container(
-                    width: piece.isNotEmpty ? 30 : 12,
-                    height: piece.isNotEmpty ? 30 : 12,
-                    decoration: BoxDecoration(shape: BoxShape.circle,
-                      color: piece.isNotEmpty ? Colors.transparent : const Color(0x80336B3A),
-                      border: piece.isNotEmpty ? Border.all(color: const Color(0xFF336B3A), width: 3) : null),
-                  )),
-                if (col == 0) Positioned(left: 3, top: 1, child: Text((8 - row).toString(),
-                  style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: light ? _darkSquare : _lightSquare))),
-                if (row == 7) Positioned(right: 3, bottom: 0, child: Text('abcdefgh'[col],
-                  style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: light ? _darkSquare : _lightSquare))),
-              ]),
-            ),
-          );
-        },
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(17),
+        child: GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 64,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8),
+          itemBuilder: (context, index) {
+            final row = index ~/ 8;
+            final col = index % 8;
+            final light = (row + col).isEven;
+            final isLast = index == lastFrom || index == lastTo;
+            final selected = index == _selected;
+            final piece = pieces[index];
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _tapSquare(index, pieces),
+              child: ColoredBox(
+                color: light ? _lightSquare : _darkSquare,
+                child: Stack(fit: StackFit.expand, children: [
+                  if (isLast)
+                    ColoredBox(color: const Color(0xFFFFD65A).withValues(alpha: .18)),
+                  if (selected)
+                    ColoredBox(color: accent.withValues(alpha: .24)),
+                  if (piece.isNotEmpty)
+                    Center(
+                      child: FittedBox(
+                        child: Text(
+                          _glyph(piece),
+                          style: TextStyle(
+                            fontSize: 48,
+                            color: _whitePieces.contains(piece)
+                                ? const Color(0xFFFFFEF7)
+                                : const Color(0xFF171717),
+                            shadows: const [
+                              Shadow(color: Colors.black54, blurRadius: 2, offset: Offset(1, 2)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (targets.contains(index))
+                    Center(
+                      child: Container(
+                        width: piece.isNotEmpty ? 30 : 11,
+                        height: piece.isNotEmpty ? 30 : 11,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: piece.isNotEmpty
+                              ? Colors.transparent
+                              : const Color(0x66336B3A),
+                          border: piece.isNotEmpty
+                              ? Border.all(color: const Color(0x88336B3A), width: 3)
+                              : null,
+                        ),
+                      ),
+                    ),
+                  if (col == 0)
+                    Positioned(
+                      left: 3,
+                      top: 1,
+                      child: Text(
+                        (8 - row).toString(),
+                        style: TextStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w700,
+                          color: light ? _darkSquare : _lightSquare,
+                        ),
+                      ),
+                    ),
+                  if (row == 7)
+                    Positioned(
+                      right: 3,
+                      bottom: 0,
+                      child: Text(
+                        'abcdefgh'[col],
+                        style: TextStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w700,
+                          color: light ? _darkSquare : _lightSquare,
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
-
   String _glyph(String piece) {
     const glyphs = {
       'K': '♔', 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'P': '♙',
@@ -1436,8 +1577,8 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                               onTap: _openMatchPanel,
                               customBorder: const CircleBorder(),
                               child: const SizedBox(
-                                width: 46,
-                                height: 46,
+                                width: 42,
+                                height: 42,
                                 child: Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   color: Colors.white,
@@ -1679,36 +1820,36 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   ) {
     final enabled = action != null && !_busy;
     return SizedBox(
-      width: 86,
+      width: 76,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Material(
-            color: accent.withValues(alpha: enabled ? .12 : .06),
+            color: accent.withValues(alpha: enabled ? .07 : .035),
             shape: const CircleBorder(),
             child: InkWell(
               onTap: enabled ? action : null,
               customBorder: const CircleBorder(),
               child: SizedBox(
-                width: 58,
-                height: 58,
+                width: 46,
+                height: 46,
                 child: Icon(
                   icon,
-                  size: 25,
+                  size: 20,
                   color: enabled ? accent : foreground.withValues(alpha: .4),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 4),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: foreground,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
