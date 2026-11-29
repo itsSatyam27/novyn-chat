@@ -1842,12 +1842,16 @@ async function restoreFinishedChatGameHistory() {
 }
 
 const gameHistoryRecoveryInFlight = new Map();
+const gameHistoryRecoveryLastRun = new Map();
+const GAME_HISTORY_RECOVERY_COOLDOWN_MS = 30_000;
 
 async function restoreFinishedGameHistoryForUser(userKey) {
   const accountKey = normalizeName(userKey);
   if (!accountKey || !mongoGameHistoryCollection) return;
   const activeRecovery = gameHistoryRecoveryInFlight.get(accountKey);
   if (activeRecovery) return activeRecovery;
+  const lastRecoveryAt = gameHistoryRecoveryLastRun.get(accountKey) || 0;
+  if (Date.now() - lastRecoveryAt < GAME_HISTORY_RECOVERY_COOLDOWN_MS) return;
 
   const recovery = (async () => {
     const recordsById = new Map();
@@ -1892,6 +1896,11 @@ async function restoreFinishedGameHistoryForUser(userKey) {
       if (!restored) {
         throw new Error("Could not restore all finished game records.");
       }
+    }
+    gameHistoryRecoveryLastRun.set(accountKey, Date.now());
+    if (gameHistoryRecoveryLastRun.size > 2000) {
+      const oldestAccount = gameHistoryRecoveryLastRun.keys().next().value;
+      if (oldestAccount) gameHistoryRecoveryLastRun.delete(oldestAccount);
     }
   })().finally(() => {
     if (gameHistoryRecoveryInFlight.get(accountKey) === recovery) {
