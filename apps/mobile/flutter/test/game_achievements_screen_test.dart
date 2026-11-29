@@ -133,7 +133,9 @@ void main() {
       (index) => _match('chess-$index', 'chess', 10 + index),
     );
 
-    tester.view.physicalSize = const Size(780, 1688);
+    // Keep the full unlocked grid inside the test viewport so its lazy
+    // sliver children are built before exercising the Claim buttons.
+    tester.view.physicalSize = const Size(780, 4000);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -150,8 +152,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final claimButton = find.text('Claim');
-    await _dragVerticalUntilFound(tester, claimButton);
-    await tester.tap(claimButton);
+    expect(claimButton, findsWidgets);
+    await tester.tap(claimButton.first);
     await tester.pumpAndSettle();
 
     expect(claimCalls, 1);
