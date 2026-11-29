@@ -2286,7 +2286,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     final hasText = _ctrl.text.trim().isNotEmpty;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final useDinoTheme = _isDinoChatTheme(socket.chatWallpaper);
+    final chatWallpaperReady = socket.chatWallpaperReady;
+    final useDinoTheme =
+        chatWallpaperReady && _isDinoChatTheme(socket.chatWallpaper);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -2589,7 +2591,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                     onSelected: _handleAttachment,
                     iconColor: useDinoTheme
                         ? _dinoChatAccent
-                        : theme.colorScheme.primary,
+                        : chatWallpaperReady
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -2619,8 +2623,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                       BoxShadow(
                         color: useDinoTheme
                             ? _dinoChatAccent.withValues(alpha: .08)
-                            : const Color(0xFF3F358B)
-                                .withValues(alpha: isDark ? 0.0 : 0.06),
+                            : chatWallpaperReady
+                                ? const Color(0xFF3F358B)
+                                    .withValues(alpha: isDark ? 0.0 : 0.06)
+                                : theme.colorScheme.onSurfaceVariant
+                                    .withValues(alpha: .025),
                         blurRadius: 14,
                         offset: const Offset(0, 4),
                       ),
@@ -2642,7 +2649,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                   : TextInputAction.newline,
                           cursorColor: useDinoTheme
                               ? _dinoChatAccent
-                              : theme.colorScheme.primary,
+                              : chatWallpaperReady
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontSize:
@@ -2722,17 +2731,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                               _dinoChatAccent,
                               Color.lerp(_dinoChatAccent, Colors.black, .12)!,
                             ]
-                          : hasText
+                          : !chatWallpaperReady
                               ? [
-                                  theme.colorScheme.primary,
-                                  Color.lerp(theme.colorScheme.primary,
-                                      Colors.black, 0.14)!
+                                  theme.colorScheme.surfaceContainerHighest,
+                                  theme.colorScheme.surface,
                                 ]
-                              : [
-                                  theme.colorScheme.primary,
-                                  Color.lerp(theme.colorScheme.primary,
-                                      Colors.black, 0.10)!
-                                ],
+                              : hasText
+                                  ? [
+                                      theme.colorScheme.primary,
+                                      Color.lerp(theme.colorScheme.primary,
+                                          Colors.black, 0.14)!
+                                    ]
+                                  : [
+                                      theme.colorScheme.primary,
+                                      Color.lerp(theme.colorScheme.primary,
+                                          Colors.black, 0.10)!
+                                    ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -2741,7 +2755,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                       BoxShadow(
                         color: (useDinoTheme
                                 ? _dinoChatAccent
-                                : theme.colorScheme.primary)
+                                : chatWallpaperReady
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant)
                             .withValues(alpha: _isRecordingVoice ? 0.28 : 0.20),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
@@ -2761,7 +2777,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                               ? Icons.stop_rounded
                               : Icons.mic_rounded),
                       key: ValueKey('$hasText-$_isRecordingVoice'),
-                      color: Colors.white,
+                      color: chatWallpaperReady
+                          ? Colors.white
+                          : theme.colorScheme.onSurfaceVariant,
                       size: 21,
                     ),
                   ),
