@@ -1078,7 +1078,7 @@ app.post("/api/games/achievements/:achievementId/claim", requireUser, requireCsr
 
     const matches = await mongoGameHistoryCollection
       .find({ userKey: req.userKey, source: "server" }, {
-        projection: { _id: 0, gameType: 1, result: 1, playedAt: 1, source: 1, isBotMatch: 1 },
+        projection: { _id: 1, gameType: 1, result: 1, playedAt: 1, source: 1, isBotMatch: 1 },
       })
       .sort({ playedAt: 1 })
       .limit(2000)
