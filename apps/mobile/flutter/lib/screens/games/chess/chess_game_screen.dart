@@ -1758,6 +1758,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                   ],
               ),
             ),
+          ),
           if (_practiceChatBubble.isNotEmpty)
             Align(
               alignment: Alignment.centerRight,
