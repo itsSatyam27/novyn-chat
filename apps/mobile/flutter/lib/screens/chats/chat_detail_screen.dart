@@ -163,6 +163,7 @@ class _ChatContentSnapshot {
     required this.peerIsTyping,
     required this.peerIsRecordingVoice,
     required this.chatWallpaper,
+    required this.chatWallpaperReady,
     required this.messageStatusRevision,
   });
 
@@ -170,6 +171,7 @@ class _ChatContentSnapshot {
   final bool peerIsTyping;
   final bool peerIsRecordingVoice;
   final String chatWallpaper;
+  final bool chatWallpaperReady;
   final int messageStatusRevision;
 
   @override
@@ -179,6 +181,7 @@ class _ChatContentSnapshot {
         peerIsTyping != other.peerIsTyping ||
         peerIsRecordingVoice != other.peerIsRecordingVoice ||
         chatWallpaper != other.chatWallpaper ||
+        chatWallpaperReady != other.chatWallpaperReady ||
         messageStatusRevision != other.messageStatusRevision ||
         messages.length != other.messages.length) {
       return false;
@@ -192,6 +195,7 @@ class _ChatContentSnapshot {
         peerIsTyping,
         peerIsRecordingVoice,
         chatWallpaper,
+        chatWallpaperReady,
         messageStatusRevision,
       );
 }
@@ -949,6 +953,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         peerIsTyping: service.peerIsTyping,
         peerIsRecordingVoice: service.peerIsRecordingVoice,
         chatWallpaper: service.chatWallpaper,
+        chatWallpaperReady: service.chatWallpaperReady,
         messageStatusRevision: service.messageStatusRevision,
       ),
     );
@@ -959,10 +964,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       children: [
         Positioned.fill(
           child: DecoratedBox(
-            decoration: _wallpaperDecoration(snapshot.chatWallpaper),
+            decoration: snapshot.chatWallpaperReady
+                ? _wallpaperDecoration(snapshot.chatWallpaper)
+                : BoxDecoration(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                  ),
           ),
         ),
-        if (_isDinoChatTheme(snapshot.chatWallpaper))
+        if (snapshot.chatWallpaperReady &&
+            _isDinoChatTheme(snapshot.chatWallpaper))
           Positioned.fill(
             child: IgnorePointer(
               child: SvgPicture.asset(
@@ -971,7 +981,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               ),
             ),
           ),
-        if (snapshot.chatWallpaper.trim().isEmpty)
+        if (snapshot.chatWallpaperReady &&
+            snapshot.chatWallpaper.trim().isEmpty)
           Positioned.fill(
             child: Builder(
               builder: (wallpaperContext) {
@@ -1040,12 +1051,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                             ),
                             child: Builder(
                               builder: (buttonContext) {
-                                final dino =
-                                    _isDinoChatTheme(socket.chatWallpaper);
+                                final dino = snapshot.chatWallpaperReady &&
+                                    _isDinoChatTheme(snapshot.chatWallpaper);
                                 final scheme = Theme.of(buttonContext).colorScheme;
-                                final accent = dino ? _dinoChatAccent : scheme.primary;
+                                final accent = dino
+                                    ? _dinoChatAccent
+                                    : snapshot.chatWallpaperReady
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant;
                                 return Material(
-                                  color: dino ? _dinoOutgoingBubble : scheme.surface,
+                                  color: dino
+                                      ? _dinoOutgoingBubble
+                                      : snapshot.chatWallpaperReady
+                                          ? scheme.surface
+                                          : scheme.surfaceContainerHighest,
                                   elevation: 7,
                                   shape: const CircleBorder(),
                                   child: InkWell(
