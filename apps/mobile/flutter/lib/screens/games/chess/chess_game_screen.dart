@@ -195,8 +195,11 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   void _handleSocketConnectionState() {
     if (!mounted || _socket == null || _offlineBot) return;
     final connected = _socket!.isConnected;
-    if (connected && !_lastSocketConnected) _syncFromSocket();
+    if (connected == _lastSocketConnected) return;
+    final reconnected = connected && !_lastSocketConnected;
     _lastSocketConnected = connected;
+    setState(() {});
+    if (reconnected) _syncFromSocket();
   }
 
   void _handleGameUpdatePacket(Map<String, dynamic> packet) {
