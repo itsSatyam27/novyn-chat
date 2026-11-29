@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../services/socket_service.dart';
 import '../screens/games/raja_mantri/raja_mantri_online_game_screen.dart';
 import '../screens/games/shared/room/game_room_screen.dart';
+import 'in_app_notification_banner.dart';
 
 /// App-wide, non-modal game invitation surface.
 ///
@@ -405,17 +406,17 @@ class _GameInvitationOverlayState extends State<GameInvitationOverlay> {
 
     final canRespond = _socket?.isConnected == true &&
         _socket?.isAuthenticated == true;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final sender = invitation['displayName']?.toString().trim().isNotEmpty == true
         ? invitation['displayName'].toString().trim()
         : invitation['from']?.toString().trim().isNotEmpty == true
             ? invitation['from'].toString().trim()
             : 'Your friend';
     final game = _gameName(invitation['gameType']?.toString() ?? '');
+    final statusText = _actionError ??
+        (!canRespond ? 'Reconnect to accept or decline this invitation.' : null);
 
     return Positioned(
-      top: MediaQuery.of(context).padding.top + 72,
+      top: MediaQuery.of(context).padding.top + 8,
       left: 12,
       right: 12,
       child: SafeArea(
@@ -425,114 +426,51 @@ class _GameInvitationOverlayState extends State<GameInvitationOverlay> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: Material(
-              color: colors.surface,
-              elevation: 12,
-              shadowColor: Colors.black.withValues(alpha: .18),
-              borderRadius: BorderRadius.circular(22),
-              clipBehavior: Clip.antiAlias,
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: colors.outlineVariant.withValues(alpha: .65),
+            child: InAppNotificationBanner(
+              title: 'Game invitation',
+              body: '$sender invited you to play $game',
+              subtitle: statusText,
+              leading: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.sports_esports_rounded,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      size: 22,
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 22,
-                          backgroundColor: colors.primaryContainer,
-                          child: Icon(
-                            Icons.sports_esports_rounded,
-                            color: colors.onPrimaryContainer,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Game invitation',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '$sender invited you to play $game',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (_working)
-                          const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                      ],
-                    ),
-                    if (_actionError != null || !canRespond) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _actionError ??
-                            'Reconnect to accept or decline this invitation.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: _actionError != null
-                              ? colors.error
-                              : colors.onSurfaceVariant,
-                        ),
+                  if (_working)
+                    SizedBox(
+                      width: 46,
+                      height: 46,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
-                    ],
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Spacer(),
-                        OutlinedButton(
-                          onPressed:
-                              _working || !canRespond ? null : _declineInvitation,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(94, 38),
-                            padding: const EdgeInsets.symmetric(horizontal: 15),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                          ),
-                          child: const Text('Decline'),
-                        ),
-                        const SizedBox(width: 8),
-                        FilledButton.icon(
-                          onPressed:
-                              _working || !canRespond ? null : _acceptInvitation,
-                          icon: const Icon(Icons.check_rounded, size: 17),
-                          label: const Text('Accept'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(106, 38),
-                            padding: const EdgeInsets.symmetric(horizontal: 15),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
-                  ],
-                ),
+                ],
               ),
+              actions: [
+                InAppNotificationAction(
+                  label: 'Decline',
+                  destructive: true,
+                  enabled: !_working && canRespond,
+                  onPressed: _declineInvitation,
+                ),
+                InAppNotificationAction(
+                  label: 'Accept',
+                  primary: true,
+                  enabled: !_working && canRespond,
+                  onPressed: _acceptInvitation,
+                ),
+              ],
             ),
           ),
         ),
