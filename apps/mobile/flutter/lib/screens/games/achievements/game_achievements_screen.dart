@@ -201,13 +201,18 @@ class _GameAchievementsScreenState extends State<GameAchievementsScreen> {
         .toList(growable: false);
     final unlocked = allItems.where((item) => item.isUnlocked).toList();
     final inProgress = allItems.where((item) => !item.isUnlocked).toList();
-    final nextGoal = inProgress
-        .fold<GameAchievement?>(null, (best, item) {
-          if (best == null) return item;
-          if (item.progressFraction > best.progressFraction) return item;
-          if (item.progressFraction < best.progressFraction) return best;
-          return _goalPriority(item.id) > _goalPriority(best.id) ? item : best;
-        });
+    final hasAnyProgress = inProgress.any((item) => item.safeProgress > 0);
+    final nextGoal = !hasAnyProgress
+        ? inProgress.firstWhere(
+            (item) => item.id == 'first_match',
+            orElse: () => inProgress.first,
+          )
+        : inProgress.fold<GameAchievement?>(null, (best, item) {
+            if (best == null) return item;
+            if (item.progressFraction > best.progressFraction) return item;
+            if (item.progressFraction < best.progressFraction) return best;
+            return _goalPriority(item.id) > _goalPriority(best.id) ? item : best;
+          });
     final dailyStreak = _dailyPlayStreak(widget.matches);
     final shownUnlocked = _statusFilter == 'In progress' ? <GameAchievement>[] : unlocked;
     final shownProgress = _statusFilter == 'Unlocked' ? <GameAchievement>[] : inProgress;
