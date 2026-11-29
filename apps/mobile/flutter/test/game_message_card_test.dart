@@ -170,6 +170,13 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, 'Close room'));
     await tester.pumpAndSettle();
+    final confirmClose = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(FilledButton, 'Close room'),
+    );
+    expect(confirmClose, findsOneWidget);
+    await tester.tap(confirmClose);
+    await tester.pumpAndSettle();
     expect(socket.sentMoveData, {'action': 'leave_room'});
     expect(tester.takeException(), isNull);
   });
