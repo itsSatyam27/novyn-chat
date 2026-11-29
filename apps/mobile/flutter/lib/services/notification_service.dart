@@ -2270,72 +2270,40 @@ class NotificationService {
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
               context.mounted;
       if (isAppResumed && !isGroupCall) {
+        if (isIncoming) {
+          showIncomingCallBanner(message.data, context);
+          return;
+        }
         _presentInAppNotification(
           context,
-          persistent: isIncoming,
           builder: (dismiss) => InAppNotificationBanner(
-            title: isIncoming
-                ? (isVideo ? 'Incoming video call' : 'Incoming voice call')
-                : (isVideo ? 'Missed video call' : 'Missed voice call'),
-            body: isIncoming
-                ? '$caller is calling you'
-                : 'You missed a call from $caller',
+            title: isVideo ? 'Missed video call' : 'Missed voice call',
+            body: 'You missed a call from $caller',
             leading: _notificationIcon(
               context,
               isVideo ? Icons.videocam_rounded : Icons.call_rounded,
-              tone: isIncoming
-                  ? Theme.of(context).colorScheme.primary
-                  : (isVideo
-                      ? Theme.of(context).colorScheme.tertiary
-                      : Theme.of(context).colorScheme.error),
+              tone: isVideo
+                  ? Theme.of(context).colorScheme.tertiary
+                  : Theme.of(context).colorScheme.error,
             ),
-            actions: isIncoming
-                ? [
-                    InAppNotificationAction(
-                      label: 'Decline',
-                      destructive: true,
-                      onPressed: () {
-                        unawaited(_declineIncomingCall(
-                          caller,
-                          callId,
-                          context,
-                          dismiss,
-                        ));
-                      },
-                    ),
-                    InAppNotificationAction(
-                      label: 'Answer',
-                      primary: true,
-                      onPressed: () {
-                        unawaited(_answerIncomingCall(
-                          caller,
-                          callId,
-                          isVideo,
-                          context,
-                          callExpiresAt,
-                          dismiss,
-                        ));
-                      },
-                    ),
-                  ]
-                : [
-                    InAppNotificationAction(
-                      label: 'Dismiss',
-                      onPressed: dismiss,
-                    ),
-                    InAppNotificationAction(
-                      label: 'Call back',
-                      primary: true,
-                      onPressed: () {
-                        unawaited(_callBackFromNotification(
-                          caller,
-                          isVideo,
-                          context,
-                          dismiss: dismiss,
-                        ));
-                      },
-                    ),
-                  ],
+            actions: [
+              InAppNotificationAction(
+                label: 'Dismiss',
+                onPressed: dismiss,
+              ),
+              InAppNotificationAction(
+                label: 'Call back',
+                primary: true,
+                onPressed: () {
+                  unawaited(_callBackFromNotification(
+                    caller,
+                    isVideo,
+                    context,
+                    dismiss: dismiss,
+                  ));
+                },
+              ),
+            ],
             onDismiss: dismiss,
           ),
         );
@@ -2410,6 +2378,71 @@ class NotificationService {
       if (_socket?.isConnected == true) return;
       unawaited(_showPushMessageNotification(message.data));
     }
+  }
+
+  static void showIncomingCallBanner(
+    Map<String, dynamic> data,
+    BuildContext context,
+  ) {
+    if (!context.mounted) return;
+    final caller = data['from']?.toString().trim() ??
+        data['callerId']?.toString().trim() ??
+        '';
+    final callId = data['callId']?.toString().trim() ?? '';
+    if (caller.isEmpty || callId.isEmpty) return;
+    final displayName = data['fromDisplayName']?.toString().trim().isNotEmpty == true
+        ? data['fromDisplayName'].toString().trim()
+        : caller;
+    final isVideo = data['isVideo'] == true ||
+        data['isVideo']?.toString() == '1' ||
+        data['isVideo']?.toString().toLowerCase() == 'true';
+    final expiry = int.tryParse(data['callExpiresAt']?.toString() ?? '');
+    final expiresAt = expiry == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(expiry);
+
+    _presentInAppNotification(
+      context,
+      persistent: true,
+      builder: (dismiss) => InAppNotificationBanner(
+        title: isVideo ? 'Incoming video call' : 'Incoming voice call',
+        body: '$displayName is calling you',
+        leading: _notificationIcon(
+          context,
+          isVideo ? Icons.videocam_rounded : Icons.call_rounded,
+          tone: Theme.of(context).colorScheme.primary,
+        ),
+        actions: [
+          InAppNotificationAction(
+            label: 'Decline',
+            destructive: true,
+            onPressed: () {
+              unawaited(_declineIncomingCall(
+                caller,
+                callId,
+                context,
+                dismiss,
+              ));
+            },
+          ),
+          InAppNotificationAction(
+            label: 'Answer',
+            primary: true,
+            onPressed: () {
+              unawaited(_answerIncomingCall(
+                caller,
+                callId,
+                isVideo,
+                context,
+                expiresAt,
+                dismiss,
+              ));
+            },
+          ),
+        ],
+        onDismiss: dismiss,
+      ),
+    );
   }
 
   static Future<bool> _ensureNotificationSocketReady(
