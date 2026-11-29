@@ -137,4 +137,31 @@ void main() {
     expect(boardY, lessThan(playerY));
     expect(playerY, lessThan(statusY));
   });
+
+  testWidgets('offline Chess briefly highlights both squares after a move', (tester) async {
+    _setPortraitTestSize(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChessGameScreen(
+          currentUsername: 'tester',
+          initialGame: _game(),
+          isOfflineBot: true,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // White's e2 pawn moves to e4. Both the source and destination squares
+    // must glow briefly, then return to their normal board colors.
+    await tester.tap(find.byKey(const ValueKey('chess-square-52')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('chess-square-36')));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('last-move-highlight-52')), findsOneWidget);
+    expect(find.byKey(const ValueKey('last-move-highlight-36')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1501));
+    expect(find.byKey(const ValueKey('last-move-highlight-52')), findsNothing);
+    expect(find.byKey(const ValueKey('last-move-highlight-36')), findsNothing);
+  });
 }
