@@ -7,17 +7,20 @@ class RajaMantriPlayerGrid extends StatelessWidget {
     super.key,
     required this.children,
     this.spacing = 10,
+    this.tileHeight,
   });
 
   final List<Widget> children;
   final double spacing;
+  final double? tileHeight;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final tileWidth = (constraints.maxWidth - spacing) / 2;
-        final tileHeight = (tileWidth / 1.55).clamp(104.0, 140.0).toDouble();
+        final resolvedTileHeight = tileHeight ??
+            (tileWidth / 1.55).clamp(104.0, 140.0).toDouble();
         return GridView.builder(
           key: const ValueKey('raja-mantri-player-grid'),
           shrinkWrap: true,
@@ -28,7 +31,7 @@ class RajaMantriPlayerGrid extends StatelessWidget {
             crossAxisCount: 2,
             crossAxisSpacing: spacing,
             mainAxisSpacing: spacing,
-            mainAxisExtent: tileHeight,
+            mainAxisExtent: resolvedTileHeight,
           ),
           itemBuilder: (context, index) => children[index],
         );
