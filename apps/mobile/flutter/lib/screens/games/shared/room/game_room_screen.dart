@@ -130,6 +130,10 @@ class _GameRoomScreenState extends State<GameRoomScreen> {
   bool _leftRoom = false;
   bool _allowPop = false;
 
+  bool get _isOfflineBotRoom =>
+      widget.initialGame['isOfflineBot'] == true ||
+      widget.peerUsername == 'AI Bot';
+
   @override
   void initState() {
     super.initState();
@@ -159,8 +163,7 @@ class _GameRoomScreenState extends State<GameRoomScreen> {
   }
 
   void _notifyLeaveRoom() {
-    if (_leftRoom || widget.initialGame['isOfflineBot'] == true ||
-        widget.peerUsername == 'AI Bot') {
+    if (_leftRoom || _isOfflineBotRoom) {
       return;
     }
     final s = _socket;
@@ -192,7 +195,11 @@ class _GameRoomScreenState extends State<GameRoomScreen> {
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Leave match?'),
-            content: const Text('Leaving now will end the match and award the win to the other player.'),
+            content: Text(
+              _isOfflineBotRoom
+                  ? 'Leave this practice match? Your current game progress will be lost.'
+                  : 'Leaving now will end the match and award the win to the other player.',
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -212,7 +219,11 @@ class _GameRoomScreenState extends State<GameRoomScreen> {
     try {
       final socket = _socket ?? context.read<SocketService>();
       final current = _currentGame(socket) ?? widget.initialGame;
-      if (current['state']?.toString() != 'finished') {
+      final isOfflineBot = _isOfflineBotRoom || current['isOfflineBot'] == true;
+      // Bot practice matches exist only on this device. Their generated
+      // bot_<timestamp> message IDs are not server game records, so leaving
+      // must never send a makeGameMove/leave_room request.
+      if (!isOfflineBot && current['state']?.toString() != 'finished') {
         final randomId = widget.randomSessionId;
         if (randomId != null && randomId.isNotEmpty) {
           await socket.moveRandomGame(randomId, const {'action': 'leave_room'});
