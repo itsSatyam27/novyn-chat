@@ -276,6 +276,8 @@ class SocketService extends ChangeNotifier {
   Function(Map)? onGameInvitationReceived;
   final StreamController<Map<String, dynamic>> _gameInvitationStreamController =
       StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _gameUpdateStreamController =
+      StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<Map<String, dynamic>> _gameInvitationTimeoutStreamController =
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<String> _gameInvitationResolvedStreamController =
@@ -283,6 +285,8 @@ class SocketService extends ChangeNotifier {
 
   Stream<Map<String, dynamic>> get gameInvitationStream =>
       _gameInvitationStreamController.stream;
+  Stream<Map<String, dynamic>> get gameUpdateStream =>
+      _gameUpdateStreamController.stream;
   Stream<Map<String, dynamic>> get gameInvitationTimeoutStream =>
       _gameInvitationTimeoutStreamController.stream;
   Stream<String> get gameInvitationResolvedStream =>
@@ -1348,6 +1352,9 @@ class SocketService extends ChangeNotifier {
       final messageId = packet['messageId']?.toString() ?? '';
       final rawGame = packet['game'];
       if (rawGame is! Map) return;
+      if (!_gameUpdateStreamController.isClosed) {
+        _gameUpdateStreamController.add(packet);
+      }
       onGameMoveUpdated?.call(packet);
       if (messageId.isEmpty) return;
       final index = _messages.indexWhere((message) => message.id == messageId);
@@ -1795,6 +1802,9 @@ class SocketService extends ChangeNotifier {
       final game = packet['game'];
       if (sessionId.isEmpty || game is! Map) return;
       _randomGames[sessionId] = Map<String, dynamic>.from(game);
+      if (!_gameUpdateStreamController.isClosed) {
+        _gameUpdateStreamController.add(packet);
+      }
       notifyListeners();
     });
     _socket!.on('random_match_found', (data) {
@@ -1804,6 +1814,9 @@ class SocketService extends ChangeNotifier {
       final game = packet['game'];
       if (sessionId.isNotEmpty && game is Map) {
         _randomGames[sessionId] = Map<String, dynamic>.from(game);
+        if (!_gameUpdateStreamController.isClosed) {
+          _gameUpdateStreamController.add(packet);
+        }
         notifyListeners();
       }
       onRandomMatchFound?.call(packet);
@@ -1815,6 +1828,9 @@ class SocketService extends ChangeNotifier {
       final game = packet['game'];
       if (sessionId.isEmpty || game is! Map) return;
       _randomGames[sessionId] = Map<String, dynamic>.from(game);
+      if (!_gameUpdateStreamController.isClosed) {
+        _gameUpdateStreamController.add(packet);
+      }
       notifyListeners();
       onRandomGameUpdated?.call(packet);
     });
@@ -4894,6 +4910,7 @@ class SocketService extends ChangeNotifier {
     _audioPlayer.dispose();
     contacts.dispose();
     unawaited(_gameInvitationStreamController.close());
+    unawaited(_gameUpdateStreamController.close());
     unawaited(_gameInvitationTimeoutStreamController.close());
     unawaited(_gameInvitationResolvedStreamController.close());
     super.dispose();
