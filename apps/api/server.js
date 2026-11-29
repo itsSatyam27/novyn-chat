@@ -24,6 +24,10 @@ const { PublicGameMatchmaking } = require("./server/realtime/game-matchmaking");
 const { loadMatchmakingSkill, normalizeGameType } = require("./server/realtime/game-matchmaking-skill");
 const { listActiveRandomGamesForPlayer } = require("./server/realtime/random-game-session-restore");
 const { buildGameLeaderboard, normalizeLeaderboardGame } = require("./game-leaderboard");
+const {
+  getGameAchievementReward,
+  isGameAchievementUnlocked,
+} = require("./server/games/achievement-rewards");
 const { emitGameInvitationTimeoutToParticipants } = require("./server/realtime/game-invitation-lifecycle");
 const { RajaMantriMatchmaking } = require("./server/realtime/raja-mantri-matchmaking");
 const {
@@ -1018,6 +1022,92 @@ app.post("/api/games/history", requireUser, requireCsrf, async (req, res) => {
     }
   }
   return res.json({ ok: true, saved: verified, skipped: incoming.length - verified });
+});
+
+// Achievement rewards are account-scoped and can only be claimed against
+// verified, server-authored match history. The history collection's _id keeps
+// each claim idempotent without trusting client-submitted progress.
+app.get("/api/games/achievements/rewards", requireUser, async (req, res) => {
+  if (!mongoGameHistoryCollection) {
+    return res.status(503).json({ error: "Game rewards are temporarily unavailable." });
+  }
+  try {
+    const claims = await mongoGameHistoryCollection
+      .find({ userKey: req.userKey, source: "achievement_reward" }, {
+        projection: { _id: 0, achievementId: 1, rewardXp: 1 },
+      })
+      .toArray();
+    const claimedIds = claims
+      .map((claim) => String(claim.achievementId || ""))
+      .filter((id) => getGameAchievementReward(id));
+    const totalBonusXp = claims.reduce((total, claim) => {
+      const reward = getGameAchievementReward(String(claim.achievementId || ""));
+      return total + (reward ? reward.xp : 0);
+    }, 0);
+    return res.json({ ok: true, claimedIds, totalBonusXp });
+  } catch (error) {
+    console.warn("[NovynGames] Achievement reward read failed:", error?.message || error);
+    return res.status(503).json({ error: "Game rewards could not be loaded." });
+  }
+});
+
+app.post("/api/games/achievements/:achievementId/claim", requireUser, requireCsrf, async (req, res) => {
+  if (!mongoGameHistoryCollection) {
+    return res.status(503).json({ error: "Game rewards are temporarily unavailable." });
+  }
+  const achievementId = String(req.params.achievementId || "").trim().slice(0, 60);
+  const reward = getGameAchievementReward(achievementId);
+  if (!reward) {
+    return res.status(400).json({ error: "Unknown achievement reward." });
+  }
+
+  try {
+    const existing = await mongoGameHistoryCollection.findOne({
+      _id: req.userKey + ":achievement_reward:" + achievementId,
+      userKey: req.userKey,
+      source: "achievement_reward",
+    });
+    if (existing) {
+      return res.json({
+        ok: true,
+        claimed: false,
+        alreadyClaimed: true,
+        rewardXp: reward.xp,
+      });
+    }
+
+    const matches = await mongoGameHistoryCollection
+      .find({ userKey: req.userKey, source: "server" }, {
+        projection: { _id: 1, gameType: 1, result: 1, playedAt: 1, source: 1, isBotMatch: 1 },
+      })
+      .sort({ playedAt: 1 })
+      .limit(2000)
+      .toArray();
+    if (!isGameAchievementUnlocked(matches, achievementId)) {
+      return res.status(409).json({ error: "Complete this achievement before claiming its reward." });
+    }
+
+    await mongoGameHistoryCollection.insertOne({
+      _id: req.userKey + ":achievement_reward:" + achievementId,
+      userKey: req.userKey,
+      source: "achievement_reward",
+      achievementId,
+      rewardXp: reward.xp,
+      claimedAt: new Date().toISOString(),
+    });
+    return res.json({ ok: true, claimed: true, rewardXp: reward.xp });
+  } catch (error) {
+    if (error?.code === 11000) {
+      return res.json({
+        ok: true,
+        claimed: false,
+        alreadyClaimed: true,
+        rewardXp: reward.xp,
+      });
+    }
+    console.warn("[NovynGames] Achievement reward claim failed:", error?.message || error);
+    return res.status(503).json({ error: "The reward could not be claimed. Please retry." });
+  }
 });
 
 // Leaderboards aggregate persisted non-bot match records for registered accounts.

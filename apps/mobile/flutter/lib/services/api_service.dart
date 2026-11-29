@@ -1204,6 +1204,64 @@ class ApiService {
     }
   }
 
+  /// Fetch server-owned achievement reward claims for the signed-in account.
+  static Future<Map<String, dynamic>?> getGameAchievementRewards() async {
+    await initializeSessionStorage();
+    if (_cookieHeader.isEmpty) return null;
+    try {
+      Future<http.Response> request() => http
+          .get(
+            Uri.parse('$baseUrl/api/games/achievements/rewards'),
+            headers: _authHeaders,
+          )
+          .timeout(const Duration(seconds: 12));
+      var response = await request();
+      if (response.statusCode == 401) {
+        final refreshed = await refreshSessionStatus();
+        if (refreshed == 200) response = await request();
+      }
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map || decoded['claimedIds'] is! List) return null;
+      return Map<String, dynamic>.from(decoded);
+    } catch (error) {
+      debugPrint('[NovynGames] Achievement reward read deferred: $error');
+      return null;
+    }
+  }
+
+  /// Claim a reward only after the server verifies the achievement against
+  /// account-scoped, server-authored human match history.
+  static Future<Map<String, dynamic>?> claimGameAchievementReward(
+    String achievementId,
+  ) async {
+    await initializeSessionStorage();
+    if (_cookieHeader.isEmpty || achievementId.trim().isEmpty) return null;
+    try {
+      Future<http.Response> request() async => http
+          .post(
+            Uri.parse('$baseUrl/api/games/achievements/${Uri.encodeComponent(achievementId)}/claim'),
+            headers: await _csrfHeaders(),
+            body: jsonEncode(const <String, dynamic>{}),
+          )
+          .timeout(const Duration(seconds: 15));
+      var response = await request();
+      if (response.statusCode == 401) {
+        final refreshed = await refreshSessionStatus();
+        if (refreshed == 200) response = await request();
+      }
+      if (response.statusCode != 200 && response.statusCode != 409) {
+        return null;
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) return null;
+      return Map<String, dynamic>.from(decoded);
+    } catch (error) {
+      debugPrint('[NovynGames] Achievement reward claim deferred: $error');
+      return null;
+    }
+  }
+
   /// Fetch authenticated Friends or Global rankings from server-verified matches.
   static Future<Map<String, dynamic>> getGameLeaderboard({
     String scope = 'friends',

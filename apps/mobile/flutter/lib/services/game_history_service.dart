@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
+import 'game_achievement_rewards_service.dart';
 
 class GameHistoryEntry {
   const GameHistoryEntry({
@@ -43,12 +44,16 @@ class GameHistoryEntry {
 }
 
 class GameStatsSnapshot {
-  const GameStatsSnapshot(this.matches);
+  const GameStatsSnapshot(
+    this.matches, {
+    this.achievementBonusXp = 0,
+  });
 
   static const empty = GameStatsSnapshot(<GameHistoryEntry>[]);
   static const xpPerLevel = 500;
 
   final List<GameHistoryEntry> matches;
+  final int achievementBonusXp;
 
   int get total => matches.length;
   int get wins => matches.where((match) => match.result == 'win').length;
@@ -141,7 +146,7 @@ class GameStatsSnapshot {
       final day = DateTime(local.year, local.month, local.day);
       if (firstHumanWinDays.add(day)) xp += 10;
     }
-    return xp;
+    return xp + achievementBonusXp;
   }
 
   int get level => (totalXp ~/ xpPerLevel) + 1;
@@ -245,6 +250,7 @@ class GameHistoryService {
 
   static Future<GameStatsSnapshot> load(String username) async {
     if (username.trim().isEmpty) return GameStatsSnapshot.empty;
+    final rewardsFuture = GameAchievementRewardsService.load(username);
 
     // The local cache is read first so the history remains usable offline.
     // A missing cache is not an empty account: always try the cloud source too.
@@ -268,7 +274,11 @@ class GameHistoryService {
     }
 
     if (cloud == null) {
-      return GameStatsSnapshot(List<GameHistoryEntry>.unmodifiable(localMatches));
+      final rewards = await rewardsFuture;
+      return GameStatsSnapshot(
+        List<GameHistoryEntry>.unmodifiable(localMatches),
+        achievementBonusXp: rewards.totalBonusXp,
+      );
     }
 
     // Server records are authoritative for matching IDs. Local-only entries
@@ -291,7 +301,11 @@ class GameHistoryService {
         // A cache write failure must not discard the loaded cloud history.
       }
     }
-    return GameStatsSnapshot(List<GameHistoryEntry>.unmodifiable(synced));
+    final rewards = await rewardsFuture;
+    return GameStatsSnapshot(
+      List<GameHistoryEntry>.unmodifiable(synced),
+      achievementBonusXp: rewards.totalBonusXp,
+    );
   }
 
   static Future<void> recordFinishedMatch({

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/services/game_history_service.dart';
+import 'package:novyn/services/game_achievement_rewards_service.dart';
 import 'package:novyn/screens/games/shared/history/game_history_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +11,8 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     GameHistoryService.cloudHistoryLoaderForTesting = null;
+    GameAchievementRewardsService.resetTestHandlers();
+    GameAchievementRewardsService.loadHandlerForTesting = () async => null;
   });
 
   test('bot matches award no XP and do not affect human streaks', () async {
@@ -48,6 +51,24 @@ void main() {
     expect(stats.currentWinStreak('rps'), 2);
     expect(stats.matches.firstWhere((match) => match.id == 'rps-bot').isBotMatch,
         isTrue);
+  });
+
+  test('claimed achievement XP contributes to the existing game level', () async {
+    GameHistoryService.cloudHistoryLoaderForTesting = () async => <Map<String, dynamic>>[];
+    GameAchievementRewardsService.loadHandlerForTesting = () async => {
+          'ok': true,
+          'claimedIds': ['first_match', 'unstoppable'],
+          'totalBonusXp': 225,
+        };
+
+    final stats = await GameHistoryService.load('alice');
+
+    expect(stats.total, 0);
+    expect(stats.achievementBonusXp, 225);
+    expect(stats.totalXp, 225);
+    expect(stats.level, 1);
+    expect(stats.xpIntoCurrentLevel, 225);
+    expect(stats.xpToNextLevel, 275);
   });
 
   test('a loss resets only that game’s current win streak', () async {
