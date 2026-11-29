@@ -540,6 +540,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       ..['blackTimeMs'] = 300000
       ..['check'] = false
       ..['endReason'] = '';
+    _lastMoveHighlightTimer?.cancel();
     setState(() {
       _game = <String, dynamic>{
         ..._game,
@@ -551,6 +552,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       _selected = null;
       _busy = false;
       _timeoutClaimSent = false;
+      _highlightedMove = '';
       _message = '';
     });
     if (white == _botUser) {
