@@ -226,7 +226,9 @@ class SocketService extends ChangeNotifier {
   bool _currentChatIsGroup = false;
   bool _activeChatCaptureProtected = false;
   String _chatWallpaper = '';
+  bool _chatWallpaperReady = false;
   String get chatWallpaper => _chatWallpaper;
+  bool get chatWallpaperReady => _chatWallpaperReady;
 
   // Typing
   bool _peerIsTyping = false;
@@ -1445,6 +1447,7 @@ class SocketService extends ChangeNotifier {
               : !_currentChatIsGroup && (current == from || current == to));
       if (isCurrentConversation) {
         _chatWallpaper = wallpaper;
+        _chatWallpaperReady = true;
         notifyListeners();
       }
     });
@@ -2445,11 +2448,12 @@ class SocketService extends ChangeNotifier {
     _currentChatIsGroup = isGroup;
     // Restore the last server-confirmed local value synchronously so the
     // chat never paints its default theme while waiting for the socket reply.
-    _chatWallpaper = HybridDbService.getCachedChatWallpaperSync(
-          peerUsername,
-          isGroup: isGroup,
-        ) ??
-        '';
+    final cachedWallpaper = HybridDbService.getCachedChatWallpaperSync(
+      peerUsername,
+      isGroup: isGroup,
+    );
+    _chatWallpaper = cachedWallpaper ?? '';
+    _chatWallpaperReady = cachedWallpaper != null;
     _messages = List<Message>.from(cachedHistory);
     _peerIsTyping = false;
     _peerIsRecordingVoice =
@@ -3445,11 +3449,12 @@ class SocketService extends ChangeNotifier {
   /// Prime the visible chat theme from the device cache before the first
   /// ChatDetailScreen frame. The server response later reconciles this value.
   void primeChatWallpaper(String peerUsername, {bool isGroup = false}) {
-    _chatWallpaper = HybridDbService.getCachedChatWallpaperSync(
-          peerUsername,
-          isGroup: isGroup,
-        ) ??
-        '';
+    final cachedWallpaper = HybridDbService.getCachedChatWallpaperSync(
+      peerUsername,
+      isGroup: isGroup,
+    );
+    _chatWallpaper = cachedWallpaper ?? '';
+    _chatWallpaperReady = cachedWallpaper != null;
   }
 
   void setChatWallpaper(String wallpaper, String peerUsername,
@@ -4863,6 +4868,7 @@ class SocketService extends ChangeNotifier {
     _currentChatWith = null;
     _currentChatIsGroup = false;
     _chatWallpaper = '';
+    _chatWallpaperReady = false;
     _peerIsTyping = false;
     _peerIsRecordingVoice = false;
     _typingInChats.clear();
