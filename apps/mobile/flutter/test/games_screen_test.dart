@@ -140,7 +140,7 @@ void main() {
     expect(find.text('Achievements'), findsOneWidget);
     await tester.tap(find.text('Achievements'));
     await tester.pumpAndSettle();
-    expect(find.text('Your game milestones'), findsOneWidget);
+    expect(find.text('Game milestones'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
