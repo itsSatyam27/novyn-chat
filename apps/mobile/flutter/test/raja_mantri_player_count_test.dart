@@ -27,13 +27,70 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('three-player Raja Mantri mode builds exactly three player cards', (tester) async {
+  testWidgets('legacy three-player setting is normalized to four classic roles', (tester) async {
     await pumpMatch(tester, playerCount: 3);
 
     expect(find.text('Round 1/5'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget);
     expect(find.text('Bot 1'), findsOneWidget);
     expect(find.text('Bot 2'), findsOneWidget);
-    expect(find.text('Bot 3'), findsNothing);
+    expect(find.text('Bot 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Raja Mantri practice asks before leaving and can stay', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const RajaMantriScreen(
+                        currentUsername: 'tester',
+                        customOpponents: ['Bot 1', 'Bot 2', 'Bot 3'],
+                        playerCount: 4,
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open Raja Mantri'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Raja Mantri'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Round 1/5'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump();
+    expect(find.text('Leave Raja Mantri?'), findsOneWidget);
+    expect(
+      find.text('Your current practice game will be lost. Do you want to leave?'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Stay'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Round 1/5'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump();
+    expect(find.text('Leave Raja Mantri?'), findsOneWidget);
+    await tester.tap(find.text('Leave game'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Open Raja Mantri'), findsOneWidget);
+    expect(find.text('Round 1/5'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
