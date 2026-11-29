@@ -7,9 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<void> pumpMatch(WidgetTester tester, {required int playerCount}) async {
-    tester.view.physicalSize = const Size(900, 1200);
-    tester.view.devicePixelRatio = 1;
+  Future<void> pumpMatch(
+    WidgetTester tester, {
+    required int playerCount,
+    Size physicalSize = const Size(900, 1200),
+    double devicePixelRatio = 1,
+  }) async {
+    tester.view.physicalSize = physicalSize;
+    tester.view.devicePixelRatio = devicePixelRatio;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -43,6 +48,30 @@ void main() {
       (grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
           .crossAxisCount,
       2,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Raja Mantri practice board fits the phone viewport without scrolling', (tester) async {
+    await pumpMatch(
+      tester,
+      playerCount: 4,
+      physicalSize: const Size(690, 1536),
+      devicePixelRatio: 1.75,
+    );
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump();
+
+    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(find.text('?'), findsNWidgets(4));
+
+    final playerGrid = tester.widget<GridView>(
+      find.byKey(const ValueKey('raja-mantri-player-grid')),
+    );
+    expect(
+      (playerGrid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+          .mainAxisExtent!,
+      lessThanOrEqualTo(94),
     );
     expect(tester.takeException(), isNull);
   });

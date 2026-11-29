@@ -760,22 +760,36 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
 
                 // Content Area
                 Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-                    child: Column(
-                      children: [
-                        // 2x2 Players Grid
-                        _buildPlayersGrid(isDark),
-                        const SizedBox(height: 24),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Keep both 2x2 sections visible in the available game
+                        // viewport instead of placing the board in a scroll view.
+                        final playerTileHeight =
+                            (constraints.maxHeight * 0.14)
+                                .clamp(74.0, 90.0)
+                                .toDouble();
 
-                        // Status Text
-                        _buildStatusBanner(isDark),
-                        const SizedBox(height: 20),
-
-                        // 2x2 selectable chit grid
-                        _buildChitsGrid(isDark),
-                      ],
+                        return Column(
+                          children: [
+                            SizedBox(
+                              height: playerTileHeight * 2 + 10,
+                              child: _buildPlayersGrid(
+                                isDark,
+                                tileHeight: playerTileHeight,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              height: 44,
+                              child: _buildStatusBanner(isDark),
+                            ),
+                            const SizedBox(height: 8),
+                            Expanded(child: _buildChitsGrid(isDark)),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -906,8 +920,9 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     );
   }
 
-  Widget _buildPlayersGrid(bool isDark) {
+  Widget _buildPlayersGrid(bool isDark, {double? tileHeight}) {
     return RajaMantriPlayerGrid(
+      tileHeight: tileHeight,
       children: _players
           .map((player) => _buildPlayerCard(player, isDark))
           .toList(growable: false),
@@ -927,11 +942,11 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     }
 
     return Container(
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF201B36) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor, width: 2.5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.04),
@@ -940,92 +955,102 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tight = constraints.maxHeight < 64;
+          final avatarRadius = tight ? 12.0 : 14.0;
+          final nameSize = tight ? 11.0 : 12.0;
+          final scoreSize = tight ? 13.0 : 14.0;
+          final roleSize = tight ? 10.0 : 11.0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              UserAvatar(
-                name: player.name,
-                photoUrl: player.photoUrl,
-                radius: 19,
-                fallbackColor: player.color,
+              Row(
+                children: [
+                  UserAvatar(
+                    name: player.name,
+                    photoUrl: player.photoUrl,
+                    radius: avatarRadius,
+                    fallbackColor: player.color,
+                  ),
+                  const Spacer(),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${player.score}',
+                        style: TextStyle(
+                          fontSize: scoreSize,
+                          fontWeight: FontWeight.w900,
+                          color: isDark ? Colors.white : const Color(0xFF1E1A33),
+                        ),
+                      ),
+                      if (player.roundDelta > 0)
+                        Text(
+                          '+${player.roundDelta}',
+                          style: TextStyle(
+                            fontSize: tight ? 9 : 10,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF16A34A),
+                          ),
+                        )
+                      else if (player.isRoleRevealed && player.roundDelta == 0)
+                        Text(
+                          '+0',
+                          style: TextStyle(
+                            fontSize: tight ? 9 : 10,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF7E7A9C),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
-              const Spacer(),
               Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${player.score}',
+                    player.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
+                      fontSize: nameSize,
+                      fontWeight: FontWeight.w800,
                       color: isDark ? Colors.white : const Color(0xFF1E1A33),
                     ),
                   ),
-                  if (player.roundDelta > 0)
-                    Text(
-                      '+${player.roundDelta}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF16A34A),
-                      ),
-                    )
-                  else if (player.isRoleRevealed && player.roundDelta == 0)
-                    const Text(
-                      '+0',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF7E7A9C),
-                      ),
-                    ),
+                  SizedBox(height: tight ? 0 : 1),
+                  _buildRoleLine(player, isDark, fontSize: roleSize),
                 ],
               ),
             ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                player.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : const Color(0xFF1E1A33),
-                ),
-              ),
-              const SizedBox(height: 2),
-              _buildRoleLine(player, isDark),
-            ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildRoleLine(RMPlayer player, bool isDark) {
+  Widget _buildRoleLine(
+    RMPlayer player,
+    bool isDark, {
+    double fontSize = 11,
+  }) {
     if (!player.isRoleRevealed || player.currentRole == null) {
-      return const Row(
+      return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '❓',
-            style: TextStyle(fontSize: 11),
-          ),
-          SizedBox(width: 4),
+          Text('❓', style: TextStyle(fontSize: fontSize)),
+          const SizedBox(width: 4),
           Text(
             'Hidden',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: fontSize,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF7E7A9C),
+              color: const Color(0xFF7E7A9C),
             ),
           ),
         ],
@@ -1036,15 +1061,12 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          role.emoji,
-          style: const TextStyle(fontSize: 12),
-        ),
+        Text(role.emoji, style: TextStyle(fontSize: fontSize)),
         const SizedBox(width: 4),
         Text(
           role.label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: fontSize,
             fontWeight: FontWeight.w700,
             color: isDark ? Colors.white70 : const Color(0xFF5A5579),
           ),
@@ -1150,8 +1172,12 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
         const spacing = 12.0;
         final count = _players.length;
         final chitWidth = (constraints.maxWidth - spacing) / columns;
-        final chitHeight = chitWidth * (4 / 3);
         final rows = (count + columns - 1) ~/ columns;
+        final availableRowHeight =
+            (constraints.maxHeight - spacing * (rows - 1)) / rows;
+        // Keep the cards comfortably tappable while avoiding the very tall
+        // portrait cards that previously pushed the second row off-screen.
+        final chitHeight = math.min(chitWidth * 0.94, availableRowHeight);
 
         return Column(
           children: List.generate(rows, (row) {
