@@ -96,8 +96,14 @@ class _GameAchievementsScreenState extends State<GameAchievementsScreen> {
         .toList(growable: false);
   }
 
-  String _normalizeGame(String value) =>
-      value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  String _normalizeGame(String value) {
+    final normalized = value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return switch (normalized) {
+      'rockpaperscissors' => 'rps',
+      'rmcs' => 'rajamantri',
+      _ => normalized,
+    };
+  }
 
   int _dailyPlayStreak(List<GameHistoryEntry> matches) {
     final days = matches
@@ -184,7 +190,6 @@ class _GameAchievementsScreenState extends State<GameAchievementsScreen> {
     final unlocked = allItems.where((item) => item.isUnlocked).toList();
     final inProgress = allItems.where((item) => !item.isUnlocked).toList();
     final nextGoal = inProgress
-        .where((item) => item.safeProgress > 0)
         .fold<GameAchievement?>(null, (best, item) {
           if (best == null || item.progressFraction > best.progressFraction) {
             return item;
@@ -657,7 +662,7 @@ class _AlmostThereCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final accent = colors.primary;
-    final segments = achievement.target.clamp(1, 8);
+    final segments = achievement.target.clamp(1, 8).toInt();
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -677,7 +682,7 @@ class _AlmostThereCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  'ALMOST THERE',
+                  achievement.safeProgress == 0 ? 'NEXT GOAL' : 'ALMOST THERE',
                   style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .4),
                 ),
               ),
