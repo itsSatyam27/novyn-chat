@@ -802,7 +802,11 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                     children: [
                       SizedBox.expand(
                         child: CircularProgressIndicator(
-                          value: widget.hasSnapshot ? stats.levelProgress : null,
+                          value: widget.hasSnapshot
+                              ? stats.levelProgress
+                              : widget.statsLoading
+                                  ? null
+                                  : 0.0,
                           strokeWidth: 4,
                           strokeCap: StrokeCap.round,
                           backgroundColor: isDark
