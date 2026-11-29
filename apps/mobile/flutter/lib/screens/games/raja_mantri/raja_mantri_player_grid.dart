@@ -17,7 +17,7 @@ class RajaMantriPlayerGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final tileWidth = (constraints.maxWidth - spacing) / 2;
-        final tileHeight = (tileWidth / 1.55).clamp(104.0, 140.0);
+        final tileHeight = (tileWidth / 1.55).clamp(104.0, 140.0).toDouble();
         return GridView.builder(
           key: const ValueKey('raja-mantri-player-grid'),
           shrinkWrap: true,
