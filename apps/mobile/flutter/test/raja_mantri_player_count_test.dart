@@ -82,10 +82,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Round 1/5'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.binding.handlePopRoute();
     await tester.pump();
     expect(find.text('Leave Raja Mantri?'), findsOneWidget);
     await tester.tap(find.text('Leave game'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
