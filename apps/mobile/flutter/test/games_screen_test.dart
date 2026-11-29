@@ -127,9 +127,10 @@ void main() {
     expect(find.text('PvP'), findsOneWidget);
     expect(find.text('Wins'), findsOneWidget);
     expect(find.text('Losses'), findsOneWidget);
-    // The compact level badge and progress label are the visible XP UI.
-    expect(find.text('Lv1'), findsOneWidget);
-    expect(find.textContaining('0 / 500 XP'), findsOneWidget);
+    // No account is provided in this widget test, so cloud progress must
+    // remain explicitly unavailable rather than displaying a fake Level 1.
+    expect(find.text('Lv—'), findsOneWidget);
+    expect(find.text('Game progress not loaded'), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-tictactoe')), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-rps')), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-chess')), findsOneWidget);
