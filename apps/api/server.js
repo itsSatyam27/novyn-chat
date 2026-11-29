@@ -8730,7 +8730,6 @@ io.on("connection", (socket) => {
     }
 
     const previousGame = session.game;
-    const previousExpiresAt = session.expiresAt;
     const result = applyGameMove(previousGame, userKey, payload?.moveData);
     if (!result.ok) {
       return respond({ ok: false, message: result.reason || "Invalid game move." });
