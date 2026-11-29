@@ -693,14 +693,20 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         _applyIncomingGame(Map<String, dynamic>.from(result['game'] as Map));
       }
     } catch (error) {
-      if (mounted) setState(() {
-        if (optimisticGame != null && identical(_game, optimisticGame)) {
-          _game = previousGame;
-        }
-        _selected = null;
-        if (payload['action'] == 'claim_timeout') _timeoutClaimSent = false;
-        _message = error is StateError ? error.message.toString() : 'Could not sync this move. Reconnect and retry.';
-      });
+      if (mounted) {
+        _lastMoveHighlightTimer?.cancel();
+        setState(() {
+          if (optimisticGame != null && identical(_game, optimisticGame)) {
+            _game = previousGame;
+          }
+          _highlightedMove = '';
+          _selected = null;
+          if (payload['action'] == 'claim_timeout') _timeoutClaimSent = false;
+          _message = error is StateError
+              ? error.message.toString()
+              : 'Could not sync this move. Reconnect and retry.';
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
