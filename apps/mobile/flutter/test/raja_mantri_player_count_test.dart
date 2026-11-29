@@ -47,6 +47,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Raja Mantri chit picker renders four cards in a 2x2 grid', (tester) async {
+    await pumpMatch(tester, playerCount: 4);
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump();
+
+    final cards = find.text('?');
+    expect(cards, findsNWidgets(4));
+
+    final first = tester.getTopLeft(cards.at(0));
+    final second = tester.getTopLeft(cards.at(1));
+    final third = tester.getTopLeft(cards.at(2));
+    final fourth = tester.getTopLeft(cards.at(3));
+
+    expect(first.dy, closeTo(second.dy, 0.5));
+    expect(third.dy, closeTo(fourth.dy, 0.5));
+    expect(first.dx, closeTo(third.dx, 0.5));
+    expect(second.dx, closeTo(fourth.dx, 0.5));
+    expect(third.dy, greaterThan(first.dy));
+    expect(tester.takeException(), isNull);
+  });
+
   test('Raja Mantri only fills unoccupied slots after a human friend accepts', () {
     expect(
       computeRajaMantriBotFillSlotIndexes(
