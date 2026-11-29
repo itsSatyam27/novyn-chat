@@ -1652,7 +1652,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     final userIsWhite = _isWhite;
     final opponentIsWhite = !userIsWhite;
     final width = constraints.maxWidth;
-    const fixedHeight = 340;
+    const fixedHeight = 350;
     final chatBubbleHeight = _practiceChatBubble.isNotEmpty ? 42.0 : 0.0;
     final maxBoardByHeight = constraints.maxHeight - fixedHeight - chatBubbleHeight;
     final boardSize = math.max(120.0, math.min(width, maxBoardByHeight)).toDouble();
@@ -1711,6 +1711,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               const SizedBox(width: 8),
             ]),
           ),
+          const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: _playerCard(opponentIsWhite),
@@ -1759,6 +1760,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 6),
           if (_practiceChatBubble.isNotEmpty)
             Align(
               alignment: Alignment.centerRight,
@@ -1791,9 +1793,9 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: _playerCard(userIsWhite),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
           SizedBox(
-            height: 36,
+            height: 30,
             child: Center(
               child: Text(
                 statusText,
@@ -1808,7 +1810,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Container(
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             padding: const EdgeInsets.fromLTRB(4, 9, 4, 7),
