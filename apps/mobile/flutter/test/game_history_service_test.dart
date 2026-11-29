@@ -12,6 +12,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     GameHistoryService.cloudHistoryLoaderForTesting = null;
     GameAchievementRewardsService.resetTestHandlers();
+    GameAchievementRewardsService.loadHandlerForTesting = () async => null;
   });
 
   test('bot matches award no XP and do not affect human streaks', () async {
