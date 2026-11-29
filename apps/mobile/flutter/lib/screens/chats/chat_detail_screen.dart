@@ -6716,7 +6716,7 @@ class _MessageBubble extends StatelessWidget {
           ),
         );
       default:
-        return const _StatusDot(color: muted);
+        return _StatusDot(color: muted);
     }
   }
 }
