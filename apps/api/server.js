@@ -10690,23 +10690,24 @@ io.on("connection", (socket) => {
       return respond({ ok: false, message });
     }
 
-    const previousGame = item.game;
+    // Game turns are latency-sensitive. Do not hold the move acknowledgement
+    // while the general chat snapshot rewrites every user, conversation and
+    // message document. The existing debounced snapshot writer persists this
+    // authoritative in-memory mutation shortly after the turn is broadcast.
     item.game = result.game;
     const updatedGame = item.game;
-    try {
-      await flushStatePersistNow();
-    } catch (error) {
-      item.game = previousGame;
-      schedulePersist();
-      return respond({
-        ok: false,
-        message: "Could not save this move. Please retry when the connection is stable.",
-      });
-    }
+    schedulePersist();
+
+    // Finished-game history is a separate authoritative record. Keep that
+    // write awaited for the terminal move, while normal turns stay non-blocking.
     if (updatedGame.state === "finished") {
-      await persistAuthoritativeGameHistoryRecords(
-        buildTwoPlayerGameHistoryRecords(updatedGame, users),
-      );
+      try {
+        await persistAuthoritativeGameHistoryRecords(
+          buildTwoPlayerGameHistoryRecords(updatedGame, users),
+        );
+      } catch (error) {
+        console.error("[NovynGames] Could not persist finished Chess history:", error);
+      }
     }
     respond({ ok: true, game: updatedGame });
 
