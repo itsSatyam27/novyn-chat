@@ -666,6 +666,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       _loading = false;
       _fetchingFromServer = cachedMessages.isEmpty;
     });
+    // Cached history already exists in memory before this frame; position the
+    // viewport once after layout instead of running a repeated scroll poll.
+    if (cachedMessages.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _jumpToLatestOnce();
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_restorePendingAttachmentUpload());
     });
@@ -876,49 +883,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     }
   }
 
-  // Opening a conversation should land directly on the newest message.
-  // Avoid animating through the entire history, which feels slow on long chats.
+  // Open at the latest message with one post-layout jump. Repeated delayed
+  // polling used to compete with ListView layout and count-driven auto-scroll.
+  void _jumpToLatestOnce() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients ||
+          !_scroll.position.hasContentDimensions) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      _isNearLatest = true;
+      if (_showJumpToLatest) setState(() => _showJumpToLatest = false);
+    });
+  }
+
   void _jumpToLatestImmediately() {
-    var attempts = 0;
-    var stableFrames = 0;
-    double? previousExtent;
-
-    void retryAfterLayout() {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        if (!_scroll.hasClients || !_scroll.position.hasContentDimensions) {
-          if (++attempts < 40) {
-            await Future<void>.delayed(const Duration(milliseconds: 30));
-            if (mounted) retryAfterLayout();
-          }
-          return;
-        }
-
-        final position = _scroll.position;
-        final extent = position.maxScrollExtent;
-        _scroll.jumpTo(extent);
-
-        if (previousExtent != null &&
-            (extent - previousExtent!).abs() < 1.0 &&
-            (position.maxScrollExtent - position.pixels).abs() < 1.0) {
-          stableFrames++;
-        } else {
-          stableFrames = 0;
-        }
-        previousExtent = extent;
-
-        if (++attempts < 40 && stableFrames < 3) {
-          await Future<void>.delayed(const Duration(milliseconds: 30));
-          if (mounted) retryAfterLayout();
-        } else if (mounted) {
-          _isNearLatest = true;
-          if (_showJumpToLatest) setState(() => _showJumpToLatest = false);
-        }
-      });
-    }
-
-    retryAfterLayout();
-    _isNearLatest = true;
+    _jumpToLatestOnce();
   }
 
   void _scrollToBottom({bool force = false}) {
@@ -1725,6 +1703,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   }
 
   int _lastMessageCount = 0;
+  bool _initialTimelineBuild = true;
   List<Message>? _timelineSource;
   List<int> _timelineIndices = const <int>[];
 
@@ -1734,7 +1713,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     bool peerIsRecordingVoice = false,
     bool useDinoTheme = false,
   }) {
-    if (messages.length > _lastMessageCount) {
+    if (_initialTimelineBuild) {
+      // First cached/server timeline render is initial content, not new messages.
+      _initialTimelineBuild = false;
+      _lastMessageCount = messages.length;
+    } else if (messages.length > _lastMessageCount) {
       final addedMessages = messages.length - _lastMessageCount;
       _lastMessageCount = messages.length;
       if (_suppressNextCountScroll) {
