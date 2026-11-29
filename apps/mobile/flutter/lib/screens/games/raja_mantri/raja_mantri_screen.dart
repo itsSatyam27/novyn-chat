@@ -987,28 +987,28 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                           color: isDark ? Colors.white : const Color(0xFF1E1A33),
                         ),
                       ),
-                  if (player.roundDelta > 0)
-                    Text(
-                      '+${player.roundDelta}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF16A34A),
-                      ),
-                    )
-                  else if (player.isRoleRevealed && player.roundDelta == 0)
-                    const Text(
-                      '+0',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF7E7A9C),
-                      ),
-                    ),
+                      if (player.roundDelta > 0)
+                        Text(
+                          '+${player.roundDelta}',
+                          style: TextStyle(
+                            fontSize: tight ? 9 : 10,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF16A34A),
+                          ),
+                        )
+                      else if (player.isRoleRevealed && player.roundDelta == 0)
+                        Text(
+                          '+0',
+                          style: TextStyle(
+                            fontSize: tight ? 9 : 10,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF7E7A9C),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
-            ],
-          ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -1040,20 +1040,17 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     double fontSize = 11,
   }) {
     if (!player.isRoleRevealed || player.currentRole == null) {
-      return const Row(
+      return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '❓',
-            style: TextStyle(fontSize: 11),
-          ),
-          SizedBox(width: 4),
+          Text('❓', style: TextStyle(fontSize: fontSize)),
+          const SizedBox(width: 4),
           Text(
             'Hidden',
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF7E7A9C),
+              color: const Color(0xFF7E7A9C),
             ),
           ),
         ],
@@ -1064,15 +1061,12 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          role.emoji,
-          style: const TextStyle(fontSize: 12),
-        ),
+        Text(role.emoji, style: TextStyle(fontSize: fontSize)),
         const SizedBox(width: 4),
         Text(
           role.label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: fontSize,
             fontWeight: FontWeight.w700,
             color: isDark ? Colors.white70 : const Color(0xFF5A5579),
           ),
