@@ -193,7 +193,7 @@ class _ActionButton extends StatelessWidget {
     }
     if (action.primary) {
       return FilledButton(
-        onPressed: action.onPressed,
+        onPressed: action.enabled ? action.onPressed : null,
         style: FilledButton.styleFrom(
           backgroundColor: colors.primary,
           foregroundColor: colors.onPrimary,
@@ -213,7 +213,7 @@ class _ActionButton extends StatelessWidget {
       );
     }
     return OutlinedButton(
-      onPressed: action.onPressed,
+      onPressed: action.enabled ? action.onPressed : null,
       style: OutlinedButton.styleFrom(
         foregroundColor: colors.onSurface,
         minimumSize: const Size(0, 34),
