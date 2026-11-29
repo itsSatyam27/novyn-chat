@@ -31,11 +31,14 @@ function evaluateGameAchievements(matches) {
       Number.isFinite(Date.parse(match.playedAt))
     )
     .map((match) => ({
+      id: String(match.id || match._id || ""),
       gameType: normalizeGameType(match.gameType),
       result: match.result,
       playedAt: Date.parse(match.playedAt),
     }))
-    .sort((a, b) => a.playedAt - b.playedAt);
+    .sort((a, b) =>
+      a.playedAt - b.playedAt || a.id.localeCompare(b.id)
+    );
 
   let wins = 0;
   let bestStreak = 0;
