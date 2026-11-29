@@ -62,6 +62,7 @@ void main() {
     expect(find.byKey(const ValueKey('chess-practice-portrait-layout')), findsOneWidget);
     expect(find.text('Chess · 1v1 Online'), findsOneWidget);
     expect(find.text('Chess Bot'), findsOneWidget);
+    expect(find.text('You · White'), findsOneWidget);
     expect(find.text('Rotate your phone to play Chess'), findsNothing);
     expect(find.byType(GridView), findsOneWidget);
 
@@ -103,6 +104,8 @@ void main() {
     expect(find.byKey(const ValueKey('chess-practice-portrait-layout')), findsOneWidget);
     expect(find.text('Chess · 1v1 Online'), findsOneWidget);
     expect(find.text('Miyouna'), findsOneWidget);
+    expect(find.text('You · Black'), findsOneWidget);
+    expect(find.text('White'), findsWidgets);
     expect(find.text('Rotate your phone to play Chess'), findsNothing);
     expect(find.byType(GridView), findsOneWidget);
 
