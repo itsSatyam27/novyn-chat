@@ -2293,22 +2293,25 @@ class NotificationService {
                       label: 'Decline',
                       destructive: true,
                       onPressed: () {
-                        dismiss();
-                        context.read<SocketService>().rejectCall(caller, callId);
+                        unawaited(_declineIncomingCall(
+                          caller,
+                          callId,
+                          context,
+                          dismiss,
+                        ));
                       },
                     ),
                     InAppNotificationAction(
                       label: 'Answer',
                       primary: true,
                       onPressed: () {
-                        dismiss();
-                        unawaited(_openIncomingCall(
+                        unawaited(_answerIncomingCall(
                           caller,
                           callId,
                           isVideo,
                           context,
-                          expiresAt: callExpiresAt?.millisecondsSinceEpoch,
-                          autoAccept: true,
+                          callExpiresAt,
+                          dismiss,
                         ));
                       },
                     ),
@@ -2322,11 +2325,11 @@ class NotificationService {
                       label: 'Call back',
                       primary: true,
                       onPressed: () {
-                        dismiss();
                         unawaited(_callBackFromNotification(
                           caller,
                           isVideo,
                           context,
+                          dismiss: dismiss,
                         ));
                       },
                     ),
@@ -2407,11 +2410,76 @@ class NotificationService {
     }
   }
 
+  static Future<bool> _ensureNotificationSocketReady(
+    BuildContext context,
+  ) async {
+    final socket = context.read<SocketService>();
+    if (socket.isConnected && socket.isAuthenticated) return true;
+    await socket.reconnectWithCurrentSession();
+    for (var attempt = 0; attempt < 24; attempt++) {
+      if (!context.mounted) return false;
+      if (socket.isConnected && socket.isAuthenticated) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    return socket.isConnected && socket.isAuthenticated;
+  }
+
+  static void _showNotificationConnectionError(BuildContext context) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Could not connect. Please try again.')),
+    );
+  }
+
+  static Future<void> _answerIncomingCall(
+    String caller,
+    String callId,
+    bool isVideo,
+    BuildContext context,
+    DateTime? expiresAt,
+    VoidCallback dismiss,
+  ) async {
+    if (!await _ensureNotificationSocketReady(context)) {
+      _showNotificationConnectionError(context);
+      return;
+    }
+    if (!context.mounted) return;
+    dismiss();
+    await _openIncomingCall(
+      caller,
+      callId,
+      isVideo,
+      context,
+      expiresAt: expiresAt?.millisecondsSinceEpoch,
+      autoAccept: true,
+    );
+  }
+
+  static Future<void> _declineIncomingCall(
+    String caller,
+    String callId,
+    BuildContext context,
+    VoidCallback dismiss,
+  ) async {
+    if (!await _ensureNotificationSocketReady(context)) {
+      _showNotificationConnectionError(context);
+      return;
+    }
+    if (!context.mounted) return;
+    context.read<SocketService>().rejectCall(caller, callId);
+    dismiss();
+  }
+
   static Future<void> _callBackFromNotification(
     String username,
     bool isVideo,
-    BuildContext context,
-  ) async {
+    BuildContext context, {
+    required VoidCallback dismiss,
+  }) async {
+    if (!await _ensureNotificationSocketReady(context)) {
+      _showNotificationConnectionError(context);
+      return;
+    }
     if (!context.mounted) return;
     try {
       final peer = await context.read<FriendService>().getUser(username);
@@ -2424,6 +2492,7 @@ class NotificationService {
         bio: '',
         createdAt: DateTime.now(),
       );
+      dismiss();
       await Navigator.of(context, rootNavigator: true).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => CallScreen(
