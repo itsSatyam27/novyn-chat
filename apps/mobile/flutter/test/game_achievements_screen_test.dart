@@ -23,8 +23,8 @@ void main() {
   });
 
   testWidgets('achievements screen follows the active light theme', (tester) async {
-    await tester.view.setPhysicalSize(const Size(780, 1688));
-    await tester.view.setDevicePixelRatio(2);
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -48,8 +48,8 @@ void main() {
   });
 
   testWidgets('achievements screen follows the active dark theme', (tester) async {
-    await tester.view.setPhysicalSize(const Size(780, 1688));
-    await tester.view.setDevicePixelRatio(2);
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -74,8 +74,8 @@ void main() {
       4,
       (index) => _match('chess-$index', 'chess', 10 + index),
     );
-    await tester.view.setPhysicalSize(const Size(780, 1688));
-    await tester.view.setDevicePixelRatio(2);
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -116,8 +116,8 @@ void main() {
       (index) => _match('chess-$index', 'chess', 10 + index),
     );
 
-    await tester.view.setPhysicalSize(const Size(780, 1688));
-    await tester.view.setDevicePixelRatio(2);
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
