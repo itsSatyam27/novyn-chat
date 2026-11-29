@@ -1699,28 +1699,113 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                       Container(
                         color: const Color(0x991B1A3A),
                         alignment: Alignment.center,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _message.isNotEmpty ? _message : _status(),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
+                        padding: const EdgeInsets.all(20),
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 340),
+                          padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFF201B36)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(28),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: .16),
+                                blurRadius: 28,
+                                offset: const Offset(0, 10),
                               ),
-                            ),
-                            const SizedBox(height: 14),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF4B3BE0),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _message.contains('draw') || _message.contains('Draw')
+                                    ? '🤝'
+                                    : _message.toLowerCase().contains('won') ||
+                                            _message.toLowerCase().contains('win')
+                                        ? '🏆'
+                                        : '♟️',
+                                style: const TextStyle(fontSize: 48),
                               ),
-                              onPressed: _practiceResignTap,
-                              child: Text(_offlineBot ? 'Play again' : 'Rematch'),
-                            ),
-                          ],
+                              const SizedBox(height: 12),
+                              Text(
+                                _message.isNotEmpty ? _message : _status(),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? Colors.white
+                                      : const Color(0xFF1E1A33),
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Play another match?',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? Colors.white70
+                                      : const Color(0xFF7E7A9C),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 22),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: accent,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  onPressed: _practiceResignTap,
+                                  child: Text(
+                                    _offlineBot ? 'Play again' : 'Rematch',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: TextButton(
+                                  style: TextButton.styleFrom(
+                                    backgroundColor: Theme.of(context).brightness == Brightness.dark
+                                        ? const Color(0xFF2C2449)
+                                        : const Color(0xFFF4F2FA),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    _lastMoveHighlightTimer?.cancel();
+                                    _practiceStatusTimer?.cancel();
+                                    _resignArmTimer?.cancel();
+                                    Navigator.of(context).pop();
+                                  },
+                                  child: Text(
+                                    'Close room',
+                                    style: TextStyle(
+                                      color: accent,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ],
