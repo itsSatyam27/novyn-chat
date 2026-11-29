@@ -2696,7 +2696,7 @@ class NotificationService {
       return;
     }
 
-    if (type == 'game_invitation' || type == 'game_turn' || type == 'game_result') {
+    if (type == 'game_invitation' || type == 'game_result') {
       final chatId = message.data['chat']?.toString().trim() ?? '';
       if (chatId.isNotEmpty && context.mounted) {
         await _openChatFromNotification(
