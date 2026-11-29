@@ -955,31 +955,38 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tight = constraints.maxHeight < 64;
+          final avatarRadius = tight ? 12.0 : 14.0;
+          final nameSize = tight ? 11.0 : 12.0;
+          final scoreSize = tight ? 13.0 : 14.0;
+          final roleSize = tight ? 10.0 : 11.0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              UserAvatar(
-                name: player.name,
-                photoUrl: player.photoUrl,
-                radius: 14,
-                fallbackColor: player.color,
-              ),
-              const Spacer(),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
+              Row(
                 children: [
-                  Text(
-                    '${player.score}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: isDark ? Colors.white : const Color(0xFF1E1A33),
-                    ),
+                  UserAvatar(
+                    name: player.name,
+                    photoUrl: player.photoUrl,
+                    radius: avatarRadius,
+                    fallbackColor: player.color,
                   ),
+                  const Spacer(),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${player.score}',
+                        style: TextStyle(
+                          fontSize: scoreSize,
+                          fontWeight: FontWeight.w900,
+                          color: isDark ? Colors.white : const Color(0xFF1E1A33),
+                        ),
+                      ),
                   if (player.roundDelta > 0)
                     Text(
                       '+${player.roundDelta}',
@@ -1002,30 +1009,36 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
               ),
             ],
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                player.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : const Color(0xFF1E1A33),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    player.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: nameSize,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : const Color(0xFF1E1A33),
+                    ),
+                  ),
+                  SizedBox(height: tight ? 0 : 1),
+                  _buildRoleLine(player, isDark, fontSize: roleSize),
+                ],
               ),
-              const SizedBox(height: 1),
-              _buildRoleLine(player, isDark),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildRoleLine(RMPlayer player, bool isDark) {
+  Widget _buildRoleLine(
+    RMPlayer player,
+    bool isDark, {
+    double fontSize = 11,
+  }) {
     if (!player.isRoleRevealed || player.currentRole == null) {
       return const Row(
         mainAxisSize: MainAxisSize.min,
@@ -1038,7 +1051,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
           Text(
             'Hidden',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: fontSize,
               fontWeight: FontWeight.w600,
               color: Color(0xFF7E7A9C),
             ),
