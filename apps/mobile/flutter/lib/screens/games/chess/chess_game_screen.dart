@@ -137,12 +137,15 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   void initState() {
     super.initState();
     _game = Map<String, dynamic>.from(widget.initialGame);
-    unawaited(SystemChrome.setPreferredOrientations(const [
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]));
-    // Chess is a full-screen landscape activity: reclaim system-bar space so
-    // the square board can use more of the device's actual display height.
+    // Offline bot practice is designed for one-handed portrait play.
+    // Live multiplayer keeps the wider landscape board and side panels.
+    final preferredOrientations = _offlineBot
+        ? const [DeviceOrientation.portraitUp]
+        : const [
+            DeviceOrientation.landscapeLeft,
+            DeviceOrientation.landscapeRight,
+          ];
+    unawaited(SystemChrome.setPreferredOrientations(preferredOrientations));
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -1414,6 +1417,121 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   String _prettyMove(String move) => move.length < 4 ? move :
       move.substring(0, 2) + '–' + move.substring(2, 4) + (move.length > 4 ? '=' + move.substring(4).toUpperCase() : '');
 
+  Widget _buildPortraitPracticeLayout({
+    required BoxConstraints constraints,
+    required ThemeData theme,
+    required Color foreground,
+    required Color muted,
+    required Color accent,
+  }) {
+    final userIsWhite = _isWhite;
+    final opponentIsWhite = !userIsWhite;
+    final boardSize = math.min(420.0, constraints.maxWidth - 24)
+        .clamp(180.0, 420.0)
+        .toDouble();
+
+    return SingleChildScrollView(
+      key: const ValueKey('chess-practice-portrait-layout'),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 14),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: math.max(0.0, constraints.maxHeight - 20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 44,
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: _confirmLeave,
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Leave practice',
+                    icon: Icon(Icons.arrow_back_rounded, color: foreground),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Chess Practice',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.smart_toy_rounded, color: accent, size: 14),
+                        const SizedBox(width: 4),
+                        Text(
+                          'BOT',
+                          style: TextStyle(
+                            color: accent,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: .5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            _playerCard(opponentIsWhite),
+            const SizedBox(height: 10),
+            Center(
+              child: SizedBox(
+                width: boardSize,
+                height: boardSize,
+                child: _board(accent),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _message.isNotEmpty ? _message : _status(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _message.isNotEmpty ? theme.colorScheme.error : muted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _playerCard(userIsWhite),
+            const SizedBox(height: 14),
+            Center(
+              child: _roundAction(
+                _finished ? 'Play again' : 'Resign',
+                _finished ? Icons.refresh_rounded : Icons.flag_rounded,
+                foreground,
+                accent,
+                _finished ? _resetOfflineBotMatch : () => _sendAction('resign'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1436,6 +1554,16 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
+              if (_offlineBot) {
+                return _buildPortraitPracticeLayout(
+                  constraints: constraints,
+                  theme: theme,
+                  foreground: foreground,
+                  muted: muted,
+                  accent: accent,
+                );
+              }
+
               if (constraints.maxWidth < constraints.maxHeight) {
                 return Center(
                   child: Column(
