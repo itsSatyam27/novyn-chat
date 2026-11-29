@@ -155,6 +155,8 @@ void main() {
 
     final closeButton = find.widgetWithText(FilledButton, 'Close room');
     expect(closeButton, findsOneWidget);
+    await tester.ensureVisible(closeButton);
+    await tester.pumpAndSettle();
     await tester.tap(closeButton);
     await tester.pumpAndSettle();
 
@@ -165,10 +167,13 @@ void main() {
     );
     await tester.tap(find.text('Stay'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, 'Close room'), findsOneWidget);
+    final stayCloseButton = find.widgetWithText(FilledButton, 'Close room');
+    expect(stayCloseButton, findsOneWidget);
+    await tester.ensureVisible(stayCloseButton);
+    await tester.pumpAndSettle();
     expect(socket.sentMoveData, isNull);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Close room'));
+    await tester.tap(stayCloseButton);
     await tester.pumpAndSettle();
     final confirmClose = find.descendant(
       of: find.byType(AlertDialog),
@@ -183,24 +188,34 @@ void main() {
 
   testWidgets('Rock Paper Scissors result Close room asks for confirmation', (tester) async {
     final socket = _FakeSocketService();
-    await tester.pumpWidget(
-      gameCardHost(socket, compact: true, gameType: 'rps'),
-    );
-    await tester.tap(find.text('Details'));
+    await tester.pumpWidget(gameCardHost(socket, gameType: 'rps'));
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
     final closeButton = find.widgetWithText(FilledButton, 'Close room');
     expect(closeButton, findsOneWidget);
+    await tester.ensureVisible(closeButton);
+    await tester.pumpAndSettle();
     await tester.tap(closeButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Close room?'), findsOneWidget);
     await tester.tap(find.text('Stay'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, 'Close room'), findsOneWidget);
+    final stayCloseButton = find.widgetWithText(FilledButton, 'Close room');
+    expect(stayCloseButton, findsOneWidget);
+    await tester.ensureVisible(stayCloseButton);
+    await tester.pumpAndSettle();
     expect(socket.sentMoveData, isNull);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Close room'));
+    await tester.tap(stayCloseButton);
+    await tester.pumpAndSettle();
+    final confirmClose = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(FilledButton, 'Close room'),
+    );
+    expect(confirmClose, findsOneWidget);
+    await tester.tap(confirmClose);
     await tester.pumpAndSettle();
     expect(socket.sentMoveData, {'action': 'leave_room'});
     expect(tester.takeException(), isNull);
