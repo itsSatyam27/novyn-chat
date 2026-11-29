@@ -280,7 +280,7 @@ class ProfileInfoScreen extends StatelessWidget {
                 if (onPinnedMessages != null)
                   SizedBox(width: tileWidth, child: _FeatureTile(icon: Icons.push_pin_outlined, title: 'Pinned messages', subtitle: 'Quick access to saved messages', tint: const Color(0xFFFFF0D9), accent: const Color(0xFFB87512), onTap: onPinnedMessages!)),
                 if (onWallpaper != null)
-                  SizedBox(width: tileWidth, child: _FeatureTile(icon: Icons.palette_outlined, title: 'Chat wallpaper', subtitle: 'Personalise this chat', tint: const Color(0xFFFCE8F1), accent: const Color(0xFFC92B72), onTap: onWallpaper!)),
+                  SizedBox(width: tileWidth, child: _FeatureTile(icon: Icons.palette_outlined, title: 'Chat themes', subtitle: 'Personalise this chat', tint: const Color(0xFFFCE8F1), accent: const Color(0xFFC92B72), onTap: onWallpaper!)),
                 SizedBox(width: tileWidth, child: _FeatureTile(icon: Icons.qr_code_2_rounded, title: 'QR code', subtitle: 'Scannable profile', tint: const Color(0xFFEEE9FF), accent: const Color(0xFF6554D9), onTap: () => _showContactQr(context))),
               ],
             );
