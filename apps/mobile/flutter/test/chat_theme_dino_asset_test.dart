@@ -4,8 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 void main() {
   testWidgets('built-in Dino chat theme SVG asset renders', (tester) async {
-    await tester.view.setPhysicalSize(const Size(472, 900));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(472, 900);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
