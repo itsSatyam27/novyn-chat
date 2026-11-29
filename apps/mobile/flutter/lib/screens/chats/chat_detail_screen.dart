@@ -5240,6 +5240,7 @@ class _MessageBubble extends StatelessWidget {
   final String messageStatus;
   final String myUid;
   final List<String> quickEmojis;
+  final bool useDinoTheme;
   final ValueChanged<dynamic>? onReply;
   final ValueChanged<dynamic>? onForward;
 
@@ -5252,6 +5253,7 @@ class _MessageBubble extends StatelessWidget {
     this.messageStatus = 'sent',
     this.myUid = '',
     this.quickEmojis = defaultQuickReactionEmojis,
+    this.useDinoTheme = false,
     this.onReply,
     this.onForward,
   });
@@ -5299,7 +5301,9 @@ class _MessageBubble extends StatelessWidget {
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 10 * labelScale,
                         fontWeight: FontWeight.w700,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: useDinoTheme
+                            ? _dinoChatAccent
+                            : Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),
@@ -5328,8 +5332,9 @@ class _MessageBubble extends StatelessWidget {
                       maxWidth: MediaQuery.of(context).size.width * 0.78,
                     ),
                     decoration: BoxDecoration(
-                      // Keep Novyn's purple identity without the heavy glow.
-                      gradient: isMe
+                      // Dino uses its own fixed palette; Default follows the
+                      // selected app accent exactly as before.
+                      gradient: isMe && !useDinoTheme
                           ? LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -5343,19 +5348,27 @@ class _MessageBubble extends StatelessWidget {
                               ],
                             )
                           : null,
-                      color: isMe
-                          ? null
-                          : (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFF1D1C2A)
-                              : Colors.white),
-                      border: isMe
-                          ? null
-                          : Border.all(
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? const Color(0x18BEB8FF)
-                                  : const Color(0x166D5DFC),
-                            ),
+                      color: useDinoTheme
+                          ? (isMe ? _dinoOutgoingBubble : _dinoIncomingBubble)
+                          : isMe
+                              ? null
+                              : (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFF1D1C2A)
+                                  : Colors.white),
+                      border: useDinoTheme
+                          ? Border.all(
+                              color: isMe
+                                  ? const Color(0xFFC7DDB2)
+                                  : const Color(0xFFE2EBDD),
+                            )
+                          : isMe
+                              ? null
+                              : Border.all(
+                                  color: Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? const Color(0x18BEB8FF)
+                                      : const Color(0x166D5DFC),
+                                ),
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(18),
                         topRight: const Radius.circular(18),
