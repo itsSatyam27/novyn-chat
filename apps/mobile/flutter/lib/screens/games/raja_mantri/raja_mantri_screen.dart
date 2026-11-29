@@ -145,6 +145,8 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
 
   late List<RMPlayer> _players;
   bool _playersInitialized = false;
+  bool _allowPop = false;
+  bool _exitDialogOpen = false;
   int _currentRound = 1;
   RMGameState _gameState = RMGameState.shuffling;
 
@@ -185,7 +187,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
   }
 
   void _initPlayers(Color accent) {
-    final count = widget.isPassAndPlay ? 4 : (widget.playerCount == 3 ? 3 : 4);
+    const count = 4;
     final requiredOpponents = count - 1;
     final supplied = widget.customOpponents ?? const <String>[];
     final opponentNames = List<String>.generate(requiredOpponents, (idx) {
@@ -306,6 +308,44 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     )..repeat(reverse: true);
   }
 
+  Future<void> _confirmAndLeave() async {
+    if (_allowPop || _exitDialogOpen || !mounted) return;
+    _exitDialogOpen = true;
+    final shouldLeave = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Leave Raja Mantri?'),
+            content: const Text(
+              'Your current practice game will be lost. Do you want to leave?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Stay'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Leave game'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    _exitDialogOpen = false;
+    if (!shouldLeave || !mounted) return;
+    _closeGameRoute();
+  }
+
+  void _closeGameRoute() {
+    if (!mounted) return;
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    });
+  }
+
   @override
   void dispose() {
     _guessTimer?.cancel();
@@ -329,11 +369,13 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
         p.isRoleRevealed = false;
       }
 
-      // Three-player games use Raja, Sipahi and Chor. Four-player games
-      // retain the classic Raja, Mantri, Sipahi and Chor roles.
-      final roles = widget.playerCount == 3 && !widget.isPassAndPlay
-          ? <RMRole>[RMRole.raja, RMRole.sipahi, RMRole.chor]
-          : <RMRole>[RMRole.raja, RMRole.mantri, RMRole.sipahi, RMRole.chor];
+      // Raja Mantri always uses the classic four-player role set.
+      final roles = <RMRole>[
+        RMRole.raja,
+        RMRole.mantri,
+        RMRole.sipahi,
+        RMRole.chor,
+      ];
       roles.shuffle(math.Random());
       _shuffledRoles = roles;
 
@@ -655,7 +697,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                           ),
                           onPressed: () {
                             Navigator.of(ctx).pop();
-                            Navigator.of(context).pop();
+                            _closeGameRoute();
                           },
                           child: const Text(
                             'Close room',
@@ -700,9 +742,14 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF141026) : const Color(0xFFF4F2FA),
-      body: Stack(
+    return PopScope<void>(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_confirmAndLeave());
+      },
+      child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF141026) : const Color(0xFFF4F2FA),
+        body: Stack(
         children: [
           SafeArea(
             child: Column(
@@ -741,7 +788,8 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
             ),
           ),
           ..._buildFloatingEmojisOverlay(),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -823,7 +871,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
           IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
             color: isDark ? Colors.white : const Color(0xFF1E1A33),
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _confirmAndLeave,
           ),
           const SizedBox(width: 4),
           Expanded(
