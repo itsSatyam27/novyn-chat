@@ -36,6 +36,14 @@ void main() {
     expect(find.text('Bot 1'), findsOneWidget);
     expect(find.text('Bot 2'), findsOneWidget);
     expect(find.text('Bot 3'), findsOneWidget);
+    final grid = tester.widget<GridView>(
+      find.byKey(const ValueKey('raja-mantri-player-grid')),
+    );
+    expect(
+      (grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+          .crossAxisCount,
+      2,
+    );
     expect(tester.takeException(), isNull);
   });
 
