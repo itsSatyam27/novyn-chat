@@ -194,6 +194,18 @@ class GameTypeStats {
   double get winRate => total == 0 ? 0 : wins / total * 100;
 }
 
+class GameHistoryLoadResult {
+  const GameHistoryLoadResult({
+    required this.snapshot,
+    required this.cloudSynced,
+    required this.hasLocalCache,
+  });
+
+  final GameStatsSnapshot snapshot;
+  final bool cloudSynced;
+  final bool hasLocalCache;
+}
+
 class GameHistoryService {
   GameHistoryService._();
 
@@ -248,8 +260,20 @@ class GameHistoryService {
     }
   }
 
-  static Future<GameStatsSnapshot> load(String username) async {
-    if (username.trim().isEmpty) return GameStatsSnapshot.empty;
+  static Future<GameStatsSnapshot> load(String username) async =>
+      (await loadWithStatus(username)).snapshot;
+
+  static Future<GameHistoryLoadResult> loadWithStatus(
+    String username, {
+    ValueChanged<GameStatsSnapshot>? onLocalCacheLoaded,
+  }) async {
+    if (username.trim().isEmpty) {
+      return const GameHistoryLoadResult(
+        snapshot: GameStatsSnapshot.empty,
+        cloudSynced: false,
+        hasLocalCache: false,
+      );
+    }
     final rewardsFuture = GameAchievementRewardsService.load(username);
 
     // The local cache is read first so the history remains usable offline.
@@ -261,6 +285,15 @@ class GameHistoryService {
       localMatches = await _loadLocalMatches(username, preferences: prefs);
     } catch (_) {
       // Continue with the cloud read even when local storage is unavailable.
+    }
+
+    // Publish a valid local snapshot immediately while the authenticated cloud
+    // read runs. The Games screen can keep the last known level visible instead
+    // of briefly replacing it with a misleading zero-progress profile.
+    if (localMatches.isNotEmpty) {
+      onLocalCacheLoaded?.call(
+        GameStatsSnapshot(List<GameHistoryEntry>.unmodifiable(localMatches)),
+      );
     }
 
     List<Map<String, dynamic>>? cloud;
@@ -275,9 +308,13 @@ class GameHistoryService {
 
     if (cloud == null) {
       final rewards = await rewardsFuture;
-      return GameStatsSnapshot(
-        List<GameHistoryEntry>.unmodifiable(localMatches),
-        achievementBonusXp: rewards.totalBonusXp,
+      return GameHistoryLoadResult(
+        snapshot: GameStatsSnapshot(
+          List<GameHistoryEntry>.unmodifiable(localMatches),
+          achievementBonusXp: rewards.totalBonusXp,
+        ),
+        cloudSynced: false,
+        hasLocalCache: localMatches.isNotEmpty,
       );
     }
 
@@ -302,9 +339,13 @@ class GameHistoryService {
       }
     }
     final rewards = await rewardsFuture;
-    return GameStatsSnapshot(
-      List<GameHistoryEntry>.unmodifiable(synced),
-      achievementBonusXp: rewards.totalBonusXp,
+    return GameHistoryLoadResult(
+      snapshot: GameStatsSnapshot(
+        List<GameHistoryEntry>.unmodifiable(synced),
+        achievementBonusXp: rewards.totalBonusXp,
+      ),
+      cloudSynced: true,
+      hasLocalCache: localMatches.isNotEmpty,
     );
   }
 
