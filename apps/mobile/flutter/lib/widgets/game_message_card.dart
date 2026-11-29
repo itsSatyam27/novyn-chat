@@ -954,6 +954,48 @@ class _GameOverModalContentState extends State<_GameOverModalContent> {
     }
   }
 
+  Future<void> _handleCloseRoom() async {
+    if (_loading) return;
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Close room?'),
+            content: const Text(
+              'Are you sure you want to close this finished match?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Stay'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Close room'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+
+    setState(() => _loading = true);
+    try {
+      if (widget.onRematchAction != null) {
+        await widget.onRematchAction!('leave_room');
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      widget.onClose();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _statusNote = 'Could not close the room. Please try again.';
+        });
+      }
+    }
+  }
+
   Future<void> _handleCancelRequest() async {
     if (_loading) return;
     setState(() => _loading = true);
@@ -1170,11 +1212,7 @@ class _GameOverModalContentState extends State<_GameOverModalContent> {
             ),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () {
-                widget.onRematchAction?.call('leave_room');
-                Navigator.of(context).pop();
-                widget.onClose();
-              },
+              onPressed: _loading ? null : _handleCloseRoom,
               style: FilledButton.styleFrom(
                 backgroundColor: isDark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA),
                 foregroundColor: const Color(0xFFD81E5B),
