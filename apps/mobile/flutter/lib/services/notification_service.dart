@@ -2264,10 +2264,12 @@ class NotificationService {
       if (!isIncoming &&
           !(_settings?.notificationPreference('missedCallsEnabled') ?? true)) return;
 
+      final isGroupCall =
+          message.data['groupCall']?.toString().toLowerCase() == 'true';
       final isAppResumed =
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
               context.mounted;
-      if (isAppResumed) {
+      if (isAppResumed && !isGroupCall) {
         _presentInAppNotification(
           context,
           persistent: isIncoming,
