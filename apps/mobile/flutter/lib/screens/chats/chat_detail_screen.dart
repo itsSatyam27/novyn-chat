@@ -1027,30 +1027,39 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                               scale: scale,
                               child: child,
                             ),
-                            child: Material(
-                              color: Theme.of(context).colorScheme.surface,
-                              elevation: 7,
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: _jumpToLatest,
-                                child: Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary
-                                            .withValues(alpha: 0.18)),
+                            child: Builder(
+                              builder: (buttonContext) {
+                                final dino =
+                                    _isDinoChatTheme(socket.chatWallpaper);
+                                final scheme = Theme.of(buttonContext).colorScheme;
+                                final accent = dino ? _dinoChatAccent : scheme.primary;
+                                return Material(
+                                  color: dino ? _dinoOutgoingBubble : scheme.surface,
+                                  elevation: 7,
+                                  shape: const CircleBorder(),
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: _jumpToLatest,
+                                    child: Container(
+                                      width: 48,
+                                      height: 48,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: dino
+                                              ? _dinoChatAccent.withValues(alpha: .48)
+                                              : accent.withValues(alpha: .18),
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.keyboard_double_arrow_down_rounded,
+                                        color: accent,
+                                        size: 25,
+                                      ),
+                                    ),
                                   ),
-                                  child: Icon(
-                                      Icons.keyboard_double_arrow_down_rounded,
-                                      color: Theme.of(context).colorScheme.primary,
-                                      size: 23),
-                                ),
-                              ),
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -2247,6 +2256,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     final hasText = _ctrl.text.trim().isNotEmpty;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final useDinoTheme = _isDinoChatTheme(socket.chatWallpaper);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -2541,30 +2551,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               // Keep the attachment control pinned to the same bottom
               // baseline as the send button while the text field grows upward.
               SizedBox(
-                width: 48,
+                width: 52,
                 height: 50,
                 child: Align(
                   alignment: Alignment.bottomCenter,
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF191A27)
-                          : theme.colorScheme.primary.withValues(alpha: .09),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: theme.colorScheme.primary
-                              .withValues(alpha: isDark ? 0.04 : 0.06),
-                          blurRadius: 12,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: _AttachmentButton(onSelected: _handleAttachment),
-                    ),
+                  child: _AttachmentButton(
+                    onSelected: _handleAttachment,
+                    iconColor: useDinoTheme
+                        ? _dinoChatAccent
+                        : theme.colorScheme.primary,
                   ),
                 ),
               ),
@@ -2575,19 +2570,27 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 50),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? theme.colorScheme.surfaceContainerHighest
-                            .withValues(alpha: .42)
-                        : theme.colorScheme.surfaceContainerHighest
-                            .withValues(alpha: .62),
+                    color: useDinoTheme
+                        ? _dinoIncomingBubble.withValues(alpha: .94)
+                        : isDark
+                            ? theme.colorScheme.surfaceContainerHighest
+                                .withValues(alpha: .42)
+                            : theme.colorScheme.surfaceContainerHighest
+                                .withValues(alpha: .62),
                     borderRadius: BorderRadius.circular(25),
                     border: Border.all(
-                        color: theme.colorScheme.outlineVariant
-                            .withValues(alpha: .55)),
+                      color: useDinoTheme
+                          ? _dinoChatAccent.withValues(alpha: .48)
+                          : theme.colorScheme.outlineVariant
+                              .withValues(alpha: .55),
+                      width: useDinoTheme ? 1.4 : 1,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF3F358B)
-                            .withValues(alpha: isDark ? 0.0 : 0.06),
+                        color: useDinoTheme
+                            ? _dinoChatAccent.withValues(alpha: .08)
+                            : const Color(0xFF3F358B)
+                                .withValues(alpha: isDark ? 0.0 : 0.06),
                         blurRadius: 14,
                         offset: const Offset(0, 4),
                       ),
@@ -2607,12 +2610,16 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                               context.read<SettingsService>().chatEnterToSend
                                   ? TextInputAction.send
                                   : TextInputAction.newline,
-                          cursorColor: Theme.of(context).colorScheme.primary,
+                          cursorColor: useDinoTheme
+                              ? _dinoChatAccent
+                              : theme.colorScheme.primary,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontSize:
                                 15 * context.watch<SettingsService>().fontSize,
-                            color: theme.colorScheme.onSurface,
+                            color: useDinoTheme
+                                ? _dinoChatInk
+                                : theme.colorScheme.onSurface,
                           ),
                           onChanged: (v) {
                             setState(() {});
@@ -2632,7 +2639,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                             hintText: 'Message...',
                             hintStyle: TextStyle(
                               fontFamily: 'PlusJakartaSans',
-                              color: theme.colorScheme.onSurfaceVariant,
+                              color: useDinoTheme
+                                  ? _dinoChatMeta
+                                  : theme.colorScheme.onSurfaceVariant,
                             ),
                             filled: false,
                             border: InputBorder.none,
@@ -2644,9 +2653,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                               tooltip: 'Add emoji',
                               visualDensity: VisualDensity.compact,
                               onPressed: _showQuickEmojiPicker,
-                              icon: Icon(Icons.emoji_emotions_outlined,
-                                  size: 19,
-                                  color: theme.colorScheme.onSurfaceVariant),
+                              icon: Icon(
+                                Icons.emoji_emotions_outlined,
+                                size: 19,
+                                color: useDinoTheme
+                                    ? _dinoChatAccent
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
@@ -2674,26 +2687,31 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                   height: 48,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: hasText
+                      colors: useDinoTheme
                           ? [
-                              Theme.of(context).colorScheme.primary,
-                              Color.lerp(Theme.of(context).colorScheme.primary,
-                                  Colors.black, 0.14)!
+                              _dinoChatAccent,
+                              Color.lerp(_dinoChatAccent, Colors.black, .12)!,
                             ]
-                          : [
-                              Theme.of(context).colorScheme.primary,
-                              Color.lerp(Theme.of(context).colorScheme.primary,
-                                  Colors.black, 0.10)!
-                            ],
+                          : hasText
+                              ? [
+                                  theme.colorScheme.primary,
+                                  Color.lerp(theme.colorScheme.primary,
+                                      Colors.black, 0.14)!
+                                ]
+                              : [
+                                  theme.colorScheme.primary,
+                                  Color.lerp(theme.colorScheme.primary,
+                                      Colors.black, 0.10)!
+                                ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .primary
+                        color: (useDinoTheme
+                                ? _dinoChatAccent
+                                : theme.colorScheme.primary)
                             .withValues(alpha: _isRecordingVoice ? 0.28 : 0.20),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
@@ -7143,7 +7161,8 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
 // ── Attachment Button with PDF-reference share sheet ───────────────────────
 class _AttachmentButton extends StatelessWidget {
   final ValueChanged<String> onSelected;
-  const _AttachmentButton({required this.onSelected});
+  final Color? iconColor;
+  const _AttachmentButton({required this.onSelected, this.iconColor});
 
   static const _createItems = <_MenuItem>[
     _MenuItem(
@@ -7205,6 +7224,7 @@ class _AttachmentButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final foreground = iconColor ?? scheme.primary;
 
     Widget sectionTitle(String title) => Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 10),
@@ -7306,7 +7326,7 @@ class _AttachmentButton extends StatelessWidget {
     }
 
     return Material(
-      color: scheme.primary.withValues(alpha: .10),
+      color: Colors.transparent,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -7369,10 +7389,14 @@ class _AttachmentButton extends StatelessWidget {
             },
           );
         },
-        child: const SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(Icons.grid_view_rounded, size: 20, color: Color(0xFF7051E8)),
+        child: SizedBox(
+          width: 52,
+          height: 50,
+          child: Icon(
+            Icons.grid_view_rounded,
+            size: 26,
+            color: foreground,
+          ),
         ),
       ),
     );
