@@ -35,6 +35,7 @@ class CallsScreen extends StatefulWidget {
 class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
 
   List<_CallEntry> _calls = [];
+  Set<String> _readMissedCallIds = <String>{};
   bool _loading = true;
   String _search = '';
   String _callPrivacy = 'friends';
@@ -87,6 +88,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
 
   String _favKey(String username) => 'novyn_call_favorites_${username.toLowerCase()}';
   String _dismissKey(String username) => 'novyn_call_dismissed_${username.toLowerCase()}';
+  String _readMissedKey(String username) => 'novyn_missed_read_${username.toLowerCase()}';
 
   Future<void> _loadLocalPrefs() async {
     final username = context.read<AuthService>().user?.username;
@@ -109,6 +111,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       _myUsername = username;
       _favoriteUsernames = (prefs.getStringList(_favKey(username)) ?? <String>[]).take(5).toSet();
       _dismissedAt = dismissed;
+      _readMissedCallIds = (prefs.getStringList(_readMissedKey(username)) ?? <String>[]).toSet();
     });
   }
 
@@ -146,6 +149,69 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   Future<void> _saveDismissed(String username) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_dismissKey(username), jsonEncode(_dismissedAt));
+  }
+
+  bool _hasUnreadMissedCall(_CallEntry entry) => entry.history.any((log) {
+        final status = log['status']?.toString().trim().toLowerCase() ?? '';
+        return status == 'missed' &&
+            !_readMissedCallIds.contains(callLogStableId(log));
+      });
+
+  Future<void> _showCallHistory(_CallEntry entry) async {
+    final missedIds = entry.history
+        .where((log) =>
+            log['status']?.toString().trim().toLowerCase() == 'missed')
+        .map(callLogStableId)
+        .toSet();
+    final unreadIds = missedIds.difference(_readMissedCallIds);
+
+    if (unreadIds.isNotEmpty) {
+      final nextReadIds = <String>{..._readMissedCallIds, ...unreadIds};
+      setState(() => _readMissedCallIds = nextReadIds);
+
+      final username = _myUsername ?? context.read<AuthService>().user?.username;
+      if (username != null) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setStringList(
+            _readMissedKey(username),
+            nextReadIds.toList(),
+          );
+        } catch (error) {
+          debugPrint('[NovynCalls] Could not persist read missed calls: $error');
+        }
+      }
+    }
+
+    if (!mounted) return;
+    var favorite = _favoriteUsernames.contains(entry.peer.username.toLowerCase());
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .62,
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, refresh) => _CallHistorySheet(
+          entry: entry,
+          isFavorite: favorite,
+          onToggleFavorite: () {
+            _toggleFavorite(entry.peer);
+            refresh(() => favorite = !favorite);
+          },
+          onCall: (type) {
+            Navigator.pop(sheetContext);
+            Navigator.push(
+              context,
+              NovynPageRoute<void>(
+                child: CallScreen(peer: entry.peer, callType: type),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   int _logMillis(Map<String, dynamic> log) =>
@@ -994,45 +1060,69 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   Widget _buildList(List<_CallEntry> calls) {
     final theme = Theme.of(context);
     final groups = _groupCallsByDay(calls);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardColor = isDark ? theme.colorScheme.surface : Colors.white;
+    final dividerColor = isDark
+        ? Colors.white.withValues(alpha: .07)
+        : const Color(0xFFF0ECF6);
 
     return RefreshIndicator(
       color: theme.colorScheme.primary,
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
         children: [
           for (final group in groups.entries) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(5, 12, 5, 10),
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
               child: Text(
                 group.key.toUpperCase(),
                 style: TextStyle(
                   fontFamily: 'PlusJakartaSans',
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.25,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.15,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
-            for (final entry in group.value)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
-                  child: Material(
-                    color: theme.colorScheme.surface,
-                    child: _CallCard(
-                      entry: entry,
-                      isFavorite: _favoriteUsernames
-                          .contains(entry.peer.username.toLowerCase()),
-                      onToggleFavorite: () => _toggleFavorite(entry.peer),
-                      onDismiss: () => _dismissEntry(entry),
-                    ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: Material(
+                  color: cardColor,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var index = 0; index < group.value.length; index++) ...[
+                        _CallCard(
+                          entry: group.value[index],
+                          isFavorite: _favoriteUsernames.contains(
+                            group.value[index].peer.username.toLowerCase(),
+                          ),
+                          hasUnreadMissedCall:
+                              _hasUnreadMissedCall(group.value[index]),
+                          onToggleFavorite: () =>
+                              _toggleFavorite(group.value[index].peer),
+                          onOpenHistory: () =>
+                              unawaited(_showCallHistory(group.value[index])),
+                          onDismiss: () => _dismissEntry(group.value[index]),
+                        ),
+                        if (index != group.value.length - 1)
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            indent: 72,
+                            color: dividerColor,
+                          ),
+                      ],
+                    ],
                   ),
                 ),
               ),
+            ),
           ],
         ],
       ),
@@ -1224,13 +1314,17 @@ class _CallCard extends StatelessWidget {
   final _CallEntry entry;
   final VoidCallback onDismiss;
   final bool isFavorite;
+  final bool hasUnreadMissedCall;
   final VoidCallback onToggleFavorite;
+  final VoidCallback onOpenHistory;
 
   const _CallCard({
     required this.entry,
     required this.onDismiss,
     required this.isFavorite,
+    required this.hasUnreadMissedCall,
     required this.onToggleFavorite,
+    required this.onOpenHistory,
   });
 
   @override
@@ -1240,6 +1334,7 @@ class _CallCard extends StatelessWidget {
     final isIncoming = entry.status == 'incoming';
     final isVideo = entry.type == 'video';
     final accent = theme.colorScheme.primary;
+    final isUnreadMissed = hasUnreadMissedCall;
 
     // Colour-coded direction: missed red, incoming green, outgoing accent.
     final statusColor = isMissed
@@ -1286,7 +1381,7 @@ class _CallCard extends StatelessWidget {
                 slidable.close();
                 return;
               }
-              _showHistory(context);
+              onOpenHistory();
             },
             child: Padding(
             padding: const EdgeInsets.only(left: 14, right: 14, top: 12, bottom: 12),
@@ -1334,8 +1429,8 @@ class _CallCard extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
                                 fontSize: 16.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -.3,
+                                fontWeight: isUnreadMissed ? FontWeight.w700 : FontWeight.w400,
+                                letterSpacing: -.2,
                                 color: isMissed ? statusColor : theme.colorScheme.onSurface,
                               ),
                             ),
@@ -1352,7 +1447,7 @@ class _CallCard extends StatelessWidget {
                                 '×${entry.count}',
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w400,
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
@@ -1375,7 +1470,7 @@ class _CallCard extends StatelessWidget {
                                 fontSize: 14,
                                 height: 1.35,
                                 color: isMissed ? statusColor : theme.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w500,
+                                fontWeight: isUnreadMissed ? FontWeight.w600 : FontWeight.w400,
                               ),
                             ),
                           ),
@@ -1425,34 +1520,6 @@ class _CallCard extends StatelessWidget {
     );
   }
 
-  void _showHistory(BuildContext context) {
-    var favorite = isFavorite;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .62,
-      ),
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, refresh) => _CallHistorySheet(
-          entry: entry,
-          isFavorite: favorite,
-          onToggleFavorite: () {
-            onToggleFavorite();
-            refresh(() => favorite = !favorite);
-          },
-          onCall: (type) {
-          Navigator.pop(sheetContext);
-          Navigator.push(
-            context,
-            NovynPageRoute<void>(child: CallScreen(peer: entry.peer, callType: type)),
-          );
-          },
-        ),
-      ),
-    );
-  }
 }
 
 // ── History sheet ────────────────────────────────────────────────────────────
@@ -1757,7 +1824,7 @@ class _CallHistorySheet extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w400,
                     color: isMissed ? color : colors.onSurface,
                   ),
                 ),
@@ -1781,7 +1848,7 @@ class _CallHistorySheet extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'PlusJakartaSans',
               fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
               color: colors.onSurfaceVariant,
             ),
           ),
