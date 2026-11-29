@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/game_history_service.dart';
 import '../../../services/socket_service.dart';
+import 'raja_mantri_player_grid.dart';
 
 class RajaMantriOnlineGameScreen extends StatefulWidget {
   const RajaMantriOnlineGameScreen({
@@ -381,15 +382,18 @@ class _RajaMantriOnlineGameScreenState extends State<RajaMantriOnlineGameScreen>
                     const SizedBox(height: 18),
                     Text('Players', style: TextStyle(color: muted, fontWeight: FontWeight.w800, fontSize: 13)),
                     const SizedBox(height: 10),
-                    ...players.map((player) => Padding(
-                          padding: const EdgeInsets.only(bottom: 9),
-                          child: _OnlinePlayerRow(
-                            player: player,
-                            isMe: player['username']?.toString().toLowerCase() == _username,
-                            foreground: foreground,
-                            muted: muted,
-                          ),
-                        )),
+                    RajaMantriPlayerGrid(
+                      children: players
+                          .map(
+                            (player) => _OnlinePlayerRow(
+                              player: player,
+                              isMe: player['username']?.toString().toLowerCase() == _username,
+                              foreground: foreground,
+                              muted: muted,
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
                     if (isPicking) ...[
                       const SizedBox(height: 12),
                       _InfoCard(
@@ -602,46 +606,122 @@ class _OnlinePlayerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
-    final name = player['displayName']?.toString() ?? player['username']?.toString() ?? 'Player';
+    final name = player['displayName']?.toString() ??
+        player['username']?.toString() ??
+        'Player';
     final role = player['role']?.toString();
     final score = int.tryParse(player['score']?.toString() ?? '') ?? 0;
     final delta = int.tryParse(player['roundDelta']?.toString() ?? '') ?? 0;
     final picked = player['picked'] == true;
     final isBot = player['isBot'] == true;
+    final status = role != null
+        ? _roleLabel(role)
+        : isBot
+            ? 'Bot player'
+            : player['autoControlled'] == true
+                ? 'Bot taking this turn'
+                : player['autoPicked'] == true
+                    ? 'Auto-picked this round'
+                    : picked
+                        ? 'Chit picked'
+                        : 'Choosing a chit';
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: isMe ? accent.withValues(alpha: .12) : Theme.of(context).brightness == Brightness.dark ? const Color(0xFF201B36) : Colors.white,
+        color: isMe
+            ? accent.withValues(alpha: .12)
+            : theme.brightness == Brightness.dark
+                ? const Color(0xFF201B36)
+                : Colors.white,
         borderRadius: BorderRadius.circular(19),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(isMe ? '$name · You' : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: foreground, fontWeight: FontWeight.w900, fontSize: 14)),
-                const SizedBox(height: 3),
-                Text(
-                  role != null ? _roleLabel(role) : isBot ? 'Bot player' : player['autoControlled'] == true ? 'Bot taking this turn' : player['autoPicked'] == true ? 'Auto-picked this round' : picked ? 'Chit picked' : 'Choosing a chit',
-                  style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-              ],
+        border: isMe
+            ? Border.all(color: accent.withValues(alpha: .8), width: 2)
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: theme.brightness == Brightness.dark ? .10 : .035,
             ),
+            blurRadius: 9,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  name.isEmpty ? '?' : name[0].toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$score',
+                    style: TextStyle(
+                      color: foreground,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                    ),
+                  ),
+                  if (delta != 0)
+                    Text(
+                      '${delta > 0 ? '+' : ''}$delta',
+                      style: const TextStyle(
+                        color: Color(0xFF16834C),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
           Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text('$score pts', style: TextStyle(color: foreground, fontWeight: FontWeight.w900, fontSize: 13)),
-              if (delta != 0) Text('${delta > 0 ? '+' : ''}$delta', style: const TextStyle(color: Color(0xFF16834C), fontWeight: FontWeight.w800, fontSize: 11)),
+              Text(
+                isMe ? '$name · You' : name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                status,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: muted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           ),
         ],
