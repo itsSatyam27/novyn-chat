@@ -397,7 +397,7 @@ class _GameAchievementsScreenState extends State<GameAchievementsScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                  child: _SecretAchievementCard(dark: dark),
+                  child: const _SecretAchievementCard(),
                 ),
               ),
             if (allItems.isEmpty)
@@ -961,9 +961,7 @@ class _UnlockedAchievementCard extends StatelessWidget {
 }
 
 class _SecretAchievementCard extends StatelessWidget {
-  const _SecretAchievementCard({required this.dark});
-
-  final bool dark;
+  const _SecretAchievementCard();
 
   @override
   Widget build(BuildContext context) {
