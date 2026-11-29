@@ -13,6 +13,20 @@ import '../../../widgets/user_avatar.dart';
 import 'raja_mantri_screen.dart';
 import 'raja_mantri_online_game_screen.dart';
 
+List<int> computeRajaMantriBotFillSlotIndexes({
+  required List<bool> acceptedHumanSlots,
+  required List<bool> occupiedSlots,
+}) {
+  if (!acceptedHumanSlots.any((accepted) => accepted)) {
+    return const <int>[];
+  }
+  final slotCount = math.min(acceptedHumanSlots.length, occupiedSlots.length);
+  return <int>[
+    for (var index = 0; index < slotCount; index++)
+      if (!occupiedSlots[index]) index,
+  ];
+}
+
 class RajaMantriLobbyScreen extends StatefulWidget {
   const RajaMantriLobbyScreen({super.key});
 
@@ -79,6 +93,14 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
 
   int get _requiredFriends => _playerCount - 1;
   String get _account => _auth?.user?.username ?? '';
+
+  bool get _hasAcceptedFriend => _roomMembers.value.any(
+        (member) =>
+            member != null &&
+            !member.isHost &&
+            !member.isBot &&
+            member.isJoined,
+      );
 
   @override
   void initState() {
@@ -339,29 +361,69 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
   }
 
   Future<void> _fillOpenSlotsWithBots() async {
-    final updated = List<_RMRoomMember?>.from(_roomMembers.value);
-    for (var i = 1; i < updated.length; i++) {
-      final member = updated[i];
+    final snapshot = List<_RMRoomMember?>.from(_roomMembers.value);
+    final acceptedHumanSlots = snapshot
+        .skip(1)
+        .map((member) =>
+            member != null && !member.isHost && !member.isBot && member.isJoined)
+        .toList(growable: false);
+    final occupiedSlots = snapshot
+        .skip(1)
+        .map((member) => member != null &&
+            (member.isHost || member.isBot || member.isJoined))
+        .toList(growable: false);
+    final slotsToFill = computeRajaMantriBotFillSlotIndexes(
+      acceptedHumanSlots: acceptedHumanSlots,
+      occupiedSlots: occupiedSlots,
+    );
+
+    if (slotsToFill.isEmpty) {
+      _showMessage(
+        _hasAcceptedFriend
+            ? 'All player slots are already filled.'
+            : 'Wait for at least one friend to accept before adding bots.',
+      );
+      return;
+    }
+
+    // Work on the latest roster after each async invite cancellation so an
+    // acceptance arriving while this action runs is never overwritten.
+    final updated = List<_RMRoomMember?>.from(snapshot);
+    for (final slotIndex in slotsToFill) {
+      final index = slotIndex + 1; // slot arrays exclude the host
+      final member = _roomMembers.value[index] ?? updated[index];
       if (member != null && !member.isBot && !member.isJoined) {
         if (member.messageId.isNotEmpty) {
           try {
-            await (_socket ?? context.read<SocketService>()).cancelGameInvite(member.messageId);
+            await (_socket ?? context.read<SocketService>())
+                .cancelGameInvite(member.messageId);
           } catch (error) {
-            _showMessage(error is StateError ? error.message.toString() : 'Could not replace a pending invite with a bot.');
+            _showMessage(
+              error is StateError
+                  ? error.message.toString()
+                  : 'Could not replace a pending invite with a bot.',
+            );
             return;
           }
         }
-        updated[i] = null;
+        final latest = _roomMembers.value[index];
+        updated[index] = latest != null && latest.isJoined && !latest.isBot
+            ? latest
+            : null;
+      } else {
+        updated[index] = member;
       }
     }
+
     var botNumber = 1;
-    for (var i = 1; i < updated.length; i++) {
-      if (updated[i] == null) {
+    for (final slotIndex in slotsToFill) {
+      final index = slotIndex + 1;
+      if (updated[index] == null) {
         while (updated.whereType<_RMRoomMember>().any(
             (member) => member.name == 'Bot $botNumber')) {
           botNumber++;
         }
-        updated[i] = _RMRoomMember(
+        updated[index] = _RMRoomMember(
           name: 'Bot $botNumber',
           isBot: true,
           isJoined: true,
@@ -372,7 +434,9 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
     _setMembers(updated);
   }
 
-  bool get _roomReady => _roomMembers.value.length == _playerCount &&
+  bool get _roomReady =>
+      _hasAcceptedFriend &&
+      _roomMembers.value.length == _playerCount &&
       _roomMembers.value.every((member) =>
           member != null && (member.isJoined || member.isBot || member.isHost));
 
@@ -1350,17 +1414,56 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                 Expanded(
                   child: SizedBox(
                     height: 56,
-                    child: OutlinedButton.icon(
-                      onPressed: onFillWithBots,
-                      icon: const Icon(Icons.smart_toy_outlined, size: 20),
-                      label: const Text('Add bots to room', maxLines: 1, overflow: TextOverflow.ellipsis),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: accent,
-                        backgroundColor: accent.withValues(alpha: .12),
-                        side: BorderSide.none,
-                        shape: const StadiumBorder(),
-                        textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
-                      ),
+                    child: ValueListenableBuilder<List<_RMRoomMember?>>(
+                      valueListenable: members,
+                      builder: (context, values, _) {
+                        final acceptedHumanSlots = values
+                            .skip(1)
+                            .map((member) => member != null &&
+                                !member.isHost &&
+                                !member.isBot &&
+                                member.isJoined)
+                            .toList(growable: false);
+                        final occupiedSlots = values
+                            .skip(1)
+                            .map((member) => member != null &&
+                                (member.isHost || member.isBot || member.isJoined))
+                            .toList(growable: false);
+                        final slotsToFill = computeRajaMantriBotFillSlotIndexes(
+                          acceptedHumanSlots: acceptedHumanSlots,
+                          occupiedSlots: occupiedSlots,
+                        );
+                        final hasAcceptedFriend =
+                            acceptedHumanSlots.any((accepted) => accepted);
+                        final canFill = slotsToFill.isNotEmpty;
+                        final label = !hasAcceptedFriend
+                            ? 'Waiting for 1 friend'
+                            : canFill
+                                ? 'Fill remaining with bots'
+                                : 'All players joined';
+                        return OutlinedButton.icon(
+                          onPressed: canFill ? onFillWithBots : null,
+                          icon: const Icon(Icons.smart_toy_outlined, size: 20),
+                          label: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: accent,
+                            backgroundColor: accent.withValues(alpha: .12),
+                            disabledForegroundColor: muted,
+                            disabledBackgroundColor:
+                                accent.withValues(alpha: .07),
+                            side: BorderSide.none,
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -1369,9 +1472,19 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                   child: ValueListenableBuilder<List<_RMRoomMember?>>(
                     valueListenable: members,
                     builder: (context, values, _) {
-                      final ready = values.length == playerCount && values.every(
-                        (member) => member != null && (member.isHost || member.isBot || member.isJoined),
+                      final hasAcceptedFriend = values.skip(1).any(
+                        (member) =>
+                            member != null &&
+                            !member.isHost &&
+                            !member.isBot &&
+                            member.isJoined,
                       );
+                      final ready = hasAcceptedFriend &&
+                          values.length == playerCount &&
+                          values.every(
+                            (member) => member != null &&
+                                (member.isHost || member.isBot || member.isJoined),
+                          );
                       return SizedBox(
                         height: 56,
                         child: FilledButton.icon(
