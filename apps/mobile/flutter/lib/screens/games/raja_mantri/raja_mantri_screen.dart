@@ -782,7 +782,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                             ),
                             const SizedBox(height: 8),
                             SizedBox(
-                              height: 38,
+                              height: 44,
                               child: _buildStatusBanner(isDark),
                             ),
                             const SizedBox(height: 8),
