@@ -1240,7 +1240,7 @@ class ApiService {
     try {
       Future<http.Response> request() async => http
           .post(
-            Uri.parse('$baseUrl/api/games/achievements/\${Uri.encodeComponent(achievementId)}/claim'),
+            Uri.parse('$baseUrl/api/games/achievements/${Uri.encodeComponent(achievementId)}/claim'),
             headers: await _csrfHeaders(),
             body: jsonEncode(const <String, dynamic>{}),
           )
