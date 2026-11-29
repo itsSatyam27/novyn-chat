@@ -5396,18 +5396,22 @@ class _MessageBubble extends StatelessWidget {
                             padding: const EdgeInsets.all(8),
                             margin: const EdgeInsets.only(bottom: 6),
                             decoration: BoxDecoration(
-                              color: isMe
-                                  ? Colors.white.withValues(alpha: 0.15)
-                                  : Theme.of(context)
-                                      .colorScheme
-                                      .primary
-                                      .withValues(alpha: 0.08),
+                              color: useDinoTheme
+                                  ? _dinoOutgoingBubble.withValues(alpha: .52)
+                                  : isMe
+                                      ? Colors.white.withValues(alpha: 0.15)
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .primary
+                                          .withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(8),
                               border: Border(
                                 left: BorderSide(
-                                  color: isMe
-                                      ? Colors.white.withValues(alpha: 0.6)
-                                      : Theme.of(context).colorScheme.primary,
+                                  color: useDinoTheme
+                                      ? _dinoChatAccent
+                                      : isMe
+                                          ? Colors.white.withValues(alpha: 0.6)
+                                          : Theme.of(context).colorScheme.primary,
                                   width: 3,
                                 ),
                               ),
@@ -5424,9 +5428,11 @@ class _MessageBubble extends StatelessWidget {
                                             .watch<SettingsService>()
                                             .chatLabelSize,
                                     fontWeight: FontWeight.w700,
-                                    color: isMe
-                                        ? Colors.white.withValues(alpha: 0.9)
-                                        : Theme.of(context).colorScheme.primary,
+                                    color: useDinoTheme
+                                        ? _dinoChatAccent
+                                        : isMe
+                                            ? Colors.white.withValues(alpha: 0.9)
+                                            : Theme.of(context).colorScheme.primary,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -5438,9 +5444,11 @@ class _MessageBubble extends StatelessWidget {
                                         context
                                             .watch<SettingsService>()
                                             .chatLabelSize,
-                                    color: isMe
-                                        ? Colors.white.withValues(alpha: 0.7)
-                                        : const Color(0xFF64748B),
+                                    color: useDinoTheme
+                                        ? _dinoChatInk.withValues(alpha: .76)
+                                        : isMe
+                                            ? Colors.white.withValues(alpha: 0.7)
+                                            : const Color(0xFF64748B),
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -5527,9 +5535,11 @@ class _MessageBubble extends StatelessWidget {
                               fontSize: 15 *
                                   context.watch<SettingsService>().messageTextSize,
                               height: 1.35,
-                              color: isMe
-                                  ? Colors.white
-                                  : Theme.of(context).colorScheme.onSurface,
+                              color: useDinoTheme
+                                  ? _dinoChatInk
+                                  : isMe
+                                      ? Colors.white
+                                      : Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         if (context.watch<SettingsService>().chatLinkPreviews &&
@@ -5548,9 +5558,11 @@ class _MessageBubble extends StatelessWidget {
                                         .watch<SettingsService>()
                                         .chatLabelSize,
                                 fontStyle: FontStyle.italic,
-                                color: isMe
-                                    ? Colors.white.withValues(alpha: 0.5)
-                                    : const Color(0xFF94A3B8),
+                                color: useDinoTheme
+                                    ? _dinoChatMeta
+                                    : isMe
+                                        ? Colors.white.withValues(alpha: 0.5)
+                                        : const Color(0xFF94A3B8),
                               ),
                             ),
                           ),
@@ -5601,7 +5613,11 @@ class _MessageBubble extends StatelessWidget {
                       ),
                       if (isMe) ...[
                         const SizedBox(width: 3),
-                        _buildTick(context, message),
+                        _buildTick(
+                          context,
+                          message,
+                          useDinoTheme: useDinoTheme,
+                        ),
                       ],
                     ],
                   ),
@@ -6642,10 +6658,15 @@ class _MessageBubble extends StatelessWidget {
     return '$hour:$minute $period';
   }
 
-  Widget _buildTick(BuildContext context, dynamic message) {
+  Widget _buildTick(
+    BuildContext context,
+    dynamic message, {
+    bool useDinoTheme = false,
+  }) {
     final status = messageStatus;
-    const muted = Color(0xFF625C83);
-    const purple = Color(0xFF6246E8);
+    final muted = useDinoTheme ? _dinoChatMeta : const Color(0xFF625C83);
+    final purple =
+        useDinoTheme ? _dinoChatAccent : const Color(0xFF6246E8);
 
     switch (status) {
       case 'sending':
@@ -6655,11 +6676,11 @@ class _MessageBubble extends StatelessWidget {
           child: CustomPaint(painter: _SendingStatusPainter()),
         );
       case 'sent':
-        return const Icon(Icons.check_rounded, color: muted, size: 15);
+        return Icon(Icons.check_rounded, color: muted, size: 15);
       case 'delivered':
-        return const Icon(Icons.done_all_rounded, color: muted, size: 15);
+        return Icon(Icons.done_all_rounded, color: muted, size: 15);
       case 'seen':
-        return const Icon(Icons.done_all_rounded, color: purple, size: 16);
+        return Icon(Icons.done_all_rounded, color: purple, size: 16);
       case 'failed':
         final reason = context
             .read<SocketService>()
