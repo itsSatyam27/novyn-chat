@@ -332,7 +332,6 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
         ) ??
         false;
     _exitDialogOpen = false;
-    debugPrint('[RajaMantriExit] dialog result=' + shouldLeave.toString() + ' mounted=' + mounted.toString());
     if (!shouldLeave || !mounted) return;
     _closeGameRoute();
   }
@@ -343,7 +342,6 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final navigator = Navigator.of(context);
-      debugPrint('[RajaMantriExit] pop route allowPop=' + _allowPop.toString() + ' canPop=' + navigator.canPop().toString() + ' disposition=' + (ModalRoute.of(context)?.popDisposition.toString() ?? 'null'));
       navigator.pop();
     });
   }
