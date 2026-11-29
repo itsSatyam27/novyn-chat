@@ -223,7 +223,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                   if (widget.onWallpaper != null)
                     _InfoTile(
                       icon: Icons.wallpaper_rounded,
-                      label: 'Chat wallpaper',
+                      label: 'Chat themes',
                       onTap: widget.onWallpaper!,
                     ),
                 ],
