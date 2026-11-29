@@ -767,8 +767,8 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                         // Keep both 2x2 sections visible in the available game
                         // viewport instead of placing the board in a scroll view.
                         final playerTileHeight =
-                            (constraints.maxHeight * 0.155)
-                                .clamp(82.0, 94.0)
+                            (constraints.maxHeight * 0.14)
+                                .clamp(74.0, 90.0)
                                 .toDouble();
 
                         return Column(
@@ -942,10 +942,10 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     }
 
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF201B36) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor, width: 2),
         boxShadow: [
           BoxShadow(
@@ -964,7 +964,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
               UserAvatar(
                 name: player.name,
                 photoUrl: player.photoUrl,
-                radius: 16,
+                radius: 14,
                 fallbackColor: player.color,
               ),
               const Spacer(),
@@ -975,7 +975,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                   Text(
                     '${player.score}',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       fontWeight: FontWeight.w900,
                       color: isDark ? Colors.white : const Color(0xFF1E1A33),
                     ),
@@ -1011,12 +1011,12 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w800,
                   color: isDark ? Colors.white : const Color(0xFF1E1A33),
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 1),
               _buildRoleLine(player, isDark),
             ],
           ),
@@ -1038,7 +1038,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
           Text(
             'Hidden',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               color: Color(0xFF7E7A9C),
             ),
