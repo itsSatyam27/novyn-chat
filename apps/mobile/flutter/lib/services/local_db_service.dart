@@ -642,6 +642,43 @@ class LocalDbService {
     return _messagesBox?.get(messageId);
   }
 
+  static String _chatWallpaperCacheKey(
+    String chatId, {
+    required bool isGroup,
+  }) {
+    final normalized = chatId.trim().toLowerCase();
+    final encoded = base64Url.encode(utf8.encode(normalized)).replaceAll('=', '');
+    return 'chat_wallpaper_v1_${isGroup ? 'group' : 'friend'}_$encoded';
+  }
+
+  /// Synchronous cache-first read used before the chat's first frame is built.
+  /// The active account owns a separate Hive metadata box, so wallpapers never
+  /// leak between signed-in accounts on this device.
+  static String? getCachedChatWallpaperSync(
+    String chatId, {
+    bool isGroup = false,
+  }) {
+    if (!_isInitialized || chatId.trim().isEmpty) return null;
+    final value = _metaBox?.get(
+      _chatWallpaperCacheKey(chatId, isGroup: isGroup),
+    );
+    return value is String ? value : null;
+  }
+
+  /// Persist the last confirmed wallpaper for instant restoration on next open.
+  static Future<void> saveChatWallpaper(
+    String chatId,
+    String wallpaper, {
+    bool isGroup = false,
+  }) async {
+    await _ensureInit();
+    if (chatId.trim().isEmpty) return;
+    await _metaBox?.put(
+      _chatWallpaperCacheKey(chatId, isGroup: isGroup),
+      wallpaper,
+    );
+  }
+
   /// Set last sync time for a chat
   static Future<void> setLastSync(String chatId, DateTime time) async {
     await _ensureInit();
