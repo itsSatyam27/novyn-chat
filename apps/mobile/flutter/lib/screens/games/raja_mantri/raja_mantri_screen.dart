@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/game_history_service.dart';
 
 import '../../../widgets/user_avatar.dart';
+import 'raja_mantri_player_grid.dart';
 
 enum RMRole {
   raja,
@@ -906,20 +907,10 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
   }
 
   Widget _buildPlayersGrid(bool isDark) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final itemWidth = (constraints.maxWidth - 10) / 2;
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: _players.map((player) {
-            return SizedBox(
-              width: itemWidth,
-              child: _buildPlayerCard(player, isDark),
-            );
-          }).toList(),
-        );
-      },
+    return RajaMantriPlayerGrid(
+      children: _players
+          .map((player) => _buildPlayerCard(player, isDark))
+          .toList(growable: false),
     );
   }
 
@@ -936,14 +927,11 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF201B36) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: borderColor,
-          width: 2.5,
-        ),
+        border: Border.all(color: borderColor, width: 2.5),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.04),
@@ -952,68 +940,69 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Avatar
-          UserAvatar(
-            name: player.name,
-            photoUrl: player.photoUrl,
-            radius: 22,
-            fallbackColor: player.color,
-          ),
-          const SizedBox(width: 10),
-          // Name and Role
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  player.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : const Color(0xFF1E1A33),
+          Row(
+            children: [
+              UserAvatar(
+                name: player.name,
+                photoUrl: player.photoUrl,
+                radius: 19,
+                fallbackColor: player.color,
+              ),
+              const Spacer(),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${player.score}',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: isDark ? Colors.white : const Color(0xFF1E1A33),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                _buildRoleLine(player, isDark),
-              ],
-            ),
+                  if (player.roundDelta > 0)
+                    Text(
+                      '+${player.roundDelta}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF16A34A),
+                      ),
+                    )
+                  else if (player.isRoleRevealed && player.roundDelta == 0)
+                    const Text(
+                      '+0',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7E7A9C),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
-          // Score on Right
           Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '${player.score}',
+                player.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
                   color: isDark ? Colors.white : const Color(0xFF1E1A33),
                 ),
               ),
-              if (player.roundDelta > 0)
-                Text(
-                  '+${player.roundDelta}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF16A34A),
-                  ),
-                )
-              else if (player.isRoleRevealed && player.roundDelta == 0)
-                const Text(
-                  '+0',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF7E7A9C),
-                  ),
-                ),
+              const SizedBox(height: 2),
+              _buildRoleLine(player, isDark),
             ],
           ),
         ],
