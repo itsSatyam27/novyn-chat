@@ -64,7 +64,7 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
   List<UserModel> _friends = [];
   final Set<String> _selectedFriends = <String>{};
   final Set<String> _acceptedInviteIds = <String>{};
-  int _playerCount = 3;
+  int _playerCount = 4;
   bool _loadingFriends = false;
   bool _sendingInvites = false;
   bool _searchingPlayers = false;
@@ -176,14 +176,6 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
       if (query.isEmpty) return true;
       return friend.name.toLowerCase().contains(query) || username.contains(query);
     }).toList();
-  }
-
-  void _changePlayerCount(int count) {
-    if (_searchingPlayers || _sendingInvites) return;
-    setState(() {
-      _playerCount = count;
-      _selectedFriends.clear();
-    });
   }
 
   void _toggleFriend(UserModel friend, bool selected) {
@@ -470,11 +462,19 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
     _acceptedInviteIds.clear();
   }
 
-  void _openFillBotsRoom() {
+  void _startBotPractice() {
     if (_sendingInvites || _searchingPlayers) return;
-    _setMembers(_newRoom());
-    unawaited(_fillOpenSlotsWithBots());
-    _showWaitingRoom();
+    final user = _auth?.user;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => RajaMantriScreen(
+          currentUsername: user?.username ?? '',
+          playerPhotoUrl: user?.avatarId ?? '',
+          customOpponents: const ['Bot 1', 'Bot 2', 'Bot 3'],
+          playerCount: 4,
+        ),
+      ),
+    );
   }
 
   Future<void> _startRandomSearch() async {
@@ -723,42 +723,22 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                         ),
                       ),
                     ),
-                    PopupMenuButton<int>(
-                      initialValue: _playerCount,
-                      onSelected: _changePlayerCount,
-                      color: isDark ? const Color(0xFF201B36) : Colors.white,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 3, child: Text('3 players')),
-                        PopupMenuItem(value: 4, child: Text('4 players')),
-                      ],
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF2D2648)
-                              : accent.withValues(alpha: .12),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '$_playerCount players',
-                              style: TextStyle(
-                                color: foreground,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(width: 3),
-                            Icon(
-                              Icons.expand_more_rounded,
-                              color: foreground,
-                              size: 18,
-                            ),
-                          ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF2D2648)
+                            : accent.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Text(
+                        '4 players',
+                        style: TextStyle(
+                          color: foreground,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -784,8 +764,8 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                         children: [
                           Expanded(
                             child: _RMQuickPlayTile(
-                              title: 'Fill with bots',
-                              subtitle: 'Works offline',
+                              title: 'Play vs Bots',
+                              subtitle: 'Offline · 4 players',
                               icon: Icons.smart_toy_outlined,
                               iconBackground: const Color(0xFFDDF3E9),
                               iconColor: const Color(0xFF176B45),
@@ -793,7 +773,7 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                                   isDark ? const Color(0xFF201B36) : Colors.white,
                               foreground: foreground,
                               subtitleColor: muted,
-                              onTap: _openFillBotsRoom,
+                              onTap: _startBotPractice,
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -1373,7 +1353,7 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: onFillWithBots,
                       icon: const Icon(Icons.smart_toy_outlined, size: 20),
-                      label: const Text('Fill with bots', maxLines: 1, overflow: TextOverflow.ellipsis),
+                      label: const Text('Add bots to room', maxLines: 1, overflow: TextOverflow.ellipsis),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: accent,
                         backgroundColor: accent.withValues(alpha: .12),
