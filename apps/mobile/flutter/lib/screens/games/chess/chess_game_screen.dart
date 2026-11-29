@@ -66,8 +66,6 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   final List<Map<String, dynamic>> _pendingVoiceSignals = <Map<String, dynamic>>[];
   ChessVoiceService? _voice;
   String _message = '';
-  String _practiceChatBubble = '';
-  Timer? _practiceBubbleTimer;
   Timer? _practiceStatusTimer;
   bool _practiceMicOff = false;
   bool _practiceSpeakerOff = false;
@@ -183,7 +181,6 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   @override
   void dispose() {
     _clockTimer?.cancel();
-    _practiceBubbleTimer?.cancel();
     _practiceStatusTimer?.cancel();
     _resignArmTimer?.cancel();
     _clockNow.dispose();
@@ -1131,14 +1128,18 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
           itemBuilder: (context, index) {
             final row = index ~/ 8;
             final col = index % 8;
+            // Reverse square positions for Black's perspective, not the whole
+            // widget: Unicode chess glyphs must remain upright.
+            final boardIndex = _isBlack ? 63 - index : index;
             final light = (row + col).isEven;
-            final isLast = index == lastFrom || index == lastTo;
-            final selected = index == _selected;
-            final piece = pieces[index];
+            final isLast = boardIndex == lastFrom || boardIndex == lastTo;
+            final selected = boardIndex == _selected;
+            final piece = pieces[boardIndex];
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _tapSquare(index, pieces),
+              onTap: () => _tapSquare(boardIndex, pieces),
               child: ColoredBox(
+                key: ValueKey('chess-square-$index'),
                 color: light ? _lightSquare : _darkSquare,
                 child: Stack(fit: StackFit.expand, children: [
                   if (isLast)
@@ -1162,7 +1163,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                         ),
                       ),
                     ),
-                  if (targets.contains(index))
+                  if (targets.contains(boardIndex))
                     Center(
                       child: Container(
                         width: piece.isNotEmpty ? 30 : 11,
@@ -1183,7 +1184,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                       left: 3,
                       top: 1,
                       child: Text(
-                        (8 - row).toString(),
+                        (_isBlack ? row + 1 : 8 - row).toString(),
                         style: TextStyle(
                           fontSize: 8,
                           fontWeight: FontWeight.w700,
@@ -1196,7 +1197,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                       right: 3,
                       bottom: 0,
                       child: Text(
-                        'abcdefgh'[col],
+                        'abcdefgh'[_isBlack ? 7 - col : col],
                         style: TextStyle(
                           fontSize: 8,
                           fontWeight: FontWeight.w700,
@@ -1454,74 +1455,6 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   String _prettyMove(String move) => move.length < 4 ? move :
       move.substring(0, 2) + '–' + move.substring(2, 4) + (move.length > 4 ? '=' + move.substring(4).toUpperCase() : '');
 
-  void _showPracticeBubble(String text) {
-    _practiceBubbleTimer?.cancel();
-    setState(() => _practiceChatBubble = text);
-    _practiceBubbleTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _practiceChatBubble = '');
-    });
-  }
-
-  void _openPracticeQuickChat() {
-    const messages = ['Hello', 'Good luck', 'Play fast', 'Nice move', 'Oops!', 'Thinking…', 'Well played', 'Rematch?'];
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: false,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-        final accent = theme.colorScheme.primary;
-        final ink = theme.colorScheme.onSurface;
-        final muted = theme.colorScheme.onSurfaceVariant;
-        final dark = theme.brightness == Brightness.dark;
-        return Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: .35)),
-          ),
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(width: 40, height: 4, decoration: BoxDecoration(
-                  color: theme.colorScheme.outlineVariant, borderRadius: BorderRadius.circular(3))),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: Text('Quick chat', style: TextStyle(color: ink,fontSize: 18,fontWeight: FontWeight.w800))),
-                  IconButton(onPressed: () => Navigator.pop(sheetContext), icon: Icon(Icons.close_rounded,color: ink)),
-                ]),
-                const SizedBox(height: 8),
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 3.1,
-                  children: messages.map((message) => OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: dark ? theme.colorScheme.surfaceContainerHighest : const Color(0xFFF6F5FF),
-                      side: BorderSide(color: const Color(0xFFD9D3FF)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-                    ),
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
-                      _showPracticeBubble(message);
-                    },
-                    child: Text(message,style: TextStyle(color: ink,fontSize: 14,fontWeight: FontWeight.w600)),
-                  )).toList(),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   void _offerPracticeDraw() {
     if (_finished) return;
     if (!_offlineBot) {
@@ -1652,9 +1585,8 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     final userIsWhite = _isWhite;
     final opponentIsWhite = !userIsWhite;
     final width = constraints.maxWidth;
-    const fixedHeight = 350;
-    final chatBubbleHeight = _practiceChatBubble.isNotEmpty ? 42.0 : 0.0;
-    final maxBoardByHeight = constraints.maxHeight - fixedHeight - chatBubbleHeight;
+    final fixedHeight = _offlineBot ? 262.0 : 350.0;
+    final maxBoardByHeight = constraints.maxHeight - fixedHeight;
     final boardSize = math.max(120.0, math.min(width, maxBoardByHeight)).toDouble();
     final dark = theme.brightness == Brightness.dark;
     final dockColor = dark ? theme.colorScheme.surfaceContainerHighest : Colors.white;
@@ -1691,24 +1623,26 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                   ),
                 ),
               ),
-              Material(
-                color: accent,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _offlineBot ? _openPracticeQuickChat : _openMatchPanel,
-                  child: const SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      color: Colors.white,
-                      size: 22,
+              if (!_offlineBot) ...[
+                Material(
+                  color: accent,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _openMatchPanel,
+                    child: const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
+                const SizedBox(width: 8),
+              ],
             ]),
           ),
           const SizedBox(height: 10),
@@ -1724,10 +1658,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Transform.rotate(
-                      angle: _isBlack ? math.pi : 0,
-                      child: _board(accent),
-                    ),
+                    _board(accent),
                     if (_finished)
                       Container(
                         color: const Color(0x991B1A3A),
@@ -1761,34 +1692,6 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          if (_practiceChatBubble.isNotEmpty)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(12, 0, 14, 4),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4B3BE0),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    topRight: Radius.circular(16),
-                    bottomLeft: Radius.circular(16),
-                    bottomRight: Radius.circular(4),
-                  ),
-                  boxShadow: [
-                    BoxShadow(color: accent.withValues(alpha: .22), blurRadius: 12),
-                  ],
-                ),
-                child: Text(
-                  _practiceChatBubble,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: _playerCard(userIsWhite),
@@ -1811,8 +1714,9 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          if (!_offlineBot)
+            Container(
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             padding: const EdgeInsets.fromLTRB(4, 9, 4, 7),
             decoration: BoxDecoration(
               color: dockColor,
