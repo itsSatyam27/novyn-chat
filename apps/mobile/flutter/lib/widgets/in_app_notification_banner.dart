@@ -6,12 +6,14 @@ class InAppNotificationAction {
     required this.onPressed,
     this.primary = false,
     this.destructive = false,
+    this.enabled = true,
   });
 
   final String label;
   final VoidCallback onPressed;
   final bool primary;
   final bool destructive;
+  final bool enabled;
 }
 
 /// Compact, theme-aware in-app notification surface shared by messages,
@@ -170,7 +172,7 @@ class _ActionButton extends StatelessWidget {
     );
     if (action.destructive) {
       return OutlinedButton(
-        onPressed: action.onPressed,
+        onPressed: action.enabled ? action.onPressed : null,
         style: OutlinedButton.styleFrom(
           foregroundColor: colors.error,
           minimumSize: const Size(0, 34),
