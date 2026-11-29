@@ -1712,13 +1712,34 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                               ),
                             ),
                             const SizedBox(height: 14),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF4B3BE0),
-                              ),
-                              onPressed: _practiceResignTap,
-                              child: Text(_offlineBot ? 'Play again' : 'Rematch'),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 10,
+                              runSpacing: 10,
+                              children: [
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: const Color(0xFF4B3BE0),
+                                  ),
+                                  onPressed: _practiceResignTap,
+                                  child: Text(_offlineBot ? 'Play again' : 'Rematch'),
+                                ),
+                                OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: Colors.white.withValues(alpha: .96),
+                                    foregroundColor: const Color(0xFF4B3BE0),
+                                    side: const BorderSide(color: Color(0xFF4B3BE0)),
+                                  ),
+                                  onPressed: () {
+                                    _lastMoveHighlightTimer?.cancel();
+                                    _practiceStatusTimer?.cancel();
+                                    _resignArmTimer?.cancel();
+                                    Navigator.of(context).pop();
+                                  },
+                                  child: const Text('Close room'),
+                                ),
+                              ],
                             ),
                           ],
                         ),
