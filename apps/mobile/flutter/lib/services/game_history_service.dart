@@ -142,8 +142,10 @@ class GameStatsSnapshot {
       competitiveStreaks[game] = streak;
       if (streak % 3 == 0) xp += 15;
 
-      final local = match.playedAt.toLocal();
-      final day = DateTime(local.year, local.month, local.day);
+      // Use a canonical UTC calendar day so the same account history
+      // produces identical XP on devices configured for different timezones.
+      final utc = match.playedAt.toUtc();
+      final day = DateTime.utc(utc.year, utc.month, utc.day);
       if (firstHumanWinDays.add(day)) xp += 10;
     }
     return xp + achievementBonusXp;
