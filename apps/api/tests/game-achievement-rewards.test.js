@@ -30,8 +30,9 @@ test("game achievement progress is derived only from verified human matches", ()
     match("client", "chess", "win", 7, { source: "client" }),
   ]);
 
-  assert.equal(progress.first_match, 5);
-  assert.equal(progress.first_victory, 4);
+  assert.equal(progress.first_match, 1);
+  assert.equal(progress.getting_started, 5);
+  assert.equal(progress.first_victory, 1);
   assert.equal(progress.hat_trick, 2);
   assert.equal(progress.all_rounder, 4);
 });
