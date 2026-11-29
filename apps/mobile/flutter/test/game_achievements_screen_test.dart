@@ -149,7 +149,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final claimButton = find.text('Claim').first;
+    final claimButton = find.text('Claim');
     await _dragVerticalUntilFound(tester, claimButton);
     await tester.tap(claimButton);
     await tester.pumpAndSettle();
