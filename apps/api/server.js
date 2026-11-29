@@ -4610,7 +4610,7 @@ function deliverFriendMessage(params = {}) {
         eventId: message.id || message.messageId || "",
       } : {}),
       mentionOrReply,
-      title: `New message from ${me.username}`,
+      title: me.username,
       body: bodyText,
       ...(params.isEncrypted === true ? {
         ciphertext: params.ciphertext,
