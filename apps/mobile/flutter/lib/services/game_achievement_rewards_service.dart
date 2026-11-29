@@ -94,18 +94,20 @@ class GameAchievementRewardsService {
     }
 
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedIds = (prefs.getStringList(_cacheKey(username)) ?? const <String>[])
+          .where(rewardXp.containsKey)
+          .toSet();
+      if (cachedIds.contains(achievementId)) return true;
+
       final handler = claimHandlerForTesting;
       final response = handler == null
           ? await ApiService.claimGameAchievementReward(achievementId)
           : await handler(achievementId);
       if (response == null || response['ok'] != true) return false;
 
-      final prefs = await SharedPreferences.getInstance();
-      final ids = (prefs.getStringList(_cacheKey(username)) ?? <String>[])
-          .where(rewardXp.containsKey)
-          .toSet();
-      ids.add(achievementId);
-      await prefs.setStringList(_cacheKey(username), ids.toList());
+      cachedIds.add(achievementId);
+      await prefs.setStringList(_cacheKey(username), cachedIds.toList());
       return true;
     } catch (error) {
       debugPrint('[NovynGames] Achievement reward claim failed: $error');
