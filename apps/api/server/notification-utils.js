@@ -110,7 +110,6 @@ function createFcmMessage(userKey, user, payload = {}) {
     "friend_request_declined",
     "group_invite",
     "game_invitation",
-    "game_turn",
     "game_result",
     "app_update",
   ]);
