@@ -153,8 +153,8 @@ test("social notifications include OS-visible alerts and retain account routing"
   assert.equal(social.data.recipient, "alice");
 });
 
-test("game notifications include OS-visible alerts and retain game routing metadata", () => {
-  for (const type of ["game_invitation", "game_turn", "game_result"]) {
+test("game invitations and results include OS-visible alerts and retain routing metadata", () => {
+  for (const type of ["game_invitation", "game_result"]) {
     const game = createFcmMessage("alice", { username: "alice" }, {
       type,
       eventId: type + ":game-7",
@@ -181,6 +181,21 @@ test("game notifications include OS-visible alerts and retain game routing metad
     assert.equal(game.data.vibrationEnabled, "true");
     assert.equal(game.data.mentionOrReply, "true");
   }
+});
+
+test("game-turn payloads never create visible OS alerts", () => {
+  const game = createFcmMessage("alice", { username: "alice" }, {
+    type: "game_turn",
+    eventId: "game_turn:game-7",
+    gameId: "game-7",
+    chat: "room-1",
+    title: "Your turn",
+    body: "It's your turn",
+  });
+  assert.equal(game.data.type, "game_turn");
+  assert.equal(game.notification, undefined);
+  assert.equal(game.android.notification, undefined);
+  assert.equal(game.apns.payload.aps["content-available"], 1);
 });
 
 test("friend game invitation push expires with the server invitation window", () => {
