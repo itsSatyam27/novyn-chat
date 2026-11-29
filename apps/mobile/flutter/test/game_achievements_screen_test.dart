@@ -1,10 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:novyn/services/game_achievement_rewards_service.dart';
+import 'package:novyn/services/game_history_service.dart';
 import 'package:novyn/screens/games/achievements/game_achievements_screen.dart';
 import 'package:novyn/theme/novyn_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+GameHistoryEntry _match(String id, String game, int day, {String result = 'win'}) {
+  return GameHistoryEntry(
+    id: id,
+    gameType: game,
+    opponent: 'opponent',
+    result: result,
+    playedAt: DateTime(2026, 11, day, 12),
+  );
+}
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    GameAchievementRewardsService.resetTestHandlers();
+  });
+
   testWidgets('achievements screen follows the active light theme', (tester) async {
+    await tester.view.setPhysicalSize(const Size(780, 1688));
+    await tester.view.setDevicePixelRatio(2);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         theme: NovynTheme.lightTheme(),
@@ -14,13 +37,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Achievements'), findsOneWidget);
-    expect(find.text('Your game milestones'), findsOneWidget);
-    expect(find.text('0 of 8 achievements unlocked'), findsOneWidget);
-    expect(find.text('Keep going'), findsOneWidget);
+    expect(find.text('Game milestones'), findsOneWidget);
+    expect(find.text('0 / 8'), findsOneWidget);
+    expect(find.text('Daily play streak'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Unlocked'), findsOneWidget);
+    expect(find.text('In progress'), findsOneWidget);
+    expect(find.text('???'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('achievements screen follows the active dark theme', (tester) async {
+    await tester.view.setPhysicalSize(const Size(780, 1688));
+    await tester.view.setDevicePixelRatio(2);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         theme: NovynTheme.darkTheme(),
@@ -32,7 +64,82 @@ void main() {
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(scaffold.backgroundColor, const Color(0xFF08090D));
     expect(find.text('Achievements'), findsOneWidget);
-    expect(find.text('Your game milestones'), findsOneWidget);
+    expect(find.text('Game milestones'), findsOneWidget);
+    expect(find.text('Daily play streak'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('game category filters show a game-specific next-goal nudge', (tester) async {
+    final matches = List<GameHistoryEntry>.generate(
+      4,
+      (index) => _match('chess-$index', 'chess', 10 + index),
+    );
+    await tester.view.setPhysicalSize(const Size(780, 1688));
+    await tester.view.setDevicePixelRatio(2);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NovynTheme.lightTheme(),
+        home: GameAchievementsScreen(matches: matches),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Chess'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unstoppable'), findsWidgets);
+    expect(find.text('4 / 5'), findsOneWidget);
+    expect(find.textContaining('1 more win in a row'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unlocked achievement can claim its server-verified XP reward', (tester) async {
+    var claimCalls = 0;
+    GameAchievementRewardsService.loadHandlerForTesting = () async => {
+          'ok': true,
+          'claimedIds': <String>[],
+          'totalBonusXp': 0,
+        };
+    GameAchievementRewardsService.claimHandlerForTesting = (id) async {
+      claimCalls++;
+      return {
+        'ok': true,
+        'claimed': true,
+        'rewardXp': GameAchievementRewardsService.rewardXp[id],
+      };
+    };
+    final matches = List<GameHistoryEntry>.generate(
+      5,
+      (index) => _match('chess-$index', 'chess', 10 + index),
+    );
+
+    await tester.view.setPhysicalSize(const Size(780, 1688));
+    await tester.view.setDevicePixelRatio(2);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NovynTheme.lightTheme(),
+        home: GameAchievementsScreen(
+          matches: matches,
+          username: 'alice',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final claimButton = find.text('Claim').first;
+    await tester.ensureVisible(claimButton);
+    await tester.tap(claimButton);
+    await tester.pumpAndSettle();
+
+    expect(claimCalls, 1);
+    expect(find.text('Claimed'), findsWidgets);
+    expect(find.textContaining('XP added to your game level'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
