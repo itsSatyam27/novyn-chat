@@ -147,6 +147,58 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Tic-Tac-Toe result Close room asks for confirmation', (tester) async {
+    final socket = _FakeSocketService();
+    await tester.pumpWidget(gameCardHost(socket, compact: true));
+    await tester.tap(find.text('Details'));
+    await tester.pumpAndSettle();
+
+    final closeButton = find.widgetWithText(FilledButton, 'Close room');
+    expect(closeButton, findsOneWidget);
+    await tester.tap(closeButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Close room?'), findsOneWidget);
+    expect(
+      find.text('Are you sure you want to close this finished match?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Close room'), findsOneWidget);
+    expect(socket.sentMoveData, isNull);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Close room'));
+    await tester.pumpAndSettle();
+    expect(socket.sentMoveData, {'action': 'leave_room'});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Rock Paper Scissors result Close room asks for confirmation', (tester) async {
+    final socket = _FakeSocketService();
+    await tester.pumpWidget(
+      gameCardHost(socket, compact: true, gameType: 'rps'),
+    );
+    await tester.tap(find.text('Details'));
+    await tester.pumpAndSettle();
+
+    final closeButton = find.widgetWithText(FilledButton, 'Close room');
+    expect(closeButton, findsOneWidget);
+    await tester.tap(closeButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Close room?'), findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Close room'), findsOneWidget);
+    expect(socket.sentMoveData, isNull);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Close room'));
+    await tester.pumpAndSettle();
+    expect(socket.sentMoveData, {'action': 'leave_room'});
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Tic-Tac-Toe marks all server-reported winning cells', (tester) async {
     final socket = _FakeSocketService();
     await tester.pumpWidget(gameCardHost(socket));
