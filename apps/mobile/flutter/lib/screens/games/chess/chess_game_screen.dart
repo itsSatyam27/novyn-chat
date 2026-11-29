@@ -144,16 +144,11 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   void initState() {
     super.initState();
     _game = Map<String, dynamic>.from(widget.initialGame);
-    // Offline bot practice is designed for one-handed portrait play.
-    // Live multiplayer keeps the wider landscape board and side panels.
-    final preferredOrientations = _offlineBot
-        ? const [DeviceOrientation.portraitUp]
-        : const [
-            DeviceOrientation.landscapeLeft,
-            DeviceOrientation.landscapeRight,
-          ];
-    unawaited(SystemChrome.setPreferredOrientations(preferredOrientations));
-    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+    // Every Chess mode uses the same portrait-first, phone-sized layout.
+    unawaited(SystemChrome.setPreferredOrientations(
+      const [DeviceOrientation.portraitUp],
+    ));
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       _clockNow.value = DateTime.now().millisecondsSinceEpoch;
@@ -980,11 +975,11 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     final name = _playerName(white);
     final cardBackground = white
         ? (dark ? colors.surfaceContainerHighest : Colors.white)
-        : const Color(0xFF17191F);
+        : const Color(0xFF17171D);
     final cardForeground = white ? colors.onSurface : Colors.white;
     final cardMuted = white
         ? colors.onSurfaceVariant
-        : Colors.white.withValues(alpha: .70);
+        : Colors.white.withValues(alpha: .72);
     final accent = colors.primary;
     final timerBackground = active
         ? accent
@@ -995,26 +990,29 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: cardBackground,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: active ? accent.withValues(alpha: .9) : colors.outlineVariant.withValues(alpha: .45),
-          width: active ? 2 : 1,
+          color: active ? accent : colors.outlineVariant.withValues(alpha: .38),
+          width: active ? 2.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? .12 : .07),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: active
+                ? accent.withValues(alpha: .16)
+                : Colors.black.withValues(alpha: dark ? .12 : .06),
+            blurRadius: active ? 17 : 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 16,
+            radius: 21,
             backgroundColor: white
                 ? (dark ? colors.surface : const Color(0xFFF0EEFB))
                 : const Color(0xFF30343E),
@@ -1022,54 +1020,82 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               name.isEmpty ? '?' : name[0].toUpperCase(),
               style: TextStyle(
                 color: white ? accent : Colors.white,
-                fontSize: 14,
+                fontSize: 19,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: cardForeground,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: cardForeground,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (active) ...[
+                      const SizedBox(width: 7),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Text(
+                          'TURN',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: .3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  active
-                      ? 'YOUR TURN'
-                      : mine
-                          ? 'You · ' + (white ? 'White' : 'Black')
-                          : (white ? 'White' : 'Black'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: active ? accent : cardMuted,
-                    fontSize: 9,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                    letterSpacing: active ? .2 : 0,
-                  ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Icon(Icons.circle_outlined, size: 12, color: cardMuted),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        (mine ? 'You · ' : '') + (white ? 'White' : 'Black'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: cardMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 8),
           Container(
-            width: 54,
-            height: 38,
+            width: 86,
+            height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: timerBackground,
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(17),
             ),
             child: ValueListenableBuilder<int>(
               valueListenable: _clockNow,
@@ -1077,7 +1103,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                 _formatClock(white),
                 style: TextStyle(
                   color: timerForeground,
-                  fontSize: 17,
+                  fontSize: 21,
                   fontWeight: FontWeight.w800,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -1088,7 +1114,8 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       ),
     );
   }
-  Widget _board(Color accent) {
+
+  Widget _board(Color accent) {  Widget _board(Color accent) {
     final pieces = _boardFromFen();
     final targets = _targets;
     final last = _data['lastMove']?.toString() ?? '';
@@ -1497,8 +1524,24 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
 
   void _offerPracticeDraw() {
     if (_finished) return;
+    if (!_offlineBot) {
+      if (_drawOffer.isNotEmpty && _drawOffer != _user) {
+        unawaited(_sendAction('draw_accept'));
+      } else if (_data['canClaimDraw'] == true) {
+        unawaited(_sendAction('claim_draw'));
+      } else if (_drawOffer == _user) {
+        _practiceStatusTimer?.cancel();
+        setState(() => _message = 'Draw offer already sent.');
+        _practiceStatusTimer = Timer(const Duration(milliseconds: 2200), () {
+          if (mounted && !_finished) setState(() => _message = '');
+        });
+      } else {
+        unawaited(_sendAction('draw_offer'));
+      }
+      return;
+    }
     _practiceStatusTimer?.cancel();
-    setState(() => _message = 'Draw offered to Chess Bot…');
+    setState(() => _message = 'Draw offers are available in player matches.');
     _practiceStatusTimer = Timer(const Duration(milliseconds: 2200), () {
       if (mounted && !_finished) setState(() => _message = '');
     });
@@ -1507,9 +1550,48 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   void _togglePracticeMic() => setState(() => _practiceMicOff = !_practiceMicOff);
   void _togglePracticeSpeaker() => setState(() => _practiceSpeakerOff = !_practiceSpeakerOff);
 
+  void _tapPortraitMic() {
+    if (_offlineBot) {
+      _togglePracticeMic();
+      return;
+    }
+    if (!_voiceAllowed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Voice chat is available in friend matches.')),
+      );
+      return;
+    }
+    unawaited(_toggleChessVoice());
+  }
+
+  void _tapPortraitSpeaker() {
+    if (_offlineBot) {
+      _togglePracticeSpeaker();
+      return;
+    }
+    unawaited(_toggleChessVoiceSpeaker());
+  }
+
+  void _requestPortraitRematch() {
+    if (_offlineBot) {
+      _resetOfflineBotMatch();
+      return;
+    }
+    final rematch = _data['rematch'];
+    if (rematch is Map && rematch['status'] == 'pending') {
+      unawaited(_sendAction(
+        rematch['requestedBy']?.toString().toLowerCase() == _user
+            ? 'rematch_cancel'
+            : 'rematch_accept',
+      ));
+    } else {
+      unawaited(_sendAction('rematch_request'));
+    }
+  }
+
   void _practiceResignTap() {
     if (_finished) {
-      _resetOfflineBotMatch();
+      _requestPortraitRematch();
       return;
     }
     if (!_resignArmed) {
@@ -1568,18 +1650,20 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     required Color accent,
   }) {
     final userIsWhite = _isWhite;
-    final botIsWhite = !userIsWhite;
+    final opponentIsWhite = !userIsWhite;
     final width = constraints.maxWidth;
-    final maxBoardByWidth = width - 24;
-    // Match the HTML's fixed-phone composition (header, player cards, board,
-    // status, and a four-control dock), shrinking only the board on short screens.
-    const fixedHeight = 56 + 64 + 10 + 64 + 10 + 30 + 12 + 78 + 12;
-    final maxBoardByHeight = constraints.maxHeight - fixedHeight;
-    final boardSize = math.max(180.0, math.min(maxBoardByWidth, maxBoardByHeight)).toDouble();
+    const fixedHeight = 56 + 64 + 10 + 64 + 6 + 36 + 8 + 88;
+    final chatBubbleHeight = _practiceChatBubble.isNotEmpty ? 42.0 : 0.0;
+    final maxBoardByHeight = constraints.maxHeight - fixedHeight - chatBubbleHeight;
+    final boardSize = math.max(120.0, math.min(width, maxBoardByHeight)).toDouble();
     final dark = theme.brightness == Brightness.dark;
     final dockColor = dark ? theme.colorScheme.surfaceContainerHighest : Colors.white;
-    final htmlChip = dark ? theme.colorScheme.surfaceContainerHighest : const Color(0xFFEEEAFF);
     final statusText = _message.isNotEmpty ? _message : _status();
+    final drawLabel = _drawOffer.isNotEmpty && _drawOffer != _user
+        ? 'Accept draw'
+        : _data['canClaimDraw'] == true
+            ? 'Claim draw'
+            : 'Offer draw';
 
     return SizedBox(
       key: const ValueKey('chess-practice-portrait-layout'),
@@ -1593,25 +1677,45 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               IconButton(
                 tooltip: 'Back',
                 onPressed: _confirmLeave,
-                icon: Icon(Icons.arrow_back_rounded,color: foreground),
+                icon: Icon(Icons.arrow_back_rounded, color: foreground),
               ),
-              Expanded(child: Text('Chess · 1v1 Online',maxLines:1,overflow:TextOverflow.ellipsis,
-                style: TextStyle(color:foreground,fontSize:17,fontWeight:FontWeight.w800))),
+              Expanded(
+                child: Text(
+                  'Chess · 1v1 Online',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
               Material(
                 color: accent,
                 shape: const CircleBorder(),
                 child: InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: _openPracticeQuickChat,
-                  child: const SizedBox(width:44,height:44,
-                    child: Icon(Icons.chat_bubble_outline_rounded,color:Colors.white,size:22)),
+                  onTap: _offlineBot ? _openPracticeQuickChat : _openMatchPanel,
+                  child: const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width:8),
+              const SizedBox(width: 8),
             ]),
           ),
-          _playerCard(botIsWhite),
-          const SizedBox(height:10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: _playerCard(opponentIsWhite),
+          ),
+          const SizedBox(height: 10),
           Expanded(
             child: Center(
               child: SizedBox(
@@ -1620,22 +1724,37 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _board(accent),
+                    Transform.rotate(
+                      angle: _isBlack ? math.pi : 0,
+                      child: _board(accent),
+                    ),
                     if (_finished)
                       Container(
                         color: const Color(0x991B1A3A),
                         alignment: Alignment.center,
-                        child: Column(mainAxisSize:MainAxisSize.min,children:[
-                          Text(_message.isNotEmpty ? _message : _status(),
-                            textAlign:TextAlign.center,
-                            style:const TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w800)),
-                          const SizedBox(height:14),
-                          FilledButton(
-                            style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:const Color(0xFF4B3BE0)),
-                            onPressed:_resetOfflineBotMatch,
-                            child:const Text('Play again'),
-                          ),
-                        ]),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _message.isNotEmpty ? _message : _status(),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: const Color(0xFF4B3BE0),
+                              ),
+                              onPressed: _practiceResignTap,
+                              child: Text(_offlineBot ? 'Play again' : 'Rematch'),
+                            ),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -1646,48 +1765,108 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: Container(
-                margin: const EdgeInsets.fromLTRB(12,0,14,4),
-                padding: const EdgeInsets.symmetric(horizontal:14,vertical:9),
-                decoration: BoxDecoration(color:const Color(0xFF4B3BE0),
-                  borderRadius:const BorderRadius.only(topLeft:Radius.circular(16),topRight:Radius.circular(16),bottomLeft:Radius.circular(16),bottomRight:Radius.circular(4)),
-                  boxShadow:[BoxShadow(color:accent.withValues(alpha:.22),blurRadius:12)],
+                margin: const EdgeInsets.fromLTRB(12, 0, 14, 4),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF4B3BE0),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    topRight: Radius.circular(16),
+                    bottomLeft: Radius.circular(16),
+                    bottomRight: Radius.circular(4),
+                  ),
+                  boxShadow: [
+                    BoxShadow(color: accent.withValues(alpha: .22), blurRadius: 12),
+                  ],
                 ),
-                child:Text(_practiceChatBubble,style:const TextStyle(color:Colors.white,fontSize:14,fontWeight:FontWeight.w700)),
+                child: Text(
+                  _practiceChatBubble,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
-          Container(
-            height:30,
-            padding:const EdgeInsets.symmetric(horizontal:16),
-            alignment:Alignment.center,
-            decoration:BoxDecoration(color:htmlChip,borderRadius:BorderRadius.circular(15)),
-            child:Text(statusText,maxLines:1,overflow:TextOverflow.ellipsis,
-              style:TextStyle(color:_message.isNotEmpty?theme.colorScheme.error:accent,fontSize:13,fontWeight:FontWeight.w700)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: _playerCard(userIsWhite),
           ),
-          const SizedBox(height:10),
-          _playerCard(userIsWhite),
-          const SizedBox(height:10),
-          Container(
-            margin:const EdgeInsets.fromLTRB(12,0,12,8),
-            padding:const EdgeInsets.fromLTRB(4,9,4,7),
-            decoration:BoxDecoration(
-              color:dockColor,
-              border:Border.all(color:const Color(0xFFD9D3FF)),
-              borderRadius:BorderRadius.circular(26),
-              boxShadow:[BoxShadow(color:accent.withValues(alpha:.07),blurRadius:18)],
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 36,
+            child: Center(
+              child: Text(
+                statusText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _message.isNotEmpty ? theme.colorScheme.error : accent,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            child:Row(children:[
-              _buildPracticeControl(icon:_practiceMicOff?Icons.mic_off_rounded:Icons.mic_rounded,
-                label:_practiceMicOff?'Mic off':'Mic',accent:accent,muted:muted,
-                onTap:_togglePracticeMic,active:!_practiceMicOff),
-              _buildPracticeControl(icon:_practiceSpeakerOff?Icons.volume_off_rounded:Icons.volume_up_rounded,
-                label:_practiceSpeakerOff?'Speaker off':'Speaker',accent:accent,muted:muted,
-                onTap:_togglePracticeSpeaker,active:!_practiceSpeakerOff),
-              _buildPracticeControl(icon:Icons.handshake_rounded,label:'Offer draw',
-                accent:accent,muted:muted,onTap:_offerPracticeDraw),
-              _buildPracticeControl(icon:_finished?Icons.refresh_rounded:Icons.flag_rounded,
-                label:_resignArmed?'Tap to confirm':_finished?'Play again':'Resign',
-                accent:accent,muted:muted,onTap:_practiceResignTap,warn:_resignArmed),
-            ]),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            padding: const EdgeInsets.fromLTRB(4, 9, 4, 7),
+            decoration: BoxDecoration(
+              color: dockColor,
+              border: Border.all(color: const Color(0xFFD9D3FF)),
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: [
+                BoxShadow(color: accent.withValues(alpha: .07), blurRadius: 18),
+              ],
+            ),
+            child: Row(
+              children: [
+                _buildPracticeControl(
+                  icon: _offlineBot
+                      ? (_practiceMicOff ? Icons.mic_off_rounded : Icons.mic_rounded)
+                      : (_voice?.isMuted == true ? Icons.mic_off_rounded : Icons.mic_rounded),
+                  label: 'Mic',
+                  accent: accent,
+                  muted: muted,
+                  onTap: _tapPortraitMic,
+                  active: _offlineBot
+                      ? !_practiceMicOff
+                      : _voice?.isConnected == true && _voice?.isMuted != true,
+                ),
+                _buildPracticeControl(
+                  icon: _offlineBot
+                      ? (_practiceSpeakerOff ? Icons.volume_off_rounded : Icons.volume_up_rounded)
+                      : (_voiceSpeakerEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded),
+                  label: 'Speaker',
+                  accent: accent,
+                  muted: muted,
+                  onTap: _tapPortraitSpeaker,
+                  active: _offlineBot ? !_practiceSpeakerOff : _voiceSpeakerEnabled,
+                ),
+                _buildPracticeControl(
+                  icon: Icons.handshake_rounded,
+                  label: drawLabel,
+                  accent: accent,
+                  muted: muted,
+                  onTap: _offerPracticeDraw,
+                ),
+                _buildPracticeControl(
+                  icon: _finished ? Icons.refresh_rounded : Icons.flag_rounded,
+                  label: _resignArmed
+                      ? 'Tap to confirm'
+                      : _finished
+                          ? 'Rematch'
+                          : 'Resign',
+                  accent: accent,
+                  muted: muted,
+                  onTap: _practiceResignTap,
+                  warn: _resignArmed,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -1700,8 +1879,6 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     final foreground = theme.colorScheme.onSurface;
     final muted = theme.colorScheme.onSurfaceVariant;
     final accent = theme.colorScheme.primary;
-    final dark = theme.brightness == Brightness.dark;
-    final panel = theme.colorScheme.surfaceContainerHighest.withValues(alpha: dark ? .88 : .98);
 
     return PopScope<void>(
       canPop: false,
@@ -1709,324 +1886,23 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         if (!didPop) _confirmLeave();
       },
       child: Scaffold(
-        // The app-wide scaffold color is intentionally transparent; paint the
-        // selected Novyn page background here so the Chess route never exposes
-        // the navigator's black underlay in light mode.
         backgroundColor: NovynTheme.pageBg(context),
         body: SafeArea(
           child: LayoutBuilder(
-            builder: (context, constraints) {
-              if (_offlineBot) {
-                return _buildPortraitPracticeLayout(
-                  constraints: constraints,
-                  theme: theme,
-                  foreground: foreground,
-                  muted: muted,
-                  accent: accent,
-                );
-              }
-
-              if (constraints.maxWidth < constraints.maxHeight) {
-                return Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.screen_rotation_rounded, color: accent, size: 42),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Rotate your phone to play Chess',
-                        style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 17),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              final sideWidth = (constraints.maxWidth * .205)
-                  .clamp(132.0, 280.0)
-                  .toDouble();
-
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(5, 0, 5, 2),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: 38,
-                      child: Row(
-                        children: [
-                          IconButton(
-                            onPressed: _confirmLeave,
-                            visualDensity: VisualDensity.compact,
-                            icon: Icon(Icons.arrow_back_rounded, color: foreground),
-                          ),
-                          Expanded(
-                            child: Text(
-                              'Chess · 1v1 Online',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: foreground,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            _offlineBot
-                                ? Icons.circle
-                                : (_socket?.isConnected == true ? Icons.circle : Icons.circle_outlined),
-                            color: _offlineBot ? accent : (_socket?.isConnected == true ? Colors.green : Colors.orange),
-                            size: 10,
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            _offlineBot ? 'Practice' : (_socket?.isConnected == true ? 'Live' : 'Reconnecting'),
-                            style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700),
-                          ),
-                          if (!_offlineBot) ...[
-                            const SizedBox(width: 13),
-                            Material(
-                            color: accent,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              onTap: _openMatchPanel,
-                              customBorder: const CircleBorder(),
-                              child: const SizedBox(
-                                width: 42,
-                                height: 42,
-                                child: Icon(
-                                  Icons.chat_bubble_outline_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                              ),
-                            ),
-                          ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Expanded(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: sideWidth,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                _playerCard(false),
-                                const SizedBox(height: 24),
-                                if (_offlineBot)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                    decoration: BoxDecoration(
-                                      color: accent.withValues(alpha: .10),
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(Icons.smart_toy_rounded, color: accent, size: 18),
-                                        const SizedBox(width: 8),
-                                        Text('Offline practice', style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w800)),
-                                      ],
-                                    ),
-                                  )
-                                else if (_voiceAllowed)
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                    children: [
-                                      _voiceControl(
-                                        _voice?.isMuted == true
-                                            ? Icons.mic_off_rounded
-                                            : Icons.mic_none_rounded,
-                                        _voiceMicLabel,
-                                        foreground,
-                                        muted,
-                                        _toggleChessVoice,
-                                        hint: _voiceMicHint,
-                                        active: _voice?.isConnected == true && _voice?.isMuted != true,
-                                      ),
-                                      _voiceControl(
-                                        _voiceSpeakerEnabled
-                                            ? Icons.volume_up_rounded
-                                            : Icons.hearing_rounded,
-                                        _voiceSpeakerEnabled ? 'Speaker' : 'Earpiece',
-                                        foreground,
-                                        muted,
-                                        _toggleChessVoiceSpeaker,
-                                        hint: 'Audio output',
-                                        active: _voiceSpeakerEnabled,
-                                      ),
-                                    ],
-                                  )
-                                else
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                    decoration: BoxDecoration(
-                                      color: accent.withValues(alpha: .08),
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.lock_outline_rounded, color: muted, size: 19),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          'Friends only',
-                                          style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w800),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          'Voice chat is available in friend matches',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(color: muted, fontSize: 10),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Column(
-                              children: [
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, boardConstraints) {
-                                      final size = math.min(
-                                        boardConstraints.maxWidth,
-                                        boardConstraints.maxHeight,
-                                      ).toDouble();
-                                      return Center(
-                                        child: SizedBox(
-                                          width: size,
-                                          height: size,
-                                          child: _board(accent),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 7),
-                                  child: Text(
-                                    _message.isNotEmpty ? _message : _status(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: _message.isNotEmpty ? theme.colorScheme.error : muted,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          SizedBox(
-                            width: sideWidth,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                _playerCard(true),
-                                const SizedBox(height: 24),
-                                Wrap(
-                                  alignment: WrapAlignment.center,
-                                  spacing: 8,
-                                  runSpacing: 12,
-                                  children: [
-                                    if (_offlineBot)
-                                      _roundAction(
-                                        _finished ? 'Play again' : 'Resign',
-                                        _finished ? Icons.refresh_rounded : Icons.flag_rounded,
-                                        foreground,
-                                        accent,
-                                        _finished ? _resetOfflineBotMatch : () => _sendAction('resign'),
-                                      )
-                                    else if (_finished)
-                                      _roundAction(
-                                        'Rematch',
-                                        Icons.refresh_rounded,
-                                        foreground,
-                                        accent,
-                                        () {
-                                          final rematch = _data['rematch'];
-                                          if (rematch is Map && rematch['status'] == 'pending') {
-                                            _sendAction(
-                                              rematch['requestedBy']?.toString().toLowerCase() == _user
-                                                  ? 'rematch_cancel'
-                                                  : 'rematch_accept',
-                                            );
-                                          } else {
-                                            _sendAction('rematch_request');
-                                          }
-                                        },
-                                      )
-                                    else ...[
-                                      if (_data['canClaimDraw'] == true)
-                                        _roundAction(
-                                          'Claim draw',
-                                          Icons.handshake_rounded,
-                                          foreground,
-                                          accent,
-                                          () => _sendAction('claim_draw'),
-                                        )
-                                      else if (_drawOffer.isNotEmpty && _drawOffer != _user) ...[
-                                        _roundAction(
-                                          'Accept draw',
-                                          Icons.handshake_rounded,
-                                          foreground,
-                                          accent,
-                                          () => _sendAction('draw_accept'),
-                                        ),
-                                        _roundAction(
-                                          'Decline',
-                                          Icons.close_rounded,
-                                          foreground,
-                                          accent,
-                                          () => _sendAction('draw_decline'),
-                                        ),
-                                      ] else
-                                        _roundAction(
-                                          _drawOffer == _user ? 'Draw sent' : 'Offer draw',
-                                          Icons.handshake_rounded,
-                                          foreground,
-                                          accent,
-                                          _drawOffer.isNotEmpty ? null : () => _sendAction('draw_offer'),
-                                        ),
-                                      _roundAction(
-                                        'Resign',
-                                        Icons.flag_rounded,
-                                        foreground,
-                                        accent,
-                                        () => _sendAction('resign'),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+            builder: (context, constraints) => _buildPortraitPracticeLayout(
+              constraints: constraints,
+              theme: theme,
+              foreground: foreground,
+              muted: muted,
+              accent: accent,
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _roundAction(
+  Widget _roundAction(  Widget _roundAction(
     String label,
     IconData icon,
     Color foreground,
