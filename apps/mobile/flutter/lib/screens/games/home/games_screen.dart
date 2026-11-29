@@ -35,6 +35,9 @@ class _GamesScreenState extends State<GamesScreen> {
   String _activeCategory = 'All';
   String _statsUsername = '';
   GameStatsSnapshot _stats = GameStatsSnapshot.empty;
+  bool _statsLoading = false;
+  bool _statsHasSnapshot = false;
+  bool _statsCloudUnavailable = false;
   int _statsLoadGeneration = 0;
   Future<void>? _statsLoadFuture;
   double _prevBottomInset = 0;
@@ -169,18 +172,53 @@ class _GamesScreenState extends State<GamesScreen> {
     final username = user?.username.trim() ?? '';
     if (username.toLowerCase() != _statsUsername.toLowerCase()) {
       _statsUsername = username;
-      _statsLoadFuture = _loadStats(username);
+      _statsLoadFuture = _loadStats(username, reset: true);
     }
   }
 
-  Future<void> _loadStats(String username) async {
+  Future<void> _loadStats(String username, {bool reset = false}) async {
     final generation = ++_statsLoadGeneration;
-    if (mounted) setState(() => _stats = GameStatsSnapshot.empty);
-    if (username.isEmpty) return;
-    final snapshot = await GameHistoryService.load(username);
-    if (!mounted || generation != _statsLoadGeneration) return;
+    if (mounted) {
+      setState(() {
+        _statsLoading = username.isNotEmpty;
+        _statsCloudUnavailable = false;
+        if (reset) {
+          _stats = GameStatsSnapshot.empty;
+          _statsHasSnapshot = false;
+        }
+      });
+    }
+    if (username.isEmpty) {
+      if (mounted && generation == _statsLoadGeneration) {
+        setState(() {
+          _statsLoading = false;
+          _statsHasSnapshot = false;
+          _statsCloudUnavailable = false;
+        });
+      }
+      return;
+    }
+
+    final result = await GameHistoryService.loadWithStatus(
+      username,
+      onLocalCacheLoaded: (cached) {
+        if (!mounted ||
+            generation != _statsLoadGeneration ||
+            _statsUsername.toLowerCase() != username.toLowerCase()) return;
+        setState(() {
+          _stats = cached;
+          _statsHasSnapshot = true;
+        });
+      },
+    );
+    if (!mounted ||
+        generation != _statsLoadGeneration ||
+        _statsUsername.toLowerCase() != username.toLowerCase()) return;
     setState(() {
-      _stats = snapshot;
+      _stats = result.snapshot;
+      _statsHasSnapshot = result.cloudSynced || result.hasLocalCache;
+      _statsCloudUnavailable = !result.cloudSynced;
+      _statsLoading = false;
     });
   }
 
@@ -368,6 +406,9 @@ class _GamesScreenState extends State<GamesScreen> {
                     username: username,
                     photoUrl: user?.photoUrl ?? '',
                     stats: _stats,
+                    statsLoading: _statsLoading,
+                    hasSnapshot: _statsHasSnapshot,
+                    cloudUnavailable: _statsCloudUnavailable,
                     onHistoryTap: () => _openHistory(username),
                     onLeaderboardTap: () {
                       _searchFocusNode.unfocus();
@@ -686,6 +727,9 @@ class _GameProfileHeroCard extends StatefulWidget {
     required this.username,
     required this.photoUrl,
     required this.stats,
+    required this.statsLoading,
+    required this.hasSnapshot,
+    required this.cloudUnavailable,
     required this.onHistoryTap,
     required this.onLeaderboardTap,
     required this.onAchievementsTap,
@@ -696,6 +740,9 @@ class _GameProfileHeroCard extends StatefulWidget {
   final String username;
   final String photoUrl;
   final GameStatsSnapshot stats;
+  final bool statsLoading;
+  final bool hasSnapshot;
+  final bool cloudUnavailable;
   final VoidCallback onHistoryTap;
   final VoidCallback onLeaderboardTap;
   final VoidCallback onAchievementsTap;
@@ -755,7 +802,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                     children: [
                       SizedBox.expand(
                         child: CircularProgressIndicator(
-                          value: stats.levelProgress,
+                          value: widget.hasSnapshot ? stats.levelProgress : null,
                           strokeWidth: 4,
                           strokeCap: StrokeCap.round,
                           backgroundColor: isDark
@@ -788,7 +835,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                             border: Border.all(color: surface, width: 2),
                           ),
                           child: Text(
-                            'Lv${stats.level}',
+                            widget.hasSnapshot ? 'Lv${stats.level}' : 'Lv—',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10,
@@ -820,7 +867,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: LinearProgressIndicator(
-                          value: stats.levelProgress,
+                          value: widget.hasSnapshot ? stats.levelProgress : null,
                           minHeight: 7,
                           backgroundColor: isDark
                               ? const Color(0xFF453B68)
@@ -832,14 +879,24 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        '${stats.xpIntoCurrentLevel} / ${GameStatsSnapshot.xpPerLevel} XP · ${stats.xpToNextLevel} to Level ${stats.level + 1}',
+                        widget.hasSnapshot
+                            ? '${stats.xpIntoCurrentLevel} / ${GameStatsSnapshot.xpPerLevel} XP · ${stats.xpToNextLevel} to Level ${stats.level + 1}'
+                            : widget.statsLoading
+                                ? 'Syncing account progress…'
+                                : widget.cloudUnavailable
+                                    ? 'Could not sync cloud progress'
+                                    : 'Game progress not loaded',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: muted,
+                          color: widget.hasSnapshot
+                              ? muted
+                              : widget.cloudUnavailable
+                                  ? theme.colorScheme.error
+                                  : muted,
                         ),
                       ),
                     ],
@@ -880,7 +937,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                         children: [
                           Expanded(
                             child: _HeroStatBox(
-                              value: '$total',
+                              value: widget.hasSnapshot ? '$total' : '—',
                               label: 'PvP',
                               bgColor: softSurface,
                               textColor: foreground,
@@ -890,7 +947,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: _HeroStatBox(
-                              value: '$wins',
+                              value: widget.hasSnapshot ? '$wins' : '—',
                               label: 'Wins',
                               bgColor: isDark ? const Color(0xFF1C332A) : const Color(0xFFE0F4E9),
                               textColor: const Color(0xFF16834A),
@@ -900,7 +957,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: _HeroStatBox(
-                              value: '$losses',
+                              value: widget.hasSnapshot ? '$losses' : '—',
                               label: 'Losses',
                               bgColor: isDark ? const Color(0xFF381F28) : const Color(0xFFFDE2E2),
                               textColor: const Color(0xFFD92D2D),
@@ -910,7 +967,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: _HeroStatBox(
-                              value: '$draws',
+                              value: widget.hasSnapshot ? '$draws' : '—',
                               label: 'Draws',
                               bgColor: softSurface,
                               textColor: foreground,
@@ -963,7 +1020,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            '$winRate%',
+                            widget.hasSnapshot ? '$winRate%' : '—',
                             style: const TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               fontSize: 13,
