@@ -90,6 +90,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('Open Raja Mantri'), findsOneWidget);
     expect(find.text('Round 1/5'), findsNothing);
