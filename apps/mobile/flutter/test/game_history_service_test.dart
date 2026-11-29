@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -93,6 +94,56 @@ void main() {
     expect(stats.currentWinStreak('tictactoe'), 1);
     expect(stats.currentWinStreak('rps'), 1);
   });
+  test('distinguishes an unavailable cloud history from a real empty account', () async {
+    GameHistoryService.cloudHistoryLoaderForTesting = () async => null;
+
+    final result = await GameHistoryService.loadWithStatus('alice');
+
+    expect(result.cloudSynced, isFalse);
+    expect(result.hasLocalCache, isFalse);
+    expect(result.snapshot.totalXp, 0);
+  });
+
+  test('confirms a fresh account with an empty cloud history was synced', () async {
+    GameHistoryService.cloudHistoryLoaderForTesting = () async => <Map<String, dynamic>>[];
+
+    final result = await GameHistoryService.loadWithStatus('alice');
+
+    expect(result.cloudSynced, isTrue);
+    expect(result.hasLocalCache, isFalse);
+    expect(result.snapshot.totalXp, 0);
+  });
+
+  test('publishes cached account progress before the cloud refresh completes', () async {
+    SharedPreferences.setMockInitialValues({
+      'novyn_game_history_v1_alice': jsonEncode([
+        GameHistoryEntry(
+          id: 'cached-win',
+          gameType: 'tictactoe',
+          opponent: 'bob',
+          result: 'win',
+          playedAt: DateTime(2026, 11, 20, 12),
+        ).toJson(),
+      ]),
+    });
+    final completer = Completer<List<Map<String, dynamic>>?>();
+    GameHistoryService.cloudHistoryLoaderForTesting = () => completer.future;
+    GameStatsSnapshot? cachedSnapshot;
+
+    final pending = GameHistoryService.loadWithStatus(
+      'alice',
+      onLocalCacheLoaded: (snapshot) => cachedSnapshot = snapshot,
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cachedSnapshot?.matches.single.id, 'cached-win');
+    expect(cachedSnapshot?.totalXp, 45);
+
+    completer.complete(<Map<String, dynamic>>[]);
+    final result = await pending;
+    expect(result.cloudSynced, isTrue);
+  });
+
   test('loads cloud history when a fresh install has no local cache', () async {
     var cloudReads = 0;
     GameHistoryService.cloudHistoryLoaderForTesting = () async {
