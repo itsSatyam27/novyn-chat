@@ -18,6 +18,7 @@ import '../models/user_model.dart';
 import 'package:provider/provider.dart';
 import 'auth_service.dart';
 import 'settings_service.dart';
+import 'haptic_service.dart';
 import 'socket_service.dart';
 import 'friend_service.dart';
 import '../screens/chats/chat_detail_screen.dart';
@@ -534,6 +535,8 @@ class NotificationService {
   // Deduplicate socket-driven banners/system alerts in the foreground when
   // the server or transport briefly repeats the same sender+content event.
   static final Map<String, DateTime> _recentForegroundMessages = <String, DateTime>{};
+  // A socket retry can repeat the same move packet; buzz once per game update.
+  static final Set<String> _recentGameTurnHapticKeys = <String>{};
   static bool _isDuplicateForegroundMessage(String sender, String body) {
     final key = sender.trim().toLowerCase() + '|' + body.trim();
     final now = DateTime.now();
@@ -1947,9 +1950,43 @@ class NotificationService {
     _presenceAuth!.addListener(_syncPresentation);
     _syncPresentation();
     await _initializeLocalNotifications(context);
-    // Turn-change events remain part of gameplay state, but no longer create
-    // a separate notification banner.
-    _socket!.onGameMoveUpdated = null;
+    // A new turn is a quiet haptic cue only. No popup, sound, or system alert.
+    _socket!.onGameMoveUpdated = (data) {
+      if (!context.mounted ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      final rawGame = data['game'];
+      if (rawGame is! Map) return;
+      final game = Map<String, dynamic>.from(rawGame);
+      if (game['state']?.toString().toLowerCase() == 'finished') return;
+
+      final account = (_presenceAuth?.user?.username ?? _activeUsername ?? '')
+          .trim()
+          .toLowerCase();
+      final nextTurn = game['turn']?.toString().trim().toLowerCase() ?? '';
+      final updatedBy = data['updatedBy']?.toString().trim().toLowerCase() ?? '';
+      if (account.isEmpty ||
+          nextTurn != account ||
+          updatedBy.isEmpty ||
+          updatedBy == account) {
+        return;
+      }
+
+      final messageId = data['messageId']?.toString().trim() ?? '';
+      final updatedAt = game['updatedAt']?.toString().trim() ?? '';
+      if (messageId.isEmpty || updatedAt.isEmpty) return;
+      final eventKey = '$messageId:$updatedAt:$updatedBy';
+      if (!_recentGameTurnHapticKeys.add(eventKey)) return;
+      if (_recentGameTurnHapticKeys.length > 128) {
+        _recentGameTurnHapticKeys.remove(_recentGameTurnHapticKeys.first);
+      }
+
+      unawaited(HapticService.vibrate(
+        NovynHapticType.light,
+        category: HapticCategory.notifications,
+      ));
+    };
     _socket!.onIncomingMessage = (
       username,
       body,
@@ -2144,6 +2181,7 @@ class NotificationService {
     _inAppBannerEntry = null;
     _activeUsername = null;
     _archivedChatNotificationIds.clear();
+    _recentGameTurnHapticKeys.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('novyn_notification_account');
     _lastRegisteredToken = null;
