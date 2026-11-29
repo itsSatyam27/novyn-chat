@@ -16,6 +16,17 @@ GameHistoryEntry _match(String id, String game, int day, {String result = 'win'}
   );
 }
 
+Future<void> _dragVerticalUntilFound(
+  WidgetTester tester,
+  Finder target,
+) async {
+  final scrollView = find.byType(CustomScrollView);
+  for (var attempt = 0; attempt < 10 && target.evaluate().isEmpty; attempt++) {
+    await tester.drag(scrollView, const Offset(0, -360));
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -43,11 +54,7 @@ void main() {
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Unlocked'), findsOneWidget);
     expect(find.text('In progress'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('???').first,
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _dragVerticalUntilFound(tester, find.text('???'));
     expect(find.text('???'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -143,11 +150,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final claimButton = find.text('Claim').first;
-    await tester.scrollUntilVisible(
-      claimButton,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _dragVerticalUntilFound(tester, claimButton);
     await tester.tap(claimButton);
     await tester.pumpAndSettle();
 
