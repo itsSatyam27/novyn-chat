@@ -309,7 +309,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       }
       // Keep the user on the current screen and show the compact in-app call
       // card. The full call UI opens only after they tap Answer.
-      NotificationService.showIncomingCallBanner(data, context);
+      NotificationService.showIncomingCallBanner(
+        Map<String, dynamic>.from(data),
+        context,
+      );
     });
   }
 
