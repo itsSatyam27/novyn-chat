@@ -1246,6 +1246,12 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     );
   }
 
+  Future<void> _sendQuickChat(String text) async {
+    if (_sendingChat || text.trim().isEmpty) return;
+    _chatController.text = text;
+    await _sendChat();
+  }
+
   Widget _rightPanel(
     Color foreground,
     Color muted,
@@ -1255,172 +1261,87 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     ValueChanged<bool> onTabChanged,
     VoidCallback onClose,
   ) {
-    final messages = _socket?.messages ?? [];
-    final directMessages = messages.where((message) =>
-      message.chatId.toLowerCase() == widget.peerUsername.toLowerCase()).toList();
-    final randomMessages = widget.randomSessionId == null
-        ? const <Map<String, dynamic>>[]
-        : (_socket?.randomGameChatFor(widget.randomSessionId!) ?? const <Map<String, dynamic>>[]);
-    final hasMessages = widget.randomSessionId != null
-        ? randomMessages.isNotEmpty
-        : directMessages.isNotEmpty;
+    const quickMessages = <String>[
+      'Good move! 👏', 'Well played!', 'Good luck! 🍀', 'GG! 🤝',
+      'Your turn 😊', 'Oops 😅', 'Rematch?', 'Nice game!',
+    ];
+    const quickReactions = <String>[
+      '😆','😉','🥲','😭','🥹','☺️','😬','🥺','😤','🤬','🙄','😒','😣','😵','😎','😈','👿',
+    ];
     final canChat = widget.randomSessionId != null || widget.peerUsername.isNotEmpty;
-
-    Widget chatContent;
-    if (!hasMessages) {
-      chatContent = Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.forum_outlined, size: 38, color: muted.withValues(alpha: .55)),
-            const SizedBox(height: 12),
-            Text(
-              'No messages yet',
-              style: TextStyle(color: foreground, fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              canChat ? 'Send a message to your opponent.' : 'Match chat is unavailable for this game.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: muted, fontSize: 12),
-            ),
-          ],
-        ),
-      );
-    } else if (widget.randomSessionId != null) {
-      chatContent = ListView.builder(
-        padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
-        itemCount: randomMessages.length,
-        itemBuilder: (context, index) {
-          final message = randomMessages[index];
-          final mine = message['from']?.toString().toLowerCase() == _user;
-          return Align(
-            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 420),
-              margin: const EdgeInsets.symmetric(vertical: 5),
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-              decoration: BoxDecoration(
-                color: mine ? accent : Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Text(
-                message['text']?.toString() ?? '',
-                style: TextStyle(color: mine ? Colors.white : foreground, fontSize: 13),
-              ),
-            ),
-          );
-        },
-      );
-    } else {
-      chatContent = ListView.builder(
-        padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
-        itemCount: directMessages.length,
-        itemBuilder: (context, index) {
-          final message = directMessages[index];
-          final mine = message.isFromMe;
-          return Align(
-            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 420),
-              margin: const EdgeInsets.symmetric(vertical: 5),
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-              decoration: BoxDecoration(
-                color: mine ? accent : Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Text(
-                message.text,
-                style: TextStyle(color: mine ? Colors.white : foreground, fontSize: 13),
-              ),
-            ),
-          );
-        },
-      );
-    }
-
+    final sending = _sendingChat;
     return Container(
       color: panel,
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Column(
         children: [
           Row(
             children: [
-              Expanded(
-                child: _tab(
-                  'Chat',
-                  Icons.chat_bubble_outline_rounded,
-                  !showMoves,
-                  foreground,
-                  accent,
-                  () => onTabChanged(false),
-                ),
-              ),
+              Expanded(child: _tab('Quick chat', Icons.bolt_rounded, !showMoves,
+                  foreground, accent, () => onTabChanged(false))),
               const SizedBox(width: 8),
-              Expanded(
-                child: _tab(
-                  'Moves',
-                  Icons.history_rounded,
-                  showMoves,
-                  foreground,
-                  accent,
-                  () => onTabChanged(true),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                onPressed: onClose,
-                tooltip: 'Close',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.close_rounded, color: foreground, size: 26),
-              ),
+              Expanded(child: _tab('Moves', Icons.history_rounded, showMoves,
+                  foreground, accent, () => onTabChanged(true))),
+              IconButton(onPressed: onClose, tooltip: 'Close',
+                  icon: Icon(Icons.close_rounded, color: foreground)),
             ],
           ),
-          const SizedBox(height: 10),
           Divider(height: 1, color: muted.withValues(alpha: .16)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Expanded(
-            child: showMoves ? _moveHistory(foreground, muted) : chatContent,
-          ),
-          if (!showMoves) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _chatController,
-                    enabled: canChat,
-                    minLines: 1,
-                    maxLines: 2,
-                    style: TextStyle(color: foreground, fontSize: 14),
-                    decoration: InputDecoration(
-                      hintText: canChat ? 'Message...' : 'Chat unavailable',
-                      hintStyle: TextStyle(color: muted, fontSize: 13),
-                      isDense: true,
-                      filled: true,
-                      fillColor: Theme.of(context).colorScheme.surface,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(28),
-                        borderSide: BorderSide.none,
+            child: showMoves
+                ? _moveHistory(foreground, muted)
+                : !canChat
+                    ? Center(child: Text('Quick chat unavailable for this match.',
+                        style: TextStyle(color: muted)))
+                    : SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('QUICK MESSAGES',
+                                style: TextStyle(color: muted, fontSize: 11,
+                                  fontWeight: FontWeight.w800, letterSpacing: .7)),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8, runSpacing: 8,
+                              children: quickMessages.map((msg) => ActionChip(
+                                label: Text(msg, style: TextStyle(color: foreground)),
+                                backgroundColor: Theme.of(context).colorScheme.surface,
+                                side: BorderSide(color: muted.withValues(alpha: .18)),
+                                onPressed: sending ? null : () => _sendQuickChat(msg),
+                              )).toList(),
+                            ),
+                            const SizedBox(height: 20),
+                            Text('QUICK REACTIONS',
+                                style: TextStyle(color: muted, fontSize: 11,
+                                  fontWeight: FontWeight.w800, letterSpacing: .7)),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 5, runSpacing: 8,
+                              children: quickReactions.map((emoji) => InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: sending ? null : () => _sendQuickChat(emoji),
+                                child: Container(
+                                  width: 44, height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).colorScheme.surface,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: muted.withValues(alpha: .14)),
+                                  ),
+                                  child: Text(emoji, style: const TextStyle(fontSize: 24)),
+                                ),
+                              )).toList(),
+                            ),
+                            if (sending) ...[
+                              const SizedBox(height: 12),
+                              const Center(child: SizedBox(width: 18, height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2))),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                    onSubmitted: (_) => _sendChat(),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 50,
-                  height: 50,
-                  child: IconButton.filled(
-                    onPressed: !canChat || _sendingChat ? null : _sendChat,
-                    tooltip: 'Send message',
-                    icon: const Icon(Icons.send_rounded, size: 21),
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ],
       ),
     );
