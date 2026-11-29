@@ -1407,11 +1407,44 @@ class SocketService extends ChangeNotifier {
 
     _socket!.on('chat_wallpaper_updated', (data) {
       if (data is! Map) return;
-      final from = data['from']?.toString().toLowerCase() ?? '';
-      final to = data['to']?.toString().toLowerCase() ?? '';
-      final current = _currentChatWith?.toLowerCase();
-      if (current != null && (current == from || current == to)) {
-        _chatWallpaper = data['wallpaper']?.toString() ?? '';
+      final from = data['from']?.toString().trim().toLowerCase() ?? '';
+      final to = data['to']?.toString().trim().toLowerCase() ?? '';
+      final account = _myUsername?.trim().toLowerCase() ?? '';
+      final current = _currentChatWith?.trim().toLowerCase();
+      final isGroup = data['toType']?.toString() == 'group';
+      final wallpaper = data['wallpaper']?.toString() ?? '';
+
+      // Cache every server-confirmed update for this account, even when the
+      // conversation is not currently open. Group wallpaper keys are group
+      // IDs; DM keys are always the other participant's username.
+      String? cacheChatId;
+      if (isGroup) {
+        if (to.isNotEmpty) cacheChatId = to;
+      } else if (account.isNotEmpty && from.isNotEmpty && to.isNotEmpty) {
+        if (account == from) {
+          cacheChatId = to;
+        } else if (account == to) {
+          cacheChatId = from;
+        }
+      } else if (current != null && (current == from || current == to)) {
+        cacheChatId = current;
+      }
+      if (cacheChatId != null && cacheChatId.isNotEmpty) {
+        unawaited(HybridDbService.saveChatWallpaper(
+          cacheChatId,
+          wallpaper,
+          isGroup: isGroup,
+        ).catchError((Object error) {
+          debugPrint('[NovynChat] Could not cache chat wallpaper: $error');
+        }));
+      }
+
+      final isCurrentConversation = current != null &&
+          (isGroup
+              ? _currentChatIsGroup && current == to
+              : !_currentChatIsGroup && (current == from || current == to));
+      if (isCurrentConversation) {
+        _chatWallpaper = wallpaper;
         notifyListeners();
       }
     });
@@ -2410,7 +2443,13 @@ class SocketService extends ChangeNotifier {
     if (_typingTargetKey != null) _stopActiveTyping();
     _currentChatWith = peerUsername;
     _currentChatIsGroup = isGroup;
-    _chatWallpaper = '';
+    // Restore the last server-confirmed local value synchronously so the
+    // chat never paints its default theme while waiting for the socket reply.
+    _chatWallpaper = HybridDbService.getCachedChatWallpaperSync(
+          peerUsername,
+          isGroup: isGroup,
+        ) ??
+        '';
     _messages = List<Message>.from(cachedHistory);
     _peerIsTyping = false;
     _peerIsRecordingVoice =
@@ -3401,6 +3440,16 @@ class SocketService extends ChangeNotifier {
       }
     }
     return result;
+  }
+
+  /// Prime the visible chat theme from the device cache before the first
+  /// ChatDetailScreen frame. The server response later reconciles this value.
+  void primeChatWallpaper(String peerUsername, {bool isGroup = false}) {
+    _chatWallpaper = HybridDbService.getCachedChatWallpaperSync(
+          peerUsername,
+          isGroup: isGroup,
+        ) ??
+        '';
   }
 
   void setChatWallpaper(String wallpaper, String peerUsername,
