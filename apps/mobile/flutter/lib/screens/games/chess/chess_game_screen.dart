@@ -66,6 +66,13 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   final List<Map<String, dynamic>> _pendingVoiceSignals = <Map<String, dynamic>>[];
   ChessVoiceService? _voice;
   String _message = '';
+  String _practiceChatBubble = '';
+  Timer? _practiceBubbleTimer;
+  Timer? _practiceStatusTimer;
+  bool _practiceMicOff = false;
+  bool _practiceSpeakerOff = false;
+  bool _resignArmed = false;
+  Timer? _resignArmTimer;
 
   String get _user => widget.currentUsername.trim().toLowerCase();
   Map<String, dynamic> get _data {
@@ -181,6 +188,9 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   @override
   void dispose() {
     _clockTimer?.cancel();
+    _practiceBubbleTimer?.cancel();
+    _practiceStatusTimer?.cancel();
+    _resignArmTimer?.cancel();
     _clockNow.dispose();
     _socket?.removeListener(_handleSocketConnectionState);
     unawaited(_gameUpdateSubscription?.cancel());
@@ -1417,6 +1427,139 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   String _prettyMove(String move) => move.length < 4 ? move :
       move.substring(0, 2) + '–' + move.substring(2, 4) + (move.length > 4 ? '=' + move.substring(4).toUpperCase() : '');
 
+  void _showPracticeBubble(String text) {
+    _practiceBubbleTimer?.cancel();
+    setState(() => _practiceChatBubble = text);
+    _practiceBubbleTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _practiceChatBubble = '');
+    });
+  }
+
+  void _openPracticeQuickChat() {
+    const messages = ['Hello', 'Good luck', 'Play fast', 'Nice move', 'Oops!', 'Thinking…', 'Well played', 'Rematch?'];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: false,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final accent = theme.colorScheme.primary;
+        final ink = theme.colorScheme.onSurface;
+        final muted = theme.colorScheme.onSurfaceVariant;
+        final dark = theme.brightness == Brightness.dark;
+        return Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: .35)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(width: 40, height: 4, decoration: BoxDecoration(
+                  color: theme.colorScheme.outlineVariant, borderRadius: BorderRadius.circular(3))),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: Text('Quick chat', style: TextStyle(color: ink,fontSize: 18,fontWeight: FontWeight.w800))),
+                  IconButton(onPressed: () => Navigator.pop(sheetContext), icon: Icon(Icons.close_rounded,color: ink)),
+                ]),
+                const SizedBox(height: 8),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 3.1,
+                  children: messages.map((message) => OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: dark ? theme.colorScheme.surfaceContainerHighest : const Color(0xFFF6F5FF),
+                      side: BorderSide(color: const Color(0xFFD9D3FF)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      _showPracticeBubble(message);
+                    },
+                    child: Text(message,style: TextStyle(color: ink,fontSize: 14,fontWeight: FontWeight.w600)),
+                  )).toList(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _offerPracticeDraw() {
+    if (_finished) return;
+    _practiceStatusTimer?.cancel();
+    setState(() => _message = 'Draw offered to Chess Bot…');
+    _practiceStatusTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (mounted && !_finished) setState(() => _message = '');
+    });
+  }
+
+  void _togglePracticeMic() => setState(() => _practiceMicOff = !_practiceMicOff);
+  void _togglePracticeSpeaker() => setState(() => _practiceSpeakerOff = !_practiceSpeakerOff);
+
+  void _practiceResignTap() {
+    if (_finished) {
+      _resetOfflineBotMatch();
+      return;
+    }
+    if (!_resignArmed) {
+      _resignArmTimer?.cancel();
+      setState(() => _resignArmed = true);
+      _resignArmTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _resignArmed = false);
+      });
+      return;
+    }
+    _resignArmTimer?.cancel();
+    setState(() => _resignArmed = false);
+    _sendAction('resign');
+  }
+
+  Widget _buildPracticeControl({
+    required IconData icon,
+    required String label,
+    required Color accent,
+    required Color muted,
+    required VoidCallback onTap,
+    bool active = false,
+    bool warn = false,
+  }) {
+    final fg = warn ? const Color(0xFFB3261E) : muted;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 48, height: 48,
+              decoration: BoxDecoration(
+                color: warn ? const Color(0xFFFBE4E2) : active ? accent.withValues(alpha:.16) : const Color(0xFFEEEAFF),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon,size: 23,color: active ? accent : warn ? const Color(0xFFB3261E) : accent),
+            ),
+            const SizedBox(height: 4),
+            Text(label,maxLines:1,overflow:TextOverflow.ellipsis,
+              style: TextStyle(color:fg,fontSize:11,fontWeight:FontWeight.w700)),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPortraitPracticeLayout({
     required BoxConstraints constraints,
     required ThemeData theme,
@@ -1425,109 +1568,128 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     required Color accent,
   }) {
     final userIsWhite = _isWhite;
-    final opponentIsWhite = !userIsWhite;
-    final boardSize = math.min(420.0, constraints.maxWidth - 24)
-        .clamp(180.0, 420.0)
-        .toDouble();
+    final botIsWhite = !userIsWhite;
+    final width = constraints.maxWidth;
+    final maxBoardByWidth = width - 24;
+    // Match the HTML's fixed-phone composition (header, player cards, board,
+    // status, and a four-control dock), shrinking only the board on short screens.
+    const fixedHeight = 56 + 64 + 10 + 64 + 10 + 30 + 12 + 78 + 12;
+    final maxBoardByHeight = constraints.maxHeight - fixedHeight;
+    final boardSize = math.max(180.0, math.min(maxBoardByWidth, maxBoardByHeight)).toDouble();
+    final dark = theme.brightness == Brightness.dark;
+    final dockColor = dark ? theme.colorScheme.surfaceContainerHighest : Colors.white;
+    final htmlChip = dark ? theme.colorScheme.surfaceContainerHighest : const Color(0xFFEEEAFF);
+    final statusText = _message.isNotEmpty ? _message : _status();
 
-    return SingleChildScrollView(
+    return SizedBox(
       key: const ValueKey('chess-practice-portrait-layout'),
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 14),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: math.max(0.0, constraints.maxHeight - 20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: 44,
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: _confirmLeave,
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Leave practice',
-                    icon: Icon(Icons.arrow_back_rounded, color: foreground),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Chess Practice',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: foreground,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .10),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.smart_toy_rounded, color: accent, size: 14),
-                        const SizedBox(width: 4),
-                        Text(
-                          'BOT',
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: .5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+      width: width,
+      height: constraints.maxHeight,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 56,
+            child: Row(children: [
+              IconButton(
+                tooltip: 'Back',
+                onPressed: _confirmLeave,
+                icon: Icon(Icons.arrow_back_rounded,color: foreground),
               ),
-            ),
-            const SizedBox(height: 10),
-            _playerCard(opponentIsWhite),
-            const SizedBox(height: 10),
-            Center(
+              Expanded(child: Text('Chess · 1v1 Online',maxLines:1,overflow:TextOverflow.ellipsis,
+                style: TextStyle(color:foreground,fontSize:17,fontWeight:FontWeight.w800))),
+              Material(
+                color: accent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _openPracticeQuickChat,
+                  child: const SizedBox(width:44,height:44,
+                    child: Icon(Icons.chat_bubble_outline_rounded,color:Colors.white,size:22)),
+                ),
+              ),
+              const SizedBox(width:8),
+            ]),
+          ),
+          _playerCard(botIsWhite),
+          const SizedBox(height:10),
+          Expanded(
+            child: Center(
               child: SizedBox(
                 width: boardSize,
                 height: boardSize,
-                child: _board(accent),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _message.isNotEmpty ? _message : _status(),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: _message.isNotEmpty ? theme.colorScheme.error : muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _board(accent),
+                    if (_finished)
+                      Container(
+                        color: const Color(0x991B1A3A),
+                        alignment: Alignment.center,
+                        child: Column(mainAxisSize:MainAxisSize.min,children:[
+                          Text(_message.isNotEmpty ? _message : _status(),
+                            textAlign:TextAlign.center,
+                            style:const TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w800)),
+                          const SizedBox(height:14),
+                          FilledButton(
+                            style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:const Color(0xFF4B3BE0)),
+                            onPressed:_resetOfflineBotMatch,
+                            child:const Text('Play again'),
+                          ),
+                        ]),
+                      ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            _playerCard(userIsWhite),
-            const SizedBox(height: 14),
-            Center(
-              child: _roundAction(
-                _finished ? 'Play again' : 'Resign',
-                _finished ? Icons.refresh_rounded : Icons.flag_rounded,
-                foreground,
-                accent,
-                _finished ? _resetOfflineBotMatch : () => _sendAction('resign'),
+          ),
+          if (_practiceChatBubble.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(12,0,14,4),
+                padding: const EdgeInsets.symmetric(horizontal:14,vertical:9),
+                decoration: BoxDecoration(color:const Color(0xFF4B3BE0),
+                  borderRadius:const BorderRadius.only(topLeft:Radius.circular(16),topRight:Radius.circular(16),bottomLeft:Radius.circular(16),bottomRight:Radius.circular(4)),
+                  boxShadow:[BoxShadow(color:accent.withValues(alpha:.22),blurRadius:12)],
+                ),
+                child:Text(_practiceChatBubble,style:const TextStyle(color:Colors.white,fontSize:14,fontWeight:FontWeight.w700)),
               ),
             ),
-          ],
-        ),
+          Container(
+            height:30,
+            padding:const EdgeInsets.symmetric(horizontal:16),
+            alignment:Alignment.center,
+            decoration:BoxDecoration(color:htmlChip,borderRadius:BorderRadius.circular(15)),
+            child:Text(statusText,maxLines:1,overflow:TextOverflow.ellipsis,
+              style:TextStyle(color:_message.isNotEmpty?theme.colorScheme.error:accent,fontSize:13,fontWeight:FontWeight.w700)),
+          ),
+          const SizedBox(height:10),
+          _playerCard(userIsWhite),
+          const SizedBox(height:10),
+          Container(
+            margin:const EdgeInsets.fromLTRB(12,0,12,8),
+            padding:const EdgeInsets.fromLTRB(4,9,4,7),
+            decoration:BoxDecoration(
+              color:dockColor,
+              border:Border.all(color:const Color(0xFFD9D3FF)),
+              borderRadius:BorderRadius.circular(26),
+              boxShadow:[BoxShadow(color:accent.withValues(alpha:.07),blurRadius:18)],
+            ),
+            child:Row(children:[
+              _buildPracticeControl(icon:_practiceMicOff?Icons.mic_off_rounded:Icons.mic_rounded,
+                label:_practiceMicOff?'Mic off':'Mic',accent:accent,muted:muted,
+                onTap:_togglePracticeMic,active:!_practiceMicOff),
+              _buildPracticeControl(icon:_practiceSpeakerOff?Icons.volume_off_rounded:Icons.volume_up_rounded,
+                label:_practiceSpeakerOff?'Speaker off':'Speaker',accent:accent,muted:muted,
+                onTap:_togglePracticeSpeaker,active:!_practiceSpeakerOff),
+              _buildPracticeControl(icon:Icons.handshake_rounded,label:'Offer draw',
+                accent:accent,muted:muted,onTap:_offerPracticeDraw),
+              _buildPracticeControl(icon:_finished?Icons.refresh_rounded:Icons.flag_rounded,
+                label:_resignArmed?'Tap to confirm':_finished?'Play again':'Resign',
+                accent:accent,muted:muted,onTap:_practiceResignTap,warn:_resignArmed),
+            ]),
+          ),
+        ],
       ),
     );
   }
