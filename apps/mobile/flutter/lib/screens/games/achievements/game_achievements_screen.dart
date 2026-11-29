@@ -143,6 +143,18 @@ class _GameAchievementsScreenState extends State<GameAchievementsScreen> {
     return counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
   }
 
+  int _goalPriority(String id) => switch (id) {
+        'unstoppable' => 8,
+        'hat_trick' => 7,
+        'first_victory' => 6,
+        'five_wins' => 5,
+        'all_rounder' => 4,
+        'game_regular' => 3,
+        'getting_started' => 2,
+        'first_match' => 1,
+        _ => 0,
+      };
+
   String _nudgeText(GameAchievement achievement) {
     final remaining = (achievement.target - achievement.safeProgress).clamp(1, 999);
     switch (achievement.id) {
@@ -191,10 +203,10 @@ class _GameAchievementsScreenState extends State<GameAchievementsScreen> {
     final inProgress = allItems.where((item) => !item.isUnlocked).toList();
     final nextGoal = inProgress
         .fold<GameAchievement?>(null, (best, item) {
-          if (best == null || item.progressFraction > best.progressFraction) {
-            return item;
-          }
-          return best;
+          if (best == null) return item;
+          if (item.progressFraction > best.progressFraction) return item;
+          if (item.progressFraction < best.progressFraction) return best;
+          return _goalPriority(item.id) > _goalPriority(best.id) ? item : best;
         });
     final dailyStreak = _dailyPlayStreak(widget.matches);
     final shownUnlocked = _statusFilter == 'In progress' ? <GameAchievement>[] : unlocked;
