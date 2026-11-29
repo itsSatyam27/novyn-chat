@@ -8730,7 +8730,6 @@ io.on("connection", (socket) => {
     }
 
     const previousGame = session.game;
-    const previousExpiresAt = session.expiresAt;
     const result = applyGameMove(previousGame, userKey, payload?.moveData);
     if (!result.ok) {
       return respond({ ok: false, message: result.reason || "Invalid game move." });
@@ -8739,36 +8738,42 @@ io.on("connection", (socket) => {
     session.game = result.game;
     if (session.game.state === "finished") clearAllRandomGameDisconnectTimers(session);
     else clearRandomGameDisconnectTimer(session, userKey);
-    const persisted = await persistRandomGameSession(sessionId, session);
-    if (!persisted) {
-      session.game = previousGame;
-      session.expiresAt = previousExpiresAt;
-      scheduleRandomSessionExpiry(sessionId, session);
-      for (const playerKey of session.players) {
-        if (!onlineUsers.has(playerKey)) {
-          scheduleRandomGameDisconnectTimeout(sessionId, session, playerKey);
-        }
-      }
-      return respond({
-        ok: false,
-        message: "Could not save this move. Please retry when the connection is stable.",
-      });
-    }
-    if (session.game.state === "finished") {
-      await persistAuthoritativeGameHistoryRecords(
-        buildTwoPlayerGameHistoryRecords(session.game, users),
-      );
-    }
+
+    // The in-memory session is already validated and authoritative. Broadcast
+    // the turn immediately; serialize its Mongo upsert in the per-session queue
+    // in the background so a storage round-trip cannot stall either player.
+    const updatedGame = session.game;
+    const persistence = persistRandomGameSession(sessionId, session);
     const packet = {
       sessionId,
-      game: session.game,
+      game: updatedGame,
       updatedBy: userKey,
     };
-    respond({ ok: true, game: session.game });
+    respond({ ok: true, game: updatedGame });
     for (const playerKey of session.players) {
       const playerSocketId = onlineUsers.get(playerKey);
       if (playerSocketId) io.to(playerSocketId).emit("random_game_updated", packet);
     }
+
+    if (updatedGame.state === "finished") {
+      void persistAuthoritativeGameHistoryRecords(
+        buildTwoPlayerGameHistoryRecords(updatedGame, users),
+      ).catch((error) => {
+        console.error("[NovynGames] Could not persist random Chess history:", error);
+      });
+    }
+
+    // Retry a failed background session write once. A newer turn may already
+    // be queued for this session; the per-session writer preserves write order.
+    void persistence.then(async (persisted) => {
+      if (persisted || randomGameSessions.get(sessionId) !== session) return;
+      const retryPersisted = await persistRandomGameSession(sessionId, session);
+      if (!retryPersisted) {
+        console.error("[NovynGames] Random game state remains dirty after retry:", sessionId);
+      }
+    }).catch((error) => {
+      console.error("[NovynGames] Random game background persistence failed:", error);
+    });
   });
   // Prevent a copied private URL from being laundered into another conversation
   // through sending, forwarding, editing, or wallpaper/profile updates.
@@ -10690,23 +10695,24 @@ io.on("connection", (socket) => {
       return respond({ ok: false, message });
     }
 
-    const previousGame = item.game;
+    // Game turns are latency-sensitive. Do not hold the move acknowledgement
+    // while the general chat snapshot rewrites every user, conversation and
+    // message document. The existing debounced snapshot writer persists this
+    // authoritative in-memory mutation shortly after the turn is broadcast.
     item.game = result.game;
     const updatedGame = item.game;
-    try {
-      await flushStatePersistNow();
-    } catch (error) {
-      item.game = previousGame;
-      schedulePersist();
-      return respond({
-        ok: false,
-        message: "Could not save this move. Please retry when the connection is stable.",
-      });
-    }
+    schedulePersist();
+
+    // Finished-game history is a separate authoritative record. Keep that
+    // write awaited for the terminal move, while normal turns stay non-blocking.
     if (updatedGame.state === "finished") {
-      await persistAuthoritativeGameHistoryRecords(
-        buildTwoPlayerGameHistoryRecords(updatedGame, users),
-      );
+      try {
+        await persistAuthoritativeGameHistoryRecords(
+          buildTwoPlayerGameHistoryRecords(updatedGame, users),
+        );
+      } catch (error) {
+        console.error("[NovynGames] Could not persist finished Chess history:", error);
+      }
     }
     respond({ ok: true, game: updatedGame });
 
