@@ -802,11 +802,10 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                     children: [
                       SizedBox.expand(
                         child: CircularProgressIndicator(
-                          value: widget.hasSnapshot
-                              ? stats.levelProgress
-                              : widget.statsLoading
-                                  ? null
-                                  : 0.0,
+                          // Keep the loading state visually neutral; an
+                          // indeterminate animation prevents widget tests and
+                          // low-motion users from ever settling.
+                          value: widget.hasSnapshot ? stats.levelProgress : 0.0,
                           strokeWidth: 4,
                           strokeCap: StrokeCap.round,
                           backgroundColor: isDark
@@ -871,7 +870,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: LinearProgressIndicator(
-                          value: widget.hasSnapshot ? stats.levelProgress : null,
+                          value: widget.hasSnapshot ? stats.levelProgress : 0.0,
                           minHeight: 7,
                           backgroundColor: isDark
                               ? const Color(0xFF453B68)
