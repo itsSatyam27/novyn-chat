@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/screens/games/raja_mantri/raja_mantri_screen.dart';
+import 'package:novyn/screens/games/raja_mantri/raja_mantri_lobby_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -36,6 +37,41 @@ void main() {
     expect(find.text('Bot 2'), findsOneWidget);
     expect(find.text('Bot 3'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('Raja Mantri only fills unoccupied slots after a human friend accepts', () {
+    expect(
+      computeRajaMantriBotFillSlotIndexes(
+        acceptedHumanSlots: [false, false, false],
+        occupiedSlots: [false, false, false],
+      ),
+      isEmpty,
+    );
+
+    expect(
+      computeRajaMantriBotFillSlotIndexes(
+        acceptedHumanSlots: [true, false, false],
+        occupiedSlots: [true, false, false],
+      ),
+      [1, 2],
+    );
+
+    // The accepted friend and an already-added bot stay in their seats.
+    expect(
+      computeRajaMantriBotFillSlotIndexes(
+        acceptedHumanSlots: [true, false, false],
+        occupiedSlots: [true, false, true],
+      ),
+      [1],
+    );
+
+    expect(
+      computeRajaMantriBotFillSlotIndexes(
+        acceptedHumanSlots: [true, false, false],
+        occupiedSlots: [true, true, true],
+      ),
+      isEmpty,
+    );
   });
 
   testWidgets('Raja Mantri practice asks before leaving and can stay', (tester) async {
