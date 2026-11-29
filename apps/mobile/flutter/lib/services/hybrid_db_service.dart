@@ -371,6 +371,30 @@ class HybridDbService {
   // METADATA (using Hive for simple key-value storage)
   // ══════════════════════════════════════════════════════════════════════════
 
+  /// Synchronous first-frame wallpaper lookup from the active account cache.
+  static String? getCachedChatWallpaperSync(
+    String chatId, {
+    bool isGroup = false,
+  }) =>
+      LocalDbService.getCachedChatWallpaperSync(
+        chatId,
+        isGroup: isGroup,
+      );
+
+  /// Persist a confirmed conversation wallpaper in the active account's Hive cache.
+  static Future<void> saveChatWallpaper(
+    String chatId,
+    String wallpaper, {
+    bool isGroup = false,
+  }) async {
+    await _ensureLocalInit();
+    await LocalDbService.saveChatWallpaper(
+      chatId,
+      wallpaper,
+      isGroup: isGroup,
+    );
+  }
+
   /// Set last sync time for a chat (Hive)
   static Future<void> setLastSync(String chatId, DateTime time) async {
     await _ensureInit();
