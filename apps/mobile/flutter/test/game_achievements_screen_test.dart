@@ -43,6 +43,11 @@ void main() {
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Unlocked'), findsOneWidget);
     expect(find.text('In progress'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('???').first,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('???'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -87,6 +92,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Chess'),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('Chess'));
     await tester.pumpAndSettle();
 
@@ -133,7 +143,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final claimButton = find.text('Claim').first;
-    await tester.ensureVisible(claimButton);
+    await tester.scrollUntilVisible(
+      claimButton,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(claimButton);
     await tester.pumpAndSettle();
 
