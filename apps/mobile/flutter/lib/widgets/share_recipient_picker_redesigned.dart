@@ -870,6 +870,23 @@ class _ShareRecipientPickerSheetState
     final groups = _buildGroups(context);
     final recent = _buildRecent(context, buddies);
     final allDestinations = <_ShareDestination>[...buddies, ...groups];
+
+    _ShareDestination? selectedDestination;
+    if (_selected.length == 1) {
+      for (final destination in allDestinations) {
+        if (_selected.contains(destination.key)) {
+          selectedDestination = destination;
+          break;
+        }
+      }
+    }
+    final selectionLabel = _selected.isEmpty
+        ? 'Send'
+        : _selected.length == 1
+            ? (selectedDestination == null
+                ? 'Send'
+                : 'Send to ${selectedDestination.displayName}')
+            : 'Send to ${_selected.length}';
     final normalizedQuery = _query.trim().toLowerCase();
 
     final filteredBuddies = buddies.where((destination) {
@@ -1114,7 +1131,7 @@ class _ShareRecipientPickerSheetState
                                     '/' +
                                     _selected.length.toString() +
                                     '…'
-                                : 'Send to ' + _selected.length.toString(),
+                                : selectionLabel,
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
