@@ -55,8 +55,8 @@ class _NovynChatWallpaperPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: isDark
-            ? [base, tint, const Color(0xFF171426)]
-            : [const Color(0xFFFFFDFF), tint, const Color(0xFFF7F1FF)],
+            ? [base, tint, deepTint]
+            : [const Color(0xFFFFFDFF), tint, deepTint],
         stops: const [0, .52, 1],
       ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, background);
