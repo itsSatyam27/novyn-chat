@@ -285,10 +285,6 @@ class ProfileInfoScreen extends StatelessWidget {
             _BuddySystemCard(loadStats: loadBuddyStats!),
             const SizedBox(height: 22),
           ],
- _SectionHeading(title: 'BUDDY SYSTEM', color: Color(0xFF6554D9)),
-            _BuddySystemCard(loadStats: loadBuddyStats!),
-            const SizedBox(height: 22),
-          ],
           const SizedBox(height: 26),
           const _SectionHeading(title: 'CHAT SETTINGS', color: Color(0xFF6554D9)),
           _SettingsCard(children: [
