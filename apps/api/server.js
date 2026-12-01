@@ -5231,6 +5231,8 @@ function runRetentionMaintenance() {
           kind: bucket.kind,
         });
       }
+      emitFriendList(bucket.viewerKey);
+      if (bucket.kind === "group") emitGroupListUpdatesForUser(bucket.viewerKey);
     }
 
     void cleanupExpiredConversationMedia(expiredMessages).catch((error) => {
