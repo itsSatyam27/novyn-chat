@@ -1318,10 +1318,18 @@ app.get(
     }
 
     const { key, user } = found;
+    const auth = resolveUserFromAuthCookies(getAuthCookiesFromHeader(req.headers.cookie), { allowRefreshFallback: true });
+    const viewer = auth.userKey ? users.get(auth.userKey) : null;
+    const mutualFriendKeys = viewer && viewer.friends instanceof Set
+      ? Array.from(viewer.friends).filter((friendKey) => friendKey !== key && user.friends?.has(friendKey))
+      : [];
     const profile = {
       username: user.username,
       displayName: user.displayName || user.username,
       bio: String(user.bio || "").slice(0, 160),
+      createdAt: toDisplayName(user.createdAt),
+      mutualFriends: mutualFriendKeys.length,
+      mutualFriendNames: mutualFriendKeys.slice(0, 3).map((friendKey) => users.get(friendKey)?.displayName || users.get(friendKey)?.username || friendKey),
       avatarUrl: "",
       canReceiveRequests: (user.friendRequestPrivacy || "everyone") !== "nobody",
     };
@@ -2545,6 +2553,7 @@ function createUserRecord(username) {
     friends: new Set(),
     groups: new Set(),
     requests: new Set(),
+    requestNotes: {},
     unread: new Map(),
     blockedUsers: new Set(),
     mutedUsers: new Set(),
@@ -2622,6 +2631,7 @@ function serializeState() {
       friends: Array.from(user.friends),
       groups: Array.from(user.groups || []),
       requests: Array.from(user.requests),
+      requestNotes: user.requestNotes || {},
       unread: Array.from(user.unread.entries()),
       blockedUsers: Array.from(user.blockedUsers || []),
       mutedUsers: Array.from(user.mutedUsers || []),
@@ -3613,6 +3623,7 @@ function applyLoadedState(parsed) {
     user.friends = new Set((entry.friends || []).map(normalizeName).filter(Boolean));
     user.groups = new Set((entry.groups || []).map(normalizeGroupId).filter(Boolean));
     user.requests = new Set((entry.requests || []).map(normalizeName).filter(Boolean));
+    user.requestNotes = entry.requestNotes && typeof entry.requestNotes === "object" && !Array.isArray(entry.requestNotes) ? entry.requestNotes : {};
     user.blockedUsers = new Set((entry.blockedUsers || []).map(normalizeName).filter(Boolean));
     user.mutedUsers = new Set((entry.mutedUsers || []).map(normalizeName).filter(Boolean));
     user.hiddenChats = new Set((entry.hiddenChats || []).map(normalizeName).filter(Boolean));
@@ -9489,6 +9500,7 @@ io.on("connection", (socket) => {
       sharedMedia,
       reelsShared,
       mutualFriends,
+      disappearingEnabled: Number(me.disappearingMessages?.[peerKey]) === 1 || Number(peer.disappearingMessages?.[userKey]) === 1,
       milestones: { firstChat: messageCount > 0, hundredMessages: messageCount >= 100, sevenDayStreak: streak >= 7, thirtyDays: days >= 30 },
     }});
   });
@@ -9929,7 +9941,8 @@ io.on("connection", (socket) => {
       return reply({ ok: false, message: "Too many friend requests. Please wait a minute." });
     }
 
-    const targetText = toDisplayName(rawTarget).replace(/^@/, '');
+    const targetText = toDisplayName(typeof rawTarget === "object" && rawTarget !== null ? rawTarget.to || rawTarget.username : rawTarget).replace(/^@/, '');
+    const requestNote = toDisplayName(typeof rawTarget === "object" && rawTarget !== null ? rawTarget.note : "").slice(0, 240);
     const target = targetText.includes("@")
       ? findUserByEmail(targetText)
       : users.get(normalizeName(targetText));
@@ -9966,10 +9979,14 @@ io.on("connection", (socket) => {
     }
 
     target.requests.add(userKey);
+    target.requestNotes = target.requestNotes && typeof target.requestNotes === "object" ? target.requestNotes : {};
+    if (requestNote) target.requestNotes[userKey] = requestNote;
     void sendPushToUser(targetKey, {
       type: "friend_request",
       title: "New friend request",
-      body: (me.displayName || me.username) + " sent you a friend request",
+      body: requestNote
+        ? (me.displayName || me.username) + " sent you a request: " + requestNote.slice(0, 120)
+        : (me.displayName || me.username) + " sent you a friend request",
       chat: me.username,
       from: me.username,
       eventId: "friend-request:" + userKey + ":" + Date.now(),
@@ -9983,6 +10000,7 @@ io.on("connection", (socket) => {
       io.to(targetSocket).emit("friend_request_received", {
         from: me.username,
         displayName: me.displayName || me.username,
+        note: requestNote,
       });
     }
     emitDiscoverOnlineToAll();
@@ -10005,6 +10023,7 @@ io.on("connection", (socket) => {
     }
 
     target.requests.delete(userKey);
+    if (target.requestNotes) delete target.requestNotes[userKey];
     reply({ ok: true });
     socket.emit("friend_request_cancelled", { to: target.username });
     emitRequests(targetKey);
@@ -10027,6 +10046,7 @@ io.on("connection", (socket) => {
     }
 
     me.requests.delete(requesterKey);
+    if (me.requestNotes) delete me.requestNotes[requesterKey];
     emitRequests(userKey);
     const requesterSocket = onlineUsers.get(requesterKey);
     if (requesterSocket) {
@@ -10058,6 +10078,7 @@ io.on("connection", (socket) => {
     }
 
     me.requests.delete(friendKey);
+    if (me.requestNotes) delete me.requestNotes[friendKey];
     me.friends.add(friendKey);
     friend.friends.add(userKey);
     const friendshipStartedAt = nowIso();
