@@ -15,21 +15,21 @@ and new intents while the app is already running.
 
 ## Shareable invite links
 
-Mobile invite actions share the GitHub Pages promotional URL with the inviter's
-username in the query string:
+Mobile invite actions share the Firebase Hosting URL with the inviter's
+username and invitation timestamp in the query string:
 
 ```text
-https://itssatyam27.github.io/novyn-chat/?invite=<username>
+https://chat-novyn.web.app/?invite=<username>&invitedAt=<epoch-ms>
 ```
 
-On Android, the landing-page script attempts to open an Android `intent://`
-link addressed to package `com.example.novyn`. The intent resolves to
-`novyn://user/<username>`, which the app routes to the inviter's profile.
+The Firebase entry page attempts to open an Android `intent://` link addressed
+to package `com.example.novyn`. The intent resolves to
+`novyn://user/<username>?invite=<username>&invitedAt=<epoch-ms>`, which the
+app routes to the inviter's public profile and displays the invite context.
 When Novyn is not installed, Android Chrome uses the intent's
-`browser_fallback_url` to return to the same promotional site with
-`appOpen=0`; the page then displays the inviter's handle and an APK download
-button without retrying the app launch. A visible **Open Novyn** button is
-also provided in case the browser blocks automatic app launching.
+`browser_fallback_url` to return to the GitHub Pages promotional site with
+`appOpen=0`; the page displays the inviter's handle and an APK download
+button without retrying the app launch.
 
 ## Verification boundary
 
