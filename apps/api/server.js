@@ -4815,7 +4815,7 @@ function deliverGroupMessage(params = {}) {
     return [7, 15, 30].includes(Number(member?.retentionDays)) ? Number(member.retentionDays) : 7;
   });
   const retentionDays = memberRetentionDays.length ? Math.min(...memberRetentionDays) : 7;
-  const expiresAt = new Date(Date.parse(timestamp) + retentionDays * 24 * 60 * 60 * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + retentionDays * 24 * 60 * 60 * 1000).toISOString();
   const message = createStoredMessage({
     id: params.id,
     from: me.username,
