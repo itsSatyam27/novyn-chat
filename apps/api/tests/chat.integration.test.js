@@ -462,16 +462,26 @@ test('localhost discovery, requests, reconnect state, and private media', { time
     assert.ok(friend.lastMessageData.id);
     assert.equal(friend.lastMessageData.iv, iv);
     assert.equal(friend.lastMessageData.senderPublicKey, senderPublicKey);
+    assert.ok(friend.lastMessageData.deliveredAt, 'online recipient receipt is retained in the chat preview');
+    assert.equal(Object.hasOwn(friend.lastMessageData, 'seenAt'), true, 'seenAt is explicitly represented in the preview');
+    assert.equal(friend.lastMessageData.seenAt, null, 'unread message is not prematurely marked seen');
     assert.ok(!JSON.stringify(friend).includes(plaintext));
     const decoded = await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(friend.lastMessageData.iv, 'base64') }, previewKey, Buffer.from(friend.lastMessageData.ciphertext, 'base64'));
     assert.equal(Buffer.from(decoded).toString(), plaintext);
   }
+  const markedRead = await bob.socket.timeout(3000).emitWithAck(
+    'mark_chat_read',
+    { to: 'alice', kind: 'friend' },
+  );
+  assert.equal(markedRead.ok, true, 'recipient can mark the conversation as read');
+
   bob.socket.disconnect();
   const reconnectedBob = await connect(bob.cookie);
   bob.socket = reconnectedBob.socket;
   const restoredPreview = reconnectedBob.state.friends.find((friend) => friend.username === 'alice').lastMessageData;
   assert.equal(restoredPreview.ciphertext, ciphertext);
   assert.equal(restoredPreview.iv, iv);
+  assert.ok(restoredPreview.seenAt, 'seen receipt survives reconnect in the latest-message preview');
   const deletedPreview = event(bob.socket, 'friend_list_updated', ({ friends }) => friends.some((friend) => friend.lastMessageData?.id === restoredPreview.id && !friend.lastMessageData.isEncrypted));
   alice.socket.emit('delete_message', { to: 'bob', messageId: restoredPreview.id });
   const deletedSummary = (await deletedPreview).friends.find((friend) => friend.username === 'alice').lastMessageData;
