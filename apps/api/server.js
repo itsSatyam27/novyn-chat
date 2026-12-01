@@ -9666,6 +9666,10 @@ io.on("connection", (socket) => {
       sharedMedia,
       reelsShared,
       mutualFriends,
+      mutualFriendNames: Array.from(me.friends || [])
+        .filter((key) => key !== peerKey && peer.friends?.has(key))
+        .slice(0, 3)
+        .map((key) => users.get(key)?.displayName || users.get(key)?.username || key),
       disappearingEnabled: Number(me.disappearingMessages?.[peerKey]) === 1 || Number(peer.disappearingMessages?.[userKey]) === 1,
       milestones: { firstChat: messageCount > 0, hundredMessages: messageCount >= 100, sevenDayStreak: streak >= 7, thirtyDays: days >= 30 },
     }});
