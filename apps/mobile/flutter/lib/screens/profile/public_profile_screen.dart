@@ -346,7 +346,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         future: _profileFuture,
         builder: (context, snapshot) {
           final profile = snapshot.data;
-          final canRequest = profile?['canReceiveRequests'] == true;
+          final canRequest = currentUsername.trim().isNotEmpty && profile?['canReceiveRequests'] == true;
           return SafeArea(
             top: false,
             child: Container(
