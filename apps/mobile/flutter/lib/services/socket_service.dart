@@ -1140,9 +1140,24 @@ class SocketService extends ChangeNotifier {
         }
         final messageIdsBeforePage =
             _messages.map((message) => message.id).toSet();
+        final expiredCachedIds = data['expiredMessageIds'] is List
+            ? (data['expiredMessageIds'] as List)
+                .map((value) => value.toString())
+                .where((value) => value.isNotEmpty)
+                .toSet()
+            : <String>{};
+        if (expiredCachedIds.isNotEmpty) {
+          _messages = _messages
+              .where((message) => !expiredCachedIds.contains(message.id))
+              .toList();
+          for (final id in expiredCachedIds) {
+            await HybridDbService.deleteMessage(id);
+          }
+        }
         // Merge by message ID instead of replacing the local timeline with
-        // only the server's latest page. This preserves older cached messages
-        // and messages received while history was being decrypted.
+        // only the server's latest page. The server also reconciles cached IDs
+        // against its retained conversation so expired offline messages cannot
+        // be merged back into the local timeline.
         final merged = <String, Message>{
           for (final message in _messages)
             if (message.id.isNotEmpty) message.id: message,
@@ -2590,8 +2605,15 @@ class SocketService extends ChangeNotifier {
         unawaited(SecurityService.setSafeMode(protected));
       });
     }
-    connection?.emit('get_history',
-        {'to': peerUsername, 'kind': isGroup ? 'group' : 'friend'});
+    connection?.emit('get_history', {
+      'to': peerUsername,
+      'kind': isGroup ? 'group' : 'friend',
+      'cachedMessageIds': cachedHistory
+          .map((message) => message.id)
+          .where((id) => id.isNotEmpty)
+          .take(200)
+          .toList(growable: false),
+    });
     connection?.emit('get_chat_wallpaper',
         {'to': peerUsername, 'toType': isGroup ? 'group' : 'friend'});
 
