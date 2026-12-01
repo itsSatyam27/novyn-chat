@@ -1068,6 +1068,7 @@ class SocketService extends ChangeNotifier {
             isFromMe: sender.toLowerCase() == _myUsername?.toLowerCase(),
             createdAt: DateTime.tryParse(m['timestamp']?.toString() ?? '') ??
                 DateTime.now(),
+            expiresAt: DateTime.tryParse(m['expiresAt']?.toString() ?? ''),
             reactions: Message.parseReactions(m['reactions']),
             replyToId: m['replyTo']?['id']?.toString(),
             replyToText: m['replyTo']?['text']?.toString(),
@@ -1232,6 +1233,7 @@ class SocketService extends ChangeNotifier {
         isFromMe: isOwn,
         createdAt: DateTime.tryParse(data['timestamp']?.toString() ?? '') ??
             DateTime.now(),
+        expiresAt: DateTime.tryParse(data['expiresAt']?.toString() ?? ''),
         reactions: {},
         replyToId: data['replyTo']?['id']?.toString(),
         replyToText: data['replyTo']?['text']?.toString(),
@@ -2575,7 +2577,19 @@ class SocketService extends ChangeNotifier {
     );
     _chatWallpaper = cachedWallpaper ?? '';
     _chatWallpaperReady = cachedWallpaper != null;
-    _messages = List<Message>.from(cachedHistory);
+    final expiredCached = cachedHistory
+        .where((message) =>
+            message.expiresAt != null &&
+            !message.expiresAt!.isAfter(DateTime.now()))
+        .map((message) => message.id)
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    _messages = cachedHistory
+        .where((message) => !expiredCached.contains(message.id))
+        .toList(growable: true);
+    for (final id in expiredCached) {
+      unawaited(HybridDbService.deleteMessage(id));
+    }
     _peerIsTyping = false;
     _peerIsRecordingVoice =
         _voiceUsersInChats[peerUsername.toLowerCase()]?.isNotEmpty == true;
