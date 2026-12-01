@@ -22,9 +22,11 @@
         if (!/^[A-Za-z0-9_.-]{1,40}$/.test(username)) return;
         if (!/Android/i.test(navigator.userAgent) || params.get('appOpen') === '0') return;
 
-        const fallback = new URL(window.location.href);
-        fallback.searchParams.set('appOpen', '0');
         const invitedAt = params.get('invitedAt') || '';
+        const fallback = new URL('https://itssatyam27.github.io/novyn-chat/');
+        fallback.searchParams.set('invite', username);
+        fallback.searchParams.set('appOpen', '0');
+        if (/^\d{10,16}$/.test(invitedAt)) fallback.searchParams.set('invitedAt', invitedAt);
         const deepLinkQuery = new URLSearchParams({ invite: username });
         if (/^\d{10,16}$/.test(invitedAt)) deepLinkQuery.set('invitedAt', invitedAt);
         const intentUrl = 'intent://user/' + encodeURIComponent(username) +
