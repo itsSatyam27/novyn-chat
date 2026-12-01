@@ -23,6 +23,7 @@ import '../profile/settings/chat_settings_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
 import '../../widgets/novyn_header_actions.dart';
+import '../../widgets/novyn_chat_wallpaper.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:novyn/services/haptic_service.dart';
 import '../../utils/presence_utils.dart';
@@ -1247,7 +1248,8 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       },
       child: Scaffold(
       backgroundColor: pageBackground,
-      body: Listener(
+      body: NovynChatWallpaper(
+        child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _revealNewChatFab(),
         child: SafeArea(
@@ -1416,6 +1418,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                     ),
             ),
           ],
+        ),
         ),
         ),
       ),
