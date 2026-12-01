@@ -2554,6 +2554,7 @@ function createUserRecord(username) {
     groups: new Set(),
     requests: new Set(),
     requestNotes: {},
+    buddyStats: {},
     unread: new Map(),
     blockedUsers: new Set(),
     mutedUsers: new Set(),
@@ -2632,6 +2633,7 @@ function serializeState() {
       groups: Array.from(user.groups || []),
       requests: Array.from(user.requests),
       requestNotes: user.requestNotes || {},
+      buddyStats: user.buddyStats || {},
       unread: Array.from(user.unread.entries()),
       blockedUsers: Array.from(user.blockedUsers || []),
       mutedUsers: Array.from(user.mutedUsers || []),
@@ -3624,6 +3626,7 @@ function applyLoadedState(parsed) {
     user.groups = new Set((entry.groups || []).map(normalizeGroupId).filter(Boolean));
     user.requests = new Set((entry.requests || []).map(normalizeName).filter(Boolean));
     user.requestNotes = entry.requestNotes && typeof entry.requestNotes === "object" && !Array.isArray(entry.requestNotes) ? entry.requestNotes : {};
+    user.buddyStats = entry.buddyStats && typeof entry.buddyStats === "object" && !Array.isArray(entry.buddyStats) ? entry.buddyStats : {};
     user.blockedUsers = new Set((entry.blockedUsers || []).map(normalizeName).filter(Boolean));
     user.mutedUsers = new Set((entry.mutedUsers || []).map(normalizeName).filter(Boolean));
     user.hiddenChats = new Set((entry.hiddenChats || []).map(normalizeName).filter(Boolean));
@@ -4629,6 +4632,37 @@ function riddleForViewer(message, viewerKey) {
   } };
 }
 
+
+function recordBuddyActivity(fromKey, toKey, message) {
+  const senderKey = normalizeName(fromKey);
+  const recipientKey = normalizeName(toKey);
+  if (!senderKey || !recipientKey || senderKey === recipientKey) return;
+  const timestamp = Date.parse(message?.timestamp || "");
+  if (!Number.isFinite(timestamp)) return;
+  const dateKey = new Date(timestamp).toISOString().slice(0, 10);
+  const attachmentKind = toDisplayName(message?.attachment?.kind).toLowerCase();
+
+  for (const [ownerKey, otherKey] of [[senderKey, recipientKey], [recipientKey, senderKey]]) {
+    const owner = users.get(ownerKey);
+    if (!owner) continue;
+    owner.buddyStats = owner.buddyStats && typeof owner.buddyStats === "object" ? owner.buddyStats : {};
+    const current = owner.buddyStats[otherKey] && typeof owner.buddyStats[otherKey] === "object"
+      ? owner.buddyStats[otherKey]
+      : { messageCount: 0, sharedMedia: 0, reelsShared: 0, activeDates: [] };
+    current.messageCount = Math.max(0, Number(current.messageCount) || 0) + 1;
+    if (attachmentKind === "image" || attachmentKind === "video") {
+      current.sharedMedia = Math.max(0, Number(current.sharedMedia) || 0) + 1;
+    }
+    if (attachmentKind === "video") {
+      current.reelsShared = Math.max(0, Number(current.reelsShared) || 0) + 1;
+    }
+    const dates = Array.isArray(current.activeDates) ? current.activeDates.filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value))) : [];
+    if (!dates.includes(dateKey)) dates.push(dateKey);
+    current.activeDates = Array.from(new Set(dates)).sort().slice(-45);
+    owner.buddyStats[otherKey] = current;
+  }
+}
+
 function deliverFriendMessage(params = {}) {
   const fromKey = normalizeName(params.fromKey);
   const toKey = normalizeName(params.toKey);
@@ -4697,6 +4731,7 @@ function deliverFriendMessage(params = {}) {
   const conversation = conversations.get(conversationKey) || [];
   conversation.push(message);
   conversations.set(conversationKey, conversation);
+  recordBuddyActivity(fromKey, toKey, message);
   runRetentionMaintenance();
 
   if (!isSelf) {
@@ -9459,6 +9494,19 @@ io.on("connection", (socket) => {
       const expiry = Date.parse(message?.expiresAt || "");
       return !Number.isFinite(expiry) || expiry > Date.now();
     });
+    const savedStats = me.buddyStats?.[peerKey] || peer.buddyStats?.[userKey] || {};
+    const activityDates = Array.isArray(savedStats.activeDates)
+      ? savedStats.activeDates.filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value)))
+      : [];
+    const lifetimeMessageCount = Number.isFinite(Number(savedStats.messageCount))
+      ? Math.max(0, Number(savedStats.messageCount))
+      : messages.length;
+    const lifetimeSharedMedia = Number.isFinite(Number(savedStats.sharedMedia))
+      ? Math.max(0, Number(savedStats.sharedMedia))
+      : messages.filter((message) => ["image", "video"].includes(message?.attachment?.kind)).length;
+    const lifetimeReelsShared = Number.isFinite(Number(savedStats.reelsShared))
+      ? Math.max(0, Number(savedStats.reelsShared))
+      : messages.filter((message) => message?.attachment?.kind === "video").length;
     let startedAt = Date.parse(me.friendSince?.[peerKey] || peer.friendSince?.[userKey] || "");
     if (!Number.isFinite(startedAt)) {
       const firstMessageAt = messages.map((message) => Date.parse(message?.timestamp || "")).filter(Number.isFinite).sort((a, b) => a - b)[0];
@@ -9473,7 +9521,7 @@ io.on("connection", (socket) => {
       }
     }
     const days = Number.isFinite(startedAt) ? Math.max(0, Math.floor((Date.now() - startedAt) / 86400000)) : 0;
-    const activeDays = new Set(messages.map((message) => {
+    const activeDays = new Set(activityDates.length ? activityDates : messages.map((message) => {
       const time = Date.parse(message?.timestamp || "");
       return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : "";
     }).filter(Boolean));
@@ -9485,9 +9533,9 @@ io.on("connection", (socket) => {
       streak++;
       cursor = new Date(cursor.getTime() - 86400000);
     }
-    const messageCount = messages.length;
-    const reelsShared = messages.filter((message) => message?.attachment?.kind === "video").length;
-    const sharedMedia = messages.filter((message) => ["image", "video"].includes(message?.attachment?.kind)).length;
+    const messageCount = lifetimeMessageCount;
+    const reelsShared = lifetimeReelsShared;
+    const sharedMedia = lifetimeSharedMedia;
     const mutualFriends = Array.from(me.friends || []).filter((key) => key !== peerKey && peer.friends?.has(key)).length;
     respond({ ok: true, stats: {
       friendsSince: Number.isFinite(startedAt) ? new Date(startedAt).toISOString() : null,
