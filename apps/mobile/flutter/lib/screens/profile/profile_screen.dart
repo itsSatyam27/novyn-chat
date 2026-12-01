@@ -49,17 +49,15 @@ class ProfileScreen extends StatelessWidget {
     final username = profile?.username ?? 'user';
     final quickToggleIds = settings.quickToggleIdsFor(username);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pageBackground = isDark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB);
     final surface = isDark ? const Color(0xFF191824) : Colors.white;
     final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF1D1B26);
     final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF7E7A94);
     final border = isDark ? const Color(0xFF39345F) : const Color(0xFFE4DFFB);
 
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
-          const Positioned.fill(child: _NovynSettingsBackdrop()),
           SafeArea(
             bottom: false,
             child: ListView(
@@ -1941,17 +1939,6 @@ class _ScanningPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-
-class _NovynSettingsBackdrop extends StatelessWidget {
-  const _NovynSettingsBackdrop();
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).brightness == Brightness.dark
-        ? NovynTheme.pageBg(context)
-        : const Color(0xFFF3EFFA),
-    child: const SizedBox.expand(),
-  );
-}
 
 class _NovynSettingsProfileCard extends StatefulWidget {
   const _NovynSettingsProfileCard({

@@ -196,12 +196,8 @@ class _PeopleScreenState extends State<PeopleScreen> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pageBackground = isDark
-        ? NovynTheme.pageBg(context)
-        : const Color(0xFFF3EFFA);
-
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

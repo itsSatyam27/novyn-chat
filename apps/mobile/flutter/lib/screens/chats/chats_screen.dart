@@ -1228,9 +1228,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final pinnedChats = activeChats.where((chat) => chat.isPinned).toList();
     final recentChats = activeChats.where((chat) => !chat.isPinned).toList();
 
-    final pageBackground = Theme.of(context).brightness == Brightness.dark
-        ? NovynTheme.pageBg(context)
-        : const Color(0xFFF3EFFA);
     final canShowNewChatFab = _showNewChatFab && !_selectionMode &&
         !_showingArchivedChats && !_showingLockedChats;
 
@@ -1247,9 +1244,8 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         return true;
       },
       child: Scaffold(
-      backgroundColor: pageBackground,
-      body: NovynChatWallpaper(
-        child: Listener(
+      backgroundColor: Colors.transparent,
+      body: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _revealNewChatFab(),
         child: SafeArea(
@@ -1421,7 +1417,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         ),
         ),
         ),
-      ),
       floatingActionButton: AnimatedSlide(
         offset: canShowNewChatFab ? Offset.zero : const Offset(1.35, 0),
         duration: const Duration(milliseconds: 220),

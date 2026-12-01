@@ -327,9 +327,7 @@ class _GamesScreenState extends State<GamesScreen> {
           }
         },
         child: Scaffold(
-          backgroundColor: isDark
-              ? NovynTheme.pageBg(context)
-              : const Color(0xFFF3EFFA),
+          backgroundColor: Colors.transparent,
           body: SafeArea(
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
