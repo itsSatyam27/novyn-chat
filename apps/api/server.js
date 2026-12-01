@@ -5306,7 +5306,7 @@ async function cleanupExpiredConversationMedia(expiredMessages) {
 }
 
 function startRetentionMaintenanceLoop() {
-  const intervalMs = 60 * 60 * 1000;
+  const intervalMs = 60 * 1000;
   const timer = setInterval(runRetentionMaintenance, intervalMs);
   if (typeof timer.unref === "function") {
     timer.unref();
