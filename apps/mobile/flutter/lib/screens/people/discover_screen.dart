@@ -468,8 +468,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Widget _buildEmpty(String myUid) {
-    final inviteUrl = Uri.parse('chat-novyn.web.app')
-        .replace(queryParameters: {'invite': myUid});
+    final inviteUrl = Uri.parse('https://chat-novyn.web.app/')
+        .replace(queryParameters: {
+          'invite': myUid,
+          'invitedAt': DateTime.now().millisecondsSinceEpoch.toString(),
+        });
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final muted = theme.colorScheme.onSurfaceVariant;
