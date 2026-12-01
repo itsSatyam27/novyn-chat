@@ -8838,28 +8838,47 @@ io.on("connection", (socket) => {
     });
   });
 
-  socket.on("chess_voice_signal", (payload) => {
+  socket.on("chess_voice_signal", (payload, callback) => {
+    const respond = typeof callback === "function" ? callback : () => {};
+    const reject = (message) => respond({ ok: false, message });
     const userKey = normalizeName(socket.data.userKey || "");
-    if (!userKey || onlineUsers.get(userKey) !== socket.id) return;
-    if (!allowSocketAction(socket, "chess_voice_signal", 120, 60_000)) return;
+    if (!userKey || onlineUsers.get(userKey) !== socket.id) {
+      return reject("Reconnect to Novyn before sending Chess voice signals.");
+    }
+    if (!allowSocketAction(socket, "chess_voice_signal", 120, 60_000)) {
+      return reject("Chess voice is sending too many connection signals. Please retry.");
+    }
     const roomId = String(payload?.roomId || "").trim().slice(0, 128);
     const signal = payload?.signal;
-    if (!roomId || !signal || typeof signal !== "object" || Array.isArray(signal)) return;
+    if (!roomId || !signal || typeof signal !== "object" || Array.isArray(signal)) {
+      return reject("Invalid Chess voice signal.");
+    }
     const signalType = String(signal.type || "");
-    if (!["offer", "answer", "candidate"].includes(signalType)) return;
+    if (!["offer", "answer", "candidate"].includes(signalType)) {
+      return reject("Unsupported Chess voice signal.");
+    }
     let encoded;
-    try { encoded = JSON.stringify(signal); } catch (_) { return; }
-    if (!encoded || encoded.length > 20_000) return;
+    try { encoded = JSON.stringify(signal); } catch (_) {
+      return reject("Chess voice signal could not be encoded.");
+    }
+    if (!encoded || encoded.length > 20_000) {
+      return reject("Chess voice signal is too large.");
+    }
 
     const authorization = chessVoiceRegistry.authorizeSignal(roomId, userKey);
-    if (!authorization.ok) return;
+    if (!authorization.ok) {
+      return reject("Join the same Chess voice room before connecting audio.");
+    }
     const peerSocketId = onlineUsers.get(authorization.peerUsername);
-    if (!peerSocketId) return;
+    if (!peerSocketId) {
+      return reject("Your opponent disconnected from Chess voice.");
+    }
     io.to(peerSocketId).emit("chess_voice_signal", {
       roomId,
       from: userKey,
       signal,
     });
+    respond({ ok: true });
   });
 
   socket.on("chess_voice_leave", (payload) => {
