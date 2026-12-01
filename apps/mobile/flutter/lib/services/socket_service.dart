@@ -3258,12 +3258,53 @@ class SocketService extends ChangeNotifier {
     return result;
   }
 
-  void sendChessVoiceSignal(String roomId, Map<String, dynamic> signal) {
-    if (roomId.isEmpty || !_isConnected || !_isAuthenticated) return;
-    _socket?.emit('chess_voice_signal', {
-      'roomId': roomId,
-      'signal': signal,
-    });
+  Future<void> sendChessVoiceSignal(
+    String roomId,
+    Map<String, dynamic> signal,
+  ) async {
+    final normalizedRoomId = roomId.trim();
+    if (normalizedRoomId.isEmpty) {
+      throw StateError('The Chess voice room is no longer available.');
+    }
+    await _waitForSocketAuthentication();
+    final connection = _socket;
+    if (connection == null || !_isConnected || !_isAuthenticated) {
+      throw StateError('Reconnect to Novyn to continue Chess voice.');
+    }
+
+    final acknowledgement = Completer<Map<String, dynamic>>();
+    connection.emitWithAck(
+      'chess_voice_signal',
+      {
+        'roomId': normalizedRoomId,
+        'signal': signal,
+      },
+      ack: (dynamic result) {
+        if (acknowledgement.isCompleted) return;
+        acknowledgement.complete(
+          result is Map
+              ? Map<String, dynamic>.from(result)
+              : <String, dynamic>{
+                  'ok': false,
+                  'message': 'Chess voice connection was not confirmed.',
+                },
+        );
+      },
+    );
+
+    final result = await acknowledgement.future.timeout(
+      const Duration(seconds: 6),
+      onTimeout: () => <String, dynamic>{
+        'ok': false,
+        'message': 'Chess voice signaling timed out. Please retry.',
+      },
+    );
+    if (result['ok'] != true) {
+      throw StateError(
+        result['message']?.toString() ??
+            'Could not establish the Chess voice connection.',
+      );
+    }
   }
 
   void leaveChessVoice(String roomId) {
