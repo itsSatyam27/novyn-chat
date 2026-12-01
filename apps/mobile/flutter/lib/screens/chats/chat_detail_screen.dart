@@ -20,6 +20,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import '../../widgets/game_message_card.dart';
 import '../../widgets/riddle_message_card.dart';
 import '../../widgets/chat_audio_message_bubble.dart';
+import '../../widgets/rich_link_preview_card.dart';
 import '../../models/user_model.dart';
 import '../../models/chat_models.dart';
 import '../../services/auth_service.dart';
@@ -5375,15 +5376,9 @@ class _AttachmentDownloadButtonState
 }
 
 class _MessageBubble extends StatelessWidget {
-  static final Map<String, Future<Map<String, dynamic>?>> _linkPreviewCache =
-      {};
-
   String? _extractFirstUrl(String text) => extractFirstChatUrl(text);
 
   bool _shouldShowMessageCaption(dynamic message) {
-    final text = message.text?.toString() ?? '';
-    if (text.trim().isEmpty) return false;
-    if (message.attachment is! Map) return true;
     const placeholders = <String>{
       '[file]',
       '[audio]',
@@ -5393,98 +5388,19 @@ class _MessageBubble extends StatelessWidget {
       '[image]',
       '[media]',
     };
+    final text = message.text?.toString() ?? '';
+    if (text.trim().isEmpty) return false;
+    if (message.attachment is! Map) return true;
     return !placeholders.contains(text.trim().toLowerCase());
   }
 
-  Widget _buildLinkPreview(BuildContext context, String url) {
-    final future = _linkPreviewCache.putIfAbsent(
-        url, () => ApiService.getLinkPreview(url));
-    return FutureBuilder<Map<String, dynamic>?>(
-        future: future,
-        builder: (context, snapshot) {
-          final data = snapshot.data;
-          if (data == null ||
-              ((data['title']?.toString().isEmpty ?? true) &&
-                  (data['image']?.toString().isEmpty ?? true)))
-            return const SizedBox.shrink();
-          final image = data['image']?.toString() ?? '';
-          return InkWell(
-            onTap: () => launchUrl(Uri.parse(data['url']?.toString() ?? url),
-                mode: LaunchMode.externalApplication),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: 245,
-              margin: const EdgeInsets.only(top: 8),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.12))),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (image.isNotEmpty)
-                      Image.network(image,
-                          width: 245,
-                          height: 112,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
-                              const SizedBox.shrink()),
-                    Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                                data['siteName']?.toString() ??
-                                    data['domain']?.toString() ??
-                                    'Link',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 10 *
-                                        context
-                                            .watch<SettingsService>()
-                                            .chatLabelSize,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF94A3B8))),
-                            const SizedBox(height: 4),
-                            Text(data['title']?.toString() ?? url,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 12 *
-                                        context
-                                            .watch<SettingsService>()
-                                            .chatLabelSize,
-                                    fontWeight: FontWeight.w700)),
-                            if ((data['description']?.toString() ?? '')
-                                .isNotEmpty) ...[
-                              const SizedBox(height: 3),
-                              Text(data['description'].toString(),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 10 *
-                                          context
-                                              .watch<SettingsService>()
-                                              .chatLabelSize,
-                                      color: Color(0xFF94A3B8))),
-                            ],
-                          ]),
-                    ),
-                  ]),
-            ),
-          );
-        });
-  }
+  Widget _buildLinkPreview(BuildContext context, String url) =>
+      RichLinkPreviewCard(
+        url: url,
+        maxWidth: 245,
+        imageHeight: 112,
+        margin: const EdgeInsets.only(top: 8),
+      );
 
   final dynamic message;
   final bool showAvatar;
