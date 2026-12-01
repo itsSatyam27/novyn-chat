@@ -12,12 +12,16 @@ class RichLinkPreviewCard extends StatelessWidget {
     this.maxWidth = 320,
     this.imageHeight = 156,
     this.margin = const EdgeInsets.only(top: 8),
+    this.fallbackTitle,
+    this.fallbackSiteName,
   });
 
   final String url;
   final double maxWidth;
   final double imageHeight;
   final EdgeInsetsGeometry margin;
+  final String? fallbackTitle;
+  final String? fallbackSiteName;
 
   static final Map<String, Future<Map<String, dynamic>?>> _cache = {};
 
@@ -147,10 +151,18 @@ class RichLinkPreviewCard extends StatelessWidget {
     final description = data?['description']?.toString().trim() ?? '';
     final siteName = data?['siteName']?.toString().trim() ?? '';
     final imageUrl = data?['image']?.toString().trim() ?? '';
+    final fallbackTitle = this.fallbackTitle?.trim() ?? '';
+    final fallbackSiteName = this.fallbackSiteName?.trim() ?? '';
     final displayTitle = title.isNotEmpty
         ? title
-        : (siteName.isNotEmpty ? siteName : domain);
-    final displaySite = siteName.isNotEmpty ? siteName : domain;
+        : fallbackTitle.isNotEmpty
+            ? fallbackTitle
+            : (siteName.isNotEmpty ? siteName : domain);
+    final displaySite = siteName.isNotEmpty
+        ? siteName
+        : fallbackSiteName.isNotEmpty
+            ? fallbackSiteName
+            : domain;
 
     return Container(
       width: double.infinity,
