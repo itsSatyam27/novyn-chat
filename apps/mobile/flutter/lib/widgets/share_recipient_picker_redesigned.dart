@@ -12,6 +12,7 @@ import '../services/incoming_share_service.dart';
 import '../services/settings_service.dart';
 import '../services/socket_service.dart';
 import '../widgets/user_avatar.dart';
+import '../widgets/rich_link_preview_card.dart';
 
 Future<void> showIncomingSharePicker(
   BuildContext context,
@@ -510,6 +511,20 @@ class _ShareRecipientPickerSheetState
     SharePreviewPresentation preview,
   ) {
     final scheme = theme.colorScheme;
+
+    // A web link gets the same Open Graph card that appears inside chat:
+    // image, page title, description and website name/domain.
+    if (preview.url != null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 15, 20, 18),
+        child: RichLinkPreviewCard(
+          url: preview.url!,
+          maxWidth: 720,
+          imageHeight: 164,
+          margin: EdgeInsets.zero,
+        ),
+      );
+    }
     Widget leading = Icon(
       preview.icon,
       color: scheme.onPrimary,
