@@ -1491,31 +1491,50 @@ class SocketService extends ChangeNotifier {
                   : null;
       if (next == null) return;
       final current = _messageStatuses[msgId] ?? 'sent';
-      if (current == 'seen' || (current == 'delivered' && next == 'delivered'))
-        return;
-      _messageStatuses[msgId] = next;
+      final statusAlreadyAtLeastAsStrong = current == 'seen' ||
+          (current == 'delivered' && next == 'delivered');
+      if (!statusAlreadyAtLeastAsStrong) {
+        _messageStatuses[msgId] = next;
+      }
 
       // Keep the Chats list preview in sync with the most recent outgoing
       // message. Otherwise the detail bubble changes state but the home-row
       // receipt stays stuck at its original value until another friend_list.
+      // Even a duplicate status event may contain timestamps that were absent
+      // from an older local cache, so reconcile the preview before returning.
       final deliveredAt = DateTime.tryParse(
         data['deliveredAt']?.toString() ?? '',
       );
       final seenAt = DateTime.tryParse(data['seenAt']?.toString() ?? '');
+      var previewChanged = false;
       _conversations = _conversations.map((conversation) {
         if (conversation.lastMessageId != msgId) return conversation;
         final updated = conversation.copyWith(
-          lastMessageDeliveredAt:
-              deliveredAt ?? (next == 'delivered' ? DateTime.now() : null),
-          lastMessageSeenAt:
-              seenAt ?? (next == 'seen' ? DateTime.now() : null),
+          lastMessageDeliveredAt: conversation.lastMessageDeliveredAt ??
+              deliveredAt ??
+              ((next == 'delivered' || next == 'seen')
+                  ? DateTime.now()
+                  : null),
+          lastMessageSeenAt: conversation.lastMessageSeenAt ??
+              seenAt ??
+              (next == 'seen' ? DateTime.now() : null),
         );
-        unawaited(HybridDbService.saveChat(updated));
-        return updated;
+        final changed =
+            updated.lastMessageDeliveredAt !=
+                    conversation.lastMessageDeliveredAt ||
+                updated.lastMessageSeenAt != conversation.lastMessageSeenAt;
+        if (changed) {
+          previewChanged = true;
+          unawaited(HybridDbService.saveChat(updated));
+        }
+        return changed ? updated : conversation;
       }).toList(growable: false);
 
-      _messageStatusRevision++;
-      unawaited(_persistMessageStatus(msgId));
+      if (statusAlreadyAtLeastAsStrong && !previewChanged) return;
+      if (!statusAlreadyAtLeastAsStrong) {
+        _messageStatusRevision++;
+        unawaited(_persistMessageStatus(msgId));
+      }
       notifyListeners();
     });
 
