@@ -314,8 +314,6 @@ class ProfileInfoScreen extends StatelessWidget {
               onChanged: onDisappearingMessagesChanged,
             ),
             const _SettingsDivider(),
-            if (onMute != null && onExportChat != null)
-              const _SettingsDivider(),
             if (onExportChat != null)
               _SettingsTile(icon: Icons.ios_share_rounded, title: 'Export chat',
                 subtitle: chatProtected
