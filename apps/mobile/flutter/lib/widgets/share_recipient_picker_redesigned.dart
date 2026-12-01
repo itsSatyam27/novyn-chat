@@ -522,6 +522,8 @@ class _ShareRecipientPickerSheetState
           maxWidth: 720,
           imageHeight: 164,
           margin: EdgeInsets.zero,
+          fallbackTitle: preview.title,
+          fallbackSiteName: preview.subtitle,
         ),
       );
     }
