@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show FontFeature;
+import 'dart:ui' show FontFeature, Paint, PaintingStyle;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -739,14 +739,20 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       if (sessionId != null && sessionId.isNotEmpty) {
         await socket.sendRandomGameChat(sessionId, text);
       } else if (widget.peerUsername.trim().isNotEmpty) {
-        await socket.sendMessage(text, widget.peerUsername);
+        await socket.sendChessQuickMessage(widget.peerUsername, text);
       } else {
-        return;
+        throw StateError('This Chess match has no active chat recipient.');
       }
       _chatController.clear();
     } catch (error) {
-      if (mounted) setState(() => _message =
-          error is StateError ? error.message.toString() : 'Message could not be sent.');
+      if (mounted) {
+        final message = error is StateError
+            ? error.message.toString()
+            : 'Message could not be sent. Please retry.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
     } finally {
       if (mounted) setState(() => _sendingChat = false);
     }
@@ -1185,17 +1191,41 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                   if (piece.isNotEmpty)
                     Center(
                       child: FittedBox(
-                        child: Text(
-                          _glyph(piece),
-                          style: TextStyle(
-                            fontSize: 48,
-                            color: _whitePieces.contains(piece)
-                                ? const Color(0xFFFFFEF7)
-                                : const Color(0xFF171717),
-                            shadows: const [
-                              Shadow(color: Colors.black54, blurRadius: 2, offset: Offset(1, 2)),
-                            ],
-                          ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Text(
+                              _glyph(piece),
+                              style: TextStyle(
+                                fontSize: 48,
+                                fontWeight: FontWeight.w700,
+                                foreground: Paint()
+                                  ..style = PaintingStyle.stroke
+                                  ..strokeWidth = 2.2
+                                  ..color = _whitePieces.contains(piece)
+                                      ? const Color(0xFF29433D)
+                                      : const Color(0xFFE9E5D8),
+                              ),
+                            ),
+                            Text(
+                              _glyph(piece),
+                              key: ValueKey('chess-piece-$boardIndex'),
+                              style: TextStyle(
+                                fontSize: 48,
+                                fontWeight: FontWeight.w700,
+                                color: _whitePieces.contains(piece)
+                                    ? const Color(0xFFFFF8E8)
+                                    : const Color(0xFF17231F),
+                                shadows: const [
+                                  Shadow(
+                                    color: Colors.black45,
+                                    blurRadius: 2,
+                                    offset: Offset(1, 2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -1250,8 +1280,10 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     );
   }
   String _glyph(String piece) {
+    // Use filled silhouettes for both sides. White pieces are tinted ivory
+    // and outlined dark in _board; black pieces use the same shapes in ink.
     const glyphs = {
-      'K': '♔', 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'P': '♙',
+      'K': '♚', 'Q': '♛', 'R': '♜', 'B': '♝', 'N': '♞', 'P': '♟︎',
       'k': '♚', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞', 'p': '♟︎',
     };
     return glyphs[piece] ?? '';
@@ -1849,28 +1881,36 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             ),
             child: Row(
               children: [
-                _buildPracticeControl(
-                  icon: _offlineBot
-                      ? (_practiceMicOff ? Icons.mic_off_rounded : Icons.mic_rounded)
-                      : (_voice?.isMuted == true ? Icons.mic_off_rounded : Icons.mic_rounded),
-                  label: 'Mic',
-                  accent: accent,
-                  muted: muted,
-                  onTap: _tapPortraitMic,
-                  active: _offlineBot
-                      ? !_practiceMicOff
-                      : _voice?.isConnected == true && _voice?.isMuted != true,
-                ),
-                _buildPracticeControl(
-                  icon: _offlineBot
-                      ? (_practiceSpeakerOff ? Icons.volume_off_rounded : Icons.volume_up_rounded)
-                      : (_voiceSpeakerEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded),
-                  label: 'Speaker',
-                  accent: accent,
-                  muted: muted,
-                  onTap: _tapPortraitSpeaker,
-                  active: _offlineBot ? !_practiceSpeakerOff : _voiceSpeakerEnabled,
-                ),
+                if (_voiceAllowed) ...[
+                  _buildPracticeControl(
+                    icon: _voiceJoining ||
+                            _voiceMediaStarting ||
+                            _voiceStatus == 'connecting'
+                        ? Icons.hourglass_top_rounded
+                        : _voiceStatus == 'incoming'
+                            ? Icons.call_received_rounded
+                            : _voice?.isMuted == true
+                                ? Icons.mic_off_rounded
+                                : Icons.mic_rounded,
+                    label: _voiceMicLabel,
+                    accent: accent,
+                    muted: muted,
+                    onTap: _tapPortraitMic,
+                    active: _voiceStatus == 'incoming' ||
+                        _voiceStatus == 'waiting' ||
+                        _voice?.isConnected == true,
+                  ),
+                  _buildPracticeControl(
+                    icon: _voiceSpeakerEnabled
+                        ? Icons.volume_up_rounded
+                        : Icons.volume_off_rounded,
+                    label: 'Speaker',
+                    accent: accent,
+                    muted: muted,
+                    onTap: _tapPortraitSpeaker,
+                    active: _voiceSpeakerEnabled,
+                  ),
+                ],
                 _buildPracticeControl(
                   icon: Icons.handshake_rounded,
                   label: drawLabel,
