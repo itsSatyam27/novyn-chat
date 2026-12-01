@@ -5244,7 +5244,7 @@ function runRetentionMaintenance() {
 async function cleanupExpiredConversationMedia(expiredMessages) {
   const candidates = new Set();
   for (const message of expiredMessages) {
-    for (const filename of mediaNames([message?.text, message?.attachment?.url])) {
+    for (const filename of mediaNames(message)) {
       candidates.add(filename);
     }
   }
@@ -5253,7 +5253,7 @@ async function cleanupExpiredConversationMedia(expiredMessages) {
   const stillReferenced = new Set();
   for (const storedMessages of conversations.values()) {
     for (const message of storedMessages || []) {
-      for (const filename of mediaNames([message?.text, message?.attachment?.url])) {
+      for (const filename of mediaNames(message)) {
         stillReferenced.add(filename);
       }
     }
@@ -5262,7 +5262,10 @@ async function cleanupExpiredConversationMedia(expiredMessages) {
     for (const filename of mediaNames(wallpaper)) stillReferenced.add(filename);
   }
   for (const user of users.values()) {
-    for (const filename of mediaNames(user?.avatarId || "")) stillReferenced.add(filename);
+    for (const filename of mediaNames(user)) stillReferenced.add(filename);
+  }
+  for (const group of groups.values()) {
+    for (const filename of mediaNames(group)) stillReferenced.add(filename);
   }
 
   for (const filename of candidates) {
