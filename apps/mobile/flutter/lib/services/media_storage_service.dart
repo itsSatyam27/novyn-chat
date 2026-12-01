@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:gal/gal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +40,9 @@ class MediaStorageService {
   static const _wifiKey = 'auto_download_wifi';
   static const _mobileKey = 'auto_download_mobile';
   static const _queueKey = 'novyn_pending_media_downloads_v1';
+  static const _downloadedAttachmentsKey = 'novyn_downloaded_attachments_v1';
+  static final Map<String, Future<bool>> _downloadStateCache = {};
+  static final ValueNotifier<int> downloadStateRevision = ValueNotifier<int>(0);
   static final Set<String> _inFlight = <String>{};
   static bool _isDraining = false;
   static StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
@@ -66,9 +70,111 @@ class MediaStorageService {
     final queue = _readQueue(prefs);
     if (queue.any((item) => item['id'] == messageId) ||
         _inFlight.contains(messageId)) return;
-    queue.add({'id': messageId, 'url': url, 'name': name, 'kind': kind});
+    queue.add({
+      'id': messageId,
+      'url': url,
+      'name': name,
+      'kind': kind,
+      'encrypted': attachment['encrypted'] == true,
+    });
     await prefs.setString(_queueKey, jsonEncode(queue));
     await drainPendingDownloads();
+  }
+
+  static String _attachmentCacheKey(String messageId, String url) =>
+      '${messageId.trim()}|${url.trim()}';
+
+  static Map<String, dynamic> _readDownloadedAttachments(
+    SharedPreferences prefs,
+  ) {
+    final raw = prefs.getString(_downloadedAttachmentsKey);
+    if (raw == null || raw.isEmpty) return <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map
+          ? Map<String, dynamic>.from(decoded)
+          : <String, dynamic>{};
+    } catch (_) {
+      return <String, dynamic>{};
+    }
+  }
+
+  /// True once this message's attachment has been downloaded to Novyn or
+  /// exported successfully. The URL is part of the key so a replaced
+  /// attachment with the same message ID is not treated as already saved.
+  static Future<bool> isAttachmentDownloaded(
+    String messageId,
+    String url,
+  ) {
+    final key = _attachmentCacheKey(messageId, url);
+    if (messageId.trim().isEmpty || url.trim().isEmpty) {
+      return Future<bool>.value(false);
+    }
+    return _downloadStateCache.putIfAbsent(key, () async {
+      final prefs = await SharedPreferences.getInstance();
+      final record = _readDownloadedAttachments(prefs)[key];
+      if (record is! Map || record['url']?.toString() != url) return false;
+      return record['completed'] == true;
+    });
+  }
+
+  /// Resolves the app-private copy of an already downloaded attachment.
+  /// Encrypted attachments must be decrypted by the chat attachment loader
+  /// and are therefore not returned from the auto-download cache.
+  static Future<String?> getDownloadedAttachmentPath(
+    String messageId,
+    String url,
+  ) async {
+    if (messageId.trim().isEmpty || url.trim().isEmpty) return null;
+    final key = _attachmentCacheKey(messageId, url);
+    final prefs = await SharedPreferences.getInstance();
+    final record = _readDownloadedAttachments(prefs)[key];
+    if (record is! Map || record['url']?.toString() != url) return null;
+    final path = record['path']?.toString() ?? '';
+    if (path.isEmpty) return null;
+    final file = File(path);
+    if (!await file.exists() || await file.length() == 0) return null;
+    return path;
+  }
+
+  static Future<void> markAttachmentDownloaded({
+    required String messageId,
+    required String url,
+    String? localPath,
+  }) async {
+    if (messageId.trim().isEmpty || url.trim().isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final records = _readDownloadedAttachments(prefs);
+    final key = _attachmentCacheKey(messageId, url);
+    records[key] = <String, dynamic>{
+      'url': url,
+      'path': localPath ?? '',
+      'completed': true,
+      'downloadedAt': DateTime.now().toIso8601String(),
+    };
+
+    // Keep this small and bounded on devices with long-lived chat histories.
+    if (records.length > 600) {
+      final sorted = records.entries.toList()
+        ..sort((a, b) {
+          final aTime = DateTime.tryParse(
+                (a.value as Map)['downloadedAt']?.toString() ?? '',
+              ) ??
+              DateTime.fromMillisecondsSinceEpoch(0);
+          final bTime = DateTime.tryParse(
+                (b.value as Map)['downloadedAt']?.toString() ?? '',
+              ) ??
+              DateTime.fromMillisecondsSinceEpoch(0);
+          return bTime.compareTo(aTime);
+        });
+      records
+        ..clear()
+        ..addEntries(sorted.take(500));
+    }
+
+    await prefs.setString(_downloadedAttachmentsKey, jsonEncode(records));
+    _downloadStateCache[key] = Future<bool>.value(true);
+    downloadStateRevision.value++;
   }
 
   static List<Map<String, dynamic>> _readQueue(SharedPreferences prefs) {
@@ -120,6 +226,15 @@ class MediaStorageService {
           } else if (kind == 'video') {
             if (!await Gal.hasAccess()) await Gal.requestAccess(toAlbum: true);
             await Gal.putVideo(file.path, album: 'Novyn');
+          }
+          // Auto-download the attachment once. Keep encrypted source bytes out
+          // of the completed cache; the chat loader stores its decrypted copy.
+          if (item['encrypted'] != true) {
+            await markAttachmentDownloaded(
+              messageId: id,
+              url: item['url']?.toString() ?? '',
+              localPath: file.path,
+            );
           }
           // Audio and documents remain in the app's Novyn Downloads folder.
         } catch (_) {
