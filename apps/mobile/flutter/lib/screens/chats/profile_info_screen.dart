@@ -20,6 +20,9 @@ class ProfileInfoScreen extends StatelessWidget {
   final VoidCallback? onRemoveFriend;
   final VoidCallback? onExportChat;
   final bool chatProtected;
+  final Future<Map<String, dynamic>> Function()? loadBuddyStats;
+  final bool initiallyDisappearingMessages;
+  final Future<Map<String, dynamic>> Function(bool enabled)? onDisappearingMessagesChanged;
 
   const ProfileInfoScreen({
     super.key,
@@ -37,6 +40,9 @@ class ProfileInfoScreen extends StatelessWidget {
     this.onRemoveFriend,
     this.onExportChat,
     this.chatProtected = false,
+    this.loadBuddyStats,
+    this.initiallyDisappearingMessages = false,
+    this.onDisappearingMessagesChanged,
   });
 
   @override
@@ -48,6 +54,7 @@ class ProfileInfoScreen extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final pageBackground = isDark ? scheme.surface : const Color(0xFFF7F4FD);
     var isMuted = initiallyMuted;
+    var isDisappearing = initiallyDisappearingMessages;
 
     return Scaffold(
       backgroundColor: pageBackground,
@@ -207,6 +214,14 @@ class ProfileInfoScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 9),
+                Text(
+                  user.bio.trim().isEmpty ? 'No bio added yet.' : user.bio,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 13, height: 1.35, fontStyle: user.bio.trim().isEmpty ? FontStyle.italic : FontStyle.normal, color: scheme.onSurfaceVariant),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   alignment: WrapAlignment.center,
@@ -252,39 +267,30 @@ class ProfileInfoScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          const _SectionTitle(title: 'ABOUT'),
-          _InfoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.stars_rounded, color: scheme.primary, size: 19),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(
-                    user.bio.trim().isEmpty ? 'No bio added yet.' : user.bio,
-                    style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 14, height: 1.55, color: user.bio.trim().isEmpty ? scheme.onSurfaceVariant : scheme.onSurface),
-                  )),
-                ]),
-              ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+            decoration: BoxDecoration(
+              color: isDark ? scheme.surfaceContainerLow : Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: .05), blurRadius: 18, offset: const Offset(0, 6))],
             ),
+            child: Row(children: [
+              Expanded(child: _CompactFeature(icon: Icons.image_outlined, title: 'Media', subtitle: 'Shared', tint: const Color(0xFFE0F0FF), accent: const Color(0xFF2563A7), onTap: onSharedMedia)),
+              Expanded(child: _CompactFeature(icon: Icons.push_pin_outlined, title: 'Pinned', subtitle: 'Saved', tint: const Color(0xFFFFF0D2), accent: const Color(0xFF9A5B00), onTap: onPinnedMessages)),
+              Expanded(child: _CompactFeature(icon: Icons.palette_outlined, title: 'Themes', subtitle: 'Default', tint: const Color(0xFFFCE3EF), accent: const Color(0xFFB42368), onTap: onWallpaper)),
+              Expanded(child: _CompactFeature(icon: Icons.qr_code_2_rounded, title: 'QR code', subtitle: 'Share', tint: const Color(0xFFE9E4FF), accent: const Color(0xFF5B4AE6), onTap: () => _showContactQr(context))),
+            ]),
           ),
-          const SizedBox(height: 20),
-          LayoutBuilder(builder: (context, constraints) {
-            final tileWidth = (constraints.maxWidth - 10) / 2;
-            return Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                if (onSharedMedia != null)
-                  SizedBox(width: tileWidth, child: _FeatureTile(icon: Icons.image_outlined, title: 'Shared media', subtitle: 'Photos, videos and files', tint: const Color(0xFFE4F1FC), accent: const Color(0xFF347DBB), onTap: onSharedMedia!)),
-                if (onPinnedMessages != null)
-                  SizedBox(width: tileWidth, child: _FeatureTile(icon: Icons.push_pin_outlined, title: 'Pinned messages', subtitle: 'Quick access to saved messages', tint: const Color(0xFFFFF0D9), accent: const Color(0xFFB87512), onTap: onPinnedMessages!)),
-                if (onWallpaper != null)
-                  SizedBox(width: tileWidth, child: _FeatureTile(icon: Icons.palette_outlined, title: 'Chat themes', subtitle: 'Personalise this chat', tint: const Color(0xFFFCE8F1), accent: const Color(0xFFC92B72), onTap: onWallpaper!)),
-                SizedBox(width: tileWidth, child: _FeatureTile(icon: Icons.qr_code_2_rounded, title: 'QR code', subtitle: 'Scannable profile', tint: const Color(0xFFEEE9FF), accent: const Color(0xFF6554D9), onTap: () => _showContactQr(context))),
-              ],
-            );
-          }),
+          const SizedBox(height: 22),
+          if (loadBuddyStats != null) ...[
+            const _SectionHeading(title: 'BUDDY SYSTEM', color: Color(0xFF6554D9)),
+            _BuddySystemCard(loadStats: loadBuddyStats!),
+            const SizedBox(height: 22),
+          ],
+ _SectionHeading(title: 'BUDDY SYSTEM', color: Color(0xFF6554D9)),
+            _BuddySystemCard(loadStats: loadBuddyStats!),
+            const SizedBox(height: 22),
+          ],
           const SizedBox(height: 26),
           const _SectionHeading(title: 'CHAT SETTINGS', color: Color(0xFF6554D9)),
           _SettingsCard(children: [
@@ -305,6 +311,98 @@ class ProfileInfoScreen extends StatelessWidget {
                   );
                 },
               ),
+            StatefulBuilder(
+              builder: (context, refreshDisappearing) {
+                Future<void> chooseDisappearing() async {
+                  final enabled = await showModalBottomSheet<bool>(
+                    context: context,
+                    backgroundColor: NovynTheme.cardBg(context),
+                    showDragHandle: true,
+                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+                    builder: (sheetContext) => SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Disappearing messages', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 6),
+                          Text('New messages disappear 24 hours after they are sent.', style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
+                          const SizedBox(height: 10),
+                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_off_outlined), title: const Text('Off'), onTap: () => Navigator.pop(sheetContext, false)),
+                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_outlined), title: const Text('24 hours'), onTap: () => Navigator.pop(sheetContext, true)),
+                        ]),
+                      ),
+                    ),
+                  );
+                  if (enabled == null || onDisappearingMessagesChanged == null) return;
+                  try {
+                    final result = await onDisappearingMessagesChanged!(enabled);
+                    if (!context.mounted) return;
+                    if (result['ok'] == true) {
+                      refreshDisappearing(() => isDisappearing = enabled);
+                    } else {
+                      NovynToast.show(context, result['message']?.toString() ?? 'Could not update disappearing messages.');
+                    }
+                  } catch (_) {
+                    if (context.mounted) NovynToast.show(context, 'Could not update disappearing messages.');
+                  }
+                }
+                return _SettingsTile(
+                  icon: Icons.timer_outlined,
+                  title: 'Disappearing messages',
+                  subtitle: isDisappearing ? '24 hours' : 'Off',
+                  tint: const Color(0xFFEAE5FF),
+                  accent: const Color(0xFF6554D9),
+                  onTap: chooseDisappearing,
+                );
+              },
+            ),
+            const _SettingsDivider(),
+            StatefulBuilder(
+              builder: (context, refreshDisappearing) {
+                Future<void> chooseDisappearing() async {
+                  final enabled = await showModalBottomSheet<bool>(
+                    context: context,
+                    backgroundColor: NovynTheme.cardBg(context),
+                    showDragHandle: true,
+                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+                    builder: (sheetContext) => SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Disappearing messages', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 6),
+                          Text('New messages disappear 24 hours after they are sent.', style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
+                          const SizedBox(height: 10),
+                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_off_outlined), title: const Text('Off'), onTap: () => Navigator.pop(sheetContext, false)),
+                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_outlined), title: const Text('24 hours'), onTap: () => Navigator.pop(sheetContext, true)),
+                        ]),
+                      ),
+                    ),
+                  );
+                  if (enabled == null || onDisappearingMessagesChanged == null) return;
+                  try {
+                    final result = await onDisappearingMessagesChanged!(enabled);
+                    if (!context.mounted) return;
+                    if (result['ok'] == true) {
+                      refreshDisappearing(() => isDisappearing = enabled);
+                    } else {
+                      NovynToast.show(context, result['message']?.toString() ?? 'Could not update disappearing messages.');
+                    }
+                  } catch (_) {
+                    if (context.mounted) NovynToast.show(context, 'Could not update disappearing messages.');
+                  }
+                }
+                return _SettingsTile(
+                  icon: Icons.timer_outlined,
+                  title: 'Disappearing messages',
+                  subtitle: isDisappearing ? '24 hours' : 'Off',
+                  tint: const Color(0xFFEAE5FF),
+                  accent: const Color(0xFF6554D9),
+                  onTap: chooseDisappearing,
+                );
+              },
+            ),
+            const _SettingsDivider(),
             if (onMute != null && onExportChat != null)
               const _SettingsDivider(),
             if (onExportChat != null)
@@ -560,4 +658,152 @@ class _ProfileCoverRingsPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ProfileCoverRingsPainter oldDelegate) =>
       oldDelegate.color != color;
+}
+
+class _CompactFeature extends StatelessWidget {
+  const _CompactFeature({required this.icon, required this.title, required this.subtitle, required this.tint, required this.accent, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color tint;
+  final Color accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+      child: Column(children: [
+        Container(width: 42, height: 42, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: accent, size: 22)),
+        const SizedBox(height: 7),
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
+        const SizedBox(height: 2),
+        Text(subtitle, style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ]),
+    ),
+  );
+}
+
+class _BuddySystemCard extends StatelessWidget {
+  const _BuddySystemCard({required this.loadStats});
+  final Future<Map<String, dynamic>> Function() loadStats;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return FutureBuilder<Map<String, dynamic>>(
+      future: loadStats(),
+      builder: (context, snapshot) {
+        final response = snapshot.data ?? const <String, dynamic>{};
+        final raw = response['stats'];
+        final stats = raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{};
+        final days = (stats['daysOfFriendship'] as num?)?.toInt() ?? 0;
+        final level = (stats['level'] as num?)?.toInt() ?? 1;
+        final progress = ((stats['progress'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0);
+        final remaining = (stats['daysToBestBuddies'] as num?)?.toInt() ?? (30 - days).clamp(0, 30);
+        final streak = (stats['dayStreak'] as num?)?.toInt() ?? 0;
+        final messages = (stats['messageCount'] as num?)?.toInt() ?? 0;
+        final reels = (stats['reelsShared'] as num?)?.toInt() ?? 0;
+        final milestones = stats['milestones'] is Map ? Map<String, dynamic>.from(stats['milestones'] as Map) : const <String, dynamic>{};
+        final connected = response['ok'] == true;
+
+        Widget statBox(IconData icon, String value, String label, Color tint, Color accent) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(9, 9, 7, 9),
+            decoration: BoxDecoration(color: scheme.primary.withValues(alpha: dark ? .10 : .055), borderRadius: BorderRadius.circular(17)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(width: 31, height: 31, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)), child: Icon(icon, size: 18, color: accent)),
+              const SizedBox(height: 6),
+              Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: scheme.onSurface)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+            ]),
+          ),
+        );
+        Widget milestone(IconData icon, String label, bool unlocked) => Expanded(
+          child: Column(children: [
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(
+                color: unlocked ? const Color(0xFFFFE8AA) : scheme.primary.withValues(alpha: .08),
+                shape: BoxShape.circle,
+                border: unlocked ? null : Border.all(color: scheme.onSurfaceVariant.withValues(alpha: .35), width: 1.5),
+              ),
+              child: Icon(unlocked ? icon : Icons.lock_outline_rounded, size: 20, color: unlocked ? const Color(0xFF8C5A00) : scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 5),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant)),
+          ]),
+        );
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: dark ? scheme.surfaceContainerLow : Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: .055), blurRadius: 20, offset: const Offset(0, 7))],
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 45, height: 45, decoration: BoxDecoration(color: const Color(0xFFFCE3EE), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.favorite_border_rounded, color: Color(0xFFC12B6F), size: 24)),
+              const SizedBox(width: 11),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Buddy bond', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: scheme.onSurface)),
+                Text(connected ? 'Friends since ' + _buddyDate(stats['friendsSince']) : snapshot.connectionState == ConnectionState.waiting ? 'Loading your bond...' : 'Your friendship stats', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+              ])),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .10), borderRadius: BorderRadius.circular(18)), child: Text('Lv ' + level.toString() + ' · ' + (level >= 3 ? 'Best Buddies' : level == 2 ? 'Buddies' : 'Friends'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: scheme.primary))),
+            ]),
+            const SizedBox(height: 14),
+            if (snapshot.connectionState == ConnectionState.waiting)
+              const LinearProgressIndicator(minHeight: 4)
+            else if (!connected)
+              Text('Buddy details will appear here as your friendship grows.', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))
+            else ...[
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(days.toString(), style: TextStyle(fontSize: 30, height: 1, fontWeight: FontWeight.w800, color: scheme.onSurface)),
+                const SizedBox(width: 7),
+                Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('days of friendship', style: TextStyle(fontSize: 13, color: scheme.onSurface))),
+              ]),
+              const SizedBox(height: 9),
+              ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 8, backgroundColor: scheme.primary.withValues(alpha: .10))),
+              const SizedBox(height: 6),
+              Text(remaining > 0 ? remaining.toString() + ' more days to reach Best Buddies' : 'Best Buddies unlocked', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 14),
+              Row(children: [
+                statBox(Icons.local_fire_department_rounded, streak.toString(), 'day streak', const Color(0xFFFFE4CC), const Color(0xFFC05A12)),
+                const SizedBox(width: 8),
+                statBox(Icons.chat_bubble_outline_rounded, messages.toString(), 'messages', const Color(0xFFE0F0FF), const Color(0xFF2563A7)),
+                const SizedBox(width: 8),
+                statBox(Icons.video_library_outlined, reels.toString(), 'reels shared', const Color(0xFFDDF5E8), const Color(0xFF208652)),
+              ]),
+              const SizedBox(height: 14),
+              Text('MILESTONES', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1, color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 9),
+              Row(children: [
+                milestone(Icons.chat_bubble_outline_rounded, 'First chat', milestones['firstChat'] == true),
+                milestone(Icons.star_outline_rounded, '100 messages', milestones['hundredMessages'] == true),
+                milestone(Icons.local_fire_department_rounded, '7-day streak', milestones['sevenDayStreak'] == true),
+                milestone(Icons.lock_outline_rounded, '30 days', milestones['thirtyDays'] == true),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Icon(Icons.people_alt_outlined, color: scheme.primary, size: 19),
+                const SizedBox(width: 8),
+                Text((stats['mutualFriends'] as num?)?.toInt().toString() ?? '0' + ' mutual friends', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.onSurface)),
+              ]),
+            ],
+          ]),
+        );
+      },
+    );
+  }
+
+  static String _buddyDate(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+    if (date == null) return 'recently';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return date.day.toString() + ' ' + months[date.month - 1] + ' ' + date.year.toString();
+  }
 }
