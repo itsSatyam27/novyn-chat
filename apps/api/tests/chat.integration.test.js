@@ -112,6 +112,10 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   const bob = await signup('bob');
   const eve = await signup('eve');
 
+  const initialRetention = await alice.socket.timeout(3000).emitWithAck('get_account_settings', {});
+  assert.equal(initialRetention.ok, true);
+  assert.equal(initialRetention.settings.retentionDays, 7, 'new accounts default to seven-day message retention');
+
   // Account Info reset requests must be authenticated and tied to the
   // currently signed-in account, not an editable email supplied by the client.
   const aliceCsrfCookie = alice.cookie.split('; ').find((part) => part.startsWith('novyn_csrf='));
@@ -179,8 +183,10 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   assert.equal((await request(alice.socket, 'missing')).ok, false);
   assert.equal((await request(alice.socket, 'alice')).ok, false);
   const incoming = event(bob.socket, 'friend_request_received');
-  assert.equal((await request(alice.socket, '@bob')).ok, true);
-  assert.equal((await incoming).from, 'alice');
+  assert.equal((await request(alice.socket, { to: '@bob', note: 'Thanks for the invite' })).ok, true);
+  const incomingRequest = await incoming;
+  assert.equal(incomingRequest.from, 'alice');
+  assert.equal(incomingRequest.note, 'Thanks for the invite', 'an optional invite note is delivered with the friend request');
   assert.equal((await request(alice.socket, 'bob')).ok, true);
   alice.socket.disconnect();
   const restored = await connect(alice.cookie, 'polling');
@@ -192,6 +198,37 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   const accepted = event(alice.socket, 'friend_request_accepted');
   bob.socket.emit('accept_friend', 'alice');
   assert.equal((await accepted).by, 'bob');
+
+  const changedRetention = await alice.socket.timeout(3000).emitWithAck('update_profile', { retentionDays: 15 });
+  assert.equal(changedRetention.ok, true);
+  const fifteenDaySettings = await alice.socket.timeout(3000).emitWithAck('get_account_settings', {});
+  assert.equal(fifteenDaySettings.settings.retentionDays, 15);
+  await alice.socket.timeout(3000).emitWithAck('update_profile', { retentionDays: 0 });
+  const noForeverSettings = await alice.socket.timeout(3000).emitWithAck('get_account_settings', {});
+  assert.equal(noForeverSettings.settings.retentionDays, 15, 'Forever is not accepted as an account retention option');
+  await alice.socket.timeout(3000).emitWithAck('update_profile', { retentionDays: 7 });
+
+  const disappearingEnabled = await alice.socket.timeout(3000).emitWithAck(
+    'set_disappearing_messages', { to: 'bob', enabled: true },
+  );
+  assert.equal(disappearingEnabled.ok, true);
+  assert.equal(disappearingEnabled.expiresInHours, 24);
+  const buddyStats = await alice.socket.timeout(3000).emitWithAck('get_buddy_stats', 'bob');
+  assert.equal(buddyStats.ok, true);
+  assert.equal(buddyStats.stats.disappearingEnabled, true);
+  const disappearingReceived = event(bob.socket, 'private_message', message => message.text === 'Disappearing message test');
+  const disappearingSent = await alice.socket.timeout(3000).emitWithAck('private_message', {
+    to: 'bob', text: 'Disappearing message test', clientTempId: 'disappearing-test',
+  });
+  assert.equal(disappearingSent.ok, true);
+  const expiryDelta = Date.parse(disappearingSent.message.expiresAt) - Date.now();
+  assert.ok(expiryDelta > 23 * 60 * 60 * 1000 && expiryDelta <= 24 * 60 * 60 * 1000, 'disappearing messages expire 24 hours after the server accepts them');
+  await disappearingReceived;
+  const disappearingDisabled = await alice.socket.timeout(3000).emitWithAck(
+    'set_disappearing_messages', { to: 'bob', enabled: false },
+  );
+  assert.equal(disappearingDisabled.ok, true);
+
   // Deleted chats are an account-level preference, not only a device cache.
   const hiddenResult = await alice.socket.timeout(3000).emitWithAck(
     'set_chat_hidden', { username: 'bob', hidden: true },
