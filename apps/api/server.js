@@ -10471,6 +10471,11 @@ io.on("connection", (socket) => {
     markConversationAsSeen(userKey, resolved.targetKey, resolved.type);
 
     const allMessages = conversations.get(resolved.conversationKey) || [];
+    const cachedMessageIds = rawTarget && typeof rawTarget === "object" && Array.isArray(rawTarget.cachedMessageIds)
+      ? rawTarget.cachedMessageIds.map((id) => toDisplayName(id)).filter(Boolean).slice(0, 200)
+      : [];
+    const activeMessageIds = new Set(allMessages.map((message) => toDisplayName(message?.id)).filter(Boolean));
+    const expiredMessageIds = cachedMessageIds.filter((id) => !activeMessageIds.has(id));
     const requestedLimit = rawTarget && typeof rawTarget === "object"
       ? Number(rawTarget.limit)
       : NaN;
@@ -10501,6 +10506,7 @@ io.on("connection", (socket) => {
       with: resolved.targetKey,
       withLabel: resolved.targetLabel,
       messages,
+      expiredMessageIds,
       hasMore,
       nextBefore,
       before: before || null,
