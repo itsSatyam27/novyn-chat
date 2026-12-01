@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -512,18 +513,78 @@ class _ShareRecipientPickerSheetState
   ) {
     final scheme = theme.colorScheme;
 
-    // A web link gets the same Open Graph card that appears inside chat:
-    // image, page title, description and website name/domain.
+    // Keep share content informative but compact: recipient selection is the
+    // primary task here. The rich OG card remains available in chat bubbles.
     if (preview.url != null) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 15, 20, 18),
-        child: RichLinkPreviewCard(
-          url: preview.url!,
-          maxWidth: 720,
-          imageHeight: 164,
-          margin: EdgeInsets.zero,
-          fallbackTitle: preview.title,
-          fallbackSiteName: preview.subtitle,
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+        child: Material(
+          color: scheme.primary.withValues(alpha: .07),
+          borderRadius: BorderRadius.circular(22),
+          child: InkWell(
+            onTap: () async {
+              final uri = Uri.tryParse(preview.url!);
+              if (uri != null &&
+                  (uri.scheme == 'http' || uri.scheme == 'https')) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+            borderRadius: BorderRadius.circular(22),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.link_rounded,
+                      color: scheme.onPrimary,
+                      size: 23,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          preview.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: scheme.onSurface,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          preview.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
     }
@@ -809,6 +870,23 @@ class _ShareRecipientPickerSheetState
     final groups = _buildGroups(context);
     final recent = _buildRecent(context, buddies);
     final allDestinations = <_ShareDestination>[...buddies, ...groups];
+
+    _ShareDestination? selectedDestination;
+    if (_selected.length == 1) {
+      for (final destination in allDestinations) {
+        if (_selected.contains(destination.key)) {
+          selectedDestination = destination;
+          break;
+        }
+      }
+    }
+    final selectionLabel = _selected.isEmpty
+        ? 'Send'
+        : _selected.length == 1
+            ? (selectedDestination == null
+                ? 'Send'
+                : 'Send to ${selectedDestination.displayName}')
+            : 'Send to ${_selected.length}';
     final normalizedQuery = _query.trim().toLowerCase();
 
     final filteredBuddies = buddies.where((destination) {
@@ -1053,7 +1131,7 @@ class _ShareRecipientPickerSheetState
                                     '/' +
                                     _selected.length.toString() +
                                     '…'
-                                : 'Send to ' + _selected.length.toString(),
+                                : selectionLabel,
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
