@@ -247,7 +247,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                               height: 27,
                               child: Stack(children: [
                                 for (var index = 0; index < mutualNames.length.clamp(0, 2); index++)
-                                  Positioned(left: index * 18, child: CircleAvatar(radius: 13, backgroundColor: index.isEven ? const Color(0xFFD8EBFF) : const Color(0xFFD9F5E6), child: Text(_initials(mutualNames[index]), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF28638E)))),
+                                  Positioned(left: index * 18, child: CircleAvatar(radius: 13, backgroundColor: index.isEven ? const Color(0xFFD8EBFF) : const Color(0xFFD9F5E6), child: Text(_initials(mutualNames[index]), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF28638E))))),
                               ]),
                             ),
                             const SizedBox(width: 7),
