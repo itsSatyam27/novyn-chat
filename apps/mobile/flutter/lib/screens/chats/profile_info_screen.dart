@@ -782,8 +782,33 @@ class _BuddySystemCard extends StatelessWidget {
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                Icon(Icons.people_alt_outlined, color: scheme.primary, size: 19),
-                const SizedBox(width: 8),
+                SizedBox(
+                  width: 52,
+                  height: 28,
+                  child: Stack(children: [
+                    for (var index = 0; index < ((stats['mutualFriendNames'] is List) ? (stats['mutualFriendNames'] as List).length.clamp(0, 3) : 0); index++)
+                      Positioned(
+                        left: index * 16,
+                        child: Container(
+                          width: 27,
+                          height: 27,
+                          decoration: BoxDecoration(
+                            color: index.isEven ? const Color(0xFFD8EBFF) : const Color(0xFFD9F5E6),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: dark ? scheme.surfaceContainerLow : Colors.white, width: 2),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            (stats['mutualFriendNames'] as List)[index].toString().trim().isEmpty
+                                ? '?'
+                                : (stats['mutualFriendNames'] as List)[index].toString().trim()[0].toUpperCase(),
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF28638E)),
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+                const SizedBox(width: 6),
                 Text(((stats['mutualFriends'] as num?)?.toInt() ?? 0).toString() + ' mutual friends', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.onSurface)),
               ]),
             ],
