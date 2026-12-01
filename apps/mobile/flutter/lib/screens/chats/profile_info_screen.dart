@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../models/user_model.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/novyn_toast.dart';
+import '../../theme/novyn_theme.dart';
 
 class ProfileInfoScreen extends StatelessWidget {
   final UserModel user;
