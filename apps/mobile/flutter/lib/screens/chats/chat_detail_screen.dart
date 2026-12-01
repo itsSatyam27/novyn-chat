@@ -42,6 +42,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../widgets/custom_emoji.dart';
 import '../../widgets/chat_link_text.dart';
+import '../../widgets/message_status_indicator.dart';
 
 const String _dinoChatThemeValue = 'builtin:novyn-dino';
 const Color _dinoChatCanvas = Color(0xFFF5F9F1);
@@ -85,6 +86,46 @@ String _mimeForFile(String filename) {
 class _ChatAttachmentLoader {
   static final Map<String, Future<Uint8List>> _bytesCache = {};
   static final Map<String, Future<String>> _fileCache = {};
+
+  static String _safeCachePart(String value) {
+    final cleaned = value.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    return cleaned.substring(0, math.min(cleaned.length, 70).toInt());
+  }
+
+  static Future<File> _persistentFileFor(
+    Map attachment,
+    Message message,
+  ) async {
+    final root = await getApplicationDocumentsDirectory();
+    final directory = Directory('${root.path}/Novyn Downloads/.attachment_cache');
+    await directory.create(recursive: true);
+    final rawName = attachment['name']?.toString().trim();
+    final safeName = _safeCachePart(
+      rawName == null || rawName.isEmpty ? 'attachment' : rawName,
+    );
+    final safeId = _safeCachePart(message.id);
+    return File('${directory.path}/novyn_${safeId}_${safeName}');
+  }
+
+  static Future<String?> findPreparedFile(
+    Map attachment,
+    Message message,
+  ) async {
+    final url = attachment['url']?.toString() ?? '';
+    if (url.isEmpty) return null;
+
+    if (attachment['encrypted'] != true) {
+      final downloaded = await MediaStorageService.getDownloadedAttachmentPath(
+        message.id,
+        url,
+      );
+      if (downloaded != null) return downloaded;
+    }
+
+    final file = await _persistentFileFor(attachment, message);
+    if (await file.exists() && await file.length() > 0) return file.path;
+    return null;
+  }
 
   static Future<Uint8List> loadBytes(
     BuildContext context,
@@ -131,20 +172,33 @@ class _ChatAttachmentLoader {
     Map attachment,
     Message message,
   ) async {
+    final readyPath = await findPreparedFile(attachment, message);
+    if (readyPath != null) return readyPath;
+
     final peerPublicKey = (message.isFromMe
             ? attachment['peerPublicKey']
             : attachment['senderPublicKey'])?.toString() ?? '';
     final account = context.read<SocketService>().myUsername ?? '';
     final cacheKey = '${attachment['url']}|${attachment['iv'] ?? ''}|${message.isFromMe}|$account|$peerPublicKey';
     final existing = _fileCache[cacheKey];
-    if (existing != null) return existing;
+    if (existing != null) {
+      try {
+        final path = await existing;
+        if (await File(path).exists()) return path;
+      } catch (_) {
+        _fileCache.remove(cacheKey);
+      }
+    }
+
     final loading = () async {
       final bytes = await loadBytes(context, attachment, message);
-      final directory = await getTemporaryDirectory();
-      final rawName = attachment['name']?.toString() ?? 'novyn_attachment';
-      final safeName = rawName.replaceAll(RegExp(r'[/\\:*?\"<>|]'), '_');
-      final file = File('${directory.path}/novyn_${DateTime.now().microsecondsSinceEpoch}_$safeName');
+      final file = await _persistentFileFor(attachment, message);
       await file.writeAsBytes(bytes, flush: true);
+      await MediaStorageService.markAttachmentDownloaded(
+        messageId: message.id,
+        url: attachment['url']?.toString() ?? '',
+        localPath: file.path,
+      );
       return file.path;
     }();
     _fileCache[cacheKey] = loading;
@@ -4205,7 +4259,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     );
   }
 
-  Future<void> _downloadAttachment(
+  Future<bool> _downloadAttachment(
     BuildContext context,
     String url,
     String name, {
@@ -4221,9 +4275,18 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
           ? 'image'
           : mime.startsWith('video/')
               ? 'video'
-              : 'file';
+              : mime.startsWith('audio/')
+                  ? 'audio'
+                  : 'file';
       final saved = await MediaStorageService.exportToDevice(file, kind);
-      if (!context.mounted || !saved) return;
+      if (!context.mounted || !saved) return false;
+      if (message != null) {
+        await MediaStorageService.markAttachmentDownloaded(
+          messageId: message.id,
+          url: url,
+          localPath: file.path,
+        );
+      }
       NovynAlert.show(
         context,
         kind == 'image' || kind == 'video'
@@ -4233,12 +4296,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         icon: Icons.download_done_rounded,
         tone: NovynAlertTone.success,
       );
+      if (mounted) setState(() {});
+      return true;
     } catch (error) {
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
       NovynAlert.show(
         context, 'Download failed: $error',
         isError: true, title: 'Download failed', icon: Icons.download_rounded,
       );
+      return false;
     }
   }
 
@@ -5185,11 +5251,150 @@ ${htmlMessages}
 }
 
 // ── Message Bubble ─────────────────────────────────────────────────────────
+class _AttachmentDownloadButton extends StatefulWidget {
+  const _AttachmentDownloadButton({
+    required this.messageId,
+    required this.url,
+    required this.onDownload,
+    this.backgroundColor,
+    this.iconColor,
+  });
+
+  final String messageId;
+  final String url;
+  final Future<bool> Function() onDownload;
+  final Color? backgroundColor;
+  final Color? iconColor;
+
+  @override
+  State<_AttachmentDownloadButton> createState() =>
+      _AttachmentDownloadButtonState();
+}
+
+class _AttachmentDownloadButtonState
+    extends State<_AttachmentDownloadButton> {
+  late Future<bool> _downloadedFuture;
+  bool _downloading = false;
+  bool _downloaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    MediaStorageService.downloadStateRevision.addListener(
+      _handleDownloadStateChanged,
+    );
+    _loadDownloadState();
+  }
+
+  void _handleDownloadStateChanged() {
+    _loadDownloadState();
+  }
+
+  void _loadDownloadState() {
+    _downloadedFuture = MediaStorageService.isAttachmentDownloaded(
+      widget.messageId,
+      widget.url,
+    );
+    _downloadedFuture.then((value) {
+      if (mounted && value != _downloaded) {
+        setState(() => _downloaded = value);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    MediaStorageService.downloadStateRevision.removeListener(
+      _handleDownloadStateChanged,
+    );
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AttachmentDownloadButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.messageId != widget.messageId || oldWidget.url != widget.url) {
+      _downloaded = false;
+      _loadDownloadState();
+    }
+  }
+
+  Future<void> _download() async {
+    if (_downloading || _downloaded) return;
+    setState(() => _downloading = true);
+    try {
+      final success = await widget.onDownload();
+      if (mounted && success) setState(() => _downloaded = true);
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  Widget _icon() {
+    final color = widget.iconColor ?? Theme.of(context).colorScheme.primary;
+    if (_downloading) {
+      return SizedBox(
+        width: 19,
+        height: 19,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: color,
+        ),
+      );
+    }
+    return Icon(
+      _downloaded ? Icons.download_done_rounded : Icons.download_rounded,
+      color: color,
+      size: 21,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.backgroundColor == null) {
+      return IconButton(
+        tooltip: _downloaded ? 'Downloaded' : 'Download attachment',
+        onPressed: _downloading || _downloaded ? null : _download,
+        icon: _icon(),
+      );
+    }
+    return Material(
+      color: widget.backgroundColor!,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: _downloading || _downloaded ? null : _download,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Center(child: _icon()),
+        ),
+      ),
+    );
+  }
+}
+
 class _MessageBubble extends StatelessWidget {
   static final Map<String, Future<Map<String, dynamic>?>> _linkPreviewCache =
       {};
 
   String? _extractFirstUrl(String text) => extractFirstChatUrl(text);
+
+  bool _shouldShowMessageCaption(dynamic message) {
+    final text = message.text?.toString() ?? '';
+    if (text.trim().isEmpty) return false;
+    if (message.attachment is! Map) return true;
+    const placeholders = <String>{
+      '[file]',
+      '[audio]',
+      '[voice]',
+      '[voice message]',
+      '[video]',
+      '[image]',
+      '[media]',
+    };
+    return !placeholders.contains(text.trim().toLowerCase());
+  }
 
   Widget _buildLinkPreview(BuildContext context, String url) {
     final future = _linkPreviewCache.putIfAbsent(
@@ -5565,18 +5770,7 @@ class _MessageBubble extends StatelessWidget {
                               context, message.attachment as Map, message: message),
                           const SizedBox(height: 6),
                         ],
-                        if ((message.text as String).isNotEmpty &&
-                            !((message.attachment is Map) &&
-                                (message.attachment['kind']
-                                            ?.toString()
-                                            .toLowerCase() ==
-                                        'image' ||
-                                    message.attachment['mime']
-                                            ?.toString()
-                                            .toLowerCase()
-                                            .startsWith('image/') ==
-                                        true) &&
-                                (message.text as String).trim() == '[Image]'))
+                        if (_shouldShowMessageCaption(message))
                           ChatLinkText(
                             text: novynEmojiText(message.text as String),
                             style: TextStyle(
@@ -6126,38 +6320,54 @@ class _MessageBubble extends StatelessWidget {
     );
   }
 
-  Future<void> _downloadAttachment(
-      BuildContext context, String url, String name, {Message? message, Map? attachment}) async {
+  Future<bool> _downloadAttachment(
+    BuildContext context,
+    String url,
+    String name, {
+    Message? message,
+    Map? attachment,
+  }) async {
     try {
-      late final File file;
-      if (message != null && attachment != null) {
-        final localPath = await _ChatAttachmentLoader.prepareFile(context, attachment, message);
-        file = File(localPath);
-      } else {
-        file = await ApiService.downloadMedia(url, name);
-      }
+      final file = message != null && attachment != null
+          ? File(await _ChatAttachmentLoader.prepareFile(context, attachment, message))
+          : await ApiService.downloadMedia(url, name);
       final mime = attachment?['mime']?.toString() ?? _mimeForFile(name);
       final kind = mime.startsWith('image/')
           ? 'image'
           : mime.startsWith('video/')
               ? 'video'
-              : 'file';
+              : mime.startsWith('audio/')
+                  ? 'audio'
+                  : 'file';
       final saved = await MediaStorageService.exportToDevice(file, kind);
-      if (!context.mounted || !saved) return;
+      if (!context.mounted || !saved) return false;
+      if (message != null) {
+        await MediaStorageService.markAttachmentDownloaded(
+          messageId: message.id,
+          url: url,
+          localPath: file.path,
+        );
+      }
       NovynAlert.show(
-          context,
-          kind == 'image' || kind == 'video'
-              ? 'Saved to your Gallery and Novyn Downloads.'
-              : 'Saved using the system Files picker.',
-          title: 'Saved',
-          icon: Icons.download_done_rounded,
-          tone: NovynAlertTone.success);
+        context,
+        kind == 'image' || kind == 'video'
+            ? 'Saved to your Gallery and Novyn Downloads.'
+            : 'Saved using the system Files picker.',
+        title: 'Saved',
+        icon: Icons.download_done_rounded,
+        tone: NovynAlertTone.success,
+      );
+      return true;
     } catch (error) {
-      if (!context.mounted) return;
-      NovynAlert.show(context, 'Download failed: ' + error.toString(),
-          isError: true,
-          title: 'Download failed',
-          icon: Icons.download_rounded);
+      if (!context.mounted) return false;
+      NovynAlert.show(
+        context,
+        'Download failed: $error',
+        isError: true,
+        title: 'Download failed',
+        icon: Icons.download_rounded,
+      );
+      return false;
     }
   }
 
@@ -6203,6 +6413,8 @@ class _MessageBubble extends StatelessWidget {
         durationSeconds: durationSeconds,
         sizeBytes: sizeBytes,
         requiresLocalSource: encrypted,
+        findLocalSource: () =>
+            _ChatAttachmentLoader.findPreparedFile(attachment, message!),
         prepareLocalSource: () =>
             _ChatAttachmentLoader.prepareFile(context, attachment, message!),
       );
@@ -6295,11 +6507,13 @@ class _MessageBubble extends StatelessWidget {
                   onPressed: () => Navigator.of(viewerContext).pop(),
                 ),
                 actions: [
-                  IconButton(
-                    tooltip: 'Download image',
-                    icon: const Icon(Icons.download_rounded),
-                    onPressed: () => _downloadAttachment(
-                      context, url, name, message: message, attachment: attachment,
+                  _AttachmentDownloadButton(
+                    messageId: message?.id?.toString() ?? '',
+                    url: url,
+                    iconColor: Colors.white,
+                    onDownload: () => _downloadAttachment(
+                      context, url, name,
+                      message: message, attachment: attachment,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -6569,28 +6783,35 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 7),
-                Material(
-                  color: isOutgoing ? Colors.white : scheme.primary,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: isOutgoing
-                        ? openDocument
-                        : () => _downloadAttachment(
-                              context, url, name,
-                              message: message, attachment: attachment,
-                            ),
-                    child: SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Icon(
-                        isOutgoing ? Icons.check_rounded : Icons.download_rounded,
-                        color: isOutgoing ? scheme.primary : Colors.white,
-                        size: 21,
+                if (isOutgoing)
+                  Material(
+                    color: Colors.white,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: openDocument,
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          Icons.check_rounded,
+                          color: scheme.primary,
+                          size: 21,
+                        ),
                       ),
                     ),
+                  )
+                else
+                  _AttachmentDownloadButton(
+                    messageId: message?.id?.toString() ?? '',
+                    url: url,
+                    backgroundColor: scheme.primary,
+                    iconColor: Colors.white,
+                    onDownload: () => _downloadAttachment(
+                      context, url, name,
+                      message: message, attachment: attachment,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -6714,9 +6935,6 @@ class _MessageBubble extends StatelessWidget {
   }) {
     final status = messageStatus;
     final muted = useDinoTheme ? _dinoChatMeta : const Color(0xFF625C83);
-    final purple =
-        useDinoTheme ? _dinoChatAccent : const Color(0xFF6246E8);
-
     switch (status) {
       case 'sending':
         return const SizedBox(
@@ -6725,11 +6943,13 @@ class _MessageBubble extends StatelessWidget {
           child: CustomPaint(painter: _SendingStatusPainter()),
         );
       case 'sent':
-        return Icon(Icons.check_rounded, color: muted, size: 15);
       case 'delivered':
-        return Icon(Icons.done_all_rounded, color: muted, size: 15);
       case 'seen':
-        return Icon(Icons.done_all_rounded, color: purple, size: 16);
+        return MessageStatusIndicator(
+          status: status,
+          color: muted,
+          size: 15,
+        );
       case 'failed':
         final reason = context
             .read<SocketService>()

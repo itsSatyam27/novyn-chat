@@ -12,6 +12,7 @@ class ChatAudioMessageBubble extends StatefulWidget {
     required this.isOutgoing,
     required this.prepareLocalSource,
     this.requiresLocalSource = false,
+    this.findLocalSource,
     this.durationSeconds,
     this.sizeBytes,
   });
@@ -20,6 +21,7 @@ class ChatAudioMessageBubble extends StatefulWidget {
   final bool isOutgoing;
   final Future<String> Function() prepareLocalSource;
   final bool requiresLocalSource;
+  final Future<String?> Function()? findLocalSource;
   final int? durationSeconds;
   final int? sizeBytes;
 
@@ -39,10 +41,23 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble> {
   bool get _isPlaying => _playerState == PlayerState.playing;
   bool get _hasLocalCopy => _localPath != null;
 
+  Future<void> _restoreLocalSource() async {
+    final finder = widget.findLocalSource;
+    if (finder == null) return;
+    try {
+      final path = await finder();
+      if (!mounted || path == null || path.isEmpty) return;
+      setState(() => _localPath = path);
+    } catch (error) {
+      debugPrint('[NovynAudio] Could not restore downloaded audio: $error');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _player = AudioPlayer();
+    _restoreLocalSource();
     _player.onPlayerStateChanged.listen((state) {
       if (mounted) setState(() => _playerState = state);
     });

@@ -23,7 +23,7 @@ import '../profile/settings/chat_settings_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
 import '../../widgets/novyn_header_actions.dart';
-import '../../widgets/novyn_chat_wallpaper.dart';
+import '../../widgets/message_status_indicator.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:novyn/services/haptic_service.dart';
 import '../../utils/presence_utils.dart';
@@ -1228,6 +1228,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final pinnedChats = activeChats.where((chat) => chat.isPinned).toList();
     final recentChats = activeChats.where((chat) => !chat.isPinned).toList();
 
+
     final canShowNewChatFab = _showNewChatFab && !_selectionMode &&
         !_showingArchivedChats && !_showingLockedChats;
 
@@ -1416,7 +1417,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           ],
         ),
         ),
-        ),
+      ),
       floatingActionButton: AnimatedSlide(
         offset: canShowNewChatFab ? Offset.zero : const Offset(1.35, 0),
         duration: const Duration(milliseconds: 220),
@@ -2202,8 +2203,11 @@ class _ChatCard extends StatelessWidget {
         preview.lastMessageId.isNotEmpty &&
         currentUsername.isNotEmpty &&
         preview.lastMessageFrom.trim().toLowerCase() == currentUsername;
-    final receiptSeen = preview.lastMessageSeenAt != null;
-    final receiptDelivered = preview.lastMessageDeliveredAt != null;
+    final receiptStatus = preview.lastMessageSeenAt != null
+        ? 'seen'
+        : preview.lastMessageDeliveredAt != null
+            ? 'delivered'
+            : 'sent';
 
     return InkWell(
       onTap: () {
@@ -2290,14 +2294,10 @@ class _ChatCard extends StatelessWidget {
                   Row(
                     children: [
                       if (showOutgoingReceipt) ...[
-                        Icon(
-                          receiptSeen || receiptDelivered
-                              ? Icons.done_all_rounded
-                              : Icons.check_rounded,
-                          size: 17,
-                          color: receiptSeen
-                              ? const Color(0xFF2998E8)
-                              : metaColor,
+                        MessageStatusIndicator(
+                          status: receiptStatus,
+                          color: metaColor,
+                          size: 14,
                         ),
                         const SizedBox(width: 4),
                       ],
