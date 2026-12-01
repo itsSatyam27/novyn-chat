@@ -100,9 +100,10 @@ export function WebSettings({ section, privacyGroup }: { section: SettingsSubSec
     </div>}
     {section === 'privacy-retention' && <div className="web-settings-card">
       <h3>Message history</h3><div className="web-settings-choices" role="group" aria-label="Message retention">
-        <button type="button" aria-pressed={(user?.retentionDays ?? 0) === 0} disabled={busy}
-          onClick={() => account({ retentionDays: 0 }, 'Messages will be kept until explicitly deleted.')}>Forever</button>
-      </div><p>Messages stay in your chat history until you or the chat participants explicitly delete them. Disappearing-message settings still apply when enabled in an individual chat.</p>
+        {([7, 15, 30] as const).map(days => <button key={days} type="button"
+          aria-pressed={(user?.retentionDays ?? 7) === days} disabled={busy}
+          onClick={() => account({ retentionDays: days }, `Messages will be removed after ${days} days.`)}>{days} days{days === 7 ? ' · Default' : ''}</button>)}
+      </div><p>Messages are removed after the selected period for everyone in a conversation. Disappearing messages can shorten this to 24 hours for an individual chat.</p>
     </div>}
     {(section === 'privacy-controls' || section === 'privacy-receipts') && <div className="web-settings-card privacy-controls">
       {(privacyGroup !== 'visibility') && <div className="privacy-choice-list">{([
