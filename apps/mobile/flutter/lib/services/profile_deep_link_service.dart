@@ -56,10 +56,33 @@ class ProfileDeepLinkService {
           uri.pathSegments.length == 1) {
         return _validUsername(uri.pathSegments.single);
       }
+      final invite = uri.queryParameters['invite'];
+      if (invite != null && invite.trim().isNotEmpty) {
+        return _validUsername(invite);
+      }
     } on FormatException {
       return null;
     }
     return null;
+  }
+
+  static bool isInviteLink(String raw) {
+    try {
+      final uri = Uri.parse(raw);
+      return uri.queryParameters['invite']?.trim().isNotEmpty == true;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  static DateTime? invitationTimeFromLink(String raw) {
+    try {
+      final value = int.tryParse(Uri.parse(raw).queryParameters['invitedAt'] ?? '');
+      if (value == null || value <= 0) return null;
+      return DateTime.fromMillisecondsSinceEpoch(value);
+    } on FormatException {
+      return null;
+    }
   }
 
   static String? _validUsername(String value) {
