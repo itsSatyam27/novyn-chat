@@ -12,7 +12,7 @@ import '../services/friend_service.dart';
 import '../services/settings_service.dart';
 import '../services/socket_service.dart';
 import '../widgets/user_avatar.dart';
-import 'incoming_share_service.dart';
+import '../services/incoming_share_service.dart';
 
 Future<void> showIncomingSharePicker(
   BuildContext context,
