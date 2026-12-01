@@ -25,6 +25,7 @@ import 'widgets/app_lock_wrapper.dart';
 import 'widgets/game_invitation_overlay.dart';
 import 'services/call_overlay_service.dart';
 import 'services/profile_deep_link_service.dart';
+import 'services/incoming_share_service.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 
@@ -73,7 +74,12 @@ void main() async {
   // initialize lazily when their first screen/service actually needs them.
   // AuthService restores the secure session after runApp, while the splash
   // remains visible; this avoids hiding the splash behind disk I/O.
-  runApp(NovynApp(settings: settings));
+  final incomingShareService = IncomingShareService();
+  runApp(NovynApp(
+    settings: settings,
+    incomingShareService: incomingShareService,
+  ));
+  unawaited(incomingShareService.initialize());
 
   // Schedule periodic update checks only after Flutter has rendered the
   // first frame; WorkManager setup must not delay the branded splash.
@@ -95,13 +101,19 @@ void main() async {
 class NovynApp extends StatelessWidget {
   static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   final SettingsService settings;
-  const NovynApp({super.key, required this.settings});
+  final IncomingShareService incomingShareService;
+  const NovynApp({
+    super.key,
+    required this.settings,
+    required this.incomingShareService,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<SettingsService>.value(value: settings),
+        ChangeNotifierProvider<IncomingShareService>.value(value: incomingShareService),
         ChangeNotifierProvider<SocketService>(create: (ctx) {
           final socket = SocketService(
             initialStealthModeEnabled: ctx.read<SettingsService>().stealthModeEnabled,

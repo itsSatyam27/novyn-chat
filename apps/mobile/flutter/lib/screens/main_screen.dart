@@ -20,6 +20,8 @@ import '../services/settings_service.dart';
 import '../services/app_update_service.dart';
 import '../services/backup_automation_service.dart';
 import '../services/profile_deep_link_service.dart';
+import '../services/incoming_share_service.dart';
+import '../widgets/share_recipient_picker.dart';
 import 'profile/public_profile_screen.dart';
 import 'profile/settings/about_novyn_screen.dart';
 
@@ -51,12 +53,22 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   bool _networkWasUnavailable = false;
   bool _networkRecoveryInProgress = false;
   bool _forceSocketRecoveryPending = false;
+  IncomingShareService? _incomingShareService;
+  SettingsService? _shareSettingsService;
+  bool _sharePickerVisible = false;
 
   late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
+    _incomingShareService = context.read<IncomingShareService>();
+    _incomingShareService!.addListener(_handleIncomingShareChanged);
+    _shareSettingsService = context.read<SettingsService>();
+    _shareSettingsService!.addListener(_handleShareLockChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showPendingShareIfReady();
+    });
     if (widget.managePresence) {
       NotificationService.setSocialNotificationTapHandler((type) {
         if (!mounted) return;
@@ -109,6 +121,49 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final current = BackupAutomationService.progress.value;
     if (current != null) {
       unawaited(NotificationService.showBackupProgress(current));
+    }
+  }
+
+
+  void _handleShareLockChanged() {
+    if (!mounted || _sharePickerVisible) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showPendingShareIfReady();
+    });
+  }
+
+  void _handleIncomingShareChanged() {
+    if (!mounted || _sharePickerVisible) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showPendingShareIfReady();
+    });
+  }
+
+  Future<void> _showPendingShareIfReady() async {
+    if (!mounted || _sharePickerVisible) return;
+    final auth = _authService ?? context.read<AuthService>();
+    if (auth.user?.username.trim().isNotEmpty != true) return;
+    final settings = _shareSettingsService ?? context.read<SettingsService>();
+    // Never display shared content above the App Lock overlay.
+    if (settings.appLockEnabled && settings.isLocked) return;
+
+    final service = _incomingShareService ?? context.read<IncomingShareService>();
+    final payload = service.pendingShare;
+    if (payload == null) return;
+
+    _sharePickerVisible = true;
+    try {
+      await showIncomingSharePicker(context, payload);
+    } finally {
+      if (mounted) {
+        await service.clearPendingShare(payload.id);
+        _sharePickerVisible = false;
+        if (service.pendingShare != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _showPendingShareIfReady();
+          });
+        }
+      }
     }
   }
 
@@ -269,6 +324,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       return;
     }
     _redirectingForInvalidSession = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showPendingShareIfReady();
+    });
 
     final socket = context.read<SocketService>();
     final sameAccount =
@@ -320,6 +378,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _profileLinkSubscription?.cancel();
+    _incomingShareService?.removeListener(_handleIncomingShareChanged);
+    _shareSettingsService?.removeListener(_handleShareLockChanged);
     _connectivitySubscription?.cancel();
     _updateCheckTimer?.cancel();
     NotificationService.setAppUpdateTapHandler(null);
