@@ -696,7 +696,7 @@ class _BuddySystemCard extends StatelessWidget {
         final stats = raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{};
         final days = (stats['daysOfFriendship'] as num?)?.toInt() ?? 0;
         final level = (stats['level'] as num?)?.toInt() ?? 1;
-        final progress = ((stats['progress'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0);
+        final progress = ((stats['progress'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0).toDouble();
         final remaining = (stats['daysToBestBuddies'] as num?)?.toInt() ?? (30 - days).clamp(0, 30);
         final streak = (stats['dayStreak'] as num?)?.toInt() ?? 0;
         final messages = (stats['messageCount'] as num?)?.toInt() ?? 0;
