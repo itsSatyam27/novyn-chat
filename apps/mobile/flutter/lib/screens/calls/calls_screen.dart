@@ -593,11 +593,11 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final pageBackground = isDark ? NovynTheme.pageBg(context) : const Color(0xFFF3EFFA);
     final visible = _filteredCalls(); // computed once per build
 
+    // The shared Novyn wallpaper is painted behind this tab by MaterialApp.
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SlidableAutoCloseBehavior(
           closeWhenOpened: true,

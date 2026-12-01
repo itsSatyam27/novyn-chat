@@ -23,6 +23,7 @@ import '../profile/settings/chat_settings_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
 import '../../widgets/novyn_header_actions.dart';
+import '../../widgets/novyn_chat_wallpaper.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:novyn/services/haptic_service.dart';
 import '../../utils/presence_utils.dart';
@@ -1227,9 +1228,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final pinnedChats = activeChats.where((chat) => chat.isPinned).toList();
     final recentChats = activeChats.where((chat) => !chat.isPinned).toList();
 
-    final pageBackground = Theme.of(context).brightness == Brightness.dark
-        ? NovynTheme.pageBg(context)
-        : const Color(0xFFF3EFFA);
     final canShowNewChatFab = _showNewChatFab && !_selectionMode &&
         !_showingArchivedChats && !_showingLockedChats;
 
@@ -1246,7 +1244,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         return true;
       },
       child: Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       body: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _revealNewChatFab(),
@@ -1418,7 +1416,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           ],
         ),
         ),
-      ),
+        ),
       floatingActionButton: AnimatedSlide(
         offset: canShowNewChatFab ? Offset.zero : const Offset(1.35, 0),
         duration: const Duration(milliseconds: 220),

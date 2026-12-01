@@ -397,16 +397,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         _setSelectedTab(0);
       },
       child: Scaffold(
-      backgroundColor: NovynTheme.pageBg(context),
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: NovynTheme.pageBg(context),
-              ),
-            ),
-          ),
           Column(
             children: [
               Expanded(
