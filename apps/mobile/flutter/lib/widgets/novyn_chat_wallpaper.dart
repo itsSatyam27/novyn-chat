@@ -230,7 +230,7 @@ class _NovynChatWallpaperPainter extends CustomPainter {
 
     final detail = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (wingWidth * .012).clamp(1.0, 2.0)
+      ..strokeWidth = (wingWidth * .012).clamp(1.0, 2.0).toDouble()
       ..strokeCap = StrokeCap.round
       ..color = color.withValues(alpha: color.a * .62);
     final leftLine = Path()
