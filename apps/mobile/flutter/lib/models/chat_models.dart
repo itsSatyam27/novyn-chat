@@ -84,6 +84,8 @@ class Message extends HiveObject {
   final Map<String, dynamic>? game;
   @HiveField(21)
   final String? senderPublicKey;
+  @HiveField(22)
+  final DateTime? expiresAt;
 
   bool get needsMessageKey =>
       isEncrypted &&
@@ -130,6 +132,7 @@ class Message extends HiveObject {
     this.riddle,
     this.game,
     this.senderPublicKey,
+    this.expiresAt,
   })  : createdAt = createdAt ?? DateTime.now(),
         reactions = reactions ?? {};
 
@@ -172,6 +175,7 @@ class Message extends HiveObject {
       riddle: riddle ?? this.riddle,
       game: game ?? this.game,
       senderPublicKey: senderPublicKey ?? this.senderPublicKey,
+      expiresAt: expiresAt,
     );
   }
 }
