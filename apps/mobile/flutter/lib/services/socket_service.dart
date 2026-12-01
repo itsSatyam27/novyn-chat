@@ -1346,6 +1346,28 @@ class SocketService extends ChangeNotifier {
       notifyListeners();
     });
 
+    _socket!.on('messages_expired', (data) async {
+      if (data is! Map || data['ids'] is! List) return;
+      final ids = (data['ids'] as List)
+          .map((value) => value.toString())
+          .where((value) => value.isNotEmpty)
+          .toSet();
+      if (ids.isEmpty) return;
+
+      final next = _messages.where((message) => !ids.contains(message.id)).toList();
+      final changed = next.length != _messages.length;
+      if (changed) _messages = next;
+      for (final id in ids) {
+        await HybridDbService.deleteMessage(id);
+      }
+      if (changed) {
+        if (_messages.isNotEmpty) {
+          await HybridDbService.saveMessages(_messages);
+        }
+        notifyListeners();
+      }
+    });
+
     _socket!.on('game_move_updated', (data) {
       if (data is! Map) return;
       final packet = Map<String, dynamic>.from(data);
