@@ -5166,28 +5166,30 @@ function runRetentionMaintenance() {
     const keptMessages = [];
     for (const message of storedMessages) {
       const explicitExpiry = Date.parse(message?.expiresAt || "");
-      let expiresAt = explicitExpiry;
-      if (!Number.isFinite(expiresAt)) {
-        const createdAt = Date.parse(message?.timestamp || "");
-        if (!Number.isFinite(createdAt)) {
-          keptMessages.push(message);
-          continue;
-        }
-        let participantKeys;
-        if (normalizeChatKind(message?.toType) === "group") {
-          const group = groups.get(normalizeGroupId(message?.groupId || message?.toKey));
-          participantKeys = Array.from(group?.members || []);
-        } else {
-          participantKeys = [message?.fromKey, message?.toKey].map(normalizeName).filter(Boolean);
-        }
-        const days = participantKeys.length
-          ? Math.min(...participantKeys.map((key) => {
-              const retention = Number(users.get(key)?.retentionDays);
-              return [7, 15, 30].includes(retention) ? retention : 7;
-            }))
-          : 7;
-        expiresAt = createdAt + days * dayMs;
+      const createdAt = Date.parse(message?.timestamp || "");
+      if (!Number.isFinite(createdAt)) {
+        keptMessages.push(message);
+        continue;
       }
+      let participantKeys;
+      if (normalizeChatKind(message?.toType) === "group") {
+        const group = groups.get(normalizeGroupId(message?.groupId || message?.toKey));
+        participantKeys = Array.from(group?.members || []);
+      } else {
+        participantKeys = [message?.fromKey, message?.toKey].map(normalizeName).filter(Boolean);
+      }
+      const days = participantKeys.length
+        ? Math.min(...participantKeys.map((key) => {
+            const retention = Number(users.get(key)?.retentionDays);
+            return [7, 15, 30].includes(retention) ? retention : 7;
+          }))
+        : 7;
+      const policyExpiry = createdAt + days * dayMs;
+      // Shortening an account policy can shorten already-stored messages.
+      // An explicit 24-hour timer remains in force after users later turn it off.
+      const expiresAt = Number.isFinite(explicitExpiry)
+        ? Math.min(explicitExpiry, policyExpiry)
+        : policyExpiry;
 
       if (expiresAt > now) {
         keptMessages.push(message);
@@ -9753,9 +9755,13 @@ io.on("connection", (socket) => {
     if (payload?.presenceMode !== undefined || payload?.status !== undefined) {
       user.presenceMode = normalizePresenceMode(payload.presenceMode || payload.status);
     }
+    let retentionChanged = false;
     if (payload?.retentionDays !== undefined) {
       const days = Number(payload.retentionDays);
-      if ([7, 15, 30].includes(days)) user.retentionDays = days;
+      if ([7, 15, 30].includes(days)) {
+        retentionChanged = Number(user.retentionDays) !== days;
+        user.retentionDays = days;
+      }
     }
     const privacyChoices = { callPrivacy: ["everyone", "friends", "nobody"], messagePrivacy: ["everyone", "friends", "nobody"], profilePhotoPrivacy: ["everyone", "friends", "nobody"], presencePrivacy: ["everyone", "friends", "nobody"], discoverPrivacy: ["everyone", "friends", "nobody"], groupInvitePrivacy: ["everyone", "friends", "nobody"], friendRequestPrivacy: ["everyone", "mutuals", "nobody"] };
     for (const [key, choices] of Object.entries(privacyChoices)) if (choices.includes(payload?.[key])) user[key] = payload[key];
@@ -9811,6 +9817,7 @@ io.on("connection", (socket) => {
     if (typeof payload?.typingIndicatorsEnabled === "boolean") user.typingIndicatorsEnabled = payload.typingIndicatorsEnabled;
     if (typeof payload?.stealthModeEnabled === "boolean") user.stealthModeEnabled = payload.stealthModeEnabled;
 
+    if (retentionChanged) runRetentionMaintenance();
     schedulePersist();
 
     socket.emit("profile_updated", {
