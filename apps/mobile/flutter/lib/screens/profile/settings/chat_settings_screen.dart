@@ -27,6 +27,19 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
   void initState() {
     super.initState();
     _loadQuickReactionEmojis();
+    _loadRetentionDays();
+  }
+
+  Future<void> _loadRetentionDays() async {
+    try {
+      final result = await context.read<SocketService>().fetchAccountSettings();
+      final settings = result['settings'];
+      final raw = settings is Map ? settings['retentionDays'] : null;
+      final days = raw is num ? raw.toInt() : 7;
+      if (mounted && [7, 15, 30].contains(days)) setState(() => _retentionDays = days);
+    } catch (_) {
+      // The seven-day default remains visible while offline.
+    }
   }
 
   Future<void> _loadQuickReactionEmojis() async {
