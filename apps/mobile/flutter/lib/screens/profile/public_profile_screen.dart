@@ -346,6 +346,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         future: _profileFuture,
         builder: (context, snapshot) {
           final profile = snapshot.data;
+          final footerName = (profile?['displayName'] ?? profile?['username'] ?? widget.username).toString();
           final canRequest = currentUsername.trim().isNotEmpty && profile?['canReceiveRequests'] == true;
           return SafeArea(
             top: false,
@@ -375,7 +376,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.shield_outlined, size: 15, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
-                  Flexible(child: Text(name + ' only sees your name and @handle until you connect', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant))),
+                  Flexible(child: Text(footerName + ' only sees your name and @handle until you connect', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant))),
                 ]),
               ]),
             ),
