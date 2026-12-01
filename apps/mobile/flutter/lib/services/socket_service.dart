@@ -1494,6 +1494,26 @@ class SocketService extends ChangeNotifier {
       if (current == 'seen' || (current == 'delivered' && next == 'delivered'))
         return;
       _messageStatuses[msgId] = next;
+
+      // Keep the Chats list preview in sync with the most recent outgoing
+      // message. Otherwise the detail bubble changes state but the home-row
+      // receipt stays stuck at its original value until another friend_list.
+      final deliveredAt = DateTime.tryParse(
+        data['deliveredAt']?.toString() ?? '',
+      );
+      final seenAt = DateTime.tryParse(data['seenAt']?.toString() ?? '');
+      _conversations = _conversations.map((conversation) {
+        if (conversation.lastMessageId != msgId) return conversation;
+        final updated = conversation.copyWith(
+          lastMessageDeliveredAt:
+              deliveredAt ?? (next == 'delivered' ? DateTime.now() : null),
+          lastMessageSeenAt:
+              seenAt ?? (next == 'seen' ? DateTime.now() : null),
+        );
+        unawaited(HybridDbService.saveChat(updated));
+        return updated;
+      }).toList(growable: false);
+
       _messageStatusRevision++;
       unawaited(_persistMessageStatus(msgId));
       notifyListeners();
@@ -2292,6 +2312,31 @@ class SocketService extends ChangeNotifier {
         );
         peers.add(peerModel);
 
+        final latestMessageData = lastMsg is Map ? lastMsg : null;
+        final latestMessageId = (latestMessageData?['id'] ??
+                latestMessageData?['messageId'] ??
+                item['lastMessageId'] ??
+                '')
+            .toString();
+        final latestMessageFrom = (latestMessageData?['from'] ??
+                latestMessageData?['sender'] ??
+                item['lastFrom'] ??
+                item['lastMessageFrom'] ??
+                '')
+            .toString();
+        final latestDeliveredAt = DateTime.tryParse(
+          (latestMessageData?['deliveredAt'] ??
+                  item['lastMessageDeliveredAt'] ??
+                  '')
+              .toString(),
+        );
+        final latestSeenAt = DateTime.tryParse(
+          (latestMessageData?['seenAt'] ??
+                  item['lastMessageSeenAt'] ??
+                  '')
+              .toString(),
+        );
+
         previews.add(ChatPreview(
           chatId: username.toLowerCase(),
           peerUid: username,
@@ -2302,6 +2347,10 @@ class SocketService extends ChangeNotifier {
                   ? '🔒 Encrypted message'
                   : lastMsg['text']?.toString() ?? '')
               : lastMsg?.toString() ?? '',
+          lastMessageId: latestMessageId,
+          lastMessageFrom: latestMessageFrom,
+          lastMessageDeliveredAt: latestDeliveredAt,
+          lastMessageSeenAt: latestSeenAt,
           // Conversations without a message have no activity time.
           // Keep a stable old sentinel for sorting; the UI hides this value.
           lastTime:
