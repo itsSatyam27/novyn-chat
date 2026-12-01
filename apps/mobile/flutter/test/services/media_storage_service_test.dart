@@ -36,7 +36,9 @@ void main() {
 
   test('downloaded local path is only returned while the file exists', () async {
     final directory = await Directory.systemTemp.createTemp('novyn-media-test-');
-    addTearDown(() => directory.delete(recursive: true));
+    addTearDown(() async {
+      await directory.delete(recursive: true);
+    });
     final file = File('${directory.path}/voice-note.m4a');
     await file.writeAsBytes([1, 2, 3], flush: true);
 
