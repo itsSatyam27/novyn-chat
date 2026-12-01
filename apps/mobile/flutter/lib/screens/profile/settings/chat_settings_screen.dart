@@ -65,6 +65,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
       // Keep the seven-day default visible when the server is unavailable.
     }
     if (!mounted) return;
+    var selectedDays = _retentionDays;
     final selected = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: NovynTheme.cardBg(context),
@@ -87,17 +88,17 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                 for (final days in const [7, 15, 30])
                   RadioListTile<int>(
                     value: days,
-                    groupValue: _retentionDays,
+                    groupValue: selectedDays,
                     contentPadding: EdgeInsets.zero,
                     title: Text('$days days', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: days == 7 ? const Text('Default') : null,
-                    onChanged: (value) => refresh(() => _retentionDays = value ?? 7),
+                    onChanged: (value) => refresh(() => selectedDays = value ?? 7),
                   ),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: () => Navigator.pop(sheetContext, _retentionDays),
+                    onPressed: () => Navigator.pop(sheetContext, selectedDays),
                     child: const Text('Save retention'),
                   ),
                 ),
