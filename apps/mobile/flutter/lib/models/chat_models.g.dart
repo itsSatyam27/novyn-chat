@@ -97,13 +97,14 @@ class MessageAdapter extends TypeAdapter<Message> {
       riddle: (fields[19] as Map?)?.cast<String, dynamic>(),
       game: (fields[20] as Map?)?.cast<String, dynamic>(),
       senderPublicKey: fields[21] as String?,
+      expiresAt: fields[22] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Message obj) {
     writer
-      ..writeByte(22)
+      ..writeByte(23)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -147,7 +148,9 @@ class MessageAdapter extends TypeAdapter<Message> {
       ..writeByte(20)
       ..write(obj.game)
       ..writeByte(21)
-      ..write(obj.senderPublicKey);
+      ..write(obj.senderPublicKey)
+      ..writeByte(22)
+      ..write(obj.expiresAt);
   }
 
   @override

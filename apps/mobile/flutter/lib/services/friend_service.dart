@@ -245,8 +245,8 @@ class FriendService {
     return _watch(() => Set<String>.from(_socket.contacts.sentRequests));
   }
 
-  Future<void> sendRequest(String fromUid, String toUid) {
-    return _socket.sendFriendRequest(toUid);
+  Future<void> sendRequest(String fromUid, String toUid, {String note = ''}) {
+    return _socket.sendFriendRequest(toUid, note: note);
   }
 
   Future<void> cancelSentRequest(String username) {

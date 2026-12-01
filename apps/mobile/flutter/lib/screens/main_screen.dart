@@ -173,7 +173,13 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       Navigator.of(context).push<void>(
-        NovynPageRoute<void>(child: PublicProfileScreen(username: username)),
+        NovynPageRoute<void>(
+          child: PublicProfileScreen(
+            username: username,
+            isInvite: ProfileDeepLinkService.isInviteLink(rawLink),
+            invitedAt: ProfileDeepLinkService.invitationTimeFromLink(rawLink),
+          ),
+        ),
       );
     });
   }

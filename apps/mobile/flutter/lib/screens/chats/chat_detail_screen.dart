@@ -5204,6 +5204,8 @@ ${htmlMessages}
         builder: (_) => ProfileInfoScreen(
           user: widget.peer,
           initiallyMuted: initiallyMuted,
+          loadBuddyStats: () => context.read<SocketService>().fetchBuddyStats(widget.peer.username),
+          onDisappearingMessagesChanged: (enabled) => context.read<SocketService>().setDisappearingMessages(widget.peer.username, enabled),
           // Only the other participant's protection blocks exporting this chat.
           // Your own Stealth Mode protects your privacy without locking you out.
           chatProtected:

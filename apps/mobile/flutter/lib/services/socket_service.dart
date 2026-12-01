@@ -1068,6 +1068,7 @@ class SocketService extends ChangeNotifier {
             isFromMe: sender.toLowerCase() == _myUsername?.toLowerCase(),
             createdAt: DateTime.tryParse(m['timestamp']?.toString() ?? '') ??
                 DateTime.now(),
+            expiresAt: DateTime.tryParse(m['expiresAt']?.toString() ?? ''),
             reactions: Message.parseReactions(m['reactions']),
             replyToId: m['replyTo']?['id']?.toString(),
             replyToText: m['replyTo']?['text']?.toString(),
@@ -1140,9 +1141,24 @@ class SocketService extends ChangeNotifier {
         }
         final messageIdsBeforePage =
             _messages.map((message) => message.id).toSet();
+        final expiredCachedIds = data['expiredMessageIds'] is List
+            ? (data['expiredMessageIds'] as List)
+                .map((value) => value.toString())
+                .where((value) => value.isNotEmpty)
+                .toSet()
+            : <String>{};
+        if (expiredCachedIds.isNotEmpty) {
+          _messages = _messages
+              .where((message) => !expiredCachedIds.contains(message.id))
+              .toList();
+          for (final id in expiredCachedIds) {
+            await HybridDbService.deleteMessage(id);
+          }
+        }
         // Merge by message ID instead of replacing the local timeline with
-        // only the server's latest page. This preserves older cached messages
-        // and messages received while history was being decrypted.
+        // only the server's latest page. The server also reconciles cached IDs
+        // against its retained conversation so expired offline messages cannot
+        // be merged back into the local timeline.
         final merged = <String, Message>{
           for (final message in _messages)
             if (message.id.isNotEmpty) message.id: message,
@@ -1217,6 +1233,7 @@ class SocketService extends ChangeNotifier {
         isFromMe: isOwn,
         createdAt: DateTime.tryParse(data['timestamp']?.toString() ?? '') ??
             DateTime.now(),
+        expiresAt: DateTime.tryParse(data['expiresAt']?.toString() ?? ''),
         reactions: {},
         replyToId: data['replyTo']?['id']?.toString(),
         replyToText: data['replyTo']?['text']?.toString(),
@@ -1344,6 +1361,28 @@ class SocketService extends ChangeNotifier {
       );
 
       notifyListeners();
+    });
+
+    _socket!.on('messages_expired', (data) async {
+      if (data is! Map || data['ids'] is! List) return;
+      final ids = (data['ids'] as List)
+          .map((value) => value.toString())
+          .where((value) => value.isNotEmpty)
+          .toSet();
+      if (ids.isEmpty) return;
+
+      final next = _messages.where((message) => !ids.contains(message.id)).toList();
+      final changed = next.length != _messages.length;
+      if (changed) _messages = next;
+      for (final id in ids) {
+        await HybridDbService.deleteMessage(id);
+      }
+      if (changed) {
+        if (_messages.isNotEmpty) {
+          await HybridDbService.saveMessages(_messages);
+        }
+        notifyListeners();
+      }
     });
 
     _socket!.on('game_move_updated', (data) {
@@ -2538,7 +2577,19 @@ class SocketService extends ChangeNotifier {
     );
     _chatWallpaper = cachedWallpaper ?? '';
     _chatWallpaperReady = cachedWallpaper != null;
-    _messages = List<Message>.from(cachedHistory);
+    final expiredCached = cachedHistory
+        .where((message) =>
+            message.expiresAt != null &&
+            !message.expiresAt!.isAfter(DateTime.now()))
+        .map((message) => message.id)
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    _messages = cachedHistory
+        .where((message) => !expiredCached.contains(message.id))
+        .toList(growable: true);
+    for (final id in expiredCached) {
+      unawaited(HybridDbService.deleteMessage(id));
+    }
     _peerIsTyping = false;
     _peerIsRecordingVoice =
         _voiceUsersInChats[peerUsername.toLowerCase()]?.isNotEmpty == true;
@@ -2568,8 +2619,15 @@ class SocketService extends ChangeNotifier {
         unawaited(SecurityService.setSafeMode(protected));
       });
     }
-    connection?.emit('get_history',
-        {'to': peerUsername, 'kind': isGroup ? 'group' : 'friend'});
+    connection?.emit('get_history', {
+      'to': peerUsername,
+      'kind': isGroup ? 'group' : 'friend',
+      'cachedMessageIds': cachedHistory
+          .map((message) => message.id)
+          .where((id) => id.isNotEmpty)
+          .take(200)
+          .toList(growable: false),
+    });
     connection?.emit('get_chat_wallpaper',
         {'to': peerUsername, 'toType': isGroup ? 'group' : 'friend'});
 
@@ -3848,10 +3906,11 @@ class SocketService extends ChangeNotifier {
   }
 
   // ── Friend management ─────────────────────────────────────────────────────
-  Future<void> sendFriendRequest(String username) async {
+  Future<void> sendFriendRequest(String username, {String note = ''}) async {
     _requireConnection();
     final result = Completer<void>();
-    _socket!.emitWithAck('add_friend', username, ack: (dynamic data) {
+    final target = <String, dynamic>{'to': username, if (note.trim().isNotEmpty) 'note': note.trim()};
+    _socket!.emitWithAck('add_friend', target, ack: (dynamic data) {
       if (result.isCompleted) return;
       if (data is Map && data['ok'] == true) {
         contacts.applyEvent(
@@ -4621,6 +4680,33 @@ class SocketService extends ChangeNotifier {
       notifyListeners();
     }
     return result;
+  }
+
+  Future<Map<String, dynamic>> fetchBuddyStats(String username) async {
+    await _requireAuthenticatedConnection();
+    final completer = Completer<Map<String, dynamic>>();
+    _socket!.emitWithAck('get_buddy_stats', username, ack: (dynamic result) {
+      completer.complete(result is Map
+          ? Map<String, dynamic>.from(result)
+          : {'ok': false, 'message': 'Buddy details are unavailable.'});
+    });
+    return completer.future.timeout(const Duration(seconds: 10),
+        onTimeout: () => {'ok': false, 'message': 'Loading buddy details timed out.'});
+  }
+
+  Future<Map<String, dynamic>> setDisappearingMessages(String username, bool enabled) async {
+    await _requireAuthenticatedConnection();
+    final completer = Completer<Map<String, dynamic>>();
+    _socket!.emitWithAck('set_disappearing_messages', {
+      'to': username,
+      'enabled': enabled,
+    }, ack: (dynamic result) {
+      completer.complete(result is Map
+          ? Map<String, dynamic>.from(result)
+          : {'ok': false, 'message': 'The server did not confirm this change.'});
+    });
+    return completer.future.timeout(const Duration(seconds: 10),
+        onTimeout: () => {'ok': false, 'message': 'Disappearing-message update timed out.'});
   }
 
   Future<Map<String, dynamic>> fetchAccountSettings() async {

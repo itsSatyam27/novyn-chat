@@ -21,11 +21,25 @@ class ChatSettingsScreen extends StatefulWidget {
 class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
   List<String> _quickReactionEmojis =
       List<String>.from(defaultQuickReactionEmojis);
+  int _retentionDays = 7;
 
   @override
   void initState() {
     super.initState();
     _loadQuickReactionEmojis();
+    _loadRetentionDays();
+  }
+
+  Future<void> _loadRetentionDays() async {
+    try {
+      final result = await context.read<SocketService>().fetchAccountSettings();
+      final settings = result['settings'];
+      final raw = settings is Map ? settings['retentionDays'] : null;
+      final days = raw is num ? raw.toInt() : 7;
+      if (mounted && [7, 15, 30].contains(days)) setState(() => _retentionDays = days);
+    } catch (_) {
+      // The seven-day default remains visible while offline.
+    }
   }
 
   Future<void> _loadQuickReactionEmojis() async {
@@ -39,30 +53,73 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
 
   Future<void> _showMessageRetentionInfo() async {
     final socket = context.read<SocketService>();
-    var label = 'Forever';
     try {
       final result = await socket.fetchAccountSettings();
-      final raw = result['settings'] is Map ? (result['settings'] as Map)['retentionDays'] : null;
-      final days = raw is num ? raw.toInt() : 0;
-      label = days <= 0 ? 'Forever' : '$days days';
-    } catch (_) {}
+      final settings = result['settings'];
+      final raw = settings is Map ? settings['retentionDays'] : null;
+      final days = raw is num ? raw.toInt() : 7;
+      if (mounted && [7, 15, 30].contains(days)) {
+        setState(() => _retentionDays = days);
+      }
+    } catch (_) {
+      // Keep the seven-day default visible when the server is unavailable.
+    }
     if (!mounted) return;
-    showModalBottomSheet<void>(
-      context: context, backgroundColor: NovynTheme.cardBg(context), showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (sheetContext) => SafeArea(child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Message retention', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
-          Row(children: [Icon(Icons.history_rounded, color: Theme.of(sheetContext).colorScheme.primary), const SizedBox(width: 10), Text(label, style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))]),
-          const SizedBox(height: 10),
-          Text('Your account keeps messages in chat history until you or the chat participants explicitly delete them. Any disappearing-message timer configured inside an individual chat still applies to that chat.', style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant, height: 1.45)),
-          const SizedBox(height: 14),
-          Text('The account-wide retention setting currently supports Forever.', style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
-        ]),
-      )),
+    var selectedDays = _retentionDays;
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: NovynTheme.cardBg(context),
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: StatefulBuilder(
+          builder: (sheetContext, refresh) => Padding(
+            padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Message retention', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                Text('Messages are automatically removed after the selected period.', style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 12),
+                for (final days in const [7, 15, 30])
+                  RadioListTile<int>(
+                    value: days,
+                    groupValue: selectedDays,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('$days days', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: days == 7 ? const Text('Default') : null,
+                    onChanged: (value) => refresh(() => selectedDays = value ?? 7),
+                  ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext, selectedDays),
+                    child: const Text('Save retention'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
+    if (selected == null || !mounted) return;
+    final result = await socket.updateAccountSettings({'retentionDays': selected});
+    if (!mounted) return;
+    if (result['ok'] == true) {
+      setState(() => _retentionDays = selected);
+    } else {
+      NovynAlert.show(
+        context,
+        result['message']?.toString() ?? 'Could not update message retention.',
+        isError: true,
+      );
+    }
   }
 
   Future<void> _showQuickReactionSettings() async {
@@ -306,7 +363,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                       decoration: BoxDecoration(color: isDark ? const Color(0xFF1A3327) : const Color(0xFFE8F8F0), borderRadius: BorderRadius.circular(12)),
-                      child: Text('Forever', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF059669))),
+                      child: Text('$_retentionDays days', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF059669))),
                     ),
                     const SizedBox(width: 4),
                     Icon(Icons.info_outline_rounded, color: Color(0xFF8F8BA0), size: 19),
