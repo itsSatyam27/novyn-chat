@@ -947,9 +947,12 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   }
 
   String get _voiceMicLabel {
-    if (_voiceJoining || _voiceMediaStarting || _voiceStatus == 'connecting') return 'Connecting';
+    if (_voiceJoining || _voiceMediaStarting || _voiceStatus == 'connecting') {
+      return 'Connecting';
+    }
     if (_voiceStatus == 'incoming') return 'Join voice';
     if (_voiceStatus == 'waiting') return 'Waiting';
+    if (_voiceStatus == 'reconnecting') return 'Reconnecting';
     if (_voice?.isMuted == true) return 'Unmute';
     if (_voice?.isConnected == true) return 'Mute';
     return 'Mic';
