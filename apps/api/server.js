@@ -5179,6 +5179,10 @@ function getConversationSummaryByKey(conversationKey) {
       to: message.to,
       text: message.isEncrypted && !message.deletedAt ? ENCRYPTED_MESSAGE_PLACEHOLDER : compact,
       timestamp: message.timestamp,
+      // Receipt timestamps are part of the latest-message preview so outgoing
+      // chat rows can restore Sent / Received / Seen state after reconnect.
+      deliveredAt: message.deliveredAt || null,
+      seenAt: message.seenAt || null,
       isEncrypted: Boolean(message.isEncrypted && !message.deletedAt),
       ciphertext: !message.deletedAt ? message.ciphertext : undefined,
       iv: !message.deletedAt ? message.iv : undefined,

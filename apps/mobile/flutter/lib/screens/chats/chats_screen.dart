@@ -2203,11 +2203,9 @@ class _ChatCard extends StatelessWidget {
         preview.lastMessageId.isNotEmpty &&
         currentUsername.isNotEmpty &&
         preview.lastMessageFrom.trim().toLowerCase() == currentUsername;
-    final receiptStatus = preview.lastMessageSeenAt != null
-        ? 'seen'
-        : preview.lastMessageDeliveredAt != null
-            ? 'delivered'
-            : 'sent';
+    final receiptStatus = preview.lastMessageStatus.isEmpty
+        ? 'sent'
+        : preview.lastMessageStatus;
 
     return InkWell(
       onTap: () {

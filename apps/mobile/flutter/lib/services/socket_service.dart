@@ -1491,11 +1491,50 @@ class SocketService extends ChangeNotifier {
                   : null;
       if (next == null) return;
       final current = _messageStatuses[msgId] ?? 'sent';
-      if (current == 'seen' || (current == 'delivered' && next == 'delivered'))
-        return;
-      _messageStatuses[msgId] = next;
-      _messageStatusRevision++;
-      unawaited(_persistMessageStatus(msgId));
+      final statusAlreadyAtLeastAsStrong = current == 'seen' ||
+          (current == 'delivered' && next == 'delivered');
+      if (!statusAlreadyAtLeastAsStrong) {
+        _messageStatuses[msgId] = next;
+      }
+
+      // Keep the Chats list preview in sync with the most recent outgoing
+      // message. Otherwise the detail bubble changes state but the home-row
+      // receipt stays stuck at its original value until another friend_list.
+      // Even a duplicate status event may contain timestamps that were absent
+      // from an older local cache, so reconcile the preview before returning.
+      final deliveredAt = DateTime.tryParse(
+        data['deliveredAt']?.toString() ?? '',
+      );
+      final seenAt = DateTime.tryParse(data['seenAt']?.toString() ?? '');
+      var previewChanged = false;
+      _conversations = _conversations.map((conversation) {
+        if (conversation.lastMessageId != msgId) return conversation;
+        final updated = conversation.copyWith(
+          lastMessageDeliveredAt: conversation.lastMessageDeliveredAt ??
+              deliveredAt ??
+              ((next == 'delivered' || next == 'seen')
+                  ? DateTime.now()
+                  : null),
+          lastMessageSeenAt: conversation.lastMessageSeenAt ??
+              seenAt ??
+              (next == 'seen' ? DateTime.now() : null),
+        );
+        final changed =
+            updated.lastMessageDeliveredAt !=
+                    conversation.lastMessageDeliveredAt ||
+                updated.lastMessageSeenAt != conversation.lastMessageSeenAt;
+        if (changed) {
+          previewChanged = true;
+          unawaited(HybridDbService.saveChat(updated));
+        }
+        return changed ? updated : conversation;
+      }).toList(growable: false);
+
+      if (statusAlreadyAtLeastAsStrong && !previewChanged) return;
+      if (!statusAlreadyAtLeastAsStrong) {
+        _messageStatusRevision++;
+        unawaited(_persistMessageStatus(msgId));
+      }
       notifyListeners();
     });
 
@@ -2292,6 +2331,31 @@ class SocketService extends ChangeNotifier {
         );
         peers.add(peerModel);
 
+        final latestMessageData = lastMsg is Map ? lastMsg : null;
+        final latestMessageId = (latestMessageData?['id'] ??
+                latestMessageData?['messageId'] ??
+                item['lastMessageId'] ??
+                '')
+            .toString();
+        final latestMessageFrom = (latestMessageData?['from'] ??
+                latestMessageData?['sender'] ??
+                item['lastFrom'] ??
+                item['lastMessageFrom'] ??
+                '')
+            .toString();
+        final latestDeliveredAt = DateTime.tryParse(
+          (latestMessageData?['deliveredAt'] ??
+                  item['lastMessageDeliveredAt'] ??
+                  '')
+              .toString(),
+        );
+        final latestSeenAt = DateTime.tryParse(
+          (latestMessageData?['seenAt'] ??
+                  item['lastMessageSeenAt'] ??
+                  '')
+              .toString(),
+        );
+
         previews.add(ChatPreview(
           chatId: username.toLowerCase(),
           peerUid: username,
@@ -2302,6 +2366,10 @@ class SocketService extends ChangeNotifier {
                   ? '🔒 Encrypted message'
                   : lastMsg['text']?.toString() ?? '')
               : lastMsg?.toString() ?? '',
+          lastMessageId: latestMessageId,
+          lastMessageFrom: latestMessageFrom,
+          lastMessageDeliveredAt: latestDeliveredAt,
+          lastMessageSeenAt: latestSeenAt,
           // Conversations without a message have no activity time.
           // Keep a stable old sentinel for sorting; the UI hides this value.
           lastTime:
