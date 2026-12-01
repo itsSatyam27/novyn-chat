@@ -17,8 +17,8 @@ import 'incoming_share_service.dart';
 Future<void> showIncomingSharePicker(
   BuildContext context,
   IncomingSharePayload payload,
-) {
-  return showModalBottomSheet<void>(
+) async {
+  await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -298,8 +298,9 @@ class _ShareRecipientPickerSheetState
       }
 
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text(
             selected.length == 1
