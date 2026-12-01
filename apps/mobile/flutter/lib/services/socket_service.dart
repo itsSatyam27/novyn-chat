@@ -3848,10 +3848,11 @@ class SocketService extends ChangeNotifier {
   }
 
   // ── Friend management ─────────────────────────────────────────────────────
-  Future<void> sendFriendRequest(String username) async {
+  Future<void> sendFriendRequest(String username, {String note = ''}) async {
     _requireConnection();
     final result = Completer<void>();
-    _socket!.emitWithAck('add_friend', username, ack: (dynamic data) {
+    final target = <String, dynamic>{'to': username, if (note.trim().isNotEmpty) 'note': note.trim()};
+    _socket!.emitWithAck('add_friend', target, ack: (dynamic data) {
       if (result.isCompleted) return;
       if (data is Map && data['ok'] == true) {
         contacts.applyEvent(
@@ -4621,6 +4622,33 @@ class SocketService extends ChangeNotifier {
       notifyListeners();
     }
     return result;
+  }
+
+  Future<Map<String, dynamic>> fetchBuddyStats(String username) async {
+    await _requireAuthenticatedConnection();
+    final completer = Completer<Map<String, dynamic>>();
+    _socket!.emitWithAck('get_buddy_stats', username, ack: (dynamic result) {
+      completer.complete(result is Map
+          ? Map<String, dynamic>.from(result)
+          : {'ok': false, 'message': 'Buddy details are unavailable.'});
+    });
+    return completer.future.timeout(const Duration(seconds: 10),
+        onTimeout: () => {'ok': false, 'message': 'Loading buddy details timed out.'});
+  }
+
+  Future<Map<String, dynamic>> setDisappearingMessages(String username, bool enabled) async {
+    await _requireAuthenticatedConnection();
+    final completer = Completer<Map<String, dynamic>>();
+    _socket!.emitWithAck('set_disappearing_messages', {
+      'to': username,
+      'enabled': enabled,
+    }, ack: (dynamic result) {
+      completer.complete(result is Map
+          ? Map<String, dynamic>.from(result)
+          : {'ok': false, 'message': 'The server did not confirm this change.'});
+    });
+    return completer.future.timeout(const Duration(seconds: 10),
+        onTimeout: () => {'ok': false, 'message': 'Disappearing-message update timed out.'});
   }
 
   Future<Map<String, dynamic>> fetchAccountSettings() async {
