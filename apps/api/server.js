@@ -5159,35 +5159,150 @@ function runRetentionMaintenance() {
 
   const now = Date.now();
   const dayMs = 24 * 60 * 60 * 1000;
+  const expiredMessages = [];
   let messagesChanged = false;
   for (const [conversationKey, storedMessages] of conversations.entries()) {
     if (!Array.isArray(storedMessages) || !storedMessages.length) continue;
-    const keptMessages = storedMessages.filter((message) => {
+    const keptMessages = [];
+    for (const message of storedMessages) {
       const explicitExpiry = Date.parse(message?.expiresAt || "");
-      if (Number.isFinite(explicitExpiry)) return explicitExpiry > now;
-      const createdAt = Date.parse(message?.timestamp || "");
-      if (!Number.isFinite(createdAt)) return true;
-      let participantKeys;
-      if (normalizeChatKind(message?.toType) === "group") {
-        const group = groups.get(normalizeGroupId(message?.groupId || message?.toKey));
-        participantKeys = Array.from(group?.members || []);
-      } else {
-        participantKeys = [message?.fromKey, message?.toKey].map(normalizeName).filter(Boolean);
+      let expiresAt = explicitExpiry;
+      if (!Number.isFinite(expiresAt)) {
+        const createdAt = Date.parse(message?.timestamp || "");
+        if (!Number.isFinite(createdAt)) {
+          keptMessages.push(message);
+          continue;
+        }
+        let participantKeys;
+        if (normalizeChatKind(message?.toType) === "group") {
+          const group = groups.get(normalizeGroupId(message?.groupId || message?.toKey));
+          participantKeys = Array.from(group?.members || []);
+        } else {
+          participantKeys = [message?.fromKey, message?.toKey].map(normalizeName).filter(Boolean);
+        }
+        const days = participantKeys.length
+          ? Math.min(...participantKeys.map((key) => {
+              const retention = Number(users.get(key)?.retentionDays);
+              return [7, 15, 30].includes(retention) ? retention : 7;
+            }))
+          : 7;
+        expiresAt = createdAt + days * dayMs;
       }
-      const days = participantKeys.length
-        ? Math.min(...participantKeys.map((key) => {
-            const retention = Number(users.get(key)?.retentionDays);
-            return [7, 15, 30].includes(retention) ? retention : 7;
-          }))
-        : 7;
-      return createdAt + days * dayMs > now;
-    });
+
+      if (expiresAt > now) {
+        keptMessages.push(message);
+      } else {
+        expiredMessages.push(message);
+        messagesChanged = true;
+      }
+    }
     if (keptMessages.length !== storedMessages.length) {
       conversations.set(conversationKey, keptMessages);
-      messagesChanged = true;
     }
   }
+
+  if (expiredMessages.length) {
+    const expiredByViewer = new Map();
+    for (const message of expiredMessages) {
+      const kind = normalizeChatKind(message?.toType);
+      const participants = kind === "group"
+        ? Array.from(groups.get(normalizeGroupId(message?.groupId || message?.toKey))?.members || [])
+        : [normalizeName(message?.fromKey), normalizeName(message?.toKey)].filter(Boolean);
+      for (const viewerKey of participants) {
+        const chatKey = kind === "group"
+          ? normalizeGroupId(message?.groupId || message?.toKey)
+          : (viewerKey === normalizeName(message?.fromKey)
+              ? normalizeName(message?.toKey)
+              : normalizeName(message?.fromKey));
+        const key = viewerKey + "|" + kind + "|" + chatKey;
+        if (!expiredByViewer.has(key)) expiredByViewer.set(key, { viewerKey, kind, chatKey, ids: [] });
+        const bucket = expiredByViewer.get(key);
+        const id = toDisplayName(message?.id);
+        if (id && !bucket.ids.includes(id)) bucket.ids.push(id);
+      }
+    }
+
+    for (const bucket of expiredByViewer.values()) {
+      const socketId = onlineUsers.get(bucket.viewerKey);
+      if (socketId) {
+        io.to(socketId).emit("messages_expired", {
+          ids: bucket.ids,
+          with: bucket.chatKey,
+          kind: bucket.kind,
+        });
+      }
+    }
+
+    void cleanupExpiredConversationMedia(expiredMessages).catch((error) => {
+      console.warn("[NovynRetention] Expired media cleanup failed:", error?.message || error);
+    });
+  }
+
   if (messagesChanged) schedulePersist();
+}
+
+async function cleanupExpiredConversationMedia(expiredMessages) {
+  const candidates = new Set();
+  for (const message of expiredMessages) {
+    for (const filename of mediaNames([message?.text, message?.attachment?.url])) {
+      candidates.add(filename);
+    }
+  }
+  if (!candidates.size) return;
+
+  const stillReferenced = new Set();
+  for (const storedMessages of conversations.values()) {
+    for (const message of storedMessages || []) {
+      for (const filename of mediaNames([message?.text, message?.attachment?.url])) {
+        stillReferenced.add(filename);
+      }
+    }
+  }
+  for (const wallpaper of conversationWallpapers.values()) {
+    for (const filename of mediaNames(wallpaper)) stillReferenced.add(filename);
+  }
+  for (const user of users.values()) {
+    for (const filename of mediaNames(user?.avatarId || "")) stillReferenced.add(filename);
+  }
+
+  for (const filename of candidates) {
+    if (stillReferenced.has(filename)) continue;
+    const metadata = mediaMetadata(filename);
+    if (!metadata) continue;
+    if (metadata.remote?.publicId) {
+      if (!cloudinary?.uploader?.destroy) {
+        console.warn("[NovynRetention] Cloudinary unavailable; kept expired media metadata for", filename);
+        continue;
+      }
+      const result = await cloudinary.uploader.destroy(metadata.remote.publicId, {
+        resource_type: metadata.remote.resourceType || "image",
+        type: "authenticated",
+        invalidate: true,
+      });
+      if (result?.result === "error") {
+        console.warn("[NovynRetention] Cloudinary did not remove expired media", filename);
+        continue;
+      }
+    }
+
+    for (const ownedFilename of [filename, filename + ".metadata.json"]) {
+      try {
+        await fsp.unlink(path.join(uploadsDir, ownedFilename));
+      } catch (error) {
+        if (error?.code !== "ENOENT") {
+          console.warn("[NovynRetention] Local media cleanup failed:", error?.message || error);
+        }
+      }
+    }
+    if (mongoMediaCollection) {
+      try {
+        await mongoMediaCollection.deleteOne({ _id: filename });
+      } catch (error) {
+        console.warn("[NovynRetention] Media metadata cleanup failed:", error?.message || error);
+      }
+    }
+    mediaMetadataCache.delete(filename);
+  }
 }
 
 function startRetentionMaintenanceLoop() {
