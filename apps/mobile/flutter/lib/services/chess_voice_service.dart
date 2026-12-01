@@ -126,12 +126,16 @@ class ChessVoiceService extends ChangeNotifier {
     connection.onIceCandidate = (candidate) {
       final candidateText = candidate.candidate;
       if (_disposed || candidateText == null || candidateText.isEmpty) return;
-      _socket?.sendChessVoiceSignal(_roomId!, {
-        'type': 'candidate',
-        'candidate': candidateText,
-        'sdpMid': candidate.sdpMid,
-        'sdpMLineIndex': candidate.sdpMLineIndex,
-      });
+      unawaited(
+        _sendSignal({
+          'type': 'candidate',
+          'candidate': candidateText,
+          'sdpMid': candidate.sdpMid,
+          'sdpMLineIndex': candidate.sdpMLineIndex,
+        }).catchError((Object error) {
+          debugPrint('[NovynChessVoice] ICE candidate delivery failed: $error');
+        }),
+      );
     };
 
     connection.onConnectionState = (state) {
@@ -162,17 +166,38 @@ class ChessVoiceService extends ChangeNotifier {
       }
     };
 
-    await Helper.setSpeakerphoneOn(_speakerEnabled);
+    // Speaker routing is a preference, not a prerequisite for microphone
+    // capture or WebRTC negotiation. A routing plugin failure should not kill
+    // an otherwise valid voice connection.
+    try {
+      await Helper.setSpeakerphoneOn(_speakerEnabled);
+    } catch (error) {
+      debugPrint('[NovynChessVoice] Speaker routing unavailable: $error');
+    }
     if (_isOfferer) {
       final offer = await connection.createOffer({
         'offerToReceiveAudio': true,
         'offerToReceiveVideo': false,
       });
       await connection.setLocalDescription(offer);
-      socket.sendChessVoiceSignal(roomId, {
+      await _sendSignal({
         'type': 'offer',
         'sdp': offer.sdp,
       });
+    }
+  }
+
+  Future<void> _sendSignal(Map<String, dynamic> signal) async {
+    final socket = _socket;
+    final roomId = _roomId;
+    if (_disposed || socket == null || roomId == null || roomId.isEmpty) {
+      throw StateError('The Chess voice room has already ended.');
+    }
+    try {
+      await socket.sendChessVoiceSignal(roomId, signal);
+    } catch (error) {
+      if (!_disposed) _setStatus('reconnecting');
+      rethrow;
     }
   }
 
@@ -199,7 +224,7 @@ class ChessVoiceService extends ChangeNotifier {
         'offerToReceiveVideo': false,
       });
       await connection.setLocalDescription(answer);
-      _socket?.sendChessVoiceSignal(_roomId!, {
+      await _sendSignal({
         'type': 'answer',
         'sdp': answer.sdp,
       });
@@ -249,7 +274,7 @@ class ChessVoiceService extends ChangeNotifier {
         'iceRestart': true,
       });
       await connection.setLocalDescription(offer);
-      _socket?.sendChessVoiceSignal(roomId, {
+      await _sendSignal({
         'type': 'offer',
         'sdp': offer.sdp,
       });
@@ -269,8 +294,9 @@ class ChessVoiceService extends ChangeNotifier {
 
   Future<void> setSpeakerEnabled(bool enabled) async {
     if (_disposed || _speakerEnabled == enabled) return;
-    _speakerEnabled = enabled;
     await Helper.setSpeakerphoneOn(enabled);
+    if (_disposed) return;
+    _speakerEnabled = enabled;
     notifyListeners();
   }
 
