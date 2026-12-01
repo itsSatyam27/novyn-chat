@@ -4703,7 +4703,7 @@ function deliverFriendMessage(params = {}) {
   const timestamp = toDisplayName(params.timestamp) || nowIso();
   const retentionDays = Math.min(...[me.retentionDays, friend.retentionDays].map((value) => [7, 15, 30].includes(Number(value)) ? Number(value) : 7));
   const disappearing = Number(me.disappearingMessages?.[toKey]) === 1 || Number(friend.disappearingMessages?.[fromKey]) === 1;
-  const expiresAt = new Date(Date.parse(timestamp) + Math.min(retentionDays, disappearing ? 1 : retentionDays) * 24 * 60 * 60 * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + Math.min(retentionDays, disappearing ? 1 : retentionDays) * 24 * 60 * 60 * 1000).toISOString();
   const message = createStoredMessage({
     id: params.id,
     from: me.username,
