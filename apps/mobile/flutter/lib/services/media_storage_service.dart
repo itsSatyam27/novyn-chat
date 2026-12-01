@@ -229,7 +229,7 @@ class MediaStorageService {
           }
           // Auto-download the attachment once. Keep encrypted source bytes out
           // of the completed cache; the chat loader stores its decrypted copy.
-          if (item['encrypted'] != true) {
+          if (item['encrypted'] == false) {
             await markAttachmentDownloaded(
               messageId: id,
               url: item['url']?.toString() ?? '',
