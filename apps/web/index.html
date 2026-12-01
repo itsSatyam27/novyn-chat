@@ -14,6 +14,26 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Open shared Novyn invites directly in the installed Android app.
+      (() => {
+        const params = new URLSearchParams(window.location.search);
+        const username = (params.get('invite') || '').trim().replace(/^@/, '');
+        if (!/^[A-Za-z0-9_.-]{1,40}$/.test(username)) return;
+        if (!/Android/i.test(navigator.userAgent) || params.get('appOpen') === '0') return;
+
+        const fallback = new URL(window.location.href);
+        fallback.searchParams.set('appOpen', '0');
+        const invitedAt = params.get('invitedAt') || '';
+        const deepLinkQuery = new URLSearchParams({ invite: username });
+        if (/^\d{10,16}$/.test(invitedAt)) deepLinkQuery.set('invitedAt', invitedAt);
+        const intentUrl = 'intent://user/' + encodeURIComponent(username) +
+          '?' + deepLinkQuery.toString() +
+          '#Intent;scheme=novyn;package=com.example.novyn;S.browser_fallback_url=' +
+          encodeURIComponent(fallback.toString()) + ';end';
+        window.location.replace(intentUrl);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
