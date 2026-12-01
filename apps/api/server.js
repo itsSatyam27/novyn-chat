@@ -2594,7 +2594,9 @@ function createUserRecord(username) {
     publicKey: "",
     e2eeIdentityBackup: "",
     e2eeIdentityBackupPublicKey: "",
-    retentionDays: 0,
+    retentionDays: 7,
+    friendSince: {},
+    disappearingMessages: {},
     callsEnabled: true,
     callPrivacy: "friends",
     messagePrivacy: "friends",
@@ -2669,7 +2671,9 @@ function serializeState() {
       publicKey: toDisplayName(user.publicKey),
       e2eeIdentityBackup: toDisplayName(user.e2eeIdentityBackup),
       e2eeIdentityBackupPublicKey: toDisplayName(user.e2eeIdentityBackupPublicKey),
-      retentionDays: 0,
+      retentionDays: [7, 15, 30].includes(Number(user.retentionDays)) ? Number(user.retentionDays) : 7,
+      friendSince: user.friendSince || {},
+      disappearingMessages: user.disappearingMessages || {},
       callsEnabled: user.callsEnabled !== false,
         callPrivacy: user.callPrivacy || "friends", messagePrivacy: user.messagePrivacy || "friends",
       profilePhotoPrivacy: user.profilePhotoPrivacy || "everyone", presencePrivacy: user.presencePrivacy || "everyone", discoverPrivacy: user.discoverPrivacy || "everyone",
@@ -2973,7 +2977,7 @@ async function persistMongoNow() {
           _id: "main",
           migratedToCollections: true,
           updatedAt,
-          retentionDays: 0,
+          retentionDays: [7, 15, 30].includes(Number(user.retentionDays)) ? Number(user.retentionDays) : 7,
           groups: state.groups || [],
           wallpapers: state.wallpapers || [],
           scheduledMessages: state.scheduledMessages || [],
@@ -3633,7 +3637,9 @@ function applyLoadedState(parsed) {
     user.publicKey = toDisplayName(entry.publicKey);
     user.e2eeIdentityBackup = toDisplayName(entry.e2eeIdentityBackup);
     user.e2eeIdentityBackupPublicKey = toDisplayName(entry.e2eeIdentityBackupPublicKey);
-    user.retentionDays = 0;
+    user.retentionDays = [7, 15, 30].includes(Number(entry.retentionDays)) ? Number(entry.retentionDays) : 7;
+    user.friendSince = entry.friendSince && typeof entry.friendSince === "object" && !Array.isArray(entry.friendSince) ? entry.friendSince : {};
+    user.disappearingMessages = entry.disappearingMessages && typeof entry.disappearingMessages === "object" && !Array.isArray(entry.disappearingMessages) ? entry.disappearingMessages : {};
     user.callPrivacy = ["everyone", "friends", "nobody"].includes(entry.callPrivacy) ? entry.callPrivacy : "friends";
     user.messagePrivacy = ["everyone", "friends", "nobody"].includes(entry.messagePrivacy) ? entry.messagePrivacy : "friends";
     user.profilePhotoPrivacy = ["everyone", "friends", "nobody"].includes(entry.profilePhotoPrivacy) ? entry.profilePhotoPrivacy : "everyone";
@@ -4573,6 +4579,7 @@ function createStoredMessage(params = {}) {
     pinnedAt: null,
     pinnedBy: "",
     reactions: {},
+    ...(Number.isFinite(Date.parse(params.expiresAt || "")) ? { expiresAt: new Date(params.expiresAt).toISOString() } : {}),
   };
   if (chatType === "group") {
     message.seenBy = Array.isArray(params.seenBy)
@@ -4649,6 +4656,9 @@ function deliverFriendMessage(params = {}) {
   );
 
   const timestamp = toDisplayName(params.timestamp) || nowIso();
+  const retentionDays = Math.min(...[me.retentionDays, friend.retentionDays].map((value) => [7, 15, 30].includes(Number(value)) ? Number(value) : 7));
+  const disappearing = Number(me.disappearingMessages?.[toKey]) === 1 || Number(friend.disappearingMessages?.[fromKey]) === 1;
+  const expiresAt = new Date(Date.parse(timestamp) + Math.min(retentionDays, disappearing ? 1 : retentionDays) * 24 * 60 * 60 * 1000).toISOString();
   const message = createStoredMessage({
     id: params.id,
     from: me.username,
@@ -4658,6 +4668,7 @@ function deliverFriendMessage(params = {}) {
     toType: "friend",
     text,
     timestamp,
+    expiresAt,
     deliveredAt: recipientSocketId ? timestamp : null,
     seenAt: recipientViewing && friend.readReceiptsEnabled !== false ? timestamp : null,
     attachment: params.attachment,
@@ -4753,6 +4764,12 @@ function deliverGroupMessage(params = {}) {
   }
 
   const timestamp = toDisplayName(params.timestamp) || nowIso();
+  const memberRetentionDays = Array.from(group.members || []).map((memberKey) => {
+    const member = users.get(normalizeName(memberKey));
+    return [7, 15, 30].includes(Number(member?.retentionDays)) ? Number(member.retentionDays) : 7;
+  });
+  const retentionDays = memberRetentionDays.length ? Math.min(...memberRetentionDays) : 7;
+  const expiresAt = new Date(Date.parse(timestamp) + retentionDays * 24 * 60 * 60 * 1000).toISOString();
   const message = createStoredMessage({
     id: params.id,
     from: me.username,
@@ -4763,6 +4780,7 @@ function deliverGroupMessage(params = {}) {
     groupId: group.id,
     text,
     timestamp,
+    expiresAt,
     deliveredAt: timestamp,
     seenAt: null,
     seenBy: [fromKey],
@@ -5092,6 +5110,38 @@ function runRetentionMaintenance() {
   pruneHttpRateLimits(httpRateLimits);
   pruneExpiredPasswordResetTokens();
   pruneExpiredEmailChangeTokens();
+
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  let messagesChanged = false;
+  for (const [conversationKey, storedMessages] of conversations.entries()) {
+    if (!Array.isArray(storedMessages) || !storedMessages.length) continue;
+    const keptMessages = storedMessages.filter((message) => {
+      const explicitExpiry = Date.parse(message?.expiresAt || "");
+      if (Number.isFinite(explicitExpiry)) return explicitExpiry > now;
+      const createdAt = Date.parse(message?.timestamp || "");
+      if (!Number.isFinite(createdAt)) return true;
+      let participantKeys;
+      if (normalizeChatKind(message?.toType) === "group") {
+        const group = groups.get(normalizeGroupId(message?.groupId || message?.toKey));
+        participantKeys = Array.from(group?.members || []);
+      } else {
+        participantKeys = [message?.fromKey, message?.toKey].map(normalizeName).filter(Boolean);
+      }
+      const days = participantKeys.length
+        ? Math.min(...participantKeys.map((key) => {
+            const retention = Number(users.get(key)?.retentionDays);
+            return [7, 15, 30].includes(retention) ? retention : 7;
+          }))
+        : 7;
+      return createdAt + days * dayMs > now;
+    });
+    if (keptMessages.length !== storedMessages.length) {
+      conversations.set(conversationKey, keptMessages);
+      messagesChanged = true;
+    }
+  }
+  if (messagesChanged) schedulePersist();
 }
 
 function startRetentionMaintenanceLoop() {
@@ -7018,7 +7068,7 @@ app.get("/api/auth/session", async (req, res) => {
     hasPassword: Boolean(user.passwordHash && user.passwordSalt),
     isGoogleUser: Boolean(user.googleUid),
     twoFactorEnabled: Boolean(user.twoFactorEnabled),
-    retentionDays: 0,
+    retentionDays: [7, 15, 30].includes(Number(user.retentionDays)) ? Number(user.retentionDays) : 7,
     callsEnabled: user.callsEnabled !== false,
         callPrivacy: user.callPrivacy || "friends", messagePrivacy: user.messagePrivacy || "friends",
     profilePhotoPrivacy: user.profilePhotoPrivacy || "everyone", presencePrivacy: user.presencePrivacy || "everyone", discoverPrivacy: user.discoverPrivacy || "everyone",
@@ -9364,6 +9414,85 @@ io.on("connection", (socket) => {
     respond({ ok: true });
   });
 
+  socket.on("set_disappearing_messages", (payload, callback) => {
+    const respond = (result) => { if (typeof callback === "function") callback(result); };
+    const userKey = normalizeName(socket.data.userKey || "");
+    const targetKey = normalizeName(payload?.to);
+    const enabled = payload?.enabled === true;
+    const me = users.get(userKey);
+    const peer = users.get(targetKey);
+    if (!userKey || !me || !targetKey || !peer || !me.friends?.has(targetKey)) {
+      return respond({ ok: false, message: "Open a chat with a friend to change disappearing messages." });
+    }
+    me.disappearingMessages = me.disappearingMessages && typeof me.disappearingMessages === "object" ? me.disappearingMessages : {};
+    peer.disappearingMessages = peer.disappearingMessages && typeof peer.disappearingMessages === "object" ? peer.disappearingMessages : {};
+    me.disappearingMessages[targetKey] = enabled ? 1 : 0;
+    peer.disappearingMessages[userKey] = enabled ? 1 : 0;
+    schedulePersist();
+    const peerSocketId = onlineUsers.get(targetKey);
+    if (peerSocketId) io.to(peerSocketId).emit("disappearing_messages_updated", { username: me.username, enabled, expiresInHours: enabled ? 24 : 0 });
+    respond({ ok: true, enabled, expiresInHours: enabled ? 24 : 0 });
+  });
+
+  socket.on("get_buddy_stats", (rawTarget, callback) => {
+    const respond = (result) => { if (typeof callback === "function") callback(result); };
+    const userKey = normalizeName(socket.data.userKey || "");
+    const peerKey = normalizeName(rawTarget);
+    const me = users.get(userKey);
+    const peer = users.get(peerKey);
+    if (!userKey || !me || !peer || !me.friends?.has(peerKey)) {
+      return respond({ ok: false, message: "Buddy details are available after you connect." });
+    }
+    const conversation = conversations.get(getConversationKey(userKey, peerKey)) || [];
+    const messages = conversation.filter((message) => {
+      const expiry = Date.parse(message?.expiresAt || "");
+      return !Number.isFinite(expiry) || expiry > Date.now();
+    });
+    let startedAt = Date.parse(me.friendSince?.[peerKey] || peer.friendSince?.[userKey] || "");
+    if (!Number.isFinite(startedAt)) {
+      const firstMessageAt = messages.map((message) => Date.parse(message?.timestamp || "")).filter(Number.isFinite).sort((a, b) => a - b)[0];
+      if (Number.isFinite(firstMessageAt)) {
+        startedAt = firstMessageAt;
+        const iso = new Date(firstMessageAt).toISOString();
+        me.friendSince = me.friendSince && typeof me.friendSince === "object" ? me.friendSince : {};
+        peer.friendSince = peer.friendSince && typeof peer.friendSince === "object" ? peer.friendSince : {};
+        me.friendSince[peerKey] = iso;
+        peer.friendSince[userKey] = iso;
+        schedulePersist();
+      }
+    }
+    const days = Number.isFinite(startedAt) ? Math.max(0, Math.floor((Date.now() - startedAt) / 86400000)) : 0;
+    const activeDays = new Set(messages.map((message) => {
+      const time = Date.parse(message?.timestamp || "");
+      return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : "";
+    }).filter(Boolean));
+    let streak = 0;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 86400000);
+    let cursor = activeDays.has(todayKey) ? new Date() : activeDays.has(yesterday.toISOString().slice(0, 10)) ? yesterday : null;
+    while (cursor && activeDays.has(cursor.toISOString().slice(0, 10))) {
+      streak++;
+      cursor = new Date(cursor.getTime() - 86400000);
+    }
+    const messageCount = messages.length;
+    const reelsShared = messages.filter((message) => message?.attachment?.kind === "video").length;
+    const sharedMedia = messages.filter((message) => ["image", "video"].includes(message?.attachment?.kind)).length;
+    const mutualFriends = Array.from(me.friends || []).filter((key) => key !== peerKey && peer.friends?.has(key)).length;
+    respond({ ok: true, stats: {
+      friendsSince: Number.isFinite(startedAt) ? new Date(startedAt).toISOString() : null,
+      daysOfFriendship: days,
+      level: days >= 30 ? 3 : days >= 7 ? 2 : 1,
+      daysToBestBuddies: Math.max(0, 30 - days),
+      progress: Math.min(1, days / 30),
+      dayStreak: streak,
+      messageCount,
+      sharedMedia,
+      reelsShared,
+      mutualFriends,
+      milestones: { firstChat: messageCount > 0, hundredMessages: messageCount >= 100, sevenDayStreak: streak >= 7, thirtyDays: days >= 30 },
+    }});
+  });
+
   socket.on("get_account_settings", (payload, callback) => {
     const respond = (result) => { if (typeof callback === "function") callback(result); };
     const userKey = socket.data.userKey;
@@ -9373,6 +9502,7 @@ io.on("connection", (socket) => {
     respond({
       ok: true,
       settings: {
+        retentionDays: [7, 15, 30].includes(Number(user.retentionDays)) ? Number(user.retentionDays) : 7,
         callsEnabled: user.callsEnabled !== false,
         callPrivacy: user.callPrivacy || "friends",
         messagePrivacy: user.messagePrivacy || "friends",
@@ -9441,7 +9571,7 @@ io.on("connection", (socket) => {
     }
     if (payload?.retentionDays !== undefined) {
       const days = Number(payload.retentionDays);
-      if (days === 0) user.retentionDays = 0;
+      if ([7, 15, 30].includes(days)) user.retentionDays = days;
     }
     const privacyChoices = { callPrivacy: ["everyone", "friends", "nobody"], messagePrivacy: ["everyone", "friends", "nobody"], profilePhotoPrivacy: ["everyone", "friends", "nobody"], presencePrivacy: ["everyone", "friends", "nobody"], discoverPrivacy: ["everyone", "friends", "nobody"], groupInvitePrivacy: ["everyone", "friends", "nobody"], friendRequestPrivacy: ["everyone", "mutuals", "nobody"] };
     for (const [key, choices] of Object.entries(privacyChoices)) if (choices.includes(payload?.[key])) user[key] = payload[key];
@@ -9506,7 +9636,9 @@ io.on("connection", (socket) => {
       avatarId: user.avatarId,
       presenceMode: user.presenceMode,
       email: user.email || "",
-      retentionDays: 0,
+      retentionDays: [7, 15, 30].includes(Number(user.retentionDays)) ? Number(user.retentionDays) : 7,
+      friendSince: user.friendSince || {},
+      disappearingMessages: user.disappearingMessages || {},
       callsEnabled: user.callsEnabled !== false,
         callPrivacy: user.callPrivacy || "friends", messagePrivacy: user.messagePrivacy || "friends",
       profilePhotoPrivacy: user.profilePhotoPrivacy || "everyone", presencePrivacy: user.presencePrivacy || "everyone", discoverPrivacy: user.discoverPrivacy || "everyone",
@@ -9928,6 +10060,11 @@ io.on("connection", (socket) => {
     me.requests.delete(friendKey);
     me.friends.add(friendKey);
     friend.friends.add(userKey);
+    const friendshipStartedAt = nowIso();
+    me.friendSince = me.friendSince && typeof me.friendSince === "object" ? me.friendSince : {};
+    friend.friendSince = friend.friendSince && typeof friend.friendSince === "object" ? friend.friendSince : {};
+    me.friendSince[friendKey] = friendshipStartedAt;
+    friend.friendSince[userKey] = friendshipStartedAt;
     initializeUnreadPair(userKey, friendKey);
     void sendPushToUser(friendKey, {
       type: "friend_request_accepted",
