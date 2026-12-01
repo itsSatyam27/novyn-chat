@@ -221,9 +221,9 @@ test('localhost discovery, requests, reconnect state, and private media', { time
     to: 'bob', text: 'Disappearing message test', clientTempId: 'disappearing-test',
   });
   assert.equal(disappearingSent.ok, true);
-  const expiryDelta = Date.parse(disappearingSent.message.expiresAt) - Date.now();
+  const deliveredDisappearingMessage = await disappearingReceived;
+  const expiryDelta = Date.parse(deliveredDisappearingMessage.expiresAt) - Date.now();
   assert.ok(expiryDelta > 23 * 60 * 60 * 1000 && expiryDelta <= 24 * 60 * 60 * 1000, 'disappearing messages expire 24 hours after the server accepts them');
-  await disappearingReceived;
   const disappearingDisabled = await alice.socket.timeout(3000).emitWithAck(
     'set_disappearing_messages', { to: 'bob', enabled: false },
   );
