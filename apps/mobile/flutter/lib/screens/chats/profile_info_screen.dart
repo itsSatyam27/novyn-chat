@@ -21,7 +21,6 @@ class ProfileInfoScreen extends StatelessWidget {
   final VoidCallback? onExportChat;
   final bool chatProtected;
   final Future<Map<String, dynamic>> Function()? loadBuddyStats;
-  final bool initiallyDisappearingMessages;
   final Future<Map<String, dynamic>> Function(bool enabled)? onDisappearingMessagesChanged;
 
   const ProfileInfoScreen({
@@ -41,7 +40,6 @@ class ProfileInfoScreen extends StatelessWidget {
     this.onExportChat,
     this.chatProtected = false,
     this.loadBuddyStats,
-    this.initiallyDisappearingMessages = false,
     this.onDisappearingMessagesChanged,
   });
 
@@ -54,7 +52,6 @@ class ProfileInfoScreen extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final pageBackground = isDark ? scheme.surface : const Color(0xFFF7F4FD);
     var isMuted = initiallyMuted;
-    var isDisappearing = initiallyDisappearingMessages;
 
     return Scaffold(
       backgroundColor: pageBackground,
@@ -311,96 +308,9 @@ class ProfileInfoScreen extends StatelessWidget {
                   );
                 },
               ),
-            StatefulBuilder(
-              builder: (context, refreshDisappearing) {
-                Future<void> chooseDisappearing() async {
-                  final enabled = await showModalBottomSheet<bool>(
-                    context: context,
-                    backgroundColor: NovynTheme.cardBg(context),
-                    showDragHandle: true,
-                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-                    builder: (sheetContext) => SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
-                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Disappearing messages', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 6),
-                          Text('New messages disappear 24 hours after they are sent.', style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
-                          const SizedBox(height: 10),
-                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_off_outlined), title: const Text('Off'), onTap: () => Navigator.pop(sheetContext, false)),
-                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_outlined), title: const Text('24 hours'), onTap: () => Navigator.pop(sheetContext, true)),
-                        ]),
-                      ),
-                    ),
-                  );
-                  if (enabled == null || onDisappearingMessagesChanged == null) return;
-                  try {
-                    final result = await onDisappearingMessagesChanged!(enabled);
-                    if (!context.mounted) return;
-                    if (result['ok'] == true) {
-                      refreshDisappearing(() => isDisappearing = enabled);
-                    } else {
-                      NovynToast.show(context, result['message']?.toString() ?? 'Could not update disappearing messages.');
-                    }
-                  } catch (_) {
-                    if (context.mounted) NovynToast.show(context, 'Could not update disappearing messages.');
-                  }
-                }
-                return _SettingsTile(
-                  icon: Icons.timer_outlined,
-                  title: 'Disappearing messages',
-                  subtitle: isDisappearing ? '24 hours' : 'Off',
-                  tint: const Color(0xFFEAE5FF),
-                  accent: const Color(0xFF6554D9),
-                  onTap: chooseDisappearing,
-                );
-              },
-            ),
-            const _SettingsDivider(),
-            StatefulBuilder(
-              builder: (context, refreshDisappearing) {
-                Future<void> chooseDisappearing() async {
-                  final enabled = await showModalBottomSheet<bool>(
-                    context: context,
-                    backgroundColor: NovynTheme.cardBg(context),
-                    showDragHandle: true,
-                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-                    builder: (sheetContext) => SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
-                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Disappearing messages', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 6),
-                          Text('New messages disappear 24 hours after they are sent.', style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
-                          const SizedBox(height: 10),
-                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_off_outlined), title: const Text('Off'), onTap: () => Navigator.pop(sheetContext, false)),
-                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_outlined), title: const Text('24 hours'), onTap: () => Navigator.pop(sheetContext, true)),
-                        ]),
-                      ),
-                    ),
-                  );
-                  if (enabled == null || onDisappearingMessagesChanged == null) return;
-                  try {
-                    final result = await onDisappearingMessagesChanged!(enabled);
-                    if (!context.mounted) return;
-                    if (result['ok'] == true) {
-                      refreshDisappearing(() => isDisappearing = enabled);
-                    } else {
-                      NovynToast.show(context, result['message']?.toString() ?? 'Could not update disappearing messages.');
-                    }
-                  } catch (_) {
-                    if (context.mounted) NovynToast.show(context, 'Could not update disappearing messages.');
-                  }
-                }
-                return _SettingsTile(
-                  icon: Icons.timer_outlined,
-                  title: 'Disappearing messages',
-                  subtitle: isDisappearing ? '24 hours' : 'Off',
-                  tint: const Color(0xFFEAE5FF),
-                  accent: const Color(0xFF6554D9),
-                  onTap: chooseDisappearing,
-                );
-              },
+            _DisappearingMessagesTile(
+              loadStats: loadBuddyStats,
+              onChanged: onDisappearingMessagesChanged,
             ),
             const _SettingsDivider(),
             if (onMute != null && onExportChat != null)
@@ -660,6 +570,90 @@ class _ProfileCoverRingsPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
+
+class _DisappearingMessagesTile extends StatefulWidget {
+  const _DisappearingMessagesTile({required this.loadStats, required this.onChanged});
+  final Future<Map<String, dynamic>> Function()? loadStats;
+  final Future<Map<String, dynamic>> Function(bool enabled)? onChanged;
+
+  @override
+  State<_DisappearingMessagesTile> createState() => _DisappearingMessagesTileState();
+}
+
+class _DisappearingMessagesTileState extends State<_DisappearingMessagesTile> {
+  bool _enabled = false;
+  bool _loading = true;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final result = await widget.loadStats?.call();
+      final stats = result?['stats'];
+      if (!mounted) return;
+      setState(() {
+        _enabled = stats is Map && stats['disappearingEnabled'] == true;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _choose() async {
+    if (_saving || widget.onChanged == null) return;
+    final next = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: NovynTheme.cardBg(context),
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Disappearing messages', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text('New messages disappear 24 hours after they are sent.', style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 10),
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_off_outlined), title: const Text('Off'), onTap: () => Navigator.pop(sheetContext, false)),
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_outlined), title: const Text('24 hours'), onTap: () => Navigator.pop(sheetContext, true)),
+          ]),
+        ),
+      ),
+    );
+    if (next == null || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      final result = await widget.onChanged!(next);
+      if (!mounted) return;
+      if (result['ok'] == true) {
+        setState(() => _enabled = next);
+      } else {
+        NovynToast.show(context, result['message']?.toString() ?? 'Could not update disappearing messages.');
+      }
+    } catch (_) {
+      if (mounted) NovynToast.show(context, 'Could not update disappearing messages.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _SettingsTile(
+    icon: Icons.timer_outlined,
+    title: 'Disappearing messages',
+    subtitle: _loading ? 'Loading…' : _saving ? 'Updating…' : _enabled ? '24 hours' : 'Off',
+    tint: const Color(0xFFEAE5FF),
+    accent: const Color(0xFF6554D9),
+    onTap: _choose,
+  );
+}
+
 class _CompactFeature extends StatelessWidget {
   const _CompactFeature({required this.icon, required this.title, required this.subtitle, required this.tint, required this.accent, required this.onTap});
   final IconData icon;
@@ -791,7 +785,7 @@ class _BuddySystemCard extends StatelessWidget {
               Row(children: [
                 Icon(Icons.people_alt_outlined, color: scheme.primary, size: 19),
                 const SizedBox(width: 8),
-                Text((stats['mutualFriends'] as num?)?.toInt().toString() ?? '0' + ' mutual friends', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.onSurface)),
+                Text(((stats['mutualFriends'] as num?)?.toInt() ?? 0).toString() + ' mutual friends', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.onSurface)),
               ]),
             ],
           ]),
