@@ -134,8 +134,11 @@ class _PeopleScreenState extends State<PeopleScreen> {
 
   Future<void> _shareInvite(String myUid) async {
     final username = myUid.trim();
-    final inviteUrl = Uri.parse('https://itssatyam27.github.io/novyn-chat/')
-        .replace(queryParameters: {'invite': username})
+    final inviteUrl = Uri.parse('https://chat-novyn.web.app/')
+        .replace(queryParameters: {
+          'invite': username,
+          'invitedAt': DateTime.now().millisecondsSinceEpoch.toString(),
+        })
         .toString();
     try {
       await Share.share(
