@@ -1346,7 +1346,10 @@ class ApiService {
     );
     final response = await http.get(
       uri,
-      headers: const {'Accept': 'application/json'},
+      headers: {
+        'Accept': 'application/json',
+        if (_sessionCookie != null && _sessionCookie!.isNotEmpty) 'Cookie': _sessionCookie!,
+      },
     ).timeout(const Duration(seconds: 12));
     if (response.statusCode == 404) return null;
     if (response.statusCode != 200) {
