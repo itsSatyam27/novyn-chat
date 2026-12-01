@@ -4,9 +4,12 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
+import java.util.UUID
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.Cursor
+import android.provider.OpenableColumns
 import android.media.AudioManager
 import android.media.AudioDeviceInfo
 import android.media.AudioDeviceCallback
@@ -32,6 +35,12 @@ class MainActivity : FlutterFragmentActivity() {
     private val DEEP_LINK_CHANNEL = "com.example.novyn/deep_links"
     private var deepLinkChannel: MethodChannel? = null
     private var pendingDeepLink: String? = null
+
+    private val MAX_INCOMING_SHARE_BYTES = 15L * 1024 * 1024
+    private val SHARE_CHANNEL = "com.example.novyn/incoming_share"
+    private val SHARE_EVENTS = "com.example.novyn/incoming_share_events"
+    private val pendingSharedItems = mutableListOf<Map<String, Any?>>()
+    private var shareEventSink: EventChannel.EventSink? = null
 
     private val CHANNEL = "com.example.novyn/audio"
     private val SECURITY_CHANNEL = "com.example.novyn/security"
@@ -66,6 +75,36 @@ class MainActivity : FlutterFragmentActivity() {
         }
         // Preserve a link delivered before Flutter finished configuring its channels.
         intent?.dataString?.let { pendingDeepLink = it }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "takeInitialSharedItems" -> {
+                        val items = pendingSharedItems.toList()
+                        pendingSharedItems.clear()
+                        result.success(items)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_EVENTS)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    shareEventSink = events
+                    if (pendingSharedItems.isNotEmpty()) {
+                        val items = pendingSharedItems.toList()
+                        pendingSharedItems.clear()
+                        events?.success(items)
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    shareEventSink = null
+                }
+            })
+        // A share can launch a cold app before the Flutter event listener exists.
+        handleIncomingShareIntent(intent)
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -421,9 +460,148 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+
+    private fun handleIncomingShareIntent(incoming: Intent?) {
+        if (incoming == null) return
+        val action = incoming.action
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
+
+        val items = mutableListOf<Map<String, Any?>>()
+        val sharedText = incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        if (sharedText.isNotEmpty()) {
+            items.add(
+                mapOf(
+                    "type" to "text",
+                    "text" to sharedText,
+                    "mimeType" to "text/plain",
+                    "name" to "Shared text"
+                )
+            )
+        }
+
+        val sharedUris = linkedSetOf<Uri>()
+        when (val stream = incoming.extras?.get(Intent.EXTRA_STREAM)) {
+            is Uri -> sharedUris.add(stream)
+            is ArrayList<*> -> stream.filterIsInstance<Uri>().forEach { sharedUris.add(it) }
+        }
+        val clip = incoming.clipData
+        if (clip != null) {
+            for (index in 0 until clip.itemCount) {
+                clip.getItemAt(index).uri?.let { sharedUris.add(it) }
+            }
+        }
+
+        for (uri in sharedUris) {
+            try {
+                val copied = copySharedUriToCache(uri, incoming.type)
+                if (copied != null) items.add(copied)
+            } catch (error: Exception) {
+                android.util.Log.w("NovynShare", "Could not copy shared item: $uri", error)
+                items.add(
+                    mapOf(
+                        "type" to "error",
+                        "text" to (error.message ?: "This shared file could not be opened."),
+                        "name" to resolveSharedDisplayName(uri).orEmpty()
+                    )
+                )
+            }
+        }
+
+        if (items.isEmpty()) return
+        runOnUiThread {
+            val sink = shareEventSink
+            if (sink != null) {
+                sink.success(items)
+            } else {
+                pendingSharedItems.addAll(items)
+            }
+        }
+    }
+
+    private fun copySharedUriToCache(uri: Uri, fallbackMimeType: String?): Map<String, Any?>? {
+        val mimeType = contentResolver.getType(uri)
+            ?.takeIf { it.isNotBlank() && it != "*/*" }
+            ?: fallbackMimeType?.takeIf { it.isNotBlank() && it != "*/*" }
+            ?: "application/octet-stream"
+        val originalName = resolveSharedDisplayName(uri)
+            ?: "shared_${System.currentTimeMillis()}"
+        val safeName = originalName.replace(Regex("[/\\\\:*?\"<>|]"), "_")
+            .take(120)
+            .ifBlank { "shared_file" }
+        val directory = File(cacheDir, "incoming_shares")
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw IllegalStateException("Could not create the shared-file cache.")
+        }
+        val destination = File(directory, "${UUID.randomUUID()}_$safeName")
+
+        val input = if (uri.scheme == "file") {
+            val source = uri.path?.let(::File) ?: return null
+            if (!source.isFile) return null
+            source.inputStream()
+        } else {
+            contentResolver.openInputStream(uri) ?: return null
+        }
+        try {
+            input.use { source ->
+                destination.outputStream().use { output ->
+                    val buffer = ByteArray(8192)
+                    var totalBytes = 0L
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        totalBytes += count
+                        if (totalBytes > MAX_INCOMING_SHARE_BYTES) {
+                            throw IllegalArgumentException("Shared files must be smaller than 15 MB.")
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            destination.delete()
+            throw error
+        }
+
+        val type = when {
+            mimeType.startsWith("image/") -> "image"
+            mimeType.startsWith("video/") -> "video"
+            mimeType.startsWith("audio/") -> "audio"
+            else -> "file"
+        }
+        return mapOf(
+            "type" to type,
+            "path" to destination.absolutePath,
+            "name" to safeName,
+            "mimeType" to mimeType
+        )
+    }
+
+    private fun resolveSharedDisplayName(uri: Uri): String? {
+        if (uri.scheme == "file") return uri.lastPathSegment
+        var cursor: Cursor? = null
+        return try {
+            cursor = contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )
+            if (cursor != null && cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex >= 0) cursor.getString(nameIndex) else null
+            } else null
+        } catch (_: Exception) {
+            null
+        } finally {
+            cursor?.close()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleIncomingShareIntent(intent)
         val link = intent.dataString ?: return
         val channel = deepLinkChannel
         if (channel != null) {
