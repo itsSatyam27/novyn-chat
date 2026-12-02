@@ -14,6 +14,8 @@ class ChatOverflowMenu extends StatelessWidget {
     required this.onSelectChats,
     required this.onMarkAllRead,
     required this.onChatSettings,
+    this.messageRequestCount = 0,
+    this.onMessageRequests,
   });
 
   final int archivedCount;
@@ -26,6 +28,8 @@ class ChatOverflowMenu extends StatelessWidget {
   final VoidCallback onSelectChats;
   final VoidCallback onMarkAllRead;
   final VoidCallback onChatSettings;
+  final int messageRequestCount;
+  final VoidCallback? onMessageRequests;
 
   void _show(BuildContext context) {
     showGeneralDialog<void>(
@@ -153,6 +157,15 @@ class ChatOverflowMenu extends StatelessWidget {
                               title: 'Invite friends',
                               action: onInviteFriends,
                             ),
+                            if (onMessageRequests != null)
+                              item(
+                                icon: Icons.mark_email_unread_outlined,
+                                title: 'Message requests',
+                                action: onMessageRequests!,
+                                trailing: messageRequestCount > 0
+                                    ? countBadge(messageRequestCount, accent)
+                                    : null,
+                              ),
                             divider(),
                             item(
                               icon: Icons.archive_outlined,
