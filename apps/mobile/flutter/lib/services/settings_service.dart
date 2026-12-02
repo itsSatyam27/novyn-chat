@@ -239,6 +239,7 @@ class SettingsService extends ChangeNotifier {
   String? _customRingtonePath;
   String _region = 'India';
   bool _stealthModeEnabled = false;
+  int _stealthModeRevision = 0;
   String? _panicPin;
   bool _hideNotificationContent = false;
   bool _decoyMode = false;
@@ -531,6 +532,7 @@ class SettingsService extends ChangeNotifier {
   }
   bool get isAppLockCoolingDown => appLockRemaining > Duration.zero;
   bool get stealthModeEnabled => _stealthModeEnabled;
+  int get stealthModeRevision => _stealthModeRevision;
   String? get panicPin => _panicPin;
   bool get hideNotificationContent => _hideNotificationContent;
   bool get decoyMode => _decoyMode;
@@ -1426,9 +1428,10 @@ class SettingsService extends ChangeNotifier {
   Future<void> setStealthMode(bool v) async {
     if (v == _stealthModeEnabled) return;
 
-    // Reflect the user's choice immediately so the switch never waits for
-    // platform storage. Roll back if the local write cannot be committed.
+    // Update the visible state immediately. The revision protects a newer
+    // user choice from being rolled back by an older failed persistence write.
     final previous = _stealthModeEnabled;
+    final revision = ++_stealthModeRevision;
     _stealthModeEnabled = v;
     notifyListeners();
 
@@ -1438,8 +1441,13 @@ class SettingsService extends ChangeNotifier {
         throw StateError('Your device could not save the Stealth Mode setting.');
       }
     } catch (_) {
-      _stealthModeEnabled = previous;
-      notifyListeners();
+      if (_stealthModeRevision == revision) {
+        _stealthModeEnabled = previous;
+        _stealthModeRevision++;
+        notifyListeners();
+        // Re-persist the latest accepted value after a failed older write.
+        await _prefs.setBool(_kStealthMode, _stealthModeEnabled);
+      }
       rethrow;
     }
   }
