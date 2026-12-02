@@ -303,7 +303,6 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     const blue = Color(0xFFD6E2FF);
     const lavender = Color(0xFFDCD5FF);
     const periwinkle = Color(0xFFC9D4FF);
@@ -537,44 +536,6 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
     );
   }
 
-  static Widget _groupedCard(BuildContext context, {required List<Widget> children}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1E1C2E) : Colors.white;
-    final border = isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.03),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 68,
-                endIndent: 16,
-                color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
 
 }
 
