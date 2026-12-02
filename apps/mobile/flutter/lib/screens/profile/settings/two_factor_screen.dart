@@ -30,13 +30,13 @@ class _TwoFactorStep extends StatelessWidget {
                   height: 34,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: dark ? const Color(0xFF55472A) : const Color(0xFFFFE49A),
+                    color: dark ? const Color(0xFF29283A) : const Color(0xFFFFE49A),
                     shape: BoxShape.circle,
                   ),
                   child: Text(
                     number,
                     style: TextStyle(
-                      color: dark ? const Color(0xFFFFE49A) : const Color(0xFF211D2B),
+                      color: dark ? const Color(0xFFD7D3E8) : const Color(0xFF211D2B),
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
@@ -46,7 +46,7 @@ class _TwoFactorStep extends StatelessWidget {
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: dark ? const Color(0xFF514879) : const Color(0xFFE8DFD6),
+                      color: dark ? const Color(0xFF2E2D3A) : const Color(0xFFE8DFD6),
                     ),
                   ),
               ],
@@ -364,15 +364,11 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: background == null
-            ? card
-            : (dark
-                ? Color.lerp(const Color(0xFF201E2C), background, .19)
-                : background),
+        color: dark ? NovynTheme.cardBg(context) : (background ?? card),
         borderRadius: BorderRadius.circular(28),
-        border: background == null || !dark
-            ? Border.all(color: border)
-            : Border.all(color: background.withValues(alpha: .28)),
+        border: dark
+            ? Border.all(color: const Color(0xFF2E2D3A))
+            : (background == null ? Border.all(color: border) : null),
       ),
       child: child,
     );
@@ -510,7 +506,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                                   Container(
                                     width: 48, height: 48,
                                     decoration: BoxDecoration(
-                                      color: dark ? const Color(0xFF302B50) : const Color(0xFFC9DEFF),
+                                      color: dark ? const Color(0xFF29283A) : const Color(0xFFC9DEFF),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Icon(Icons.phone_iphone_rounded, color: const Color(0xFF5143CF), size: 25),
@@ -529,7 +525,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
                                     decoration: BoxDecoration(
-                                      color: dark ? const Color(0xFF3B344F) : const Color(0xFFF2E9DE),
+                                      color: dark ? const Color(0xFF29283A) : const Color(0xFFF2E9DE),
                                       borderRadius: BorderRadius.circular(24),
                                     ),
                                     child: Text('Off', style: TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w700)),
