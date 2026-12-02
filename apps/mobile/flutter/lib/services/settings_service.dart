@@ -1441,13 +1441,15 @@ class SettingsService extends ChangeNotifier {
         throw StateError('Your device could not save the Stealth Mode setting.');
       }
     } catch (_) {
-      if (_stealthModeRevision == revision) {
-        _stealthModeEnabled = previous;
-        _stealthModeRevision++;
-        notifyListeners();
-        // Re-persist the latest accepted value after a failed older write.
-        await _prefs.setBool(_kStealthMode, _stealthModeEnabled);
-      }
+      // A failed write from an older toggle must not interrupt the newer
+      // request or report a misleading error after the user changed it again.
+      if (_stealthModeRevision != revision) return;
+
+      _stealthModeEnabled = previous;
+      _stealthModeRevision++;
+      notifyListeners();
+      // Re-persist the latest accepted value after the failed write.
+      await _prefs.setBool(_kStealthMode, _stealthModeEnabled);
       rethrow;
     }
   }
