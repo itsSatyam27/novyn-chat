@@ -262,7 +262,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF2C2849) : const Color(0xFFECE9FB),
+          color: isDark ? const Color(0xFF29283A) : const Color(0xFFECE9FB),
           borderRadius: BorderRadius.circular(13),
         ),
         child: Row(
@@ -295,9 +295,9 @@ class SecurityPrivacyScreen extends StatelessWidget {
     Border? border,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = bg ?? (isDark ? const Color(0xFF1E1C2E) : Colors.white);
+    final cardBg = bg ?? (isDark ? NovynTheme.cardBg(context) : Colors.white);
     final cardBorder = border ??
-        Border.all(color: isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6));
+        Border.all(color: isDark ? const Color(0xFF2E2D3A) : const Color(0xFFEDE9F6));
 
     return Container(
       decoration: BoxDecoration(
