@@ -2498,11 +2498,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
   bool _saving = false;
   bool _pressed = false;
 
-  bool get _isStealthMode => widget.title == 'Stealth Mode';
-
-  Duration get _switchDuration => _isStealthMode
-      ? const Duration(milliseconds: 320)
-      : const Duration(milliseconds: 240);
+  static const Duration _switchDuration = Duration(milliseconds: 240);
 
   Future<void> _handleChanged(bool nextValue) async {
     if (_saving || nextValue == widget.value) return;
