@@ -933,6 +933,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
     required Color tint,
     required double height,
     Widget? trailing,
+    Widget? footer,
     VoidCallback? onTap,
     Color iconColor = const Color(0xFF29243F),
     Color? titleColor,
@@ -988,18 +989,39 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 ),
               Align(
                 alignment: Alignment.bottomLeft,
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 14.5,
-                    height: 1.15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -.2,
-                  ),
-                ),
+                child: footer == null
+                    ? Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 14.5,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.2,
+                        ),
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: 14.5,
+                              height: 1.15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -.2,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          footer,
+                        ],
+                      ),
               ),
             ],
           ),
@@ -1059,39 +1081,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Profile photo',
                 icon: Icons.account_circle_outlined,
                 tint: const Color(0xFFF9C9DD),
-                height: 108,
-                trailing: const SizedBox.shrink(),
-                onTap: () => _choose(
-                  'profilePhotoPrivacy',
-                  profilePhoto,
-                  const ['everyone', 'friends', 'nobody'],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _privacyTile(
-                title: 'Online & last seen',
-                icon: Icons.visibility_outlined,
-                tint: const Color(0xFFBDEEDC),
-                height: 108,
-                trailing: const SizedBox.shrink(),
-                onTap: () => _choose(
-                  'presencePrivacy',
-                  presence,
-                  const ['everyone', 'friends', 'nobody'],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 7),
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _privacyPill(
+                height: 118,
+                footer: _privacyPill(
                   _label(profilePhoto),
                   () => _choose(
                     'profilePhotoPrivacy',
@@ -1103,9 +1094,12 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _privacyPill(
+              child: _privacyTile(
+                title: 'Online & last seen',
+                icon: Icons.visibility_outlined,
+                tint: const Color(0xFFBDEEDC),
+                height: 118,
+                footer: _privacyPill(
                   _label(presence),
                   () => _choose(
                     'presencePrivacy',
@@ -1117,7 +1111,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             ),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
 
         SecurityPrivacyScreen._sectionHeader('WHO CAN REACH YOU'),
         Row(
@@ -1128,35 +1122,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Who can call me',
                 icon: Icons.call_outlined,
                 tint: const Color(0xFFBDEEDC),
-                height: 116,
-                onTap: () => _choose(
-                  'callPrivacy', calls,
-                  const ['everyone', 'friends', 'nobody'],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _privacyTile(
-                title: 'Who can message me',
-                icon: Icons.chat_bubble_outline_rounded,
-                tint: const Color(0xFFC9DEFF),
-                height: 116,
-                onTap: () => _choose(
-                  'messagePrivacy', messages,
-                  const ['everyone', 'friends', 'nobody'],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 7),
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _privacyPill(
+                height: 124,
+                footer: _privacyPill(
                   _label(calls),
                   () => _choose(
                     'callPrivacy', calls,
@@ -1167,9 +1134,12 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _privacyPill(
+              child: _privacyTile(
+                title: 'Who can message me',
+                icon: Icons.chat_bubble_outline_rounded,
+                tint: const Color(0xFFC9DEFF),
+                height: 124,
+                footer: _privacyPill(
                   _label(messages),
                   () => _choose(
                     'messagePrivacy', messages,
@@ -1189,35 +1159,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Who can add me to groups',
                 icon: Icons.group_outlined,
                 tint: const Color(0xFFFFE49A),
-                height: 116,
-                onTap: () => _choose(
-                  'groupInvitePrivacy', groups,
-                  const ['everyone', 'friends', 'nobody'],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _privacyTile(
-                title: 'Friend requests',
-                icon: Icons.person_add_alt_1_rounded,
-                tint: const Color(0xFFE2D9FF),
-                height: 116,
-                onTap: () => _choose(
-                  'friendRequestPrivacy', friendRequests,
-                  const ['everyone', 'mutuals', 'nobody'],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 7),
-        Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _privacyPill(
+                height: 124,
+                footer: _privacyPill(
                   _label(groups),
                   () => _choose(
                     'groupInvitePrivacy', groups,
@@ -1228,9 +1171,12 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _privacyPill(
+              child: _privacyTile(
+                title: 'Friend requests',
+                icon: Icons.person_add_alt_1_rounded,
+                tint: const Color(0xFFE2D9FF),
+                height: 124,
+                footer: _privacyPill(
                   _label(friendRequests),
                   () => _choose(
                     'friendRequestPrivacy', friendRequests,
