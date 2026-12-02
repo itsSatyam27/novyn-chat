@@ -509,7 +509,11 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                                       color: dark ? const Color(0xFF29283A) : const Color(0xFFC9DEFF),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
-                                    child: Icon(Icons.phone_iphone_rounded, color: const Color(0xFF5143CF), size: 25),
+                                    child: Icon(
+                                      Icons.phone_iphone_rounded,
+                                      color: dark ? const Color(0xFFD4CEFF) : const Color(0xFF5143CF),
+                                      size: 25,
+                                    ),
                                   ),
                                   const SizedBox(width: 14),
                                   Expanded(
