@@ -526,8 +526,8 @@ class _DeviceStorageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = Colors.white;
-    const cardBg = Color(0xFF211B3C);
-    final border = dark ? const Color(0xFF514879) : const Color(0xFF29234F);
+    final cardBg = dark ? NovynTheme.cardBg(context) : const Color(0xFF211B3C);
+    final border = dark ? const Color(0xFF2E2D3A) : const Color(0xFF29234F);
 
     return FutureBuilder<Map<String, int>>(
       key: ValueKey(usageKey),
