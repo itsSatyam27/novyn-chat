@@ -10,6 +10,7 @@ import '../../../theme/novyn_theme.dart';
 import '../../../utils/quick_reaction_preferences.dart';
 import '../../../widgets/custom_emoji.dart';
 import '../../../widgets/novyn_alert.dart';
+import '../../../widgets/settings_feature_tile.dart';
 
 class ChatSettingsScreen extends StatefulWidget {
   const ChatSettingsScreen({super.key});
@@ -302,9 +303,42 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
+    const blue = Color(0xFFD6E2FF);
+    const lavender = Color(0xFFDCD5FF);
+    const periwinkle = Color(0xFFC9D4FF);
+
+    Widget toggle(bool value, ValueChanged<bool> onChanged) =>
+        Transform.scale(
+          scale: .82,
+          alignment: Alignment.topRight,
+          child: _purpleSwitch(
+            value: value,
+            onChanged: onChanged,
+            context: context,
+          ),
+        );
+
+    Widget valuePill(String value) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: const Color(0xFF5143CF),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        );
 
     return Scaffold(
-      backgroundColor: isDark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB),
+      backgroundColor: NovynTheme.pageBg(context),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
@@ -316,181 +350,143 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
             ),
             const SizedBox(height: 10),
 
-            // CHAT BEHAVIOR Section
             _sectionHeader('CHAT BEHAVIOR'),
-            _groupedCard(
-              context,
+            Row(
               children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.keyboard_return_rounded,
-                    const Color(0xFF6366F1),
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
-                  ),
-                  title: 'Enter to send',
-                  trailing: _purpleSwitch(
-                    value: settings.chatEnterToSend,
-                    onChanged: settings.setChatEnterToSend,
-                    context: context,
+                Expanded(
+                  child: SettingsFeatureTile(
+                    title: 'Enter to send',
+                    icon: Icons.send_rounded,
+                    tint: blue,
+                    trailing: toggle(settings.chatEnterToSend, settings.setChatEnterToSend),
                   ),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.remove_red_eye_outlined,
-                    const Color(0xFF10B981),
-                    isDark ? const Color(0xFF1A3327) : const Color(0xFFCCFBF1),
-                  ),
-                  title: 'Message preview',
-                  trailing: _purpleSwitch(
-                    value: settings.messagePreview,
-                    onChanged: settings.setMessagePreview,
-                    context: context,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SettingsFeatureTile(
+                    title: 'Message preview',
+                    icon: Icons.visibility_outlined,
+                    tint: const Color(0xFFC5F0E5),
+                    trailing: toggle(settings.messagePreview, settings.setMessagePreview),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 24),
 
-            // CHAT HISTORY & RETENTION
-            _sectionHeader('CHAT HISTORY & RETENTION'),
-            _groupedCard(
-              context,
+            _sectionHeader('HISTORY & QUICK REACTIONS'),
+            Row(
               children: [
-                _SettingsRow(
-                  leading: _iconBox(Icons.history_rounded, const Color(0xFF10B981), isDark ? const Color(0xFF1A3327) : const Color(0xFFE8F8F0)),
-                  title: 'Message retention',
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                      decoration: BoxDecoration(color: isDark ? const Color(0xFF1A3327) : const Color(0xFFE8F8F0), borderRadius: BorderRadius.circular(12)),
-                      child: Text('$_retentionDays days', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF059669))),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(Icons.info_outline_rounded, color: Color(0xFF8F8BA0), size: 19),
-                  ]),
-                  onTap: _showMessageRetentionInfo,
+                Expanded(
+                  child: SettingsFeatureTile(
+                    title: 'Message retention',
+                    icon: Icons.history_rounded,
+                    tint: const Color(0xFFDCD5FF),
+                    trailing: valuePill('$_retentionDays days'),
+                    onTap: _showMessageRetentionInfo,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SettingsFeatureTile(
+                    title: 'Quick reaction emojis',
+                    icon: Icons.sentiment_satisfied_alt_rounded,
+                    tint: const Color(0xFFC9D4FF),
+                    trailing: valuePill('${_quickReactionEmojis.length}/$maxQuickReactionEmojiCount'),
+                    onTap: _showQuickReactionSettings,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 24),
 
-            // QUICK REACTIONS Section
-            _sectionHeader('QUICK REACTIONS'),
-            _groupedCard(
-              context,
-              children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.sentiment_satisfied_alt_rounded,
-                    const Color(0xFFD97706),
-                    isDark ? const Color(0xFF382A1B) : const Color(0xFFFEF3C7),
-                  ),
-                  title: 'Quick reaction emojis',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${_quickReactionEmojis.length}/$maxQuickReactionEmojiCount',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF8F8BA0),
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                  onTap: _showQuickReactionSettings,
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // CHAT DISPLAY & TYPOGRAPHY Section
             _sectionHeader('CHAT DISPLAY & TYPOGRAPHY'),
-            _groupedCard(
+            _surfacePanel(
               context,
-              children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.link_rounded,
-                    const Color(0xFF2563EB),
-                    isDark ? const Color(0xFF1E293B) : const Color(0xFFDBEAFE),
-                  ),
-                  title: 'Link previews',
-                  trailing: _purpleSwitch(
-                    value: settings.chatLinkPreviews,
-                    onChanged: settings.setChatLinkPreviews,
-                    context: context,
-                  ),
+              _SettingsRow(
+                leading: _iconBox(
+                  Icons.link_rounded,
+                  const Color(0xFF5143CF),
+                  isDark ? const Color(0xFF302B50) : const Color(0xFFD6E2FF),
                 ),
-                _ChatTypographySliderRow(
-                  icon: Icons.text_fields_rounded,
-                  iconColor: const Color(0xFF8B5CF6),
-                  iconBgColor: isDark ? const Color(0xFF291E3B) : const Color(0xFFF3E8FF),
-                  title: 'Message text size',
-                  value: settings.messageTextSize,
-                  min: 0.85,
-                  max: 1.25,
-                  divisions: 8,
-                  onChanged: settings.setMessageTextSize,
-                ),
-                _ChatTypographySliderRow(
-                  icon: Icons.format_size_rounded,
-                  iconColor: const Color(0xFFEC4899),
-                  iconBgColor: isDark ? const Color(0xFF3B1D2C) : const Color(0xFFFCE7F3),
-                  title: 'Chat labels size',
-                  value: settings.chatLabelSize,
-                  min: 0.8,
-                  max: 1.4,
-                  divisions: 6,
-                  onChanged: settings.setChatLabelSize,
-                ),
-              ],
+                title: 'Link previews',
+                trailing: toggle(settings.chatLinkPreviews, settings.setChatLinkPreviews),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _surfacePanel(
+              context,
+              _ChatTypographySliderRow(
+                icon: Icons.text_fields_rounded,
+                iconColor: const Color(0xFF5143CF),
+                iconBgColor: isDark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
+                title: 'Message text size',
+                value: settings.messageTextSize,
+                min: 0.85,
+                max: 1.25,
+                divisions: 8,
+                onChanged: settings.setMessageTextSize,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _surfacePanel(
+              context,
+              _ChatTypographySliderRow(
+                icon: Icons.format_size_rounded,
+                iconColor: const Color(0xFF5143CF),
+                iconBgColor: isDark ? const Color(0xFF302B50) : const Color(0xFFC9D4FF),
+                title: 'Chat labels size',
+                value: settings.chatLabelSize,
+                min: 0.8,
+                max: 1.4,
+                divisions: 6,
+                onChanged: settings.setChatLabelSize,
+              ),
             ),
             const SizedBox(height: 24),
 
-            // Chat history and its encryption identity are recovered together.
             _sectionHeader('CHAT BACKUP & ENCRYPTION'),
-            _groupedCard(context, children: [
-              _SettingsRow(
-                leading: _iconBox(Icons.backup_rounded, const Color(0xFF6366F1),
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE)),
-                title: 'Chat backup & encryption',
-                trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF8F8BA0), size: 20),
-                onTap: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => const BackupRestoreScreen(),
-                )),
+            SettingsFeatureTile(
+              title: 'Chat backup & encryption',
+              icon: Icons.cloud_upload_outlined,
+              tint: lavender,
+              height: 132,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const BackupRestoreScreen()),
               ),
-            ]),
+            ),
 
             const SizedBox(height: 32),
-            const Center(
+            Center(
               child: Text(
                 'NOVYN · YOUR SPACE, YOUR PEOPLE',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.5,
-                  color: Color(0xFFA19DB5),
+                  color: isDark ? const Color(0xFFAAA8C6) : const Color(0xFF918BAF),
                 ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _surfacePanel(BuildContext context, Widget child) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF201E2C) : Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: dark ? const Color(0xFF3A3554) : const Color(0xFFE6E1F2),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 
