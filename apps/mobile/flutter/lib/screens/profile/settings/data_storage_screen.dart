@@ -467,24 +467,31 @@ class _ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
 
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
       child: Row(
         children: [
-          InkWell(
-            onTap: () {
-              HapticService.vibrate(NovynHapticType.light);
-              onBack();
-            },
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: ink,
-                size: 20,
+          Material(
+            color: dark ? const Color(0xFF211F35) : Colors.white,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: () {
+                HapticService.vibrate(NovynHapticType.light);
+                onBack();
+              },
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: dark ? const Color(0xFF49435F) : const Color(0xFFE5E0F0),
+                  ),
+                ),
+                child: Icon(Icons.chevron_left_rounded, color: ink, size: 27),
               ),
             ),
           ),
@@ -494,9 +501,9 @@ class _ScreenHeader extends StatelessWidget {
               title,
               style: TextStyle(
                 color: ink,
-                fontSize: 24,
+                fontSize: 23,
                 fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
+                letterSpacing: -0.45,
               ),
             ),
           ),
@@ -505,6 +512,7 @@ class _ScreenHeader extends StatelessWidget {
     );
   }
 }
+
 
 class _SettingsRow extends StatelessWidget {
   final Widget? leading;
