@@ -9,6 +9,7 @@ class SettingsFeatureTile extends StatelessWidget {
     required this.icon,
     required this.tint,
     this.trailing,
+    this.stackTrailing = false,
     this.onTap,
     this.height = 142,
     this.iconColor = const Color(0xFF29243F),
@@ -19,6 +20,7 @@ class SettingsFeatureTile extends StatelessWidget {
   final IconData icon;
   final Color tint;
   final Widget? trailing;
+  final bool stackTrailing;
   final VoidCallback? onTap;
   final double height;
   final Color iconColor;
@@ -46,57 +48,96 @@ class SettingsFeatureTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         child: Container(
           height: height,
-          padding: const EdgeInsets.all(17),
+          padding: EdgeInsets.all(stackTrailing ? 12 : 17),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
             border: dark
                 ? Border.all(color: tint.withValues(alpha: .26))
                 : null,
           ),
-          child: Stack(
-            children: [
-              Align(
-                alignment: Alignment.topLeft,
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: iconColor, size: 23),
-                ),
-              ),
-              if (trailing != null)
-                Align(
-                  alignment: Alignment.topRight,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 150),
-                    child: trailing!,
-                  ),
-                ),
-              Align(
-                alignment: Alignment.bottomLeft,
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: trailing == null ? 0 : 2,
-                  ),
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: ink,
-                      fontSize: 15.5,
-                      height: 1.15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -.25,
+          child: stackTrailing
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, color: iconColor, size: 21),
                     ),
-                  ),
+                    const SizedBox(height: 5),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 14.5,
+                        height: 1.12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.2,
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox(height: 5),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: trailing!,
+                        ),
+                      ),
+                    ],
+                  ],
+                )
+              : Stack(
+                  children: [
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, color: iconColor, size: 23),
+                      ),
+                    ),
+                    if (trailing != null)
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: trailing!,
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: trailing == null ? 0 : 2,
+                        ),
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 15.5,
+                            height: 1.15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -.25,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
       ),
     );
