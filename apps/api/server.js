@@ -3640,7 +3640,7 @@ function applyLoadedState(parsed) {
           fromKey: normalizeName(request?.fromKey),
           createdAt: toDisplayName(request?.createdAt),
           updatedAt: toDisplayName(request?.updatedAt),
-        })).filter((request) => request.fromKey && users.has(request.fromKey)).slice(-100)
+        })).filter((request) => request.fromKey).slice(-100)
       : [];
     user.buddyStats = entry.buddyStats && typeof entry.buddyStats === "object" && !Array.isArray(entry.buddyStats) ? entry.buddyStats : {};
     user.blockedUsers = new Set((entry.blockedUsers || []).map(normalizeName).filter(Boolean));
@@ -11663,7 +11663,7 @@ io.on("connection", (socket) => {
         });
       }
     }
-    respond({ ok: true, id: result.message.id });
+    respond({ ok: true, id: result.message.id, pendingRequest: result.pendingRequest === true });
     if (result.existing) {
       socket.emit("private_message", result.message);
       emitMessageStatus(result.message);
