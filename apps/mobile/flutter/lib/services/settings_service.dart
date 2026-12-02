@@ -1426,14 +1426,22 @@ class SettingsService extends ChangeNotifier {
   Future<void> setStealthMode(bool v) async {
     if (v == _stealthModeEnabled) return;
 
-    // Commit the in-memory value only after the device confirms persistence.
-    final saved = await _prefs.setBool(_kStealthMode, v);
-    if (!saved) {
-      throw StateError('Your device could not save the Stealth Mode setting.');
-    }
-
+    // Reflect the user's choice immediately so the switch never waits for
+    // platform storage. Roll back if the local write cannot be committed.
+    final previous = _stealthModeEnabled;
     _stealthModeEnabled = v;
     notifyListeners();
+
+    try {
+      final saved = await _prefs.setBool(_kStealthMode, v);
+      if (!saved) {
+        throw StateError('Your device could not save the Stealth Mode setting.');
+      }
+    } catch (_) {
+      _stealthModeEnabled = previous;
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> setPanicPin(String? pin) async {
