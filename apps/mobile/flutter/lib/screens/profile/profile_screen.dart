@@ -2181,8 +2181,8 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final isDark = theme.brightness == Brightness.dark;
     final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     final muted = isDark ? const Color(0xFFB8B3D2) : const Color(0xFF716B8E);
-    final cardColor = isDark ? const Color(0xFF211F35) : const Color(0xFFEAE7FF);
-    final cornerGlow = isDark ? const Color(0xFF302B50) : const Color(0xFFD9D4FF);
+    final cardColor = isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF);
+    final cornerGlow = isDark ? const Color(0xFF3B3460) : const Color(0xFFC8BFFF);
     final outline = isDark ? const Color(0xFF514B70) : const Color(0xFF292337);
     final statusSurface = isDark ? const Color(0xFF171622) : Colors.white;
     final qrSurface = isDark ? const Color(0xFF6D5DFC) : const Color(0xFF29234F);
