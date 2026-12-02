@@ -29,6 +29,22 @@ void main() {
       expect(preferences.getBool('stealth_mode_enabled'), isTrue);
     });
 
+    test('advances the revision when the selected value changes', () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsService();
+
+      await settings.load();
+      final initialRevision = settings.stealthModeRevision;
+
+      await settings.setStealthMode(true);
+      final enabledRevision = settings.stealthModeRevision;
+
+      expect(enabledRevision, greaterThan(initialRevision));
+
+      await settings.setStealthMode(false);
+      expect(settings.stealthModeRevision, greaterThan(enabledRevision));
+    });
+
     test('persists changes and restores the saved value on load', () async {
       SharedPreferences.setMockInitialValues({});
       final settings = SettingsService();
