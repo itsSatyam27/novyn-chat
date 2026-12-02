@@ -958,39 +958,72 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
         borderRadius: BorderRadius.circular(26),
         child: Container(
           height: height,
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(footer != null ? 12 : 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
             border: dark
                 ? Border.all(color: tint.withValues(alpha: .24))
                 : null,
           ),
-          child: Stack(
-            children: [
-              Align(
-                alignment: Alignment.topLeft,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, size: 21, color: iconColor),
-                ),
-              ),
-              if (trailing != null)
-                Align(
-                  alignment: Alignment.topRight,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 130),
-                    child: trailing,
-                  ),
-                ),
-              Align(
-                alignment: Alignment.bottomLeft,
-                child: footer == null
-                    ? Text(
+          child: footer != null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, size: 19, color: iconColor),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 14.5,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.2,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: footer,
+                    ),
+                  ],
+                )
+              : Stack(
+                  children: [
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, size: 21, color: iconColor),
+                      ),
+                    ),
+                    if (trailing != null)
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 130),
+                          child: trailing,
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Text(
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1001,30 +1034,10 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                           fontWeight: FontWeight.w700,
                           letterSpacing: -.2,
                         ),
-                      )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: ink,
-                              fontSize: 14.5,
-                              height: 1.15,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -.2,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          footer,
-                        ],
                       ),
-              ),
-            ],
-          ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
@@ -1081,7 +1094,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Profile photo',
                 icon: Icons.account_circle_outlined,
                 tint: const Color(0xFFF9C9DD),
-                height: 118,
+                height: 128,
                 footer: _privacyPill(
                   _label(profilePhoto),
                   () => _choose(
@@ -1122,7 +1135,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Who can call me',
                 icon: Icons.call_outlined,
                 tint: const Color(0xFFBDEEDC),
-                height: 124,
+                height: 136,
                 footer: _privacyPill(
                   _label(calls),
                   () => _choose(
