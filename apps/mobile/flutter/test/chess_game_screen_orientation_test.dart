@@ -66,6 +66,17 @@ void main() {
     expect(find.text('Rotate your phone to play Chess'), findsNothing);
     expect(find.byType(GridView), findsOneWidget);
 
+    // Pawns must use a vector painter, not the Android colored-emoji glyph.
+    final whitePawn = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('chess-piece-52')),
+    );
+    final blackPawn = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('chess-piece-12')),
+    );
+    expect(whitePawn.painter, isNotNull);
+    expect(blackPawn.painter, isNotNull);
+    expect(find.text('♟︎'), findsNothing);
+
     expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsNothing);
     expect(find.text('Mic'), findsNothing);
     expect(find.text('Speaker'), findsNothing);
