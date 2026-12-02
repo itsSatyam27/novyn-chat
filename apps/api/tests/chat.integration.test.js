@@ -236,8 +236,9 @@ test('localhost discovery, requests, reconnect state, and private media', { time
     'block_message_request', { username: 'mallory' },
   );
   assert.equal(blockedMallory.ok, true);
-  const blockedSafety = await alice.socket.timeout(3000).emitWithAck('get_safety_state', {});
-  assert.ok((blockedSafety.blocked || []).includes('mallory'));
+  const safetyNotice = event(alice.socket, 'safety_state_updated', (payload) => (payload?.blocked || []).includes('mallory'));
+  const blockedSafety = await safetyNotice;
+  assert.ok(blockedSafety.blocked.includes('mallory'));
   const blockedMessageAttempt = await mallory.socket.timeout(3000).emitWithAck('private_message', {
     to: 'alice',
     text: 'Trying again',
