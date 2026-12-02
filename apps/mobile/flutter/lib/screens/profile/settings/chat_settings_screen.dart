@@ -365,7 +365,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                   child: SettingsFeatureTile(
                     title: 'Message preview',
                     icon: Icons.visibility_outlined,
-                    tint: const Color(0xFFC5F0E5),
+                    tint: const Color(0xFFD6E2FF),
                     trailing: toggle(settings.messagePreview, settings.setMessagePreview),
                   ),
                 ),
