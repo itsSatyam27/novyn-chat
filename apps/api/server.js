@@ -2558,6 +2558,7 @@ function createUserRecord(username) {
     groups: new Set(),
     requests: new Set(),
     requestNotes: {},
+    messageRequests: [],
     buddyStats: {},
     unread: new Map(),
     blockedUsers: new Set(),
@@ -2637,6 +2638,7 @@ function serializeState() {
       groups: Array.from(user.groups || []),
       requests: Array.from(user.requests),
       requestNotes: user.requestNotes || {},
+      messageRequests: Array.isArray(user.messageRequests) ? user.messageRequests.slice(0, 100) : [],
       buddyStats: user.buddyStats || {},
       unread: Array.from(user.unread.entries()),
       blockedUsers: Array.from(user.blockedUsers || []),
@@ -3569,6 +3571,9 @@ function hydrateMessage(rawMessage) {
     pinnedAt: toDisplayName(message.pinnedAt) || null,
     pinnedBy: toDisplayName(message.pinnedBy) || "",
     reactions: message.reactions || {},
+    ...(message.messageRequestStatus === "pending" && message.messageRequestFromKey
+      ? { messageRequestStatus: "pending", messageRequestFromKey: normalizeName(message.messageRequestFromKey) }
+      : {}),
     poll: message.poll || null,
     game: message.game || null,
     ciphertext: toDisplayName(message.ciphertext) || undefined,
@@ -3630,6 +3635,13 @@ function applyLoadedState(parsed) {
     user.groups = new Set((entry.groups || []).map(normalizeGroupId).filter(Boolean));
     user.requests = new Set((entry.requests || []).map(normalizeName).filter(Boolean));
     user.requestNotes = entry.requestNotes && typeof entry.requestNotes === "object" && !Array.isArray(entry.requestNotes) ? entry.requestNotes : {};
+    user.messageRequests = Array.isArray(entry.messageRequests)
+      ? entry.messageRequests.map((request) => ({
+          fromKey: normalizeName(request?.fromKey),
+          createdAt: toDisplayName(request?.createdAt),
+          updatedAt: toDisplayName(request?.updatedAt),
+        })).filter((request) => request.fromKey && users.has(request.fromKey)).slice(-100)
+      : [];
     user.buddyStats = entry.buddyStats && typeof entry.buddyStats === "object" && !Array.isArray(entry.buddyStats) ? entry.buddyStats : {};
     user.blockedUsers = new Set((entry.blockedUsers || []).map(normalizeName).filter(Boolean));
     user.mutedUsers = new Set((entry.mutedUsers || []).map(normalizeName).filter(Boolean));
@@ -4679,15 +4691,30 @@ function deliverFriendMessage(params = {}) {
   const me = users.get(fromKey);
   const friend = users.get(toKey);
   const isSelf = fromKey === toKey;
-  const canReceiveMessage = isSelf || friend?.messagePrivacy === "everyone" || (friend?.messagePrivacy === "friends" && me?.friends?.has(toKey));
+  const conversationKey = getConversationKey(fromKey, toKey);
+  const existingConversation = conversations.get(conversationKey) || [];
+  const hasAcceptedConversation = existingConversation.some((message) => message?.messageRequestStatus !== "pending");
+  const hasIncomingRequestFromPeer = (Array.isArray(me?.messageRequests) ? me.messageRequests : [])
+    .some((request) => normalizeName(request?.fromKey) === toKey);
+  const isMessageRequest = !isSelf && !me?.friends?.has(toKey) && !hasAcceptedConversation;
+  const canReceiveMessage = isSelf || (
+    !hasIncomingRequestFromPeer &&
+    (hasAcceptedConversation || friend?.messagePrivacy === "everyone" ||
+      (friend?.messagePrivacy === "friends" && me?.friends?.has(toKey)))
+  );
   if (!me || !friend || (!isSelf && !canReceiveMessage)) {
-    return { ok: false, code: "privacy", message: "This user only accepts messages from friends." };
+    return {
+      ok: false,
+      code: "privacy",
+      message: hasIncomingRequestFromPeer
+        ? "Accept or delete this message request before replying."
+        : "This user only accepts messages from friends.",
+    };
   }
   if (usersAreBlocked(fromKey, toKey)) {
     return { ok: false, code: "blocked", friend };
   }
 
-  const conversationKey = getConversationKey(fromKey, toKey);
   if (clientTempId) {
     const existing = findMessageByClientTempId(conversationKey, fromKey, toKey, clientTempId, "friend");
     if (existing) {
@@ -4718,8 +4745,8 @@ function deliverFriendMessage(params = {}) {
     text,
     timestamp,
     expiresAt,
-    deliveredAt: recipientSocketId ? timestamp : null,
-    seenAt: recipientViewing && friend.readReceiptsEnabled !== false ? timestamp : null,
+    deliveredAt: recipientSocketId && !isMessageRequest ? timestamp : null,
+    seenAt: !isMessageRequest && recipientViewing && friend.readReceiptsEnabled !== false ? timestamp : null,
     attachment: params.attachment,
     replyTo: params.replyTo,
     poll: params.poll,
@@ -4732,9 +4759,42 @@ function deliverFriendMessage(params = {}) {
     clientTempId,
   });
 
-  const conversation = conversations.get(conversationKey) || [];
+  const conversation = existingConversation;
+  if (isMessageRequest) {
+    message.messageRequestStatus = "pending";
+    message.messageRequestFromKey = fromKey;
+  }
   conversation.push(message);
   conversations.set(conversationKey, conversation);
+
+  if (isMessageRequest) {
+    friend.messageRequests = Array.isArray(friend.messageRequests) ? friend.messageRequests : [];
+    let request = friend.messageRequests.find((entry) => normalizeName(entry?.fromKey) === fromKey);
+    if (!request) {
+      request = { fromKey, createdAt: timestamp, updatedAt: timestamp };
+      friend.messageRequests.push(request);
+      friend.messageRequests = friend.messageRequests.slice(-100);
+    }
+    request.updatedAt = timestamp;
+    runRetentionMaintenance();
+    emitMessageRequests(fromKey);
+    emitMessageRequests(toKey);
+    if (!recipientViewing && !isMutedBy(friend, fromKey)) {
+      void sendPushToUser(toKey, {
+        type: "message",
+        title: me.displayName || me.username,
+        body: "Sent you a message request",
+        tag: `message-request-${fromKey}`,
+        eventId: `message-request:${fromKey}:${message.id}`,
+        url: "/",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/novyn-badge.svg",
+      });
+    }
+    schedulePersist();
+    return { ok: true, existing: false, pendingRequest: true, message, me, friend };
+  }
+
   recordBuddyActivity(fromKey, toKey, message);
   runRetentionMaintenance();
 
@@ -5576,7 +5636,8 @@ function buildFriendList(forUser) {
   const knownDirectKeys = new Set(validFriendKeys);
   for (const [otherKey, other] of users.entries()) {
     if (otherKey === userKey || !other?.isRegistered || knownDirectKeys.has(otherKey)) continue;
-    if (!conversations.get(getConversationKey(userKey, otherKey))?.length) continue;
+    const directMessages = conversations.get(getConversationKey(userKey, otherKey)) || [];
+    if (!directMessages.length || directMessages.every((message) => message?.messageRequestStatus === "pending")) continue;
     if (usersAreBlocked(userKey, otherKey)) continue;
     knownDirectKeys.add(otherKey);
   }
@@ -5737,6 +5798,70 @@ function emitRequests(username) {
   });
 
   io.to(socketId).emit("requests_updated", { requests });
+}
+
+function buildMessageRequestPreview(message) {
+  if (!message) return "Message";
+  if (message.isEncrypted) return "Encrypted message";
+  const attachmentKind = toDisplayName(message.attachment?.kind).toLowerCase();
+  if (attachmentKind === "image") return "Photo";
+  if (attachmentKind === "video") return "Video";
+  if (attachmentKind === "audio" || attachmentKind === "voice") return "Voice message";
+  if (message.attachment) return "Attachment";
+  return toDisplayName(message.text).slice(0, 140) || "Message";
+}
+
+function buildMessageRequestsSnapshot(username) {
+  const userKey = normalizeName(username);
+  const user = users.get(userKey);
+  if (!user) return { incoming: [], sent: [] };
+  const incoming = (Array.isArray(user.messageRequests) ? user.messageRequests : [])
+    .map((request) => {
+      const senderKey = normalizeName(request?.fromKey);
+      const sender = users.get(senderKey);
+      const messages = (conversations.get(getConversationKey(userKey, senderKey)) || [])
+        .filter((message) => message?.messageRequestStatus === "pending" && normalizeName(message.messageRequestFromKey) === senderKey);
+      if (!sender || !messages.length || usersAreBlocked(userKey, senderKey)) return null;
+      const last = messages[messages.length - 1];
+      return {
+        username: sender.username || senderKey,
+        displayName: sender.displayName || sender.username || senderKey,
+        avatarId: privacyAllows(sender, userKey, "profilePhotoPrivacy") ? (sender.avatarId || "") : "",
+        lastMessage: buildMessageRequestPreview(last),
+        messageCount: messages.length,
+        createdAt: request.createdAt || messages[0].timestamp,
+        updatedAt: request.updatedAt || last.timestamp,
+      };
+    }).filter(Boolean).sort((a, b) => toDisplayName(b.updatedAt).localeCompare(toDisplayName(a.updatedAt)));
+  const sent = [];
+  for (const [recipientKey, recipient] of users.entries()) {
+    if (!recipient?.isRegistered || usersAreBlocked(userKey, recipientKey)) continue;
+    const request = (Array.isArray(recipient.messageRequests) ? recipient.messageRequests : [])
+      .find((entry) => normalizeName(entry?.fromKey) === userKey);
+    if (!request) continue;
+    const messages = (conversations.get(getConversationKey(userKey, recipientKey)) || [])
+      .filter((message) => message?.messageRequestStatus === "pending" && normalizeName(message.messageRequestFromKey) === userKey);
+    if (!messages.length) continue;
+    const last = messages[messages.length - 1];
+    sent.push({
+      username: recipient.username || recipientKey,
+      displayName: recipient.displayName || recipient.username || recipientKey,
+      avatarId: privacyAllows(recipient, userKey, "profilePhotoPrivacy") ? (recipient.avatarId || "") : "",
+      lastMessage: buildMessageRequestPreview(last),
+      messageCount: messages.length,
+      createdAt: request.createdAt || messages[0].timestamp,
+      updatedAt: request.updatedAt || last.timestamp,
+    });
+  }
+  sent.sort((a, b) => toDisplayName(b.updatedAt).localeCompare(toDisplayName(a.updatedAt)));
+  return { incoming, sent };
+}
+
+function emitMessageRequests(username) {
+  const userKey = normalizeName(username);
+  const socketId = onlineUsers.get(userKey);
+  if (!socketId) return;
+  io.to(socketId).emit("message_requests_updated", buildMessageRequestsSnapshot(userKey));
 }
 
 function emitSafetyState(username) {
@@ -6201,6 +6326,7 @@ function buildRegisterSuccessPayload(userKey, user) {
     sentRequests: Array.from(users.values())
       .filter((candidate) => candidate.requests.has(userKey))
       .map((candidate) => candidate.username),
+    messageRequests: buildMessageRequestsSnapshot(userKey),
     safety: {
       blocked: Array.from(user.blockedUsers || [])
         .map((targetKey) => users.get(targetKey)?.username || targetKey),
@@ -6282,6 +6408,7 @@ function finalizeSocketAuthentication(socket, user) {
 
   emitStatusToFriends(userKey);
   emitFriendList(userKey);
+  emitMessageRequests(userKey);
   emitGroupListUpdatesForUser(userKey);
   emitSafetyState(userKey);
   emitDiscoverOnlineToAll();
@@ -10311,6 +10438,127 @@ io.on("connection", (socket) => {
 
     schedulePersist();
     reply({ ok: true, username: friend.username });
+  });
+
+  socket.on("accept_message_request", (payload, callback) => {
+    const respond = typeof callback === "function" ? callback : () => {};
+    const userKey = normalizeName(socket.data.userKey || "");
+    const friendKey = normalizeName(typeof payload === "object" && payload !== null ? payload.username : payload);
+    const me = users.get(userKey);
+    const friend = users.get(friendKey);
+    if (!userKey || !me || !friend || !Array.isArray(me.messageRequests)) {
+      return respond({ ok: false, message: "Message request not found." });
+    }
+    if (!allowSocketAction(socket, "accept_message_request", 30, 60 * 1000)) {
+      return respond({ ok: false, message: "Please wait before updating message requests." });
+    }
+    if (usersAreBlocked(userKey, friendKey)) {
+      return respond({ ok: false, message: "Unblock this user before accepting their request." });
+    }
+    const requestIndex = me.messageRequests.findIndex((request) => normalizeName(request?.fromKey) === friendKey);
+    if (requestIndex < 0) return respond({ ok: false, message: "Message request not found." });
+    runRetentionMaintenance();
+    const conversationKey = getConversationKey(userKey, friendKey);
+    const conversation = conversations.get(conversationKey) || [];
+    const pendingMessages = conversation.filter((message) =>
+      message?.messageRequestStatus === "pending" &&
+      normalizeName(message.messageRequestFromKey) === friendKey
+    );
+    if (!pendingMessages.length) {
+      me.messageRequests.splice(requestIndex, 1);
+      emitMessageRequests(userKey);
+      schedulePersist();
+      return respond({ ok: false, message: "This message request has expired." });
+    }
+    me.messageRequests.splice(requestIndex, 1);
+    const deliveredAt = nowIso();
+    for (const message of pendingMessages) {
+      delete message.messageRequestStatus;
+      delete message.messageRequestFromKey;
+      message.deliveredAt = deliveredAt;
+    }
+    setUnreadCount(me, friendKey, pendingMessages.length);
+    schedulePersist();
+
+    const recipientSocketId = onlineUsers.get(userKey);
+    if (recipientSocketId) {
+      for (const message of pendingMessages) {
+        io.to(recipientSocketId).emit("private_message", riddleForViewer(message, userKey));
+      }
+    }
+    const senderSocketId = onlineUsers.get(friendKey);
+    if (senderSocketId) {
+      io.to(senderSocketId).emit("message_request_accepted", {
+        by: me.username || userKey,
+        messageCount: pendingMessages.length,
+      });
+    }
+    emitFriendList(userKey);
+    emitFriendList(friendKey);
+    emitMessageRequests(userKey);
+    emitMessageRequests(friendKey);
+    respond({ ok: true, username: friend.username, messageCount: pendingMessages.length });
+  });
+
+  socket.on("delete_message_request", (payload, callback) => {
+    const respond = typeof callback === "function" ? callback : () => {};
+    const userKey = normalizeName(socket.data.userKey || "");
+    const friendKey = normalizeName(typeof payload === "object" && payload !== null ? payload.username : payload);
+    const me = users.get(userKey);
+    const friend = users.get(friendKey);
+    if (!userKey || !me || !friend || !Array.isArray(me.messageRequests)) {
+      return respond({ ok: false, message: "Message request not found." });
+    }
+    if (!allowSocketAction(socket, "delete_message_request", 30, 60 * 1000)) {
+      return respond({ ok: false, message: "Please wait before updating message requests." });
+    }
+    const requestIndex = me.messageRequests.findIndex((request) => normalizeName(request?.fromKey) === friendKey);
+    if (requestIndex < 0) return respond({ ok: false, message: "Message request not found." });
+    me.messageRequests.splice(requestIndex, 1);
+    conversations.delete(getConversationKey(userKey, friendKey));
+    setUnreadCount(me, friendKey, 0);
+    setUnreadCount(friend, userKey, 0);
+    const senderSocketId = onlineUsers.get(friendKey);
+    if (senderSocketId) io.to(senderSocketId).emit("message_request_declined", { by: me.username || userKey });
+    emitFriendList(userKey);
+    emitFriendList(friendKey);
+    emitMessageRequests(userKey);
+    emitMessageRequests(friendKey);
+    schedulePersist();
+    respond({ ok: true, username: friend.username });
+  });
+
+  socket.on("block_message_request", (payload, callback) => {
+    const respond = typeof callback === "function" ? callback : () => {};
+    const userKey = normalizeName(socket.data.userKey || "");
+    const friendKey = normalizeName(typeof payload === "object" && payload !== null ? payload.username : payload);
+    const me = users.get(userKey);
+    const friend = users.get(friendKey);
+    if (!userKey || !me || !friend || friendKey === userKey || !Array.isArray(me.messageRequests)) {
+      return respond({ ok: false, message: "Message request not found." });
+    }
+    if (!allowSocketAction(socket, "block_message_request", 30, 60 * 1000)) {
+      return respond({ ok: false, message: "Please wait before updating message requests." });
+    }
+    const requestIndex = me.messageRequests.findIndex((request) => normalizeName(request?.fromKey) === friendKey);
+    if (requestIndex < 0) return respond({ ok: false, message: "Message request not found." });
+    me.messageRequests.splice(requestIndex, 1);
+    if (!(me.blockedUsers instanceof Set)) me.blockedUsers = new Set();
+    me.blockedUsers.add(friendKey);
+    conversations.delete(getConversationKey(userKey, friendKey));
+    setUnreadCount(me, friendKey, 0);
+    setUnreadCount(friend, userKey, 0);
+    const senderSocketId = onlineUsers.get(friendKey);
+    if (senderSocketId) io.to(senderSocketId).emit("message_request_declined", { by: me.username || userKey, blocked: true });
+    emitSafetyState(userKey);
+    emitFriendList(userKey);
+    emitFriendList(friendKey);
+    emitMessageRequests(userKey);
+    emitMessageRequests(friendKey);
+    emitStatusToFriends(userKey);
+    emitStatusToFriends(friendKey);
+    schedulePersist();
+    respond({ ok: true, username: friend.username });
   });
 
   socket.on("remove_friend", (rawFriendName) => {
