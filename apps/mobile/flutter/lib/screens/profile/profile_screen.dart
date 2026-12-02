@@ -2496,6 +2496,13 @@ class _SettingsQuickToggle extends StatefulWidget {
 
 class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
   bool _saving = false;
+  bool _pressed = false;
+
+  bool get _isStealthMode => widget.title == 'Stealth Mode';
+
+  Duration get _switchDuration => _isStealthMode
+      ? const Duration(milliseconds: 320)
+      : const Duration(milliseconds: 240);
 
   Future<void> _handleChanged(bool nextValue) async {
     if (_saving || nextValue == widget.value) return;
@@ -2504,24 +2511,18 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
       await widget.onChanged(nextValue);
     } catch (error) {
       if (!mounted) return;
-      NovynAlert.show(context, 'Could not update ${widget.title}: $error', isError: true);
+      NovynAlert.show(
+        context,
+        'Could not update ' + widget.title + ': ' + error.toString(),
+        isError: true,
+      );
     } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Color get _iconBackground {
-    switch (widget.title) {
-      case 'App Lock':
-        return const Color(0xFFCADFFF);
-      case 'Do Not Disturb':
-        return const Color(0xFFFFCADD);
-      case 'Dark Mode':
-        return const Color(0xFFFFE39A);
-      case 'Stealth Mode':
-        return const Color(0xFFB9EEDC);
-      default:
-        return widget.accent.withValues(alpha: .16);
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _pressed = false;
+        });
+      }
     }
   }
 
@@ -2531,8 +2532,24 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
     final surface = dark ? const Color(0xFF201E2C) : Colors.white;
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     final border = dark ? const Color(0xFF454052) : const Color(0xFFEADFD5);
-    // Keep the glyph dark on the pastel icon chip in both themes for crisp contrast.
-    const iconColor = Color(0xFF282337);
+
+    // Read the live theme accent so the selected track and soft icon palette
+    // follow the user's Appearance accent instead of fixed per-toggle colors.
+    final accent = Theme.of(context).colorScheme.primary;
+    final iconBackground = Color.lerp(
+      Colors.white,
+      accent,
+      dark ? .24 : .16,
+    )!;
+    final iconColor = Color.lerp(
+      const Color(0xFF282337),
+      accent,
+      dark ? .10 : .04,
+    )!;
+
+    const spring = Cubic(.34, 1.56, .64, 1);
+    const trackDuration = Duration(milliseconds: 150);
+    const pressDuration = Duration(milliseconds: 105);
 
     return Material(
       color: surface,
@@ -2558,7 +2575,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: _iconBackground,
+                      color: iconBackground,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
@@ -2572,35 +2589,60 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                       width: 40,
                       height: 28,
                       child: Center(
-                        child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ),
                     )
                   else
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: _saving ? null : () => _handleChanged(!widget.value),
+                      onTapDown: _saving
+                          ? null
+                          : (_) => setState(() => _pressed = true),
+                      onTapUp: _saving
+                          ? null
+                          : (_) {
+                              setState(() => _pressed = false);
+                              _handleChanged(!widget.value);
+                            },
+                      onTapCancel: () {
+                        if (mounted && _pressed) {
+                          setState(() => _pressed = false);
+                        }
+                      },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 320),
-                        curve: Curves.easeInOutCubic,
+                        duration: trackDuration,
+                        curve: Curves.easeOut,
                         width: 46,
                         height: 27,
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                          color: widget.value ? const Color(0xFFFF7048) : const Color(0xFFD7CEC3),
+                          color: widget.value ? accent : const Color(0xFFD7CEC3),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: AnimatedAlign(
-                          duration: const Duration(milliseconds: 320),
-                          curve: Curves.easeInOutCubic,
-                          alignment: widget.value ? Alignment.centerRight : Alignment.centerLeft,
-                          child: Container(
-                            width: 21,
+                          duration: _switchDuration,
+                          curve: spring,
+                          alignment: widget.value
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: AnimatedContainer(
+                            duration: pressDuration,
+                            curve: Curves.easeOutCubic,
+                            width: _pressed ? 27 : 21,
                             height: 21,
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              shape: BoxShape.circle,
+                              borderRadius: BorderRadius.circular(20),
                               boxShadow: [
-                                BoxShadow(color: Colors.black.withValues(alpha: .15), blurRadius: 3, offset: const Offset(0, 1)),
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: .15),
+                                  blurRadius: 3,
+                                  offset: const Offset(0, 1),
+                                ),
                               ],
                             ),
                           ),
@@ -2614,12 +2656,22 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                 widget.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: ink),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: ink,
+                ),
               ),
               const SizedBox(height: 1),
               Text(
                 widget.value ? 'On' : 'Off',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w400, color: dark ? const Color(0xFFAAA8C6) : const Color(0xFF817888)),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w400,
+                  color: dark
+                      ? const Color(0xFFAAA8C6)
+                      : const Color(0xFF817888),
+                ),
               ),
             ],
           ),
