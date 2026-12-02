@@ -385,6 +385,7 @@ class ProfileScreen extends StatelessWidget {
           value: settings.stealthModeEnabled,
           accent: const Color(0xFF289868),
           onChanged: (value) => _toggleStealthMode(context, settings, value),
+          showBusyIndicator: false,
           expanded: expanded,
         );
       default:
@@ -2476,6 +2477,7 @@ class _SettingsQuickToggle extends StatefulWidget {
     required this.value,
     required this.accent,
     required this.onChanged,
+    this.showBusyIndicator = true,
     this.expanded = false,
   });
 
@@ -2485,6 +2487,7 @@ class _SettingsQuickToggle extends StatefulWidget {
   final bool value;
   final Color accent;
   final Future<void> Function(bool) onChanged;
+  final bool showBusyIndicator;
   final bool expanded;
 
   @override
@@ -2564,7 +2567,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                       color: iconColor,
                     ),
                   ),
-                  if (_saving)
+                  if (_saving && widget.showBusyIndicator)
                     const SizedBox(
                       width: 40,
                       height: 28,
@@ -2575,9 +2578,10 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                   else
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => _handleChanged(!widget.value),
+                      onTap: _saving ? null : () => _handleChanged(!widget.value),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
+                        duration: const Duration(milliseconds: 320),
+                        curve: Curves.easeInOutCubic,
                         width: 46,
                         height: 27,
                         padding: const EdgeInsets.all(3),
@@ -2586,8 +2590,8 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: AnimatedAlign(
-                          duration: const Duration(milliseconds: 180),
-                          curve: Curves.easeOut,
+                          duration: const Duration(milliseconds: 320),
+                          curve: Curves.easeInOutCubic,
                           alignment: widget.value ? Alignment.centerRight : Alignment.centerLeft,
                           child: Container(
                             width: 21,
