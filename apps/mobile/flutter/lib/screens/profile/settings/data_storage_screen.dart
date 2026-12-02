@@ -57,7 +57,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                   child: SettingsFeatureTile(
                     title: 'Wi-Fi Networks',
                     icon: Icons.wifi_rounded,
-                    tint: const Color(0xFFDCD5FF),
+                    tint: const Color(0xFFBDEEDC),
                     height: 154,
                     trailing: _whiteValuePill(
                       _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
@@ -71,7 +71,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                   child: SettingsFeatureTile(
                     title: 'Mobile data',
                     icon: Icons.smartphone_rounded,
-                    tint: const Color(0xFFC9D4FF),
+                    tint: const Color(0xFFFFCBB8),
                     height: 154,
                     trailing: _whiteValuePill(
                       _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
@@ -88,7 +88,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             SettingsFeatureTile(
               title: 'Media quality',
               icon: Icons.high_quality_outlined,
-              tint: const Color(0xFFD6E2FF),
+              tint: const Color(0xFFC9DEFF),
               height: 144,
               trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
               onTap: () => _showQualityChoice(settings),
@@ -99,7 +99,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             SettingsFeatureTile(
               title: 'Your downloads',
               icon: Icons.download_rounded,
-              tint: const Color(0xFFDCD5FF),
+              tint: const Color(0xFFE2D9FF),
               height: 132,
               trailing: Container(
                 width: 38,
