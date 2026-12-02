@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
+import '../../../widgets/settings_feature_tile.dart';
 
 class DataStorageScreen extends StatefulWidget {
   const DataStorageScreen({super.key});
@@ -29,7 +30,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB),
+      backgroundColor: NovynTheme.pageBg(context),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
@@ -40,7 +41,6 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               onBack: () => Navigator.maybePop(context),
             ),
             const SizedBox(height: 10),
-
             _DeviceStorageCard(
               usageKey: _usageRefreshKey,
               clearingCache: _clearingCache,
@@ -53,33 +53,33 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             const SizedBox(height: 24),
 
             _sectionHeader('AUTOMATIC DOWNLOADS'),
-            _groupedCard(
-              context,
+            Row(
               children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.wifi_rounded,
-                    const Color(0xFF0D9488),
-                    isDark ? const Color(0xFF1B3330) : const Color(0xFFE0F7F4),
-                  ),
-                  title: 'Wi-Fi Networks',
-                  trailing: _pillDropdown(
-                    text: _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
+                Expanded(
+                  child: SettingsFeatureTile(
+                    title: 'Wi-Fi Networks',
+                    icon: Icons.wifi_rounded,
+                    tint: const Color(0xFFDCD5FF),
+                    height: 154,
+                    trailing: _whiteValuePill(
+                      _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
+                      context,
+                    ),
                     onTap: () => _showDownloadChoice(settings, isWifi: true),
-                    context: context,
                   ),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.cell_tower_rounded,
-                    const Color(0xFFD97706),
-                    isDark ? const Color(0xFF382A1B) : const Color(0xFFFEF3E2),
-                  ),
-                  title: 'Mobile data',
-                  trailing: _pillDropdown(
-                    text: _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SettingsFeatureTile(
+                    title: 'Mobile data',
+                    icon: Icons.smartphone_rounded,
+                    tint: const Color(0xFFC9D4FF),
+                    height: 154,
+                    trailing: _whiteValuePill(
+                      _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
+                      context,
+                    ),
                     onTap: () => _showDownloadChoice(settings, isWifi: false),
-                    context: context,
                   ),
                 ),
               ],
@@ -87,71 +87,73 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             const SizedBox(height: 24),
 
             _sectionHeader('MEDIA QUALITY'),
-            _groupedCard(
-              context,
-              children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    null,
-                    const Color(0xFF10B981),
-                    isDark ? const Color(0xFF1A3327) : const Color(0xFFE8F8F0),
-                    customIcon: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFF10B981), width: 1.5),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: const Text(
-                          'HL',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF10B981),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  title: 'Media quality',
-                  trailing: _pillDropdown(
-                    text: _qualityLabel(settings.photoQuality),
-                    onTap: () => _showQualityChoice(settings),
-                    context: context,
-                  ),
-                ),
-              ],
+            SettingsFeatureTile(
+              title: 'Media quality',
+              icon: Icons.high_quality_outlined,
+              tint: const Color(0xFFD6E2FF),
+              height: 144,
+              trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
+              onTap: () => _showQualityChoice(settings),
             ),
             const SizedBox(height: 24),
 
             _sectionHeader('DOWNLOADS'),
-            _groupedCard(
-              context,
-              children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.arrow_downward_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
-                  title: 'Your downloads',
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: Color(0xFF8F8BA0),
-                    size: 20,
-                  ),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const YourDownloadsScreen()),
-                  ).then((_) {
-                    if (mounted) setState(() => _usageRefreshKey++);
-                  }),
+            SettingsFeatureTile(
+              title: 'Your downloads',
+              icon: Icons.download_rounded,
+              tint: const Color(0xFFDCD5FF),
+              height: 132,
+              trailing: Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
                 ),
-              ],
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 19,
+                ),
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const YourDownloadsScreen()),
+              ).then((_) {
+                if (mounted) setState(() => _usageRefreshKey++);
+              }),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _whiteValuePill(String value, BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF5143CF),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 3),
+          const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF5143CF), size: 17),
+        ],
       ),
     );
   }
