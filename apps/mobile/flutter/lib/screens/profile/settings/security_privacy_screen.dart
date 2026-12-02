@@ -11,6 +11,7 @@ import 'active_sessions_screen.dart';
 import 'email_password_screen.dart';
 import 'blocked_users_screen.dart';
 import '../../../theme/novyn_theme.dart';
+import '../../../widgets/settings_feature_tile.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 class SecurityPrivacyScreen extends StatelessWidget {
@@ -23,21 +24,38 @@ class SecurityPrivacyScreen extends StatelessWidget {
     final settings = context.watch<SettingsService>();
     final socket = context.read<SocketService>();
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+
+    Widget appLockSwitch() => Transform.scale(
+          scale: .82,
+          alignment: Alignment.topRight,
+          child: _purpleSwitch(
+            value: settings.appLockEnabled,
+            onChanged: (value) => _handleAppLockToggle(context, settings, value),
+            context: context,
+          ),
+        );
 
     return Scaffold(
-      backgroundColor: dark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB),
+      backgroundColor: NovynTheme.pageBg(context),
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
           children: [
+            _ScreenHeader(
+              title: category == 'privacy'
+                  ? 'Privacy Controls'
+                  : category == 'security'
+                      ? 'Account Security'
+                      : category == 'device'
+                          ? 'Device & Account'
+                          : category == 'danger'
+                              ? 'Danger Zone'
+                              : 'Security & Privacy',
+              onBack: () => Navigator.maybePop(context),
+            ),
+            const SizedBox(height: 10),
             if (category == 'privacy') ...[
-              _ScreenHeader(
-                title: 'Privacy Controls',
-                onBack: () => Navigator.maybePop(context),
-              ),
-              const SizedBox(height: 10),
               _PrivacyDashboard(
                 lastSeen: settings.lastSeenVisibility,
                 profilePhoto: settings.profilePhotoVisibility,
@@ -50,155 +68,87 @@ class SecurityPrivacyScreen extends StatelessWidget {
                 onDndChanged: settings.setDoNotDisturbEnabled,
               ),
             ] else ...[
-              Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 18),
-                child: Row(
-                  children: [
-                    if (Navigator.canPop(context)) ...[
-                      InkWell(
-                        onTap: () {
-                          HapticService.vibrate(NovynHapticType.light);
-                          Navigator.maybePop(context);
-                        },
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                          child: Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: ink,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                    ],
-                    Expanded(
-                      child: Text(
-                        category == null
-                            ? 'Security & Privacy'
-                            : switch (category) {
-                                'security' => 'Account Security',
-                                'device' => 'Device & Account',
-                                'danger' => 'Danger Zone',
-                                _ => 'Security & Privacy',
-                              },
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-
               if (category == null) ...[
                 _sectionHeader('MANAGE'),
-                _groupedCard(
-                  context,
-                  children: [
-                    _SettingsRow(
-                      leading: _iconBox(
-                        Icons.remove_red_eye_outlined,
-                        const Color(0xFF10B981),
-                        dark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
-                      ),
-                      title: 'Privacy Controls',
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF8F8BA0),
-                        size: 20,
-                      ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const SecurityPrivacyScreen(category: 'privacy'),
-                        ),
-                      ),
+                SettingsFeatureTile(
+                  title: 'Privacy Controls',
+                  icon: Icons.visibility_outlined,
+                  tint: const Color(0xFFC5F0E5),
+                  height: 136,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SecurityPrivacyScreen(category: 'privacy'),
                     ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 24),
               ],
 
               if (category == null || category == 'security') ...[
                 _sectionHeader('SIGN-IN & DEVICE PROTECTION'),
-                _groupedCard(
-                  context,
+                Row(
                   children: [
-                    _SettingsRow(
-                      leading: _iconBox(
-                        Icons.alternate_email_rounded,
-                        const Color(0xFF10B981),
-                        dark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
-                      ),
-                      title: 'Account Info',
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF8F8BA0),
-                        size: 20,
-                      ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const AccountInfoScreen()),
+                    Expanded(
+                      child: SettingsFeatureTile(
+                        title: 'Account Info',
+                        icon: Icons.alternate_email_rounded,
+                        tint: const Color(0xFFD6E2FF),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AccountInfoScreen()),
+                        ),
                       ),
                     ),
-                    _SettingsRow(
-                      leading: _iconBox(
-                        Icons.devices_rounded,
-                        const Color(0xFF2563EB),
-                        dark ? const Color(0xFF1E293B) : const Color(0xFFDBEAFE),
-                      ),
-                      title: 'Active Sessions',
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF8F8BA0),
-                        size: 20,
-                      ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const ActiveSessionsScreen()),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SettingsFeatureTile(
+                        title: 'Active Sessions',
+                        icon: Icons.devices_rounded,
+                        tint: const Color(0xFFC9D4FF),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ActiveSessionsScreen()),
+                        ),
                       ),
                     ),
-                    _SettingsRow(
-                      leading: _iconBox(
-                        Icons.verified_user_outlined,
-                        const Color(0xFF6366F1),
-                        dark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
-                      ),
-                      title: 'Two-Factor Authentication',
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF8F8BA0),
-                        size: 20,
-                      ),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const TwoFactorScreen()),
-                      ),
-                    ),
-                    _SettingsRow(
-                      leading: _iconBox(
-                        Icons.lock_outline_rounded,
-                        const Color(0xFFD97706),
-                        dark ? const Color(0xFF382A1B) : const Color(0xFFFEF3C7),
-                      ),
-                      title: 'App Lock',
-                      trailing: _purpleSwitch(
-                        value: settings.appLockEnabled,
-                        onChanged: (v) => _handleAppLockToggle(context, settings, v),
-                        context: context,
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SettingsFeatureTile(
+                        title: 'Two-Factor Authentication',
+                        icon: Icons.verified_user_outlined,
+                        tint: const Color(0xFFDCD5FF),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const TwoFactorScreen()),
+                        ),
                       ),
                     ),
-                    if (settings.appLockEnabled) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SettingsFeatureTile(
+                        title: 'App Lock',
+                        icon: Icons.lock_outline_rounded,
+                        tint: const Color(0xFFC5F0E5),
+                        trailing: appLockSwitch(),
+                      ),
+                    ),
+                  ],
+                ),
+                if (settings.appLockEnabled) ...[
+                  const SizedBox(height: 12),
+                  _groupedCard(
+                    context,
+                    children: [
                       _SettingsRow(
                         leading: _iconBox(
                           Icons.timer_outlined,
-                          const Color(0xFF6366F1),
-                          dark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
+                          const Color(0xFF5143CF),
+                          dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
                         ),
                         title: 'Auto-lock',
                         trailing: _pillDropdown(
@@ -210,11 +160,11 @@ class SecurityPrivacyScreen extends StatelessWidget {
                       _SettingsRow(
                         leading: _iconBox(
                           Icons.password_rounded,
-                          const Color(0xFF6366F1),
-                          dark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
+                          const Color(0xFF5143CF),
+                          dark ? const Color(0xFF302B50) : const Color(0xFFD6E2FF),
                         ),
                         title: 'Change PIN',
-                        trailing: Icon(
+                        trailing: const Icon(
                           Icons.chevron_right_rounded,
                           color: Color(0xFF8F8BA0),
                           size: 20,
@@ -227,36 +177,21 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         ),
                       ),
                     ],
-                  ],
-                ),
+                  ),
+                ],
                 const SizedBox(height: 24),
               ],
 
               if (category == null || category == 'device' || category == 'danger') ...[
                 _sectionHeader('CHAT PRIVACY & ACCOUNT ACTIONS'),
-                _groupedCard(
-                  context,
-                  bg: dark ? const Color(0xFF33191B) : const Color(0xFFFFF1EE),
-                  border: Border.all(
-                    color: dark ? const Color(0xFF5A2228) : const Color(0xFFFFDDD7),
-                  ),
-                  children: [
-                    _SettingsRow(
-                      leading: _iconBox(
-                        Icons.delete_outline_rounded,
-                        const Color(0xFFD32F2F),
-                        dark ? const Color(0xFF4A1B20) : const Color(0xFFFDE8E8),
-                      ),
-                      title: 'Delete Account',
-                      titleColor: const Color(0xFFD32F2F),
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFFD32F2F),
-                        size: 20,
-                      ),
-                      onTap: () => _showDeleteAccount(context),
-                    ),
-                  ],
+                SettingsFeatureTile(
+                  title: 'Delete Account',
+                  icon: Icons.delete_outline_rounded,
+                  tint: const Color(0xFFE3DEFF),
+                  iconColor: const Color(0xFF5143CF),
+                  titleColor: dark ? const Color(0xFFFFD7E3) : const Color(0xFF35275E),
+                  height: 136,
+                  onTap: () => _showDeleteAccount(context),
                 ),
               ],
             ],
