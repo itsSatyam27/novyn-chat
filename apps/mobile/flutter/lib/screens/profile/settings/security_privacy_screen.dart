@@ -73,7 +73,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                 SettingsFeatureTile(
                   title: 'Privacy Controls',
                   icon: Icons.visibility_outlined,
-                  tint: const Color(0xFFC5F0E5),
+                  tint: const Color(0xFFD6E2FF),
                   height: 136,
                   onTap: () => Navigator.push(
                     context,
@@ -133,7 +133,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                       child: SettingsFeatureTile(
                         title: 'App Lock',
                         icon: Icons.lock_outline_rounded,
-                        tint: const Color(0xFFC5F0E5),
+                        tint: const Color(0xFFC9D4FF),
                         trailing: appLockSwitch(),
                       ),
                     ),
