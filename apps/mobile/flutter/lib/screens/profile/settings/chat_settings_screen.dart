@@ -302,6 +302,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     const blue = Color(0xFFD6E2FF);
     const lavender = Color(0xFFDCD5FF);
 
