@@ -66,6 +66,17 @@ void main() {
     expect(find.text('Rotate your phone to play Chess'), findsNothing);
     expect(find.byType(GridView), findsOneWidget);
 
+    // White's rank-2 pawns must use the ivory vector painter while Black's
+    // rank-7 pawns use the dark fill, independent of platform font fallback.
+    final whitePawn = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('chess-piece-48')),
+    );
+    final blackPawn = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('chess-piece-8')),
+    );
+    expect((whitePawn.painter as ChessPawnPainter).isWhite, isTrue);
+    expect((blackPawn.painter as ChessPawnPainter).isWhite, isFalse);
+
     expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsNothing);
     expect(find.text('Mic'), findsNothing);
     expect(find.text('Speaker'), findsNothing);
