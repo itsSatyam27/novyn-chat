@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/novyn_alert.dart';
@@ -419,21 +420,83 @@ class ProfileScreen extends StatelessWidget {
     bool enabled,
   ) async {
     final previous = settings.stealthModeEnabled;
+
+    // Persist the optimistic local state, then return control to the toggle.
+    // Server acknowledgement must never hold the switch animation or input.
     try {
       await settings.setStealthMode(enabled);
-      await context.read<SocketService>().updateStealthMode(enabled);
+    } catch (error) {
       if (!context.mounted) return;
       NovynAlert.show(
         context,
-        enabled ? 'Screenshots are blocked in chats.' : 'Screenshots are allowed in chats again.',
+        'Could not save Stealth Mode on this device: $error',
+        isError: true,
+      );
+      return;
+    }
+
+    final revision = settings.stealthModeRevision;
+    final socket = context.read<SocketService>();
+    unawaited(
+      _syncStealthModeInBackground(
+        context,
+        settings,
+        socket,
+        enabled,
+        previous,
+        revision,
+      ),
+    );
+  }
+
+  Future<void> _syncStealthModeInBackground(
+    BuildContext context,
+    SettingsService settings,
+    SocketService socket,
+    bool enabled,
+    bool previous,
+    int revision,
+  ) async {
+    try {
+      await socket.updateStealthMode(enabled);
+
+      // Ignore stale acknowledgements if the user has already changed the
+      // switch again while the earlier request was still in flight.
+      if (!context.mounted ||
+          settings.stealthModeRevision != revision ||
+          settings.stealthModeEnabled != enabled) {
+        return;
+      }
+
+      NovynAlert.show(
+        context,
+        enabled
+            ? 'Screenshots are blocked in chats.'
+            : 'Screenshots are allowed in chats again.',
         title: enabled ? 'Stealth Mode on' : 'Stealth Mode off',
         icon: Icons.visibility_off_rounded,
         tone: NovynAlertTone.violet,
       );
     } catch (error) {
-      await settings.setStealthMode(previous);
+      // Roll back only the exact change that failed. A newer user choice is
+      // never overwritten by a delayed response from an older request.
+      if (settings.stealthModeRevision != revision ||
+          settings.stealthModeEnabled != enabled) {
+        return;
+      }
+
+      try {
+        await settings.setStealthMode(previous);
+      } catch (rollbackError) {
+        debugPrint('[NovynSecurity] Stealth Mode rollback failed: $rollbackError');
+      }
+
       if (!context.mounted) return;
-      NovynAlert.show(context, 'Could not update Stealth Mode: $error', isError: true);
+      NovynAlert.show(
+        context,
+        'Could not sync Stealth Mode: $error',
+        isError: true,
+      );
     }
   }
 
