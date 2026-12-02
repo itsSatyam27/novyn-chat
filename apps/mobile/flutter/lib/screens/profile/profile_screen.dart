@@ -2609,9 +2609,8 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
       widget.accent,
       dark ? .24 : .28,
     )!;
-    final iconColor = dark
-        ? const Color(0xFFF0EFFF)
-        : const Color(0xFF211D2B);
+    // Keep quick-toggle glyphs dark on their pastel tiles in both themes.
+    final iconColor = const Color(0xFF211D2B);
 
     const spring = Cubic(.34, 1.56, .64, 1);
     const trackDuration = Duration(milliseconds: 150);
