@@ -2,7 +2,7 @@ name: Novyn CI
 
 on:
   push:
-    branches: [main, "phase-2", "features/**", "hardening/**", "calls/**", "offline/**"]
+    branches: [main, "phase-2", "features/**", "hardening/**", "calls/**", "offline/**", "redesign-part-2"]
   pull_request:
     branches: [main, "phase-2"]
 
