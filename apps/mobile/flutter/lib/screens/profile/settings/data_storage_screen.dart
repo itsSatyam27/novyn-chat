@@ -130,10 +130,12 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
   }
 
   Widget _whiteValuePill(String value, BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF5143CF);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: dark ? const Color(0xFF29283A) : Colors.white,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
@@ -144,15 +146,15 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF5143CF),
+              style: TextStyle(
+                color: ink,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
           const SizedBox(width: 3),
-          const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF5143CF), size: 17),
+          Icon(Icons.keyboard_arrow_down_rounded, color: ink, size: 17),
         ],
       ),
     );
