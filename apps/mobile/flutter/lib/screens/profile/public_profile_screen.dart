@@ -43,6 +43,32 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _acceptRequest() async {
+    final myUsername = context.read<AuthService>().user?.username ?? '';
+    if (myUsername.isEmpty || _sendingRequest) return;
+    setState(() {
+      _sendingRequest = true;
+      _requestMessage = null;
+    });
+    try {
+      await context.read<FriendService>().acceptRequest(
+        widget.username,
+        myUsername,
+        widget.username,
+      );
+      if (!mounted) return;
+      setState(() {
+        _requestMessage = 'Friend request accepted';
+        _profileFuture = ApiService.getPublicProfile(widget.username);
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _requestMessage = error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) setState(() => _sendingRequest = false);
+    }
+  }
+
   Future<void> _sendRequest() async {
     final myUsername = context.read<AuthService>().user?.username ?? '';
     if (myUsername.isEmpty || myUsername.toLowerCase() == widget.username.toLowerCase()) return;
@@ -145,6 +171,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           final bio = (profile['bio'] ?? '').toString();
           final avatarUrl = (profile['avatarUrl'] ?? '').toString();
           final canReceiveRequests = profile['canReceiveRequests'] == true;
+          final isFriend = profile['isFriend'] == true;
+          final hasIncomingRequest = profile['hasIncomingRequest'] == true;
+          final hasOutgoingRequest = profile['hasOutgoingRequest'] == true;
           final mutualCount = (profile['mutualFriends'] as num?)?.toInt() ?? 0;
           final mutualNames = profile['mutualFriendNames'] is List
               ? (profile['mutualFriendNames'] as List).map((item) => item.toString()).take(3).toList()
@@ -270,7 +299,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 ]),
               ),
               const SizedBox(height: 16),
-              if (!isSelf && canReceiveRequests && !_requestSent) ...[
+              if (!isSelf && !isFriend && !hasIncomingRequest && !hasOutgoingRequest && canReceiveRequests && !_requestSent) ...[
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
                   decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: .045), blurRadius: 18, offset: const Offset(0, 6))]),
@@ -318,8 +347,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFFCE3EE), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.favorite_border_rounded, color: Color(0xFFC12B6F), size: 25)),
                     const SizedBox(width: 11),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Start your buddy bond', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: scheme.onSurface)),
-                      Text('Unlocks once ' + name + ' accepts', style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant)),
+                      Text(isFriend ? 'Your buddy bond' : 'Start your buddy bond', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: scheme.onSurface)),
+                      Text(isFriend ? 'You and ' + name + ' are connected' : 'Unlocks once ' + name + ' accepts', style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant)),
                     ])),
                   ]),
                   const SizedBox(height: 16),
@@ -348,6 +377,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           final profile = snapshot.data;
           final footerName = (profile?['displayName'] ?? profile?['username'] ?? widget.username).toString();
           final canRequest = currentUsername.trim().isNotEmpty && profile?['canReceiveRequests'] == true;
+          final isFriend = profile?['isFriend'] == true;
+          final hasIncomingRequest = profile?['hasIncomingRequest'] == true;
+          final hasOutgoingRequest = profile?['hasOutgoingRequest'] == true;
+          final isSelfProfile = currentUsername.toLowerCase() == widget.username.toLowerCase();
           return SafeArea(
             top: false,
             child: Container(
@@ -358,7 +391,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   width: double.infinity,
                   height: 54,
                   child: FilledButton.icon(
-                    onPressed: isSelf || !canRequest || _requestSent || _sendingRequest ? null : _sendRequest,
+                    onPressed: isSelfProfile || isFriend || hasOutgoingRequest || _requestSent || _sendingRequest || (!hasIncomingRequest && !canRequest)
+                        ? null
+                        : hasIncomingRequest ? _acceptRequest : _sendRequest,
                     style: FilledButton.styleFrom(
                       backgroundColor: scheme.primary,
                       foregroundColor: Colors.white,
@@ -368,15 +403,42 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     ),
                     icon: _sendingRequest
                         ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : Icon(_requestSent ? Icons.check_rounded : Icons.person_add_alt_1_rounded, size: 20),
-                    label: Text(_sendingRequest ? 'Sending request...' : _requestSent ? 'Request sent' : 'Send friend request'),
+                        : Icon(
+                            isFriend || hasOutgoingRequest || _requestSent
+                                ? Icons.check_rounded
+                                : hasIncomingRequest
+                                    ? Icons.person_add_alt_1_rounded
+                                    : Icons.person_add_alt_1_rounded,
+                            size: 20,
+                          ),
+                    label: Text(
+                      _sendingRequest
+                          ? (hasIncomingRequest ? 'Accepting request...' : 'Sending request...')
+                          : isFriend
+                              ? 'Already friends'
+                              : hasIncomingRequest
+                                  ? 'Accept friend request'
+                                  : (hasOutgoingRequest || _requestSent)
+                                      ? 'Request sent'
+                                      : 'Send friend request',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.shield_outlined, size: 15, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
-                  Flexible(child: Text(footerName + ' only sees your name and @handle until you connect', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant))),
+                  Flexible(child: Text(
+                    isFriend
+                        ? 'You are connected on Novyn'
+                        : hasIncomingRequest
+                            ? 'This person has already sent you a friend request'
+                            : hasOutgoingRequest || _requestSent
+                                ? 'Your friend request is waiting for a response'
+                                : footerName + ' only sees your name and @handle until you connect',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+                  )),
                 ]),
               ]),
             ),
