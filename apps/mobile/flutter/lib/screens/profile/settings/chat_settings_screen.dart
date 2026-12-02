@@ -418,8 +418,8 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               context,
               _ChatTypographySliderRow(
                 icon: Icons.text_fields_rounded,
-                iconColor: const Color(0xFF5143CF),
-                iconBgColor: isDark ? const Color(0xFF302B50) : const Color(0xFFE2D9FF),
+                iconColor: isDark ? const Color(0xFFD4CEFF) : const Color(0xFF5143CF),
+                iconBgColor: isDark ? const Color(0xFF29283A) : const Color(0xFFE2D9FF),
                 title: 'Message text size',
                 value: settings.messageTextSize,
                 min: 0.85,
@@ -434,7 +434,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               _ChatTypographySliderRow(
                 icon: Icons.format_size_rounded,
                 iconColor: const Color(0xFF5143CF),
-                iconBgColor: isDark ? const Color(0xFF302B50) : const Color(0xFFF9C9DD),
+                iconBgColor: isDark ? const Color(0xFF29283A) : const Color(0xFFF9C9DD),
                 title: 'Chat labels size',
                 value: settings.chatLabelSize,
                 min: 0.8,
@@ -728,7 +728,7 @@ class _ChatTypographySliderRow extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
+                  color: isDark ? const Color(0xFF29283A) : const Color(0xFFECE9FB),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
