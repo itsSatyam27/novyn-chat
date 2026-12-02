@@ -189,7 +189,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                   icon: Icons.delete_outline_rounded,
                   tint: const Color(0xFFFFDAD4),
                   iconColor: const Color(0xFFB42318),
-                  titleColor: dark ? const Color(0xFFFFDAD4) : const Color(0xFF9F241B),
+                  titleColor: dark ? const Color(0xFFF0EFFF) : const Color(0xFF9F241B),
                   height: 136,
                   onTap: () => _showDeleteAccount(context),
                 ),
@@ -896,6 +896,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
   }
 
   Widget _privacyPill(String value, VoidCallback onTap) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         HapticService.vibrate(NovynHapticType.selection);
@@ -904,7 +905,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: dark ? const Color(0xFF29283A) : Colors.white,
           borderRadius: BorderRadius.circular(22),
         ),
         child: Row(
@@ -912,15 +913,18 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
           children: [
             Text(
               value,
-              style: const TextStyle(
-                color: Color(0xFF211D2B),
+              style: TextStyle(
+                color: dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B),
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(width: 3),
-            const Icon(Icons.keyboard_arrow_down_rounded,
-                color: Color(0xFF211D2B), size: 16),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B),
+              size: 16,
+            ),
           ],
         ),
       ),
@@ -939,9 +943,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
     Color? titleColor,
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final background = dark
-        ? Color.lerp(const Color(0xFF201E2C), tint, .19)!
-        : tint;
+    final background = dark ? NovynTheme.cardBg(context) : tint;
     final ink = titleColor ??
         (dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B));
 
@@ -962,7 +964,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
             border: dark
-                ? Border.all(color: tint.withValues(alpha: .24))
+                ? Border.all(color: const Color(0xFF2E2D3A))
                 : null,
           ),
           child: footer != null
@@ -1094,7 +1096,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Profile photo',
                 icon: Icons.account_circle_outlined,
                 tint: const Color(0xFFF9C9DD),
-                height: 128,
+                height: 136,
                 footer: _privacyPill(
                   _label(profilePhoto),
                   () => _choose(
@@ -1111,7 +1113,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Online & last seen',
                 icon: Icons.visibility_outlined,
                 tint: const Color(0xFFBDEEDC),
-                height: 118,
+                height: 136,
                 footer: _privacyPill(
                   _label(presence),
                   () => _choose(
@@ -1151,7 +1153,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Who can message me',
                 icon: Icons.chat_bubble_outline_rounded,
                 tint: const Color(0xFFC9DEFF),
-                height: 124,
+                height: 136,
                 footer: _privacyPill(
                   _label(messages),
                   () => _choose(
@@ -1172,7 +1174,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Who can add me to groups',
                 icon: Icons.group_outlined,
                 tint: const Color(0xFFFFE49A),
-                height: 124,
+                height: 136,
                 footer: _privacyPill(
                   _label(groups),
                   () => _choose(
@@ -1188,7 +1190,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Friend requests',
                 icon: Icons.person_add_alt_1_rounded,
                 tint: const Color(0xFFE2D9FF),
-                height: 124,
+                height: 136,
                 footer: _privacyPill(
                   _label(friendRequests),
                   () => _choose(
@@ -1210,7 +1212,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Read receipts',
                 icon: Icons.done_all_rounded,
                 tint: const Color(0xFFE2D9FF),
-                height: 108,
+                height: 136,
                 trailing: _privacySwitch(
                   widget.readReceipts,
                   (value) => _saveToggle('readReceiptsEnabled', value),
@@ -1223,7 +1225,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Typing status',
                 icon: Icons.keyboard_outlined,
                 tint: const Color(0xFFC9DEFF),
-                height: 108,
+                height: 136,
                 trailing: _privacySwitch(
                   _typing,
                   (value) => _saveToggle('typingIndicatorsEnabled', value),
