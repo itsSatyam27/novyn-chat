@@ -1309,7 +1309,7 @@ app.get(
   createIpRateLimiter({ getStore: () => httpRateLimits }, "public-profile", 60, 60 * 1000),
   (req, res) => {
     setPublicProfileCors(req, res);
-    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=120");
+    res.set("Cache-Control", "private, no-store");
 
     const found = findPublicProfileUser(req.params.username);
     if (!found) {
@@ -1330,6 +1330,10 @@ app.get(
       createdAt: toDisplayName(user.createdAt),
       mutualFriends: mutualFriendKeys.length,
       mutualFriendNames: mutualFriendKeys.slice(0, 3).map((friendKey) => users.get(friendKey)?.displayName || users.get(friendKey)?.username || friendKey),
+      // Relationship state is viewer-specific; keep this endpoint private/no-store.
+      isFriend: Boolean(viewer && viewer.friends instanceof Set && viewer.friends.has(key)),
+      hasIncomingRequest: Boolean(viewer && viewer.requests instanceof Set && viewer.requests.has(key)),
+      hasOutgoingRequest: Boolean(viewer && user.requests instanceof Set && user.requests.has(auth.userKey)),
       avatarUrl: "",
       canReceiveRequests: (user.friendRequestPrivacy || "everyone") !== "nobody",
     };
