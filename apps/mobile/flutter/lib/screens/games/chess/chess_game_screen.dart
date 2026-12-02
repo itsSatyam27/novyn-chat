@@ -1194,42 +1194,55 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                   if (piece.isNotEmpty)
                     Center(
                       child: FittedBox(
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Text(
-                              _glyph(piece),
-                              style: TextStyle(
-                                fontSize: 48,
-                                fontWeight: FontWeight.w700,
-                                foreground: Paint()
-                                  ..style = PaintingStyle.stroke
-                                  ..strokeWidth = 2.2
-                                  ..color = _whitePieces.contains(piece)
+                        child: piece.toLowerCase() == 'p'
+                            ? CustomPaint(
+                                key: ValueKey('chess-piece-$boardIndex'),
+                                size: const Size(44, 52),
+                                painter: _ChessPawnPainter(
+                                  fillColor: _whitePieces.contains(piece)
+                                      ? const Color(0xFFFFF8E8)
+                                      : const Color(0xFF17231F),
+                                  outlineColor: _whitePieces.contains(piece)
                                       ? const Color(0xFF29433D)
                                       : const Color(0xFFE9E5D8),
-                              ),
-                            ),
-                            Text(
-                              _glyph(piece),
-                              key: ValueKey('chess-piece-$boardIndex'),
-                              style: TextStyle(
-                                fontSize: 48,
-                                fontWeight: FontWeight.w700,
-                                color: _whitePieces.contains(piece)
-                                    ? const Color(0xFFFFF8E8)
-                                    : const Color(0xFF17231F),
-                                shadows: const [
-                                  Shadow(
-                                    color: Colors.black45,
-                                    blurRadius: 2,
-                                    offset: Offset(1, 2),
+                                ),
+                              )
+                            : Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Text(
+                                    _glyph(piece),
+                                    style: TextStyle(
+                                      fontSize: 48,
+                                      fontWeight: FontWeight.w700,
+                                      foreground: Paint()
+                                        ..style = PaintingStyle.stroke
+                                        ..strokeWidth = 2.2
+                                        ..color = _whitePieces.contains(piece)
+                                            ? const Color(0xFF29433D)
+                                            : const Color(0xFFE9E5D8),
+                                    ),
+                                  ),
+                                  Text(
+                                    _glyph(piece),
+                                    key: ValueKey('chess-piece-$boardIndex'),
+                                    style: TextStyle(
+                                      fontSize: 48,
+                                      fontWeight: FontWeight.w700,
+                                      color: _whitePieces.contains(piece)
+                                          ? const Color(0xFFFFF8E8)
+                                          : const Color(0xFF17231F),
+                                      shadows: const [
+                                        Shadow(
+                                          color: Colors.black45,
+                                          blurRadius: 2,
+                                          offset: Offset(1, 2),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   if (targets.contains(boardIndex))
@@ -1283,11 +1296,11 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     );
   }
   String _glyph(String piece) {
-    // Use filled silhouettes for both sides. White pieces are tinted ivory
-    // and outlined dark in _board; black pieces use the same shapes in ink.
+    // The pawn is painted as a vector below so Android cannot substitute a
+    // colored emoji glyph and ignore the side-specific fill/outline colors.
     const glyphs = {
-      'K': '♚', 'Q': '♛', 'R': '♜', 'B': '♝', 'N': '♞', 'P': '♟︎',
-      'k': '♚', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞', 'p': '♟︎',
+      'K': '♚', 'Q': '♛', 'R': '♜', 'B': '♝', 'N': '♞',
+      'k': '♚', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞',
     };
     return glyphs[piece] ?? '';
   }
@@ -2069,3 +2082,65 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   }
 
 }
+
+/// A platform-independent, monochrome Staunton-style pawn silhouette.
+class _ChessPawnPainter extends CustomPainter {
+  const _ChessPawnPainter({
+    required this.fillColor,
+    required this.outlineColor,
+  });
+
+  final Color fillColor;
+  final Color outlineColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 48, size.height / 56);
+
+    final fill = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    final outline = Paint()
+      ..color = outlineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final head = Path()
+      ..addOval(
+        Rect.fromCircle(center: const Offset(24, 10), radius: 7.2),
+      );
+    final body = Path()
+      ..moveTo(20.5, 17)
+      ..cubicTo(20.5, 21, 17.5, 24, 14.5, 28)
+      ..cubicTo(10.8, 32.5, 9, 37, 10.2, 40.5)
+      ..cubicTo(11, 43.5, 14.2, 45, 18, 45)
+      ..lineTo(30, 45)
+      ..cubicTo(33.8, 45, 37, 43.5, 37.8, 40.5)
+      ..cubicTo(39, 37, 37.2, 32.5, 33.5, 28)
+      ..cubicTo(30.5, 24, 27.5, 21, 27.5, 17)
+      ..close();
+    final base = Path()
+      ..moveTo(17.5, 44)
+      ..cubicTo(17.5, 47, 14.5, 48.2, 11.2, 50.2)
+      ..cubicTo(8.4, 51.8, 9.4, 54, 12.5, 54)
+      ..lineTo(35.5, 54)
+      ..cubicTo(38.6, 54, 39.6, 51.8, 36.8, 50.2)
+      ..cubicTo(33.5, 48.2, 30.5, 47, 30.5, 44)
+      ..close();
+
+    for (final path in [body, base, head]) {
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, outline);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChessPawnPainter oldDelegate) =>
+      oldDelegate.fillColor != fillColor ||
+      oldDelegate.outlineColor != outlineColor;
+}
+
