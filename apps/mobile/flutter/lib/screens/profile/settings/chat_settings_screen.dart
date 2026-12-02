@@ -479,10 +479,10 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF201E2C) : Colors.white,
+        color: dark ? NovynTheme.cardBg(context) : Colors.white,
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: dark ? const Color(0xFF3A3554) : const Color(0xFFE6E1F2),
+          color: dark ? const Color(0xFF2E2D3A) : const Color(0xFFE6E1F2),
         ),
       ),
       clipBehavior: Clip.antiAlias,
