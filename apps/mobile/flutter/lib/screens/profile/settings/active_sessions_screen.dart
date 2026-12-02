@@ -622,7 +622,7 @@ class _RemoteDeviceCard extends StatelessWidget {
         color: dark ? NovynTheme.cardBg(context) : Colors.white,
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: dark ? const Color(0xFF3A3554) : const Color(0xFFE9E0D7),
+          color: dark ? const Color(0xFF2E2D3A) : const Color(0xFFE9E0D7),
         ),
       ),
       child: Row(
@@ -636,7 +636,7 @@ class _RemoteDeviceCard extends StatelessWidget {
             ),
             child: Icon(
               isWeb ? Icons.laptop_rounded : Icons.phone_android_rounded,
-              color: const Color(0xFF29243F),
+              color: dark ? const Color(0xFFD4CEFF) : const Color(0xFF29243F),
               size: 24,
             ),
           ),
