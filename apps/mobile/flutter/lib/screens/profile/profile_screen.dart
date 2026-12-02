@@ -2668,7 +2668,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
         children: [
           Text(
             isBio ? 'BIO' : 'FULL NAME',
-            style: TextStyle(color: isBio ? muted : const Color(0xFFC84B24), fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: .6),
+            style: TextStyle(color: isBio ? muted : const Color(0xFF5143CF), fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: .6),
           ),
           const SizedBox(height: 1),
           Expanded(
