@@ -2180,40 +2180,54 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
   Widget _buildSummary(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF7E7483);
-    final outline = isDark ? const Color(0xFF4A4558) : const Color(0xFFE9DED4);
+    final muted = isDark ? const Color(0xFFB8B3D2) : const Color(0xFF716B8E);
+    final cardColor = isDark ? const Color(0xFF211F35) : const Color(0xFFEAE7FF);
+    final cornerGlow = isDark ? const Color(0xFF302B50) : const Color(0xFFD9D4FF);
+    final outline = isDark ? const Color(0xFF514B70) : const Color(0xFF292337);
+    final statusSurface = isDark ? const Color(0xFF171622) : Colors.white;
+    final qrSurface = isDark ? const Color(0xFF6D5DFC) : const Color(0xFF29234F);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      child: Column(
-        key: const ValueKey('profile-summary'),
+    final normalizedStatus = widget.status.trim().toLowerCase() == 'offline'
+        ? 'invisible'
+        : widget.status.trim().toLowerCase();
+    final foundStatus = PresenceDock.modes.indexOf(normalizedStatus);
+    final statusIndex = foundStatus < 0 ? 0 : foundStatus;
+    final statusLabel = PresenceDock.labels[statusIndex];
+    final statusColor = PresenceDock.colors[statusIndex];
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: outline, width: isDark ? 1 : 1.35),
+      ),
+      child: Stack(
         children: [
-          Stack(
-            children: [
-              Align(
-                alignment: Alignment.topRight,
-                child: Material(
-                  color: isDark ? const Color(0xFF282536) : Colors.white,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    onTap: _beginEdit,
-                    customBorder: const CircleBorder(),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: outline)),
-                      child: Icon(Icons.edit_outlined, size: 18, color: ink),
-                    ),
-                  ),
+          Positioned(
+            top: -76,
+            right: -56,
+            child: IgnorePointer(
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  color: cornerGlow,
+                  shape: BoxShape.circle,
                 ),
               ),
-              Center(
-                child: Column(
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            child: Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 3),
                     SizedBox(
-                      width: 84,
-                      height: 84,
+                      width: 88,
+                      height: 88,
                       child: FittedBox(
                         fit: BoxFit.contain,
                         child: ProfileAvatarWithOrbit(
@@ -2223,60 +2237,213 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      widget.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, letterSpacing: -0.35, color: ink),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '@${widget.username}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400, color: muted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Transform.scale(
-                  scale: .88,
-                  child: PresenceDock(
-                    status: widget.status,
-                    busy: widget.busy,
-                    onSelected: widget.onStatusSelected,
-                  ),
-                ),
-                Material(
-                  color: isDark ? const Color(0xFF282536) : Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(24),
-                    onTap: widget.onQr,
-                    child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: outline)),
-                      child: Row(
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.qr_code_2_rounded, size: 17, color: ink),
-                          const SizedBox(width: 7),
-                          Text('My QR code', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: ink)),
+                          Text(
+                            widget.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -.4,
+                              color: ink,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '@${widget.username}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: muted,
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: isDark ? const Color(0xFF28243E) : Colors.white,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: _beginEdit,
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF514B70) : const Color(0xFFD8D3EB),
+                            ),
+                          ),
+                          child: Icon(Icons.edit_outlined, size: 19, color: ink),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PopupMenuButton<String>(
+                        enabled: !widget.busy,
+                        tooltip: 'Change status',
+                        position: PopupMenuPosition.under,
+                        offset: const Offset(0, 8),
+                        color: isDark ? const Color(0xFF202236) : const Color(0xFFF8F7FF),
+                        surfaceTintColor: Colors.transparent,
+                        elevation: 8,
+                        clipBehavior: Clip.antiAlias,
+                        borderRadius: BorderRadius.circular(22),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        constraints: const BoxConstraints(minWidth: 190, maxWidth: 220),
+                        onSelected: widget.onStatusSelected,
+                        itemBuilder: (_) => [
+                          for (var index = 0; index < PresenceDock.modes.length; index++)
+                            PopupMenuItem<String>(
+                              value: PresenceDock.modes[index],
+                              child: Semantics(
+                                selected: statusIndex == index,
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 9,
+                                      height: 9,
+                                      decoration: BoxDecoration(
+                                        color: PresenceDock.colors[index],
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        PresenceDock.labels[index],
+                                        style: TextStyle(
+                                          fontWeight: statusIndex == index ? FontWeight.w700 : FontWeight.w500,
+                                          color: statusIndex == index
+                                              ? PresenceDock.colors[index]
+                                              : (isDark ? Colors.white70 : Colors.black87),
+                                        ),
+                                      ),
+                                    ),
+                                    if (statusIndex == index)
+                                      Icon(Icons.check_rounded, color: PresenceDock.colors[index], size: 18),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                        child: Container(
+                          height: 68,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: statusSurface,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF49435F) : const Color(0xFFD5D0E8),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: statusColor,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: statusColor.withValues(alpha: .25),
+                                      blurRadius: 7,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'STATUS',
+                                      style: TextStyle(
+                                        color: muted,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 1.1,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      statusLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: statusColor,
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: ink),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: qrSurface,
+                        borderRadius: BorderRadius.circular(22),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(22),
+                          onTap: widget.onQr,
+                          child: Container(
+                            height: 68,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: isDark ? const Color(0xFF8B80FF) : const Color(0xFF29234F),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.qr_code_2_rounded, size: 22, color: Colors.white),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    'My QR code',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -2291,7 +2458,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final panel = isDark ? const Color(0xFF201E2C) : Colors.white;
     final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF807786);
-    final banner = isDark ? const Color(0xFF3A3450) : const Color(0xFFFFD84F);
+    final banner = isDark ? const Color(0xFF302B50) : const Color(0xFFD9D4FF);
     final hasChanges = _hasChanges;
 
     return ClipRRect(
@@ -2385,7 +2552,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                             onPressed: (!hasChanges || _saving) ? null : _save,
                             style: FilledButton.styleFrom(
                               foregroundColor: Colors.white,
-                              backgroundColor: const Color(0xFFFF6D43),
+                              backgroundColor: const Color(0xFF6D5DFC),
                               disabledBackgroundColor: isDark ? const Color(0xFF3C3546) : const Color(0xFFF1E7DD),
                               disabledForegroundColor: muted,
                               minimumSize: const Size.fromHeight(52),
@@ -2440,12 +2607,12 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text('@${widget.username}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFFC84B24))),
+                    Text('@${widget.username}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF5143CF))),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                       decoration: BoxDecoration(
-                        color: hasChanges ? const Color(0xFFFFEBD2) : const Color(0xFFDDF7EC),
+                        color: hasChanges ? const Color(0xFFE7E3FF) : const Color(0xFFDDF7EC),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -2455,14 +2622,14 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                             width: 7,
                             height: 7,
                             decoration: BoxDecoration(
-                              color: hasChanges ? const Color(0xFFD97706) : const Color(0xFF22A477),
+                              color: hasChanges ? const Color(0xFF6D5DFC) : const Color(0xFF22A477),
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             hasChanges ? 'Unsaved' : 'Saved',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: hasChanges ? const Color(0xFF9A4D12) : const Color(0xFF16834A)),
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: hasChanges ? const Color(0xFF5143CF) : const Color(0xFF16834A)),
                           ),
                         ],
                       ),
@@ -2483,10 +2650,10 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final isDark = theme.brightness == Brightness.dark;
     final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF7E7483);
-    final fill = isDark ? const Color(0xFF292637) : const Color(0xFFFFFCF9);
+    final fill = isDark ? const Color(0xFF292637) : const Color(0xFFF9F8FF);
     final border = isBio
-        ? (isDark ? const Color(0xFF49445A) : const Color(0xFFEADFD5))
-        : const Color(0xFFFF7048);
+        ? (isDark ? const Color(0xFF49445A) : const Color(0xFFDAD5F0))
+        : const Color(0xFF8A7DFF);
 
     return Container(
       height: isBio ? 132 : 60,
