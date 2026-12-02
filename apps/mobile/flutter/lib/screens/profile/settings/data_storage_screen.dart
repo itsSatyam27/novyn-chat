@@ -59,6 +59,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                     icon: Icons.wifi_rounded,
                     tint: const Color(0xFFBDEEDC),
                     height: 154,
+                    stackTrailing: true,
                     trailing: _whiteValuePill(
                       _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
                       context,
@@ -73,6 +74,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                     icon: Icons.smartphone_rounded,
                     tint: const Color(0xFFFFCBB8),
                     height: 154,
+                    stackTrailing: true,
                     trailing: _whiteValuePill(
                       _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
                       context,
