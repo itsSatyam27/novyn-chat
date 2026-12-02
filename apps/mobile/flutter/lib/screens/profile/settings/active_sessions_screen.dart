@@ -436,8 +436,7 @@ class _PairWebDeviceCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(28),
         child: Container(
-          minHeight: 104,
-          padding: const EdgeInsets.all(17),
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 24),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
             border: dark ? Border.all(color: const Color(0xFF494064)) : null,
