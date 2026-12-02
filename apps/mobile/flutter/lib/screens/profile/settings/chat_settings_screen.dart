@@ -303,8 +303,8 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const blue = Color(0xFFD6E2FF);
-    const lavender = Color(0xFFDCD5FF);
+    const blue = Color(0xFFC9DEFF);
+    const lavender = Color(0xFFE2D9FF);
 
     Widget toggle(bool value, ValueChanged<bool> onChanged) =>
         Transform.scale(
@@ -364,7 +364,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                   child: SettingsFeatureTile(
                     title: 'Message preview',
                     icon: Icons.visibility_outlined,
-                    tint: const Color(0xFFD6E2FF),
+                    tint: const Color(0xFFBDEEDC),
                     trailing: toggle(settings.messagePreview, settings.setMessagePreview),
                   ),
                 ),
@@ -379,7 +379,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                   child: SettingsFeatureTile(
                     title: 'Message retention',
                     icon: Icons.history_rounded,
-                    tint: const Color(0xFFDCD5FF),
+                    tint: const Color(0xFFBDEEDC),
                     trailing: valuePill('$_retentionDays days'),
                     onTap: _showMessageRetentionInfo,
                   ),
@@ -389,7 +389,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                   child: SettingsFeatureTile(
                     title: 'Quick reaction emojis',
                     icon: Icons.sentiment_satisfied_alt_rounded,
-                    tint: const Color(0xFFC9D4FF),
+                    tint: const Color(0xFFFFE49A),
                     trailing: valuePill('${_quickReactionEmojis.length}/$maxQuickReactionEmojiCount'),
                     onTap: _showQuickReactionSettings,
                   ),
@@ -417,7 +417,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               _ChatTypographySliderRow(
                 icon: Icons.text_fields_rounded,
                 iconColor: const Color(0xFF5143CF),
-                iconBgColor: isDark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
+                iconBgColor: isDark ? const Color(0xFF302B50) : const Color(0xFFE2D9FF),
                 title: 'Message text size',
                 value: settings.messageTextSize,
                 min: 0.85,
@@ -432,7 +432,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               _ChatTypographySliderRow(
                 icon: Icons.format_size_rounded,
                 iconColor: const Color(0xFF5143CF),
-                iconBgColor: isDark ? const Color(0xFF302B50) : const Color(0xFFC9D4FF),
+                iconBgColor: isDark ? const Color(0xFF302B50) : const Color(0xFFF9C9DD),
                 title: 'Chat labels size',
                 value: settings.chatLabelSize,
                 min: 0.8,
