@@ -348,7 +348,14 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     const SizedBox(width: 11),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(isFriend ? 'Your buddy bond' : 'Start your buddy bond', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: scheme.onSurface)),
-                      Text(isFriend ? 'You and ' + name + ' are connected' : 'Unlocks once ' + name + ' accepts', style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant)),
+                      Text(
+                        isFriend
+                            ? 'You and ' + name + ' are connected'
+                            : hasIncomingRequest
+                                ? 'Accept the request to start your bond'
+                                : 'Unlocks once ' + name + ' accepts',
+                        style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+                      ),
                     ])),
                   ]),
                   const SizedBox(height: 16),
