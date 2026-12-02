@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/novyn_alert.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -379,8 +380,8 @@ class ProfileScreen extends StatelessWidget {
       case 'stealth_mode':
         return _SettingsQuickToggle(
           title: 'Stealth Mode',
-          activeIcon: Icons.visibility_outlined,
-          inactiveIcon: Icons.visibility_off_outlined,
+          activeIcon: LucideIcons.hatGlasses,
+          inactiveIcon: LucideIcons.hatGlasses,
           value: settings.stealthModeEnabled,
           accent: const Color(0xFF289868),
           onChanged: (value) => _toggleStealthMode(context, settings, value),
@@ -2140,8 +2141,8 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                   children: [
                     const SizedBox(height: 3),
                     SizedBox(
-                      width: 76,
-                      height: 76,
+                      width: 84,
+                      height: 84,
                       child: FittedBox(
                         fit: BoxFit.contain,
                         child: ProfileAvatarWithOrbit(
@@ -2527,7 +2528,8 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
     final surface = dark ? const Color(0xFF201E2C) : Colors.white;
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     final border = dark ? const Color(0xFF454052) : const Color(0xFFEADFD5);
-    final iconColor = dark ? const Color(0xFFF0EFFF) : const Color(0xFF282337);
+    // Keep the glyph dark on the pastel icon chip in both themes for crisp contrast.
+    const iconColor = Color(0xFF282337);
 
     return Material(
       color: surface,
@@ -2557,8 +2559,8 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
-                      widget.activeIcon,
-                      size: 20,
+                      widget.value ? widget.activeIcon : widget.inactiveIcon,
+                      size: 21,
                       color: iconColor,
                     ),
                   ),
