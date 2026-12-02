@@ -61,7 +61,7 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Positioned.fill(
             child: ColoredBox(
-              color: isDark ? NovynTheme.pageBg(context) : const Color(0xFFFFF7F0),
+              color: NovynTheme.pageBg(context),
             ),
           ),
           SafeArea(
@@ -308,7 +308,9 @@ class ProfileScreen extends StatelessWidget {
           inactiveIcon: Icons.lock_open_rounded,
           value: settings.appLockEnabled,
           accent: const Color(0xFF7E7A94),
+          iconBackground: const Color(0xFFC6DEFF),
           onChanged: (value) => _toggleAppLock(context, settings, value),
+          showBusyIndicator: false,
           expanded: expanded,
         );
       case 'do_not_disturb':
@@ -318,7 +320,9 @@ class ProfileScreen extends StatelessWidget {
           inactiveIcon: Icons.notifications_active_rounded,
           value: settings.doNotDisturbEnabled,
           accent: const Color(0xFF7257F4),
+          iconBackground: const Color(0xFFFFC8DE),
           onChanged: settings.setDoNotDisturbEnabled,
+          showBusyIndicator: false,
           expanded: expanded,
         );
       case 'read_receipts':
@@ -373,9 +377,11 @@ class ProfileScreen extends StatelessWidget {
           inactiveIcon: Icons.light_mode_rounded,
           value: isDark,
           accent: const Color(0xFF7257F4),
+          iconBackground: const Color(0xFFFFE39A),
           onChanged: (value) => settings.setThemeMode(
             value ? ThemeMode.dark : ThemeMode.light,
           ),
+          showBusyIndicator: false,
           expanded: expanded,
         );
       case 'stealth_mode':
@@ -385,6 +391,7 @@ class ProfileScreen extends StatelessWidget {
           inactiveIcon: LucideIcons.hatGlasses,
           value: settings.stealthModeEnabled,
           accent: const Color(0xFF289868),
+          iconBackground: const Color(0xFFACEEDB),
           onChanged: (value) => _toggleStealthMode(context, settings, value),
           showBusyIndicator: false,
           expanded: expanded,
@@ -2541,6 +2548,7 @@ class _SettingsQuickToggle extends StatefulWidget {
     required this.accent,
     required this.onChanged,
     this.showBusyIndicator = true,
+    this.iconBackground,
     this.expanded = false,
   });
 
@@ -2551,6 +2559,7 @@ class _SettingsQuickToggle extends StatefulWidget {
   final Color accent;
   final Future<void> Function(bool) onChanged;
   final bool showBusyIndicator;
+  final Color? iconBackground;
   final bool expanded;
 
   @override
@@ -2592,19 +2601,17 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     final border = dark ? const Color(0xFF454052) : const Color(0xFFEADFD5);
 
-    // Read the live theme accent so the selected track and soft icon palette
-    // follow the user's Appearance accent instead of fixed per-toggle colors.
+    // Keep each feature's pastel icon tile distinct, while the active switch
+    // track continues to follow the user's live Appearance accent.
     final accent = Theme.of(context).colorScheme.primary;
-    final iconBackground = Color.lerp(
+    final iconBackground = widget.iconBackground ?? Color.lerp(
       Colors.white,
-      accent,
-      dark ? .24 : .16,
+      widget.accent,
+      dark ? .24 : .28,
     )!;
-    final iconColor = Color.lerp(
-      const Color(0xFF282337),
-      accent,
-      dark ? .10 : .04,
-    )!;
+    final iconColor = dark
+        ? const Color(0xFFF0EFFF)
+        : const Color(0xFF211D2B);
 
     const spring = Cubic(.34, 1.56, .64, 1);
     const trackDuration = Duration(milliseconds: 150);
