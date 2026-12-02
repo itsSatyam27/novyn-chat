@@ -2130,11 +2130,14 @@ class ChessPawnPainter extends CustomPainter {
       ..color = Colors.black.withValues(alpha: .28)
       ..style = PaintingStyle.fill;
 
-    for (final path in [head, body, base]) {
-      canvas.drawPath(path.shift(const Offset(1, 2)), shadow);
-      canvas.drawPath(path, fill);
-      canvas.drawPath(path, outline);
-    }
+    final silhouette = Path.combine(
+      PathOperation.union,
+      Path.combine(PathOperation.union, head, body),
+      base,
+    );
+    canvas.drawPath(silhouette.shift(const Offset(1, 2)), shadow);
+    canvas.drawPath(silhouette, fill);
+    canvas.drawPath(silhouette, outline);
     canvas.restore();
   }
 
