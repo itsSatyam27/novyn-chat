@@ -15,6 +15,20 @@ void main() {
       expect(settings.stealthModeEnabled, isFalse);
     });
 
+    test('updates the in-memory value immediately before local persistence completes', () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsService();
+
+      await settings.load();
+
+      final update = settings.setStealthMode(true);
+      expect(settings.stealthModeEnabled, isTrue);
+
+      await update;
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getBool('stealth_mode_enabled'), isTrue);
+    });
+
     test('persists changes and restores the saved value on load', () async {
       SharedPreferences.setMockInitialValues({});
       final settings = SettingsService();
