@@ -2160,7 +2160,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '@\${widget.username}',
+                      '@${widget.username}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400, color: muted),
@@ -2368,7 +2368,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                   spacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text('@\${widget.username}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFFC84B24))),
+                    Text('@${widget.username}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFFC84B24))),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
@@ -2457,7 +2457,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
           if (isBio)
             Align(
               alignment: Alignment.centerRight,
-              child: Text('\${controller.text.length} / 120', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: muted)),
+              child: Text('${controller.text.length} / 120', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: muted)),
             ),
         ],
       ),
@@ -2500,7 +2500,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
       await widget.onChanged(nextValue);
     } catch (error) {
       if (!mounted) return;
-      NovynAlert.show(context, 'Could not update \${widget.title}: $error', isError: true);
+      NovynAlert.show(context, 'Could not update ${widget.title}: $error', isError: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
