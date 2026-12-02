@@ -320,7 +320,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
     Widget valuePill(String value) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? const Color(0xFF29283A) : Colors.white,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
@@ -328,7 +328,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: const Color(0xFF5143CF),
+              color: isDark ? const Color(0xFFF0EFFF) : const Color(0xFF5143CF),
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
             ),
