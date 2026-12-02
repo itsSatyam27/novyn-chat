@@ -1194,7 +1194,15 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                   if (piece.isNotEmpty)
                     Center(
                       child: FittedBox(
-                        child: Stack(
+                        child: _isPawn(piece)
+                            ? CustomPaint(
+                                key: ValueKey('chess-piece-$boardIndex'),
+                                size: const Size(42, 46),
+                                painter: ChessPawnPainter(
+                                  isWhite: _whitePieces.contains(piece),
+                                ),
+                              )
+                            : Stack(
                           alignment: Alignment.center,
                           children: [
                             Text(
@@ -1282,9 +1290,12 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       ),
     );
   }
+  bool _isPawn(String piece) => piece.toLowerCase() == 'p';
+
   String _glyph(String piece) {
-    // Use filled silhouettes for both sides. White pieces are tinted ivory
-    // and outlined dark in _board; black pieces use the same shapes in ink.
+    // Non-pawn pieces use the same filled silhouette glyph on both sides.
+    // Pawns are painted as vectors so Android emoji/font fallback cannot
+    // override the intended ivory/ink side colour.
     const glyphs = {
       'K': '♚', 'Q': '♛', 'R': '♜', 'B': '♝', 'N': '♞', 'P': '♟︎',
       'k': '♚', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞', 'p': '♟︎',
@@ -2068,4 +2079,66 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     );
   }
 
+}
+
+/// A platform-independent, colour-controlled chess pawn silhouette.
+class ChessPawnPainter extends CustomPainter {
+  const ChessPawnPainter({required this.isWhite});
+
+  final bool isWhite;
+
+  static const _ivory = Color(0xFFFFF8E8);
+  static const _ink = Color(0xFF17231F);
+  static const _whiteOutline = Color(0xFF29433D);
+  static const _blackOutline = Color(0xFFE9E5D8);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    canvas.save();
+    canvas.scale(size.width / 100, size.height / 116);
+
+    final head = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(50, 23), radius: 15));
+    final body = Path()
+      ..moveTo(43, 39)
+      ..cubicTo(43, 51, 40, 60, 32, 68)
+      ..cubicTo(24, 76, 21, 84, 21, 94)
+      ..quadraticBezierTo(50, 101, 79, 94)
+      ..cubicTo(79, 84, 76, 76, 68, 68)
+      ..cubicTo(60, 60, 57, 51, 57, 39)
+      ..close();
+    final base = Path()
+      ..moveTo(18, 96)
+      ..cubicTo(15, 98, 13, 102, 13, 106)
+      ..cubicTo(13, 111, 29, 114, 50, 114)
+      ..cubicTo(71, 114, 87, 111, 87, 106)
+      ..cubicTo(87, 102, 85, 98, 82, 96)
+      ..cubicTo(62, 92, 38, 92, 18, 96)
+      ..close();
+
+    final fill = Paint()
+      ..color = isWhite ? _ivory : _ink
+      ..style = PaintingStyle.fill;
+    final outline = Paint()
+      ..color = isWhite ? _whiteOutline : _blackOutline
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final shadow = Paint()
+      ..color = Colors.black.withValues(alpha: .28)
+      ..style = PaintingStyle.fill;
+
+    for (final path in [head, body, base]) {
+      canvas.drawPath(path.shift(const Offset(1, 2)), shadow);
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, outline);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant ChessPawnPainter oldDelegate) =>
+      oldDelegate.isWhite != isWhite;
 }
