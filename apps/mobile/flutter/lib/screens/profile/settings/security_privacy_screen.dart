@@ -883,228 +883,409 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
         _ => 'Friends',
       };
 
+  Widget _privacySwitch(bool value, ValueChanged<bool> onChanged) {
+    return Transform.scale(
+      scale: .82,
+      alignment: Alignment.topRight,
+      child: SecurityPrivacyScreen._purpleSwitch(
+        value: value,
+        onChanged: onChanged,
+        context: context,
+      ),
+    );
+  }
+
+  Widget _privacyPill(String value, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: () {
+        HapticService.vibrate(NovynHapticType.selection);
+        onTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                color: Color(0xFF211D2B),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 3),
+            const Icon(Icons.keyboard_arrow_down_rounded,
+                color: Color(0xFF211D2B), size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _privacyTile({
+    required String title,
+    required IconData icon,
+    required Color tint,
+    required double height,
+    Widget? trailing,
+    VoidCallback? onTap,
+    Color iconColor = const Color(0xFF29243F),
+    Color? titleColor,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = dark
+        ? Color.lerp(const Color(0xFF201E2C), tint, .19)!
+        : tint;
+    final ink = titleColor ??
+        (dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B));
+
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(26),
+      child: InkWell(
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticService.vibrate(NovynHapticType.selection);
+                onTap();
+              },
+        borderRadius: BorderRadius.circular(26),
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            border: dark
+                ? Border.all(color: tint.withValues(alpha: .24))
+                : null,
+          ),
+          child: Stack(
+            children: [
+              Align(
+                alignment: Alignment.topLeft,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 21, color: iconColor),
+                ),
+              ),
+              if (trailing != null)
+                Align(
+                  alignment: Alignment.topRight,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 130),
+                    child: trailing,
+                  ),
+                ),
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 14.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final disabled = _saving;
+    final profilePhoto = _values['profilePhotoPrivacy'] ?? 'friends';
+    final presence = _values['presencePrivacy'] ?? 'friends';
+    final calls = _values['callPrivacy'] ?? 'friends';
+    final messages = _values['messagePrivacy'] ?? 'friends';
+    final groups = _values['groupInvitePrivacy'] ?? 'friends';
+    final friendRequests = _values['friendRequestPrivacy'] ?? 'mutuals';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // CHAT PROTECTION
         SecurityPrivacyScreen._sectionHeader('CHAT PROTECTION'),
-        SecurityPrivacyScreen._groupedCard(
-          context,
-          children: [
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.visibility_off_outlined,
-                const Color(0xFF5143CF),
-                dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
-              ),
-              title: 'Stealth Mode',
-              trailing: SecurityPrivacyScreen._purpleSwitch(
-                value: widget.settings.stealthModeEnabled,
-                onChanged: (v) {
-                  if (!_saving) widget.onStealthModeChanged(v);
-                },
-                context: context,
-              ),
-            ),
-          ],
+        _privacyTile(
+          title: 'Stealth Mode',
+          icon: Icons.visibility_off_outlined,
+          tint: const Color(0xFFFFE49A),
+          height: 100,
+          trailing: _privacySwitch(
+            widget.settings.stealthModeEnabled,
+            (value) {
+              if (!disabled) widget.onStealthModeChanged(value);
+            },
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
 
-        // NOTIFICATION PRIVACY
         SecurityPrivacyScreen._sectionHeader('NOTIFICATION PRIVACY'),
-        SecurityPrivacyScreen._groupedCard(
-          context,
-          children: [
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.do_not_disturb_on_outlined,
-                const Color(0xFF6366F1),
-                dark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
-              ),
-              title: 'Do Not Disturb',
-              trailing: SecurityPrivacyScreen._purpleSwitch(
-                value: widget.settings.doNotDisturbEnabled,
-                onChanged: (v) {
-                  if (!_saving) widget.onDndChanged(v);
-                },
-                context: context,
-              ),
-            ),
-          ],
+        _privacyTile(
+          title: 'Do Not Disturb',
+          icon: Icons.do_not_disturb_on_outlined,
+          tint: const Color(0xFFE2D9FF),
+          height: 100,
+          trailing: _privacySwitch(
+            widget.settings.doNotDisturbEnabled,
+            (value) {
+              if (!disabled) widget.onDndChanged(value);
+            },
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
 
-        // PROFILE VISIBILITY
         SecurityPrivacyScreen._sectionHeader('PROFILE VISIBILITY'),
-        SecurityPrivacyScreen._groupedCard(
-          context,
+        Row(
           children: [
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.account_circle_outlined,
-                const Color(0xFF5143CF),
-                dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
-              ),
-              title: 'Profile photo',
-              trailing: SecurityPrivacyScreen._pillDropdown(
-                text: _label(_values['profilePhotoPrivacy'] ?? 'friends'),
-                onTap: () => _choose('profilePhotoPrivacy',
-                    _values['profilePhotoPrivacy'] ?? 'friends',
-                    const ['everyone', 'friends', 'nobody']),
-                context: context,
+            Expanded(
+              child: _privacyTile(
+                title: 'Profile photo',
+                icon: Icons.account_circle_outlined,
+                tint: const Color(0xFFF9C9DD),
+                height: 108,
+                trailing: const SizedBox.shrink(),
+                onTap: () => _choose(
+                  'profilePhotoPrivacy',
+                  profilePhoto,
+                  const ['everyone', 'friends', 'nobody'],
+                ),
               ),
             ),
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.remove_red_eye_outlined,
-                const Color(0xFF5143CF),
-                dark ? const Color(0xFF302B50) : const Color(0xFFD6E2FF),
-              ),
-              title: 'Online & last seen',
-              trailing: SecurityPrivacyScreen._pillDropdown(
-                text: _label(_values['presencePrivacy'] ?? 'friends'),
-                onTap: () => _choose('presencePrivacy',
-                    _values['presencePrivacy'] ?? 'friends',
-                    const ['everyone', 'friends', 'nobody']),
-                context: context,
+            const SizedBox(width: 12),
+            Expanded(
+              child: _privacyTile(
+                title: 'Online & last seen',
+                icon: Icons.visibility_outlined,
+                tint: const Color(0xFFBDEEDC),
+                height: 108,
+                trailing: const SizedBox.shrink(),
+                onTap: () => _choose(
+                  'presencePrivacy',
+                  presence,
+                  const ['everyone', 'friends', 'nobody'],
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 24),
-
-        // WHO CAN REACH YOU
-        SecurityPrivacyScreen._sectionHeader('WHO CAN REACH YOU'),
-        SecurityPrivacyScreen._groupedCard(
-          context,
+        const SizedBox(height: 7),
+        Row(
           children: [
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.phone_outlined,
-                const Color(0xFF5143CF),
-                dark ? const Color(0xFF302B50) : const Color(0xFFD6E2FF),
-              ),
-              title: 'Who can call me',
-              trailing: SecurityPrivacyScreen._pillDropdown(
-                text: _label(_values['callPrivacy'] ?? 'friends'),
-                onTap: () => _choose('callPrivacy',
-                    _values['callPrivacy'] ?? 'friends',
-                    const ['everyone', 'friends', 'nobody']),
-                context: context,
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _privacyPill(
+                  _label(profilePhoto),
+                  () => _choose(
+                    'profilePhotoPrivacy',
+                    profilePhoto,
+                    const ['everyone', 'friends', 'nobody'],
+                  ),
+                ),
               ),
             ),
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.chat_bubble_outline_rounded,
-                const Color(0xFF5143CF),
-                dark ? const Color(0xFF302B50) : const Color(0xFFC9D4FF),
-              ),
-              title: 'Who can message me',
-              trailing: SecurityPrivacyScreen._pillDropdown(
-                text: _label(_values['messagePrivacy'] ?? 'friends'),
-                onTap: () => _choose('messagePrivacy',
-                    _values['messagePrivacy'] ?? 'friends',
-                    const ['everyone', 'friends', 'nobody']),
-                context: context,
-              ),
-            ),
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.group_outlined,
-                const Color(0xFF5143CF),
-                dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
-              ),
-              title: 'Who can add me to groups',
-              trailing: SecurityPrivacyScreen._pillDropdown(
-                text: _label(_values['groupInvitePrivacy'] ?? 'friends'),
-                onTap: () => _choose('groupInvitePrivacy',
-                    _values['groupInvitePrivacy'] ?? 'friends',
-                    const ['everyone', 'friends', 'nobody']),
-                context: context,
-              ),
-            ),
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.person_add_outlined,
-                const Color(0xFF6366F1),
-                dark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
-              ),
-              title: 'Friend requests',
-              trailing: SecurityPrivacyScreen._pillDropdown(
-                text: _label(_values['friendRequestPrivacy'] ?? 'mutuals'),
-                onTap: () => _choose('friendRequestPrivacy',
-                    _values['friendRequestPrivacy'] ?? 'mutuals',
-                    const ['everyone', 'mutuals', 'nobody']),
-                context: context,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-
-        // ACTIVITY & READ STATUS
-        SecurityPrivacyScreen._sectionHeader('ACTIVITY & READ STATUS'),
-        SecurityPrivacyScreen._groupedCard(
-          context,
-          children: [
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.done_all_rounded,
-                const Color(0xFF6366F1),
-                dark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
-              ),
-              title: 'Read receipts',
-              trailing: SecurityPrivacyScreen._purpleSwitch(
-                value: widget.readReceipts,
-                onChanged: (v) => _saveToggle('readReceiptsEnabled', v),
-                context: context,
-              ),
-            ),
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.keyboard_outlined,
-                const Color(0xFF6366F1),
-                dark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
-              ),
-              title: 'Typing status',
-              trailing: SecurityPrivacyScreen._purpleSwitch(
-                value: _typing,
-                onChanged: (v) => _saveToggle('typingIndicatorsEnabled', v),
-                context: context,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _privacyPill(
+                  _label(presence),
+                  () => _choose(
+                    'presencePrivacy',
+                    presence,
+                    const ['everyone', 'friends', 'nobody'],
+                  ),
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 18),
 
-        // Blocked contacts & Message retention
-        SecurityPrivacyScreen._groupedCard(
-          context,
+        SecurityPrivacyScreen._sectionHeader('WHO CAN REACH YOU'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SettingsRow(
-              leading: SecurityPrivacyScreen._iconBox(
-                Icons.block_rounded,
-                const Color(0xFF5143CF),
-                dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
+            Expanded(
+              child: _privacyTile(
+                title: 'Who can call me',
+                icon: Icons.call_outlined,
+                tint: const Color(0xFFBDEEDC),
+                height: 116,
+                onTap: () => _choose(
+                  'callPrivacy', calls,
+                  const ['everyone', 'friends', 'nobody'],
+                ),
               ),
-              title: 'Blocked contacts',
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFF8F8BA0),
-                size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _privacyTile(
+                title: 'Who can message me',
+                icon: Icons.chat_bubble_outline_rounded,
+                tint: const Color(0xFFC9DEFF),
+                height: 116,
+                onTap: () => _choose(
+                  'messagePrivacy', messages,
+                  const ['everyone', 'friends', 'nobody'],
+                ),
               ),
-              onTap: widget.onBlocked,
             ),
           ],
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 7),
+        Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _privacyPill(
+                  _label(calls),
+                  () => _choose(
+                    'callPrivacy', calls,
+                    const ['everyone', 'friends', 'nobody'],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _privacyPill(
+                  _label(messages),
+                  () => _choose(
+                    'messagePrivacy', messages,
+                    const ['everyone', 'friends', 'nobody'],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _privacyTile(
+                title: 'Who can add me to groups',
+                icon: Icons.group_outlined,
+                tint: const Color(0xFFFFE49A),
+                height: 116,
+                onTap: () => _choose(
+                  'groupInvitePrivacy', groups,
+                  const ['everyone', 'friends', 'nobody'],
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _privacyTile(
+                title: 'Friend requests',
+                icon: Icons.person_add_alt_1_rounded,
+                tint: const Color(0xFFE2D9FF),
+                height: 116,
+                onTap: () => _choose(
+                  'friendRequestPrivacy', friendRequests,
+                  const ['everyone', 'mutuals', 'nobody'],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _privacyPill(
+                  _label(groups),
+                  () => _choose(
+                    'groupInvitePrivacy', groups,
+                    const ['everyone', 'friends', 'nobody'],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _privacyPill(
+                  _label(friendRequests),
+                  () => _choose(
+                    'friendRequestPrivacy', friendRequests,
+                    const ['everyone', 'mutuals', 'nobody'],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        SecurityPrivacyScreen._sectionHeader('ACTIVITY & READ STATUS'),
+        Row(
+          children: [
+            Expanded(
+              child: _privacyTile(
+                title: 'Read receipts',
+                icon: Icons.done_all_rounded,
+                tint: const Color(0xFFE2D9FF),
+                height: 108,
+                trailing: _privacySwitch(
+                  widget.readReceipts,
+                  (value) => _saveToggle('readReceiptsEnabled', value),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _privacyTile(
+                title: 'Typing status',
+                icon: Icons.keyboard_outlined,
+                tint: const Color(0xFFC9DEFF),
+                height: 108,
+                trailing: _privacySwitch(
+                  _typing,
+                  (value) => _saveToggle('typingIndicatorsEnabled', value),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        _privacyTile(
+          title: 'Blocked contacts',
+          icon: Icons.block_rounded,
+          tint: const Color(0xFFF9C9DD),
+          height: 100,
+          onTap: widget.onBlocked,
+        ),
+        const SizedBox(height: 26),
         const Center(
           child: Text(
-            'NOVYN · YOUR SPACE, YOUR PEOPLE',
+            'NOVYN · YOUR SPACE. YOUR PEOPLE.',
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
