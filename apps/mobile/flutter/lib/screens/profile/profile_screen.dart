@@ -50,33 +50,32 @@ class ProfileScreen extends StatelessWidget {
     final quickToggleIds = settings.quickToggleIdsFor(username);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? const Color(0xFF191824) : Colors.white;
-    final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF1D1B26);
-    final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF7E7A94);
-    final border = isDark ? const Color(0xFF39345F) : const Color(0xFFE4DFFB);
+    final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
+    final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF7E7483);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
+          Positioned.fill(
+            child: ColoredBox(
+              color: isDark ? NovynTheme.pageBg(context) : const Color(0xFFFFF7F0),
+            ),
+          ),
           SafeArea(
             bottom: false,
             child: ListView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 14),
+                  padding: const EdgeInsets.only(top: 5, bottom: 16),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         'Settings',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                          letterSpacing: -0.5,
-                        ),
+                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: ink, letterSpacing: -0.45),
                       ),
                       Material(
                         color: surface,
@@ -89,7 +88,7 @@ class ProfileScreen extends StatelessWidget {
                             height: 44,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: border.withValues(alpha: 0.5)),
+                              border: Border.all(color: isDark ? const Color(0xFF39345F) : const Color(0xFFEADFD5)),
                             ),
                             child: Icon(Icons.search_rounded, color: ink, size: 21),
                           ),
@@ -112,36 +111,17 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     const Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(left: 4, top: 18, bottom: 10),
-                        child: Text(
-                          'QUICK TOGGLES',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
-                            color: Color(0xFF6246EA),
-                          ),
-                        ),
+                        padding: EdgeInsets.only(top: 18, bottom: 10),
+                        child: _SettingsSectionLabel('QUICK TOGGLES'),
                       ),
                     ),
                     TextButton.icon(
                       onPressed: () => Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => QuickToggleCustomizationScreen(
-                            accountKey: username,
-                          ),
-                        ),
+                        MaterialPageRoute(builder: (_) => QuickToggleCustomizationScreen(accountKey: username)),
                       ),
-                      icon: const Icon(Icons.tune_rounded, size: 16, color: Color(0xFF6246EA)),
-                      label: const Text(
-                        'Edit',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF6246EA),
-                        ),
-                      ),
+                      icon: Icon(Icons.tune_rounded, size: 16, color: ink),
+                      label: Text('Edit', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ink)),
                     ),
                   ],
                 ),
@@ -158,14 +138,9 @@ class ProfileScreen extends StatelessWidget {
                           child: Row(
                             children: [
                               for (var index = 0; index < row.length; index++) ...[
-                                if (index > 0) const SizedBox(width: 10),
+                                if (index > 0) const SizedBox(width: 12),
                                 Expanded(
-                                  child: _buildQuickToggle(
-                                    context,
-                                    settings,
-                                    row[index],
-                                    expanded: row.length == 1,
-                                  ),
+                                  child: _buildQuickToggle(context, settings, row[index], expanded: row.length == 1),
                                 ),
                               ],
                             ],
@@ -175,137 +150,137 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 const Padding(
-                  padding: EdgeInsets.only(left: 4, top: 22, bottom: 10),
-                  child: Text(
-                    'ACCOUNT',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: Color(0xFF6246EA),
-                    ),
-                  ),
+                  padding: EdgeInsets.only(top: 10, bottom: 12),
+                  child: _SettingsSectionLabel('ACCOUNT'),
                 ),
-                _NovynSettingsGroup(children: [
-                  _NovynSettingsTile(
-                    icon: Icons.shield_outlined,
-                    title: 'Security & Privacy',
-                    accent: const Color(0xFF289868),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SecurityPrivacyScreen())),
-                  ),
-                  _NovynSettingsTile(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    title: 'Chat Settings',
-                    accent: const Color(0xFF2A9D8F),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatSettingsScreen())),
-                  ),
-                  _NovynSettingsTile(
-                    icon: Icons.storage_rounded,
-                    title: 'Data & Storage',
-                    accent: const Color(0xFF7257F4),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DataStorageScreen())),
-                    showDivider: false,
-                  ),
-                ]),
+                _SettingsColorTile(
+                  title: 'Security & Privacy',
+                  icon: Icons.shield_outlined,
+                  tint: const Color(0xFFB9EEDC),
+                  wide: true,
+                  showArrow: false,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SecurityPrivacyScreen())),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SettingsColorTile(
+                        title: 'Chat Settings',
+                        icon: Icons.chat_bubble_outline_rounded,
+                        tint: const Color(0xFFCADFFF),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatSettingsScreen())),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _SettingsColorTile(
+                        title: 'Data & Storage',
+                        icon: Icons.storage_rounded,
+                        tint: const Color(0xFFFFE39A),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DataStorageScreen())),
+                      ),
+                    ),
+                  ],
+                ),
                 const Padding(
-                  padding: EdgeInsets.only(left: 4, top: 22, bottom: 10),
-                  child: Text(
-                    'PREFERENCES',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: Color(0xFF6246EA),
-                    ),
-                  ),
+                  padding: EdgeInsets.only(top: 20, bottom: 12),
+                  child: _SettingsSectionLabel('PREFERENCES'),
                 ),
-                _NovynSettingsGroup(children: [
-                  _NovynSettingsTile(
-                    icon: Icons.palette_outlined,
-                    title: l10n.appearance,
-                    accent: const Color(0xFF7257F4),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AppearanceScreen())),
-                  ),
-                  _NovynSettingsTile(
-                    icon: Icons.notifications_none_rounded,
-                    title: l10n.notifications,
-                    accent: const Color(0xFFD69836),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
-                  ),
-                  _NovynSettingsTile(
-                    icon: Icons.volume_up_outlined,
-                    title: l10n.soundVibration,
-                    accent: const Color(0xFF3888E9),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SoundVibrationScreen())),
-                  ),
-                  _NovynSettingsTile(
-                    icon: Icons.language_rounded,
-                    title: l10n.languageRegion,
-                    accent: const Color(0xFF2A9D8F),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LanguageRegionScreen())),
-                  ),
-                  _NovynSettingsTile(
-                    icon: Icons.accessibility_new_rounded,
-                    title: 'Accessibility',
-                    accent: const Color(0xFFD34F88),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccessibilityScreen())),
-                    showDivider: false,
-                  ),
-                ]),
+                _SettingsColorTile(
+                  title: l10n.appearance,
+                  icon: Icons.palette_outlined,
+                  tint: const Color(0xFFFFCADD),
+                  wide: true,
+                  trailing: const _AppearanceColorDots(),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AppearanceScreen())),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SettingsColorTile(
+                        title: l10n.notifications,
+                        icon: Icons.notifications_none_rounded,
+                        tint: const Color(0xFFFFC8B3),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _SettingsColorTile(
+                        title: l10n.soundVibration,
+                        icon: Icons.volume_up_outlined,
+                        tint: const Color(0xFFCADFFF),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SoundVibrationScreen())),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SettingsColorTile(
+                        title: l10n.languageRegion,
+                        icon: Icons.language_rounded,
+                        tint: const Color(0xFFB9EEDC),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LanguageRegionScreen())),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _SettingsColorTile(
+                        title: 'Accessibility',
+                        icon: Icons.accessibility_new_rounded,
+                        tint: const Color(0xFFFFE39A),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccessibilityScreen())),
+                      ),
+                    ),
+                  ],
+                ),
                 const Padding(
-                  padding: EdgeInsets.only(left: 4, top: 22, bottom: 10),
-                  child: Text(
-                    'SUPPORT',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: Color(0xFF6246EA),
-                    ),
-                  ),
+                  padding: EdgeInsets.only(top: 20, bottom: 12),
+                  child: _SettingsSectionLabel('SUPPORT'),
                 ),
-                _NovynSettingsGroup(children: [
-                  _NovynSettingsTile(
-                    icon: Icons.help_outline_rounded,
-                    title: l10n.helpSupport,
-                    accent: const Color(0xFF7257F4),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpSupportScreen())),
+                Container(
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: isDark ? const Color(0xFF39345F) : const Color(0xFFEADFD5)),
                   ),
-                  _NovynSettingsTile(
-                    icon: Icons.edit_outlined,
-                    title: 'Send Feedback',
-                    accent: const Color(0xFF7257F4),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackScreen())),
-                  ),
-                  AnimatedBuilder(
-                    animation: AppUpdateService.instance,
-                    builder: (context, _) => _NovynSettingsTile(
-                      icon: Icons.info_outline_rounded,
-                      title: 'About Novyn',
-                      accent: const Color(0xFF7E7A94),
-                      showDot: AppUpdateService.instance.hasAvailableUpdate,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const AboutNovynScreen(),
+                  child: Column(
+                    children: [
+                      _SettingsSupportTile(
+                        icon: Icons.help_outline_rounded,
+                        title: l10n.helpSupport,
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpSupportScreen())),
+                      ),
+                      _SettingsSupportTile(
+                        icon: Icons.edit_outlined,
+                        title: 'Send Feedback',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedbackScreen())),
+                      ),
+                      AnimatedBuilder(
+                        animation: AppUpdateService.instance,
+                        builder: (context, _) => _SettingsSupportTile(
+                          icon: Icons.info_outline_rounded,
+                          title: 'About Novyn',
+                          showDot: AppUpdateService.instance.hasAvailableUpdate,
+                          showDivider: false,
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutNovynScreen())),
                         ),
                       ),
-                      showDivider: false,
-                    ),
+                    ],
                   ),
-                ]),
+                ),
                 const SizedBox(height: 24),
                 _NovynLogoutTile(title: l10n.logOut, onTap: () => _confirmLogout(context, auth)),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 Center(
                   child: Text(
                     'NOVYN · YOUR SPACE, YOUR PEOPLE',
-                    style: TextStyle(
-                      color: muted.withValues(alpha: 0.65),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                    ),
+                    style: TextStyle(color: muted.withValues(alpha: 0.78), fontSize: 10.5, fontWeight: FontWeight.w500, letterSpacing: 1.45),
                   ),
                 ),
               ],
@@ -315,6 +290,7 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
+
 
   Widget _buildQuickToggle(
     BuildContext context,
