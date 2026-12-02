@@ -258,6 +258,12 @@ class SocketService extends ChangeNotifier {
   // Conversations list (mirrors novyn-chat's friend_list)
   List<ChatPreview> _conversations = [];
   List<ChatPreview> get conversations => List.unmodifiable(_conversations);
+  List<Map<String, dynamic>> _incomingMessageRequests = [];
+  List<Map<String, dynamic>> _sentMessageRequests = [];
+  List<Map<String, dynamic>> get incomingMessageRequests =>
+      List.unmodifiable(_incomingMessageRequests);
+  List<Map<String, dynamic>> get sentMessageRequests =>
+      List.unmodifiable(_sentMessageRequests);
   Map<String, dynamic>? _latestGroupInfo;
   Map<String, dynamic>? get latestGroupInfo => _latestGroupInfo == null
       ? null
@@ -964,7 +970,10 @@ class SocketService extends ChangeNotifier {
       // Mark the accepted session first so a hiddenChats snapshot can be
       // applied by ChatsScreen immediately, before preview decryption awaits.
       _markSocketAuthenticated();
-      if (data is Map) _handleFriendList(data);
+      if (data is Map) {
+        _handleFriendList(data);
+        _applyMessageRequestSnapshot(data['messageRequests']);
+      }
       // Keep media identity registration in the background; text delivery
       // and notification previews do not wait for an E2EE key exchange.
       unawaited(_registerEncryptionIdentity().catchError((Object _) {}));
@@ -975,6 +984,7 @@ class SocketService extends ChangeNotifier {
       _markSocketAuthenticated();
       if (data is Map && data['friends'] != null) {
         _handleFriendList(data);
+        _applyMessageRequestSnapshot(data['messageRequests']);
       }
       // Keep media identity registration in the background; text delivery
       // and notification previews do not wait for an E2EE key exchange.
@@ -984,6 +994,7 @@ class SocketService extends ChangeNotifier {
 
     _socket!.on('friend_list', (data) => _handleFriendList(data));
     _socket!.on('friend_list_updated', (data) => _handleFriendList(data));
+    _socket!.on('message_requests_updated', _applyMessageRequestSnapshot);
     _socket!.on('hidden_chats_updated', (data) {
       if (data is! Map || data['hiddenChats'] is! List) return;
       _hiddenChatUsernames
@@ -1730,6 +1741,23 @@ class SocketService extends ChangeNotifier {
       _socket!.emit('resume_session');
     });
 
+    _socket!.on('message_request_declined', (data) async {
+      if (data is! Map) return;
+      final username = data['by']?.toString().trim() ?? '';
+      if (username.isEmpty) return;
+      final key = username.toLowerCase();
+      await HybridDbService.deleteChat(key);
+      if (_currentChatWith?.toLowerCase() == key) {
+        _messages = [];
+        _currentChatWith = null;
+        _currentChatIsGroup = false;
+      }
+      _conversations = _conversations
+          .where((conversation) => conversation.peerUid.toLowerCase() != key)
+          .toList();
+      notifyListeners();
+    });
+
     _socket!.on('friend_removed', (data) {
       if (data is! Map) return;
       final username = data['username']?.toString() ?? '';
@@ -2282,6 +2310,19 @@ class SocketService extends ChangeNotifier {
   }
 
   // ── Parse friend_list payload into ChatPreview list ───────────────────────
+  void _applyMessageRequestSnapshot(dynamic data) {
+    if (data is! Map) return;
+    List<Map<String, dynamic>> copyEntries(dynamic raw) {
+      if (raw is! List) return <Map<String, dynamic>>[];
+      return raw.whereType<Map>()
+          .map((entry) => Map<String, dynamic>.from(entry))
+          .toList(growable: false);
+    }
+    _incomingMessageRequests = copyEntries(data['incoming']);
+    _sentMessageRequests = copyEntries(data['sent']);
+    notifyListeners();
+  }
+
   void _handleFriendList(dynamic data) {
     // Socket.IO callbacks do not await async handlers. Keep failures contained
     // so one malformed friend record cannot escape as an unhandled async error.
@@ -4078,6 +4119,31 @@ class SocketService extends ChangeNotifier {
     await completer.future.timeout(const Duration(seconds: 12));
   }
 
+  Future<void> _runMessageRequestAction(String event, String username) async {
+    _requireConnection();
+    final completer = Completer<void>();
+    _socket!.emitWithAck(event, {'username': username}, ack: (dynamic data) {
+      if (completer.isCompleted) return;
+      if (data is Map && data['ok'] == true) {
+        completer.complete();
+      } else {
+        completer.completeError(StateError(data is Map
+            ? data['message']?.toString() ?? 'Could not update message request.'
+            : 'Could not update message request.'));
+      }
+    });
+    await completer.future.timeout(const Duration(seconds: 12));
+  }
+
+  Future<void> acceptMessageRequest(String username) =>
+      _runMessageRequestAction('accept_message_request', username);
+
+  Future<void> deleteMessageRequest(String username) =>
+      _runMessageRequestAction('delete_message_request', username);
+
+  Future<void> blockMessageRequest(String username) =>
+      _runMessageRequestAction('block_message_request', username);
+
   Future<void> rejectFriendRequest(String fromUsername) async {
     _requireConnection();
     final completer = Completer<void>();
@@ -5148,6 +5214,8 @@ class SocketService extends ChangeNotifier {
     _messageStatuses.clear();
     _messageStatusRevision++;
     _blockedUsers.clear();
+    _incomingMessageRequests = [];
+    _sentMessageRequests = [];
     _conversations = [];
     _latestGroupInfo = null;
     _messages = [];

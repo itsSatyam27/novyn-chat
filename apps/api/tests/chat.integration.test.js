@@ -111,6 +111,140 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   const alice = await signup('alice');
   const bob = await signup('bob');
   const eve = await signup('eve');
+  const mallory = await signup('mallory');
+
+  const messagePrivacy = await alice.socket.timeout(3000).emitWithAck(
+    'update_profile', { messagePrivacy: 'everyone' },
+  );
+  assert.equal(messagePrivacy.ok, true);
+
+  // Non-friends who are allowed by Everyone land in Message Requests, not
+  // in the recipient's normal conversation history or read-receipt flow.
+  const bobIncomingRequest = event(
+    alice.socket,
+    'message_requests_updated',
+    (snapshot) => snapshot?.incoming?.some((request) => request.username === 'bob'),
+  );
+  const bobOutgoingRequest = event(
+    bob.socket,
+    'message_requests_updated',
+    (snapshot) => snapshot?.sent?.some((request) => request.username === 'alice'),
+  );
+  const bobRequestSend = await bob.socket.timeout(3000).emitWithAck('private_message', {
+    to: 'alice',
+    text: 'Hello Alice from Bob',
+    clientTempId: 'message-request-bob-1',
+  });
+  assert.equal(bobRequestSend.ok, true);
+  assert.equal(bobRequestSend.pendingRequest, true);
+  const bobIncomingSnapshot = await bobIncomingRequest;
+  assert.equal(bobIncomingSnapshot.incoming.find((request) => request.username === 'bob').lastMessage,
+    'Hello Alice from Bob');
+  assert.equal((await bobOutgoingRequest).sent[0].username, 'alice');
+
+  const pendingHistoryDenied = event(
+    alice.socket,
+    'error_message',
+    (payload) => /friends|message request/i.test(payload?.message || ''),
+  );
+  alice.socket.emit('get_history', { to: 'bob', kind: 'friend' });
+  await pendingHistoryDenied;
+
+  const bobDeclinedNotice = event(
+    bob.socket,
+    'message_request_declined',
+    (payload) => payload?.by === 'alice',
+  );
+  const bobRequestRemoved = event(
+    alice.socket,
+    'message_requests_updated',
+    (snapshot) => !snapshot?.incoming?.some((request) => request.username === 'bob'),
+  );
+  const deletedBobRequest = await alice.socket.timeout(3000).emitWithAck(
+    'delete_message_request', { username: 'bob' },
+  );
+  assert.equal(deletedBobRequest.ok, true);
+  await bobDeclinedNotice;
+  await bobRequestRemoved;
+
+  // Accepting makes the held messages available in a normal conversation.
+  const eveIncomingRequest = event(
+    alice.socket,
+    'message_requests_updated',
+    (snapshot) => snapshot?.incoming?.some((request) => request.username === 'eve'),
+  );
+  const eveOutgoingRequest = event(
+    eve.socket,
+    'message_requests_updated',
+    (snapshot) => snapshot?.sent?.some((request) => request.username === 'alice'),
+  );
+  const eveRequestSend = await eve.socket.timeout(3000).emitWithAck('private_message', {
+    to: 'alice',
+    text: 'Hi Alice, please accept my request',
+    clientTempId: 'message-request-eve-1',
+  });
+  assert.equal(eveRequestSend.ok, true);
+  assert.equal(eveRequestSend.pendingRequest, true);
+  await eveIncomingRequest;
+  await eveOutgoingRequest;
+
+  // The incoming queue is included in authenticated session restoration.
+  alice.socket.disconnect();
+  const restoredAliceWithRequests = await connect(alice.cookie, 'polling');
+  alice.socket = restoredAliceWithRequests.socket;
+  assert.ok(
+    restoredAliceWithRequests.state.messageRequests.incoming.some((request) => request.username === 'eve'),
+    'pending message requests must survive a socket reconnect',
+  );
+
+  const eveAcceptedNotice = event(
+    eve.socket,
+    'message_request_accepted',
+    (payload) => payload?.by === 'alice',
+  );
+  const acceptedEveRequest = await alice.socket.timeout(3000).emitWithAck(
+    'accept_message_request', { username: 'eve' },
+  );
+  assert.equal(acceptedEveRequest.ok, true);
+  assert.equal(acceptedEveRequest.messageCount, 1);
+  await eveAcceptedNotice;
+
+  const acceptedEveHistory = event(
+    alice.socket,
+    'history',
+    (payload) => payload?.with === 'eve',
+  );
+  alice.socket.emit('get_history', { to: 'eve', kind: 'friend' });
+  const eveHistory = await acceptedEveHistory;
+  assert.equal(eveHistory.messages.length, 1);
+  assert.equal(eveHistory.messages[0].text, 'Hi Alice, please accept my request');
+
+  // Block is a terminal request action and prevents another attempt.
+  const malloryIncomingRequest = event(
+    alice.socket,
+    'message_requests_updated',
+    (snapshot) => snapshot?.incoming?.some((request) => request.username === 'mallory'),
+  );
+  const malloryRequestSend = await mallory.socket.timeout(3000).emitWithAck('private_message', {
+    to: 'alice',
+    text: 'Unwanted message',
+    clientTempId: 'message-request-mallory-1',
+  });
+  assert.equal(malloryRequestSend.ok, true);
+  await malloryIncomingRequest;
+  const safetyNotice = event(alice.socket, 'safety_state_updated', (payload) => (payload?.blocked || []).includes('mallory'));
+  const blockedMallory = await alice.socket.timeout(3000).emitWithAck(
+    'block_message_request', { username: 'mallory' },
+  );
+  assert.equal(blockedMallory.ok, true);
+  const blockedSafety = await safetyNotice;
+  assert.ok(blockedSafety.blocked.includes('mallory'));
+  const blockedMessageAttempt = await mallory.socket.timeout(3000).emitWithAck('private_message', {
+    to: 'alice',
+    text: 'Trying again',
+    clientTempId: 'message-request-mallory-2',
+  });
+  assert.equal(blockedMessageAttempt.ok, false);
 
   const initialRetention = await alice.socket.timeout(3000).emitWithAck('get_account_settings', {});
   assert.equal(initialRetention.ok, true);

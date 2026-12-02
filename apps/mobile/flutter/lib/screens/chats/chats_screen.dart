@@ -17,6 +17,7 @@ import '../../theme/novyn_theme.dart';
 import '../../widgets/novyn_ui.dart';
 import '../../models/chat_preview.dart';
 import 'chat_detail_screen.dart';
+import 'message_requests_screen.dart';
 import '../people/create_group_screen.dart';
 import '../security/app_lock_screen.dart';
 import '../profile/settings/chat_settings_screen.dart';
@@ -1135,6 +1136,12 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _openMessageRequests() {
+    Navigator.of(context).push<void>(
+      NovynPageRoute<void>(child: const MessageRequestsScreen()),
+    );
+  }
+
   void _openCreateGroup() {
     final myUid = context.read<AuthService>().user?.username;
     if (myUid == null || myUid.isEmpty) return;
@@ -1346,6 +1353,8 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                           : ChatOverflowMenu(
                               archivedCount: _archivedChatUsernames.length,
                               lockedCount: _lockedChatUsernames.length,
+                              messageRequestCount: context.watch<SocketService>().incomingMessageRequests.length,
+                              onMessageRequests: _openMessageRequests,
                               onCreateGroup: _openCreateGroup,
                               onInviteFriends: _inviteFriends,
                               onArchivedChats: _showArchivedChats,

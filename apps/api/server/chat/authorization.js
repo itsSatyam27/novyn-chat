@@ -81,8 +81,13 @@ function createChatAuthorization(deps) {
       }
     }
 
-    const hasConversation = Boolean(friend && conversations?.get(getConversationKey(userKey, resolvedFriendKey))?.length);
-    const canMessage = friend && (hasConversation || (friend.messagePrivacy !== "nobody" && (me.friends.has(resolvedFriendKey) || friend.messagePrivacy === "everyone")));
+    const hasConversation = Boolean(friend && conversations?.get(getConversationKey(userKey, resolvedFriendKey))?.some((message) => message?.messageRequestStatus !== "pending"));
+    const hasIncomingMessageRequest = (Array.isArray(me.messageRequests) ? me.messageRequests : [])
+      .some((request) => normalizeName(request?.fromKey) === resolvedFriendKey);
+    const canMessage = friend && !hasIncomingMessageRequest && (
+      hasConversation || (friend.messagePrivacy !== "nobody" &&
+        (me.friends.has(resolvedFriendKey) || friend.messagePrivacy === "everyone"))
+    );
     if (!friend || !canMessage) {
       return { ok: false, message: "You can message only your friends." };
     }
