@@ -406,8 +406,8 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               _SettingsRow(
                 leading: _iconBox(
                   Icons.link_rounded,
-                  const Color(0xFF5143CF),
-                  isDark ? const Color(0xFF302B50) : const Color(0xFFD6E2FF),
+                  isDark ? const Color(0xFFD4CEFF) : const Color(0xFF5143CF),
+                  isDark ? const Color(0xFF29283A) : const Color(0xFFD6E2FF),
                 ),
                 title: 'Link previews',
                 trailing: toggle(settings.chatLinkPreviews, settings.setChatLinkPreviews),
@@ -433,7 +433,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               context,
               _ChatTypographySliderRow(
                 icon: Icons.format_size_rounded,
-                iconColor: const Color(0xFF5143CF),
+                iconColor: isDark ? const Color(0xFFD4CEFF) : const Color(0xFF5143CF),
                 iconBgColor: isDark ? const Color(0xFF29283A) : const Color(0xFFF9C9DD),
                 title: 'Chat labels size',
                 value: settings.chatLabelSize,
