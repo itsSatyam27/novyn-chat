@@ -269,11 +269,11 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                 padding: const EdgeInsets.all(17),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF2B2549)
+                      ? NovynTheme.cardBg(context)
                       : const Color(0xFFECE5FF),
                   borderRadius: BorderRadius.circular(26),
                   border: isDark
-                      ? Border.all(color: const Color(0xFF494064))
+                      ? Border.all(color: const Color(0xFF2E2D3A))
                       : null,
                 ),
                 child: Row(
@@ -430,7 +430,7 @@ class _PairWebDeviceCard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = Theme.of(context).colorScheme.onSurface;
     return Material(
-      color: dark ? const Color(0xFF2B2549) : const Color(0xFFE2D9FF),
+      color: dark ? NovynTheme.cardBg(context) : const Color(0xFFE2D9FF),
       borderRadius: BorderRadius.circular(28),
       child: InkWell(
         onTap: onTap,
@@ -501,9 +501,9 @@ class _ThisDeviceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF211B3C) : const Color(0xFF211B3C),
+        color: dark ? NovynTheme.cardBg(context) : const Color(0xFF211B3C),
         borderRadius: BorderRadius.circular(30),
-        border: dark ? Border.all(color: const Color(0xFF514879)) : null,
+        border: dark ? Border.all(color: const Color(0xFF2E2D3A)) : null,
       ),
       child: Column(
         children: [
@@ -619,7 +619,7 @@ class _RemoteDeviceCard extends StatelessWidget {
       margin: EdgeInsets.only(bottom: showDivider ? 10 : 0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF201E2C) : Colors.white,
+        color: dark ? NovynTheme.cardBg(context) : Colors.white,
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
           color: dark ? const Color(0xFF3A3554) : const Color(0xFFE9E0D7),
@@ -631,7 +631,7 @@ class _RemoteDeviceCard extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF332C59) : const Color(0xFFE2D9FF),
+              color: dark ? const Color(0xFF29283A) : const Color(0xFFE2D9FF),
               borderRadius: BorderRadius.circular(17),
             ),
             child: Icon(
