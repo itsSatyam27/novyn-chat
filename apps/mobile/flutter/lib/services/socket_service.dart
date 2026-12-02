@@ -314,6 +314,9 @@ class SocketService extends ChangeNotifier {
   // Game moves can arrive before the corresponding chat history page.
   final Map<String, Map<String, dynamic>> _pendingGameUpdates =
       <String, Map<String, dynamic>>{};
+  // Keep a stable id while an in-game quick message is awaiting an ack. If the
+  // ack is lost after the server stores the message, a retry stays idempotent.
+  final Map<String, String> _pendingChessQuickMessageIds = <String, String>{};
   Function(Map)? onCallInviteCallback;
   Function(Map)? onCallAcceptedCallback;
   Function()? onCallRejectedCallback;
@@ -3255,12 +3258,53 @@ class SocketService extends ChangeNotifier {
     return result;
   }
 
-  void sendChessVoiceSignal(String roomId, Map<String, dynamic> signal) {
-    if (roomId.isEmpty || !_isConnected || !_isAuthenticated) return;
-    _socket?.emit('chess_voice_signal', {
-      'roomId': roomId,
-      'signal': signal,
-    });
+  Future<void> sendChessVoiceSignal(
+    String roomId,
+    Map<String, dynamic> signal,
+  ) async {
+    final normalizedRoomId = roomId.trim();
+    if (normalizedRoomId.isEmpty) {
+      throw StateError('The Chess voice room is no longer available.');
+    }
+    await _waitForSocketAuthentication();
+    final connection = _socket;
+    if (connection == null || !_isConnected || !_isAuthenticated) {
+      throw StateError('Reconnect to Novyn to continue Chess voice.');
+    }
+
+    final acknowledgement = Completer<Map<String, dynamic>>();
+    connection.emitWithAck(
+      'chess_voice_signal',
+      {
+        'roomId': normalizedRoomId,
+        'signal': signal,
+      },
+      ack: (dynamic result) {
+        if (acknowledgement.isCompleted) return;
+        acknowledgement.complete(
+          result is Map
+              ? Map<String, dynamic>.from(result)
+              : <String, dynamic>{
+                  'ok': false,
+                  'message': 'Chess voice connection was not confirmed.',
+                },
+        );
+      },
+    );
+
+    final result = await acknowledgement.future.timeout(
+      const Duration(seconds: 6),
+      onTimeout: () => <String, dynamic>{
+        'ok': false,
+        'message': 'Chess voice signaling timed out. Please retry.',
+      },
+    );
+    if (result['ok'] != true) {
+      throw StateError(
+        result['message']?.toString() ??
+            'Could not establish the Chess voice connection.',
+      );
+    }
   }
 
   void leaveChessVoice(String roomId) {
@@ -3298,6 +3342,78 @@ class SocketService extends ChangeNotifier {
     if (result['ok'] != true) {
       throw StateError(result['message']?.toString() ?? 'Match chat failed.');
     }
+    return result;
+  }
+
+  /// Sends a friend-match quick message and waits for server confirmation.
+  ///
+  /// Unlike the normal chat composer, game quick-chat chips must not report
+  /// success merely because a message entered the offline outbox. The message
+  /// is sent over the authenticated socket and the chip remains retryable
+  /// until the server confirms its message id.
+  Future<Map<String, dynamic>> sendChessQuickMessage(
+    String peerUsername,
+    String text,
+  ) async {
+    final peer = peerUsername.trim();
+    final trimmed = text.trim();
+    if (peer.isEmpty || trimmed.isEmpty || trimmed.length > 600) {
+      throw StateError('Write a message with up to 600 characters.');
+    }
+
+    await _waitForSocketAuthentication();
+    final connection = _socket;
+    if (connection == null || !_isConnected || !_isAuthenticated) {
+      throw StateError('Reconnect to Novyn before sending a Chess message.');
+    }
+
+    final retryKey = peer.toLowerCase() + '|' + trimmed;
+    final clientTempId = _pendingChessQuickMessageIds.putIfAbsent(
+      retryKey,
+      () => 'chess_' + DateTime.now().microsecondsSinceEpoch.toString(),
+    );
+    final acknowledgement = Completer<Map<String, dynamic>>();
+    connection.emitWithAck(
+      'private_message',
+      <String, dynamic>{
+        'to': peer,
+        'toType': 'friend',
+        'text': trimmed,
+        'clientTempId': clientTempId,
+      },
+      ack: (dynamic result) {
+        if (acknowledgement.isCompleted) return;
+        acknowledgement.complete(
+          result is Map
+              ? Map<String, dynamic>.from(result)
+              : <String, dynamic>{
+                  'ok': false,
+                  'message': 'The server did not confirm this Chess message.',
+                },
+        );
+      },
+    );
+
+    final result = await acknowledgement.future.timeout(
+      const Duration(seconds: 12),
+      onTimeout: () => throw TimeoutException(
+        'Chess message delivery was not confirmed. Tap to retry.',
+      ),
+    );
+    if (result['ok'] != true) {
+      _pendingChessQuickMessageIds.remove(retryKey);
+      throw StateError(
+        result['message']?.toString() ?? 'Could not send this Chess message.',
+      );
+    }
+
+    final messageId = result['id']?.toString() ?? '';
+    if (messageId.isEmpty) {
+      throw StateError(
+        'The server accepted the message without confirming its id. Tap to retry.',
+      );
+    }
+    _pendingChessQuickMessageIds.remove(retryKey);
     return result;
   }
 

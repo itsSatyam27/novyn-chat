@@ -81,7 +81,7 @@ void main() {
     expect(playerY, lessThan(statusY));
   });
 
-  testWidgets('live multiplayer keeps portrait controls and upright black pieces', (tester) async {
+  testWidgets('friend Chess keeps portrait controls and renders solid white pieces', (tester) async {
     _setPortraitTestSize(tester);
     final socket = SocketService();
     addTearDown(socket.dispose);
@@ -93,7 +93,7 @@ void main() {
             currentUsername: 'tester',
             initialGame: _game(offlineBot: false, userIsWhite: false),
             peerUsername: 'opponent',
-            randomSessionId: 'portrait-test-session',
+            messageId: 'friend-chess-test-message',
             opponentDisplayName: 'Miyouna',
           ),
         ),
@@ -115,22 +115,18 @@ void main() {
     expect(find.text('Offer draw'), findsOneWidget);
     expect(find.text('Resign'), findsOneWidget);
 
-    // When viewing from Black's side, the squares reverse but Unicode piece
-    // glyphs themselves remain upright.
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('chess-square-0')),
-        matching: find.text('♖'),
-      ),
-      findsOneWidget,
+    // From Black's side the board reverses, but the piece glyphs stay
+    // upright. White uses the same filled silhouette with an ivory fill.
+    final whiteRook = tester.widget<Text>(
+      find.byKey(const ValueKey('chess-piece-63')),
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('chess-square-63')),
-        matching: find.text('♜'),
-      ),
-      findsOneWidget,
+    final blackRook = tester.widget<Text>(
+      find.byKey(const ValueKey('chess-piece-0')),
     );
+    expect(whiteRook.data, '♜');
+    expect(blackRook.data, '♜');
+    expect(whiteRook.style?.color, const Color(0xFFFFF8E8));
+    expect(blackRook.style?.color, const Color(0xFF17231F));
 
     final opponentY = tester.getTopLeft(find.text('Miyouna')).dy;
     final boardY = tester.getTopLeft(find.byType(GridView)).dy;
@@ -139,6 +135,34 @@ void main() {
     expect(opponentY, lessThan(boardY));
     expect(boardY, lessThan(playerY));
     expect(playerY, lessThan(statusY));
+  });
+
+  testWidgets('public random Chess hides friend-only voice controls', (tester) async {
+    _setPortraitTestSize(tester);
+    final socket = SocketService();
+    addTearDown(socket.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SocketService>.value(
+        value: socket,
+        child: MaterialApp(
+          home: ChessGameScreen(
+            currentUsername: 'tester',
+            initialGame: _game(offlineBot: false, userIsWhite: false),
+            peerUsername: 'opponent',
+            randomSessionId: 'public-random-session',
+            opponentDisplayName: 'Miyouna',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('chess-practice-portrait-layout')), findsOneWidget);
+    expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsOneWidget);
+    expect(find.text('Mic'), findsNothing);
+    expect(find.text('Speaker'), findsNothing);
+    expect(find.text('Offer draw'), findsOneWidget);
+    expect(find.text('Resign'), findsOneWidget);
   });
 
   testWidgets('offline Chess briefly highlights both squares after a move', (tester) async {
