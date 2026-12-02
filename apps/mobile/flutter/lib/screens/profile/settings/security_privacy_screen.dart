@@ -189,7 +189,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                   icon: Icons.delete_outline_rounded,
                   tint: const Color(0xFFE3DEFF),
                   iconColor: const Color(0xFF5143CF),
-                  titleColor: dark ? const Color(0xFFFFD7E3) : const Color(0xFF35275E),
+                  titleColor: dark ? const Color(0xFFDAD4FF) : const Color(0xFF35275E),
                   height: 136,
                   onTap: () => _showDeleteAccount(context),
                 ),
@@ -898,8 +898,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             _SettingsRow(
               leading: SecurityPrivacyScreen._iconBox(
                 Icons.visibility_off_outlined,
-                const Color(0xFFD97706),
-                dark ? const Color(0xFF382A1B) : const Color(0xFFFEF3E2),
+                const Color(0xFF5143CF),
+                dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
               ),
               title: 'Stealth Mode',
               trailing: SecurityPrivacyScreen._purpleSwitch(
@@ -946,8 +946,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             _SettingsRow(
               leading: SecurityPrivacyScreen._iconBox(
                 Icons.account_circle_outlined,
-                const Color(0xFFEC4899),
-                dark ? const Color(0xFF381F2E) : const Color(0xFFFDE8F1),
+                const Color(0xFF5143CF),
+                dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
               ),
               title: 'Profile photo',
               trailing: SecurityPrivacyScreen._pillDropdown(
@@ -961,8 +961,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             _SettingsRow(
               leading: SecurityPrivacyScreen._iconBox(
                 Icons.remove_red_eye_outlined,
-                const Color(0xFF10B981),
-                dark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
+                const Color(0xFF5143CF),
+                dark ? const Color(0xFF302B50) : const Color(0xFFD6E2FF),
               ),
               title: 'Online & last seen',
               trailing: SecurityPrivacyScreen._pillDropdown(
@@ -985,8 +985,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             _SettingsRow(
               leading: SecurityPrivacyScreen._iconBox(
                 Icons.phone_outlined,
-                const Color(0xFF10B981),
-                dark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
+                const Color(0xFF5143CF),
+                dark ? const Color(0xFF302B50) : const Color(0xFFD6E2FF),
               ),
               title: 'Who can call me',
               trailing: SecurityPrivacyScreen._pillDropdown(
@@ -1000,8 +1000,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             _SettingsRow(
               leading: SecurityPrivacyScreen._iconBox(
                 Icons.chat_bubble_outline_rounded,
-                const Color(0xFF2563EB),
-                dark ? const Color(0xFF1E293B) : const Color(0xFFDBEAFE),
+                const Color(0xFF5143CF),
+                dark ? const Color(0xFF302B50) : const Color(0xFFC9D4FF),
               ),
               title: 'Who can message me',
               trailing: SecurityPrivacyScreen._pillDropdown(
@@ -1015,8 +1015,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             _SettingsRow(
               leading: SecurityPrivacyScreen._iconBox(
                 Icons.group_outlined,
-                const Color(0xFFD97706),
-                dark ? const Color(0xFF382A1B) : const Color(0xFFFEF3C7),
+                const Color(0xFF5143CF),
+                dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
               ),
               title: 'Who can add me to groups',
               trailing: SecurityPrivacyScreen._pillDropdown(
@@ -1088,8 +1088,8 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
             _SettingsRow(
               leading: SecurityPrivacyScreen._iconBox(
                 Icons.block_rounded,
-                const Color(0xFFEC4899),
-                dark ? const Color(0xFF381F2E) : const Color(0xFFFDE8F1),
+                const Color(0xFF5143CF),
+                dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
               ),
               title: 'Blocked contacts',
               trailing: Icon(
