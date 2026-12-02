@@ -73,7 +73,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                 SettingsFeatureTile(
                   title: 'Privacy Controls',
                   icon: Icons.visibility_outlined,
-                  tint: const Color(0xFFD6E2FF),
+                  tint: const Color(0xFFBDEEDC),
                   height: 136,
                   onTap: () => Navigator.push(
                     context,
@@ -93,7 +93,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                       child: SettingsFeatureTile(
                         title: 'Account Info',
                         icon: Icons.alternate_email_rounded,
-                        tint: const Color(0xFFD6E2FF),
+                        tint: const Color(0xFFC9DEFF),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const AccountInfoScreen()),
@@ -105,7 +105,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                       child: SettingsFeatureTile(
                         title: 'Active Sessions',
                         icon: Icons.devices_rounded,
-                        tint: const Color(0xFFC9D4FF),
+                        tint: const Color(0xFFF9C9DD),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const ActiveSessionsScreen()),
@@ -121,7 +121,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                       child: SettingsFeatureTile(
                         title: 'Two-Factor Authentication',
                         icon: Icons.verified_user_outlined,
-                        tint: const Color(0xFFDCD5FF),
+                        tint: const Color(0xFFE2D9FF),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (_) => const TwoFactorScreen()),
@@ -133,7 +133,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                       child: SettingsFeatureTile(
                         title: 'App Lock',
                         icon: Icons.lock_outline_rounded,
-                        tint: const Color(0xFFC9D4FF),
+                        tint: const Color(0xFFFFE49A),
                         trailing: appLockSwitch(),
                       ),
                     ),
@@ -187,9 +187,9 @@ class SecurityPrivacyScreen extends StatelessWidget {
                 SettingsFeatureTile(
                   title: 'Delete Account',
                   icon: Icons.delete_outline_rounded,
-                  tint: const Color(0xFFE3DEFF),
-                  iconColor: const Color(0xFF5143CF),
-                  titleColor: dark ? const Color(0xFFDAD4FF) : const Color(0xFF35275E),
+                  tint: const Color(0xFFFFDAD4),
+                  iconColor: const Color(0xFFB42318),
+                  titleColor: dark ? const Color(0xFFFFDAD4) : const Color(0xFF9F241B),
                   height: 136,
                   onTap: () => _showDeleteAccount(context),
                 ),
