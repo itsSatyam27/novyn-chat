@@ -2557,7 +2557,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
-                      widget.value ? widget.activeIcon : widget.inactiveIcon,
+                      widget.activeIcon,
                       size: 20,
                       color: iconColor,
                     ),
@@ -2674,7 +2674,7 @@ class _SettingsColorTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(27),
         child: Container(
           height: 108,
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(wide ? 16 : 14),
           child: Stack(
             children: [
               Align(
