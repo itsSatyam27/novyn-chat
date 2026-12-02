@@ -147,22 +147,13 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   _loadSessions();
                 },
               ),
-              const SizedBox(height: 14),
-
-              // THIS DEVICE Section
-              Text(
-                'This device',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 10),
-              _ThisDeviceCard(session: current),
               const SizedBox(height: 20),
-              // Pair a web device action card
+
+              _sectionLabel('THIS DEVICE', colors.onSurfaceVariant),
+              const SizedBox(height: 12),
+              _ThisDeviceCard(session: current),
+              const SizedBox(height: 18),
+
               _PairWebDeviceCard(
                 onTap: () {
                   HapticService.vibrate(NovynHapticType.selection);
@@ -174,40 +165,35 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
               ),
               const SizedBox(height: 22),
 
-              const SizedBox(height: 22),
-              // OTHER DEVICES Section
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Other devices',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.2,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
+                    child: _sectionLabel('OTHER DEVICES', colors.onSurfaceVariant),
                   ),
                   if (!_loading && remote.isNotEmpty)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                      width: 38,
+                      height: 38,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF28234B) : const Color(0xFFEDE9FE),
-                        borderRadius: BorderRadius.circular(16),
+                        color: isDark ? const Color(0xFF211F35) : Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF49435F) : const Color(0xFFE8DFD6),
+                        ),
                       ),
                       child: Text(
                         '${remote.length}',
-                        style: const TextStyle(
-                          color: Color(0xFF6D5DFC),
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          fontSize: 11.5,
                         ),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.all(32),
@@ -230,30 +216,25 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   'Paired web devices and other signed-in devices will appear here.',
                 )
               else
-                Container(
-                  decoration: BoxDecoration(
-                    color: NovynTheme.cardBg(context),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: colors.outlineVariant.withValues(alpha: .45)),
-                  ),
-                  child: Column(
-                    children: [
-                      for (var index = 0; index < remote.length; index++)
-                        _RemoteDeviceCard(
-                          session: remote[index],
-                          revoking: _revokingId == remote[index]['id']?.toString(),
-                          onSignOut: () => _revokeOne(remote[index]),
-                          showDivider: index != remote.length - 1,
-                        ),
+                Column(
+                  children: [
+                    for (var index = 0; index < remote.length; index++) ...[
+                      _RemoteDeviceCard(
+                        session: remote[index],
+                        revoking: _revokingId == remote[index]['id']?.toString(),
+                        onSignOut: () => _revokeOne(remote[index]),
+                        showDivider: false,
+                      ),
+                      if (index != remote.length - 1)
+                        const SizedBox(height: 12),
                     ],
-                  ),
+                  ],
                 ),
-              const SizedBox(height: 8),
 
-              // Sign out all other devices button
               if (!_loading && remote.isNotEmpty) ...[
+                const SizedBox(height: 8),
                 SizedBox(
-                  height: 52,
+                  height: 56,
                   child: OutlinedButton.icon(
                     onPressed: _isRevokingAll ? null : _revokeAll,
                     icon: _isRevokingAll
@@ -262,7 +243,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: const Color(0xFFC52E25),
+                              color: Color(0xFFB42318),
                             ),
                           )
                         : const Icon(Icons.logout_rounded, size: 20),
@@ -271,44 +252,46 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
+                        letterSpacing: -.2,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFC52E25),
-                      side: const BorderSide(color: Color(0xFFF2BEBE), width: 1.4),
+                      foregroundColor: const Color(0xFFB42318),
+                      side: const BorderSide(color: Color(0xFFE98B82), width: 1.4),
                       shape: const StadiumBorder(),
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
               ],
+              const SizedBox(height: 18),
 
-              // Info note
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(17),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF202035)
-                      : const Color(0xFFF0EDFF).withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(24),
+                      ? const Color(0xFF2B2549)
+                      : const Color(0xFFECE5FF),
+                  borderRadius: BorderRadius.circular(26),
+                  border: isDark
+                      ? Border.all(color: const Color(0xFF494064))
+                      : null,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline_rounded,
-                      size: 18,
-                      color: Color(0xFF6D5DFC),
+                      size: 20,
+                      color: isDark ? const Color(0xFFC9BEFF) : const Color(0xFF5143CF),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         'Signing out a device revokes its Novyn session. It will need to sign in or pair again.',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           height: 1.5,
-                          color: colors.onSurfaceVariant,
+                          color: colors.onSurface,
                         ),
                       ),
                     ),
@@ -318,6 +301,18 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text, Color color) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.2,
+        color: color,
       ),
     );
   }
@@ -371,31 +366,41 @@ class _ActiveSessionsHeader extends StatelessWidget {
     required this.onRefresh,
   });
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _circleButton(BuildContext context, IconData icon, VoidCallback onTap) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = Theme.of(context).colorScheme.onSurface;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 8),
-      child: Row(
-        children: [
-          Material(
-            color: dark ? const Color(0xFF161726) : Colors.white,
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: onBack,
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.arrow_back_rounded, color: ink, size: 20),
-              ),
+    return Material(
+      color: dark ? const Color(0xFF211F35) : Colors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: dark ? const Color(0xFF49435F) : const Color(0xFFE8DFD6),
             ),
           ),
+          child: Icon(
+            icon,
+            color: Theme.of(context).colorScheme.onSurface,
+            size: 23,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 7),
+      child: Row(
+        children: [
+          _circleButton(context, Icons.chevron_left_rounded, onBack),
           Expanded(
             child: Center(
               child: Text(
@@ -404,27 +409,12 @@ class _ActiveSessionsHeader extends StatelessWidget {
                   color: ink,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
+                  letterSpacing: -.4,
                 ),
               ),
             ),
           ),
-          Material(
-            color: dark ? const Color(0xFF161726) : Colors.white,
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: onRefresh,
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.refresh_rounded, color: ink, size: 22),
-              ),
-            ),
-          ),
+          _circleButton(context, Icons.refresh_rounded, onRefresh),
         ],
       ),
     );
@@ -437,42 +427,62 @@ class _PairWebDeviceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = Theme.of(context).colorScheme.onSurface;
     return Material(
-      color: Colors.transparent,
+      color: dark ? const Color(0xFF2B2549) : const Color(0xFFE2D9FF),
+      borderRadius: BorderRadius.circular(28),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(28),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          minHeight: 104,
+          padding: const EdgeInsets.all(17),
           decoration: BoxDecoration(
-            color: colors.primary.withValues(alpha: .09),
             borderRadius: BorderRadius.circular(28),
+            border: dark ? Border.all(color: const Color(0xFF494064)) : null,
           ),
           child: Row(
             children: [
               Container(
-                width: 48, height: 48,
-                decoration: BoxDecoration(
-                  color: NovynTheme.cardBg(context),
-                  borderRadius: BorderRadius.circular(17),
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.qr_code_2_rounded, color: colors.primary, size: 25),
+                child: const Icon(
+                  Icons.qr_code_2_rounded,
+                  color: Color(0xFF29243F),
+                  size: 27,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Pair a web device',
-                      style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 16, fontWeight: FontWeight.w800, color: colors.primary)),
-                    const SizedBox(height: 3),
-                    Text('Scan a code to link a browser',
-                      style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant)),
+                    Text(
+                      'Pair a web device',
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        color: ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Scan a code to link a browser',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: ink.withValues(alpha: .78),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: colors.primary, size: 26),
+              Icon(Icons.chevron_right_rounded, color: ink, size: 24),
             ],
           ),
         ),
@@ -487,54 +497,80 @@ class _ThisDeviceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = Colors.white;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: NovynTheme.cardBg(context),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: .45)),
+        color: dark ? const Color(0xFF211B3C) : const Color(0xFF211B3C),
+        borderRadius: BorderRadius.circular(30),
+        border: dark ? Border.all(color: const Color(0xFF514879)) : null,
       ),
       child: Column(
         children: [
           Row(
             children: [
               Container(
-                width: 48, height: 48,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius: BorderRadius.circular(17),
+                  color: const Color(0xFF6D5DFC),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(Icons.phone_android_rounded, color: Colors.white, size: 25),
+                child: const Icon(
+                  Icons.phone_android_rounded,
+                  color: Colors.white,
+                  size: 29,
+                ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 15),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('This device', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colors.onSurface)),
+                    Text(
+                      'This device',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: ink,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text('Android · Current session', style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant)),
+                    Text(
+                      'Android · Current session',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: const Color(0xFFD4CFE4),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF153E31) : const Color(0xFFDCF4E9),
-              borderRadius: BorderRadius.circular(18),
+              color: const Color(0xFFD8F5E9),
+              borderRadius: BorderRadius.circular(24),
             ),
-            child: Row(children: [
-              const Icon(Icons.circle, size: 9, color: Color(0xFF16A36A)),
-              const SizedBox(width: 9),
-              const Text('Active now', style: TextStyle(color: Color(0xFF176844), fontSize: 14, fontWeight: FontWeight.w800)),
-            ]),
+            child: const Row(
+              children: [
+                Icon(Icons.circle, size: 10, color: Color(0xFF19A875)),
+                SizedBox(width: 11),
+                Text(
+                  'Active now',
+                  style: TextStyle(
+                    color: Color(0xFF126D4E),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -566,10 +602,11 @@ class _RemoteDeviceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final isWeb = session['client'] == 'web';
     final deviceName = session['deviceName']?.toString().trim() ?? '';
-    final title = deviceName.isNotEmpty ? deviceName : (isWeb ? 'Web browser' : 'Mobile device');
+    final title = deviceName.isNotEmpty
+        ? deviceName
+        : (isWeb ? 'Web browser' : 'Novyn mobile app');
     final rawActiveAt = session['lastActiveAt'];
     final activeAt = rawActiveAt is num && rawActiveAt > 0
         ? DateTime.fromMillisecondsSinceEpoch(rawActiveAt.toInt())
@@ -577,57 +614,92 @@ class _RemoteDeviceCard extends StatelessWidget {
     final activeLabel = activeAt == null
         ? (isWeb ? 'Web · Signed in' : 'Mobile · Signed in')
         : '${isWeb ? 'Web' : 'Mobile'} · Active ${_relativeTime(activeAt)}';
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 48, height: 48,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: .11),
-                  borderRadius: BorderRadius.circular(17),
-                ),
-                child: Icon(isWeb ? Icons.laptop_rounded : Icons.phone_android_rounded,
-                    color: colors.primary, size: 25),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: colors.onSurface)),
-                    const SizedBox(height: 3),
-                    Text(activeLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Material(
-                color: const Color(0xFFFDE8E8),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: revoking ? null : onSignOut,
-                  customBorder: const CircleBorder(),
-                  child: SizedBox(
-                    width: 44, height: 44,
-                    child: Center(
-                      child: revoking
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFC52E25)))
-                          : const Icon(Icons.logout_rounded, color: Color(0xFFC52E25), size: 22),
-                    ),
+    return Container(
+      margin: EdgeInsets.only(bottom: showDivider ? 10 : 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF201E2C) : Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: dark ? const Color(0xFF3A3554) : const Color(0xFFE9E0D7),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF332C59) : const Color(0xFFE2D9FF),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Icon(
+              isWeb ? Icons.laptop_rounded : Icons.phone_android_rounded,
+              color: const Color(0xFF29243F),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  activeLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        if (showDivider) Divider(height: 1, indent: 16, endIndent: 16, color: colors.outlineVariant.withValues(alpha: .55)),
-      ],
+          const SizedBox(width: 10),
+          Material(
+            color: dark ? const Color(0xFF4A292F) : const Color(0xFFFFDAD4),
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: revoking ? null : onSignOut,
+              customBorder: const CircleBorder(),
+              child: SizedBox(
+                width: 46,
+                height: 46,
+                child: Center(
+                  child: revoking
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Color(0xFFB42318),
+                          ),
+                        )
+                      : const Icon(
+                          Icons.logout_rounded,
+                          color: Color(0xFFB42318),
+                          size: 22,
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
