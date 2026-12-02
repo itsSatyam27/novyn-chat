@@ -1741,6 +1741,23 @@ class SocketService extends ChangeNotifier {
       _socket!.emit('resume_session');
     });
 
+    _socket!.on('message_request_declined', (data) async {
+      if (data is! Map) return;
+      final username = data['by']?.toString().trim() ?? '';
+      if (username.isEmpty) return;
+      final key = username.toLowerCase();
+      await HybridDbService.deleteChat(key);
+      if (_currentChatWith?.toLowerCase() == key) {
+        _messages = [];
+        _currentChatWith = null;
+        _currentChatIsGroup = false;
+      }
+      _conversations = _conversations
+          .where((conversation) => conversation.peerUid.toLowerCase() != key)
+          .toList();
+      notifyListeners();
+    });
+
     _socket!.on('friend_removed', (data) {
       if (data is! Map) return;
       final username = data['username']?.toString() ?? '';
