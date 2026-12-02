@@ -10476,6 +10476,7 @@ io.on("connection", (socket) => {
       delete message.messageRequestStatus;
       delete message.messageRequestFromKey;
       message.deliveredAt = deliveredAt;
+      emitMessageStatus(message);
     }
     setUnreadCount(me, friendKey, pendingMessages.length);
     schedulePersist();
