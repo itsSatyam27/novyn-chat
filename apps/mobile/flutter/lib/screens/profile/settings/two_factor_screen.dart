@@ -15,9 +15,9 @@ class _TwoFactorStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
-      height: 45,
+      height: 52,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -26,13 +26,29 @@ class _TwoFactorStep extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 34, height: 34,
+                  width: 34,
+                  height: 34,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: colors.primary.withValues(alpha: .11), shape: BoxShape.circle),
-                  child: Text(number, style: TextStyle(color: colors.primary, fontSize: 15, fontWeight: FontWeight.w800)),
+                  decoration: BoxDecoration(
+                    color: dark ? const Color(0xFF55472A) : const Color(0xFFFFE49A),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    number,
+                    style: TextStyle(
+                      color: dark ? const Color(0xFFFFE49A) : const Color(0xFF211D2B),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
                 if (!isLast)
-                  Expanded(child: Container(width: 2, color: colors.primary.withValues(alpha: .12))),
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: dark ? const Color(0xFF514879) : const Color(0xFFE8DFD6),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -40,7 +56,14 @@ class _TwoFactorStep extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 5),
-              child: Text(text, style: TextStyle(color: colors.onSurface, fontSize: 14, fontWeight: FontWeight.w600)),
+              child: Text(
+                text,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ],
@@ -335,14 +358,21 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
     final card = NovynTheme.cardBg(context);
     final border = theme.colorScheme.outlineVariant;
     final accent = theme.colorScheme.primary;
+    final dark = theme.brightness == Brightness.dark;
 
-    Widget infoCard({required Widget child}) => Container(
+    Widget infoCard({required Widget child, Color? background}) => Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: card,
+        color: background == null
+            ? card
+            : (dark
+                ? Color.lerp(const Color(0xFF201E2C), background, .19)
+                : background),
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: border),
+        border: background == null || !dark
+            ? Border.all(color: border)
+            : Border.all(color: background.withValues(alpha: .28)),
       ),
       child: child,
     );
@@ -354,16 +384,24 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         backgroundColor: NovynTheme.pageBg(context),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        leadingWidth: 64,
+        leadingWidth: 68,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+          padding: const EdgeInsets.only(left: 10, top: 4, bottom: 4),
           child: Material(
             color: NovynTheme.cardBg(context),
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.maybePop(context),
-              child: Icon(Icons.arrow_back_rounded, color: ink, size: 23),
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: border),
+                ),
+                child: Icon(Icons.chevron_left_rounded, color: ink, size: 26),
+              ),
             ),
           ),
         ),
@@ -407,13 +445,11 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 22),
-                        child: Center(
-                          child: Text(
-                            'Add a second step to your sign-in.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 15, color: muted, height: 1.4),
-                          ),
+                        padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
+                        child: Text(
+                          'Add a second step to your sign-in.',
+                          textAlign: TextAlign.left,
+                          style: TextStyle(fontSize: 15, color: muted, height: 1.4),
                         ),
                       ),
                       if (_error != null)
@@ -474,10 +510,10 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                                   Container(
                                     width: 48, height: 48,
                                     decoration: BoxDecoration(
-                                      color: accent.withValues(alpha: .11),
+                                      color: dark ? const Color(0xFF302B50) : const Color(0xFFC9DEFF),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
-                                    child: Icon(Icons.phone_iphone_rounded, color: accent, size: 25),
+                                    child: Icon(Icons.phone_iphone_rounded, color: const Color(0xFF5143CF), size: 25),
                                   ),
                                   const SizedBox(width: 14),
                                   Expanded(
@@ -493,7 +529,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
                                     decoration: BoxDecoration(
-                                      color: accent.withValues(alpha: .10),
+                                      color: dark ? const Color(0xFF3B344F) : const Color(0xFFF2E9DE),
                                       borderRadius: BorderRadius.circular(24),
                                     ),
                                     child: Text('Off', style: TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w700)),
@@ -530,12 +566,16 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                         ),
                         const SizedBox(height: 14),
                         infoCard(
+                          background: const Color(0xFFFFE49A),
                           child: Row(
                             children: [
                               Container(
                                 width: 48, height: 48,
-                                decoration: BoxDecoration(color: accent.withValues(alpha: .11), borderRadius: BorderRadius.circular(16)),
-                                child: Icon(Icons.receipt_long_rounded, color: accent, size: 24),
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF29243F), size: 24),
                               ),
                               const SizedBox(width: 14),
                               Expanded(
