@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Compact Chats overflow menu with actions supplied by ChatsScreen.

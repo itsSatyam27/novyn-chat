@@ -7370,7 +7370,6 @@ class _AttachmentButton extends StatelessWidget {
       barrierLabel: 'Close attachments',
       barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 360),
-      reverseTransitionDuration: const Duration(milliseconds: 190),
       pageBuilder: (dialogContext, _, __) => _AttachmentPopover(
         onSelected: (value) => Navigator.of(dialogContext).pop(value),
       ),
