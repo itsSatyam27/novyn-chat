@@ -7369,7 +7369,7 @@ class _AttachmentButton extends StatelessWidget {
       barrierDismissible: true,
       barrierLabel: 'Close attachments',
       barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 360),
+      transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (dialogContext, _, __) => _AttachmentPopover(
         onSelected: (value) => Navigator.of(dialogContext).pop(value),
       ),
@@ -7377,7 +7377,7 @@ class _AttachmentButton extends StatelessWidget {
         final curve = CurvedAnimation(
           parent: animation,
           curve: Curves.elasticOut,
-          reverseCurve: Curves.easeInCubic,
+          reverseCurve: Curves.easeOutCubic,
         );
         final fade = CurvedAnimation(
           parent: animation,
