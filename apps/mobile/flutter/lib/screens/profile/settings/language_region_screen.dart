@@ -635,6 +635,8 @@ class _TimeFormatChoice extends StatelessWidget {
 }
 
 class _SheetHandle extends StatelessWidget {
+  const _SheetHandle();
+
   @override
   Widget build(BuildContext context) => Container(
         width: 44,
