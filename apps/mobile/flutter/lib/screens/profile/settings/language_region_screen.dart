@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 import '../../../services/settings_service.dart';
-import '../../../theme/novyn_theme.dart';
 
 class LanguageRegionScreen extends StatelessWidget {
   const LanguageRegionScreen({super.key});
@@ -27,9 +26,6 @@ class LanguageRegionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final dark = theme.brightness == Brightness.dark;
     final languages = settings.getLanguagesForRegion(settings.region);
     final languageLabel = languages[settings.language] ?? 'English';
     final now = DateTime.now();
@@ -41,12 +37,10 @@ class LanguageRegionScreen extends StatelessWidget {
     final numberPreview =
         settings.region == 'India' ? '1,23,456.78' : '123,456.78';
     final tileWidth = (MediaQuery.sizeOf(context).width - 52) / 2;
-    final lightSurface = Colors.white;
-    final darkSurface = const Color(0xFF101014);
-    final lavender = _tint(theme, dark ? darkSurface : lightSurface, accent, dark ? .20 : .15);
-    final mint = _tint(theme, dark ? darkSurface : lightSurface, accent, dark ? .16 : .13);
-    final yellow = _tint(theme, dark ? darkSurface : lightSurface, accent, dark ? .22 : .18);
-    final pink = _tint(theme, dark ? darkSurface : lightSurface, accent, dark ? .19 : .15);
+    const lavender = Color(0xFFDEDBFF);
+    const mint = Color(0xFFC6EFDE);
+    const yellow = Color(0xFFFFE79C);
+    const pink = Color(0xFFF7D3DE);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -149,14 +143,6 @@ class LanguageRegionScreen extends StatelessWidget {
     );
   }
 
-  static Color _tint(
-    ThemeData theme,
-    Color base,
-    Color accent,
-    double amount,
-  ) =>
-      Color.lerp(base, accent, amount)!;
-
   static Widget _sectionHeader(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 10),
@@ -212,7 +198,7 @@ class LanguageRegionScreen extends StatelessWidget {
                 Text(
                   'Choose app language',
                   style: TextStyle(
-                    color: theme.colorScheme.onSurface,
+                    color: const Color(0xFF211829),
                     fontSize: 21,
                     fontWeight: FontWeight.w900,
                   ),
@@ -283,7 +269,7 @@ class LanguageRegionScreen extends StatelessWidget {
                 Text(
                   'Select Region',
                   style: TextStyle(
-                    color: Theme.of(sheetContext).colorScheme.onSurface,
+                    color: const Color(0xFF211829),
                     fontSize: 21,
                     fontWeight: FontWeight.w900,
                   ),
@@ -412,9 +398,7 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final iconBackground = theme.colorScheme.surface.withValues(alpha: .95);
+    const iconBackground = Colors.white;
     return SizedBox(
       width: width,
       height: height,
@@ -431,7 +415,7 @@ class _InfoTile extends StatelessWidget {
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(25),
-              border: Border.all(color: accent.withValues(alpha: .10)),
+              border: Border.all(color: const Color(0xFFE8DED5)),
             ),
             child: horizontal
                 ? Row(
@@ -442,7 +426,7 @@ class _InfoTile extends StatelessWidget {
                         child: Text(
                           title,
                           style: TextStyle(
-                            color: NovynTheme.textPrimary(context),
+                            color: const Color(0xFF211829),
                             fontSize: 15.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -461,7 +445,7 @@ class _InfoTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: NovynTheme.textPrimary(context),
+                          color: const Color(0xFF211829),
                           fontSize: 15.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -490,7 +474,7 @@ class _TileIcon extends StatelessWidget {
         child: Icon(
           icon,
           size: 20,
-          color: Theme.of(context).colorScheme.primary,
+          color: const Color(0xFF211829),
         ),
       );
 }
@@ -503,7 +487,7 @@ class _ValuePill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Text(
@@ -511,7 +495,7 @@ class _ValuePill extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: NovynTheme.textPrimary(context),
+            color: const Color(0xFF211829),
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
           ),
@@ -536,14 +520,12 @@ class _ChoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
     return SizedBox(
       width: width,
       child: Material(
         color: selected
-            ? Color.lerp(theme.colorScheme.surface, accent, .20)
-            : theme.colorScheme.surface,
+            ? const Color(0xFFFFE79C)
+            : Colors.white,
         borderRadius: BorderRadius.circular(19),
         child: InkWell(
           onTap: onTap,
@@ -554,7 +536,7 @@ class _ChoiceTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(19),
               border: Border.all(
-                color: selected ? accent : theme.colorScheme.outlineVariant,
+                color: selected ? const Color(0xFF211829) : const Color(0xFFE8DED5),
                 width: selected ? 1.8 : 1.2,
               ),
             ),
@@ -570,7 +552,7 @@ class _ChoiceTile extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: theme.colorScheme.onSurface,
+                          color: const Color(0xFF211829),
                           fontSize: 14,
                           height: 1.12,
                           fontWeight: FontWeight.w800,
@@ -583,7 +565,7 @@ class _ChoiceTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: const Color(0xFF514958),
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -597,7 +579,7 @@ class _ChoiceTile extends StatelessWidget {
                   selected
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+                  color: selected ? const Color(0xFF211829) : const Color(0xFF9B96A2),
                   size: 21,
                 ),
               ],
@@ -661,7 +643,7 @@ class _ScreenHeader extends StatelessWidget {
       child: Row(
         children: [
           Material(
-            color: theme.colorScheme.surface,
+            color: Colors.white,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -675,7 +657,7 @@ class _ScreenHeader extends StatelessWidget {
                 child: Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 18,
-                  color: theme.colorScheme.onSurface,
+                  color: const Color(0xFF211829),
                 ),
               ),
             ),

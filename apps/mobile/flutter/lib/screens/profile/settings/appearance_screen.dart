@@ -114,7 +114,7 @@ class AppearanceScreen extends StatelessWidget {
                   leading: _iconBox(
                     Icons.palette_outlined,
                     Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
+                    const Color(0xFFECE9FB),
                   ),
                   title: 'Apply selected accent',
                   trailing: Switch.adaptive(
@@ -191,28 +191,24 @@ class AppearanceScreen extends StatelessWidget {
                   title: 'Quick toggles',
                   value: '$quickToggleCount/4',
                   icon: Icons.grid_view_rounded,
-                  accentColor: Theme.of(context).colorScheme.primary,
                   onTap: () => showQuickToggleCustomizationSheet(context, accountKey: username),
                 ),
                 _QuickCustomizationCard(
                   title: 'Dock style',
                   value: currentDockStyle,
                   icon: Icons.phone_android_rounded,
-                  accentColor: Theme.of(context).colorScheme.primary,
                   onTap: () => showDockStyleSheet(context),
                 ),
                 _QuickCustomizationCard(
                   title: 'Alert style',
                   value: currentAlertStyle,
                   icon: Icons.notifications_none_rounded,
-                  accentColor: Theme.of(context).colorScheme.primary,
                   onTap: () => showAlertStyleSheet(context),
                 ),
                 _QuickCustomizationCard(
                   title: 'Minimized call',
                   value: currentCallStyle,
                   icon: Icons.call_rounded,
-                  accentColor: Theme.of(context).colorScheme.primary,
                   onTap: () => showMinimizedCallStyleSheet(context),
                 ),
               ],
@@ -251,24 +247,18 @@ class AppearanceScreen extends StatelessWidget {
   }
 
   static Widget _groupedCard(BuildContext context, {required List<Widget> children}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1E1C2E) : Colors.white;
-    final border = isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6);
-
     return Container(
       decoration: BoxDecoration(
-        color: cardBg,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.03),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        border: Border.all(color: const Color(0xFFE8DED5)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A211829),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -299,8 +289,7 @@ class _ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
 
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
@@ -363,8 +352,7 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
 
     return Material(
       color: Colors.transparent,
@@ -408,22 +396,23 @@ class _QuickCustomizationCard extends StatelessWidget {
     required this.title,
     required this.value,
     required this.icon,
-    required this.accentColor,
     required this.onTap,
   });
 
   final String title;
   final String value;
   final IconData icon;
-  final Color accentColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final baseSurface = dark ? NovynTheme.cardBg(context) : Colors.white;
-    final tileSurface = Color.lerp(baseSurface, accentColor, dark ? .16 : .14)!;
-    final ink = NovynTheme.textPrimary(context);
+    final tileSurface = switch (title) {
+      'Quick toggles' => const Color(0xFFDEDBFF),
+      'Dock style' => const Color(0xFFCEDFFF),
+      'Alert style' => const Color(0xFFF7D3DE),
+      _ => const Color(0xFFC6EFDE),
+    };
+    const ink = Color(0xFF211829);
     return Material(
       color: tileSurface,
       borderRadius: BorderRadius.circular(25),
@@ -442,10 +431,10 @@ class _QuickCustomizationCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF211F2D) : Colors.white.withValues(alpha: .92),
+                  color: Colors.white,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: accentColor, size: 20),
+                child: Icon(icon, color: const Color(0xFF211829), size: 20),
               ),
               const Spacer(),
               Text(
@@ -463,7 +452,7 @@ class _QuickCustomizationCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF211F2D) : Colors.white.withValues(alpha: .92),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
@@ -471,7 +460,7 @@ class _QuickCustomizationCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: dark ? Colors.white : const Color(0xFF302A37),
+                    color: const Color(0xFF211829),
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -506,19 +495,14 @@ class _ThemeChoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = mode == ThemeMode.dark;
     final system = mode == ThemeMode.system;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final previewSurface = dark ? const Color(0xFF1C1930) : const Color(0xFFF1EEFC);
     final previewAccent = resolveAccentSwatchColor(
       color: accentColor,
       surface: previewSurface,
       enabled: accentEnabled,
     );
-    final selectionAccent = accentEnabled ? accentColor : Theme.of(context).colorScheme.primary;
-    final selectedSurface = Color.lerp(
-      isDark ? const Color(0xFF1E1C2E) : Colors.white,
-      selectionAccent,
-      isDark ? .26 : .16,
-    )!;
+    const selectionAccent = Color(0xFF211829);
+    const selectedSurface = Color(0xFFFFE79C);
 
     return Expanded(
       child: GestureDetector(
@@ -529,14 +513,10 @@ class _ThemeChoiceCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
           decoration: BoxDecoration(
-            color: selected
-                ? selectedSurface
-                : (isDark ? const Color(0xFF1E1C2E) : Colors.white),
+            color: selected ? selectedSurface : Colors.white,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected
-                  ? selectionAccent
-                  : (isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6)),
+              color: selected ? selectionAccent : const Color(0xFFE8DED5),
               width: selected ? 2 : 1,
             ),
           ),
@@ -631,7 +611,7 @@ class _ThemeChoiceCard extends StatelessWidget {
                     Icon(
                       Icons.check_rounded,
                       size: 15,
-                      color: isDark ? Colors.white : const Color(0xFF1A1730),
+                      color: const Color(0xFF211829),
                     ),
                     const SizedBox(width: 4),
                   ],

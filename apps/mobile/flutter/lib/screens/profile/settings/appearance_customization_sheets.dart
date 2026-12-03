@@ -129,12 +129,12 @@ class _ChoiceTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = Theme.of(context).colorScheme.primary;
-    final baseSurface = dark ? const Color(0xFF201D2C) : Colors.white;
-    final selectedSurface = Color.lerp(baseSurface, accent, dark ? .25 : .16)!;
-    final border = selected ? accent
-      : (dark ? const Color(0xFF3A3549) : const Color(0xFFE8E0D8));
+    const baseSurface = Colors.white;
+    const selectedSurface = Color(0xFFFFE79C);
+    const selectedInk = Color(0xFF211829);
+    final border = selected
+      ? selectedInk
+      : const Color(0xFFE8DED5);
     return Material(color: selected
       ? selectedSurface
       : baseSurface,
@@ -145,11 +145,11 @@ class _ChoiceTile extends StatelessWidget {
             border: Border.all(color: border, width: selected ? 2 : 1.2)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(15), child: SizedBox(width: double.infinity,
-              child: ColoredBox(color: dark ? const Color(0xFF292536) : const Color(0xFFF6EEE7), child: preview)))),
+              child: ColoredBox(color: const Color(0xFFF6EEE7), child: preview)))),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: dark ? Colors.white : const Color(0xFF211A2A), fontSize: 13.5,
+                style: const TextStyle(color: Color(0xFF211829), fontSize: 13.5,
                   height: 1.18, fontWeight: FontWeight.w700))),
               const SizedBox(width: 5),
               _SelectionMark(selected: selected),
@@ -165,11 +165,10 @@ class _SelectionMark extends StatelessWidget {
   final bool selected;
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final c = Theme.of(context).colorScheme.primary;
+    const c = Color(0xFF211829);
     return AnimatedContainer(duration: const Duration(milliseconds: 160), width: 27, height: 27,
       decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? c : Colors.transparent,
-        border: Border.all(color: selected ? c : (dark ? const Color(0xFF8F899C) : const Color(0xFF9B96A2)),
+        border: Border.all(color: selected ? c : const Color(0xFF9B96A2),
           width: selected ? 1 : 1.6)),
       child: selected ? const Icon(Icons.check_rounded, color: Colors.white, size: 17) : null);
   }
@@ -341,7 +340,6 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = Theme.of(context).colorScheme.primary;
     final available = catalog.where((e) => !selectedIds.contains(e.id)).toList(growable: false);
     final height = math.min(MediaQuery.of(context).size.height * .86, 860.0).toDouble();
     return SafeArea(top: false, child: SizedBox(height: height, child: Column(children: [
@@ -349,15 +347,15 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
       Padding(padding: const EdgeInsets.fromLTRB(20, 11, 20, 17), child: Row(children: [
         Container(width: 42, height: 42,
           decoration: BoxDecoration(
-            color: Color.lerp(dark ? NovynTheme.cardBg(context) : Colors.white, accent, dark ? .24 : .14),
+            color: const Color(0xFFDEDBFF),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Icon(Icons.grid_view_rounded, color: accent, size: 22)),
+          child: const Icon(Icons.grid_view_rounded, color: Color(0xFF211829), size: 22)),
         const SizedBox(width: 12),
         Expanded(child: Text(selectedIds.length.toString() + '/' + SettingsService.maxQuickToggles.toString() + ' selected',
           style: TextStyle(color: NovynTheme.textPrimary(context), fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.3))),
         TextButton(onPressed: restoreDefaults,
-          style: TextButton.styleFrom(foregroundColor: accent, textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFFB9654A), textStyle: const TextStyle(fontWeight: FontWeight.w800)),
           child: const Text('Reset')),
       ])),
       Expanded(child: SingleChildScrollView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -371,26 +369,26 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
             itemBuilder: (context, index) {
               if (index >= selectedIds.length) return _EmptyToggleSlot(dark: dark, onAccept: (id) => moveTo(id, index));
               final option = optionFor(selectedIds[index]);
-              return _SelectedToggleSlot(option: option, dark: dark, accentColor: accent,
+              return _SelectedToggleSlot(option: option,
                 onRemove: () => toggleOption(option.id), onAccept: (id) => moveTo(id, index));
             }),
           const SizedBox(height: 20),
           _sheetSectionLabel(context, 'AVAILABLE SHORTCUTS'),
           const SizedBox(height: 9),
           if (available.isEmpty)
-            Text('All available shortcuts are selected.', style: TextStyle(color: NovynTheme.textSecondary(context), fontSize: 12.5))
+            Text('All available shortcuts are selected.', style: TextStyle(color: const Color(0xFF514958), fontSize: 12.5))
           else
             GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: available.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2, crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 2.75),
               itemBuilder: (context, index) {
                 final option = available[index];
-                return _AvailableTogglePill(option: option, dark: dark, onTap: () => toggleOption(option.id));
+                return _AvailableTogglePill(option: option, onTap: () => toggleOption(option.id));
               }),
         ]))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 7, 20, 18), child: SizedBox(width: double.infinity, height: 52,
         child: FilledButton(onPressed: () => Navigator.of(context).pop(),
-          style: FilledButton.styleFrom(backgroundColor: accent,
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF211829),
             foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
           child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))))),
     ])));
@@ -402,16 +400,14 @@ class _QuickToggleOption {
   final IconData icon;
 }
 class _SelectedToggleSlot extends StatelessWidget {
-  const _SelectedToggleSlot({required this.option, required this.dark, required this.accentColor, required this.onRemove, required this.onAccept});
+  const _SelectedToggleSlot({required this.option, required this.onRemove, required this.onAccept});
   final _QuickToggleOption option;
-  final bool dark;
-  final Color accentColor;
   final VoidCallback onRemove;
   final ValueChanged<String> onAccept;
   @override
   Widget build(BuildContext context) {
     final child = Container(padding: const EdgeInsets.fromLTRB(12, 11, 10, 9),
-      decoration: BoxDecoration(color: _toggleTileColor(option.id, dark, accentColor), borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: _toggleTileColor(option.id), borderRadius: BorderRadius.circular(22)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(width: 35, height: 35, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
@@ -422,8 +418,8 @@ class _SelectedToggleSlot extends StatelessWidget {
         const Spacer(),
         Row(children: [
           Expanded(child: Text(option.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: dark ? Colors.white : const Color(0xFF211A2A), fontSize: 14.5, height: 1.1, fontWeight: FontWeight.w800))),
-          Icon(Icons.drag_handle_rounded, color: dark ? Colors.white70 : const Color(0xFF514958), size: 21),
+            style: const TextStyle(color: Color(0xFF211829), fontSize: 14.5, height: 1.1, fontWeight: FontWeight.w800))),
+          const Icon(Icons.drag_handle_rounded, color: Color(0xFF514958), size: 21),
         ]),
       ]));
     return DragTarget<String>(onWillAccept: (id) => id != null && id != option.id, onAccept: onAccept,
@@ -445,9 +441,9 @@ class _EmptyToggleSlot extends StatelessWidget {
         color: candidates.isNotEmpty ? Theme.of(context).colorScheme.primary.withValues(alpha: .08) : Colors.transparent,
         borderRadius: BorderRadius.circular(22)),
         alignment: Alignment.center, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.add_rounded, color: dark ? Colors.white70 : const Color(0xFF817988), size: 19),
+          Icon(Icons.add_rounded, color: const Color(0xFF817988), size: 19),
           const SizedBox(width: 5),
-          Text('Empty slot', style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF817988),
+          Text('Empty slot', style: const TextStyle(color: Color(0xFF817988),
             fontWeight: FontWeight.w700, fontSize: 13)),
         ]))));
 }
@@ -462,38 +458,34 @@ class _RemoveToggleButton extends StatelessWidget {
       child: const Icon(Icons.remove_rounded, color: Color(0xFFB9654A), size: 19)));
 }
 class _AvailableTogglePill extends StatelessWidget {
-  const _AvailableTogglePill({required this.option, required this.dark, required this.onTap});
+  const _AvailableTogglePill({required this.option, required this.onTap});
   final _QuickToggleOption option;
-  final bool dark;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Material(color: dark ? const Color(0xFF211E2D) : Colors.white,
+  Widget build(BuildContext context) => Material(color: Colors.white,
     borderRadius: BorderRadius.circular(26), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(26),
       child: Container(padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: dark ? const Color(0xFF3B354C) : const Color(0xFFE8DED5), width: 1.1)),
+          border: Border.all(color: const Color(0xFFE8DED5), width: 1.1)),
         child: Row(children: [
-          Icon(option.icon, color: NovynTheme.textPrimary(context), size: 17),
+          Icon(option.icon, color: const Color(0xFF211829), size: 17),
           const SizedBox(width: 8),
           Expanded(child: Text(option.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: NovynTheme.textPrimary(context), fontSize: 12.5, height: 1.1, fontWeight: FontWeight.w700))),
+            style: const TextStyle(color: Color(0xFF211829), fontSize: 12.5, height: 1.1, fontWeight: FontWeight.w700))),
           const SizedBox(width: 3),
           const Icon(Icons.add_rounded, color: Color(0xFFB9654A), size: 18),
         ]))));
 }
-Color _toggleTileColor(String id, bool dark, Color accent) {
-  if (dark) {
-    return Color.lerp(const Color(0xFF191824), accent, .24)!;
-  }
+Color _toggleTileColor(String id) {
   return switch (id) {
-    'stealth_mode' => Color.lerp(Colors.white, accent, .24)!,
-    'dark_mode' => const Color(0xFFDFDAFF),
-    'app_lock' => const Color(0xFFD8E3FF),
-    'do_not_disturb' => const Color(0xFFF7D5E1),
-    'read_receipts' => const Color(0xFFC7EFDF),
-    'in_app_sounds' => const Color(0xFFD4E8FF),
-    'in_app_vibration' => const Color(0xFFEADFFF),
-    _ => Color.lerp(Colors.white, accent, .16)!,
+    'stealth_mode' => const Color(0xFFFFE79C),
+    'dark_mode' => const Color(0xFFDEDBFF),
+    'app_lock' => const Color(0xFFCEDFFF),
+    'do_not_disturb' => const Color(0xFFF7D3DE),
+    'read_receipts' => const Color(0xFFC6EFDE),
+    'in_app_sounds' => const Color(0xFFCEDFFF),
+    'in_app_vibration' => const Color(0xFFDEDBFF),
+    _ => const Color(0xFFFFE79C),
   };
 }
 Widget _sheetSectionLabel(BuildContext context, String label) => Text(label,

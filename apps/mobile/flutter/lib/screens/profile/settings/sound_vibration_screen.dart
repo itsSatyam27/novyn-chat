@@ -182,8 +182,6 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -201,13 +199,14 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
             _sectionHeader('MESSAGES'),
             _groupedCard(
               context,
+              cardColor: const Color(0xFFCEDFFF),
               children: [
                 _SettingsRow(
                   leading: _iconBox(
                     context,
                     Icons.notifications_none_rounded,
                     const Color(0xFF6366F1),
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
+                    const Color(0xFFECE9FB),
                   ),
                   title: 'Message sounds',
                   trailing: _purpleSwitch(
@@ -286,13 +285,14 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
             _sectionHeader('CALLS'),
             _groupedCard(
               context,
+              cardColor: const Color(0xFFC6EFDE),
               children: [
                 _SettingsRow(
                   leading: _iconBox(
                     context,
                     Icons.phone_outlined,
                     const Color(0xFF10B981),
-                    isDark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
+                    const Color(0xFFE2F7ED),
                   ),
                   title: 'Call sounds',
                   trailing: _purpleSwitch(
@@ -362,24 +362,35 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
             _sectionHeader('VIBRATION'),
             _groupedCard(
               context,
+              cardColor: const Color(0xFFFFE79C),
               children: [
                 _SettingsRow(
                   leading: _iconBox(
                     context,
                     Icons.vibration_rounded,
                     const Color(0xFFD97706),
-                    isDark ? const Color(0xFF382A1B) : const Color(0xFFFEF3E2),
+                    Colors.white,
                   ),
                   title: 'Vibration rhythm',
-                  trailing: _trailingValueWithChevron(context, _rhythmLabel(settings.vibrationPattern)),
+                  trailing: _trailingValueWithChevron(
+                    context,
+                    _rhythmLabel(settings.vibrationPattern),
+                  ),
                   onTap: () => _chooseRhythm(settings),
                 ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            _groupedCard(
+              context,
+              cardColor: const Color(0xFFF7D3DE),
+              children: [
                 _SettingsRow(
                   leading: _iconBox(
                     context,
                     Icons.touch_app_outlined,
                     const Color(0xFFEC4899),
-                    isDark ? const Color(0xFF381F2E) : const Color(0xFFFDE8F1),
+                    Colors.white,
                   ),
                   title: 'Haptic feedback',
                   trailing: _purpleSwitch(
@@ -388,142 +399,111 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                     context: context,
                   ),
                 ),
-                // Sub-haptic toggles — animate in/out smoothly when Haptic feedback is toggled
-                AnimatedCrossFade(
-                  crossFadeState: settings.inAppVibration
-                      ? CrossFadeState.showSecond
-                      : CrossFadeState.showFirst,
-                  duration: const Duration(milliseconds: 280),
-                  sizeCurve: Curves.easeInOutCubic,
-                  firstCurve: Curves.easeInOut,
-                  secondCurve: Curves.easeInOut,
-                  firstChild: const SizedBox(width: double.infinity, height: 0),
-                  secondChild: Column(
-                    children: [
-                      _IndentedToggleRow(
-                        title: 'Navigation haptics',
-                        value: settings.hapticNavigation,
-                        onChanged: (v) => settings.setHapticCategory('navigation', v),
+              ],
+            ),
+            AnimatedCrossFade(
+              crossFadeState: settings.inAppVibration
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              duration: const Duration(milliseconds: 280),
+              sizeCurve: Curves.easeInOutCubic,
+              firstCurve: Curves.easeInOut,
+              secondCurve: Curves.easeInOut,
+              firstChild: const SizedBox(width: double.infinity, height: 0),
+              secondChild: Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: _groupedCard(
+                  context,
+                  cardColor: Colors.white,
+                  children: [
+                    _IndentedToggleRow(
+                      title: 'Navigation haptics',
+                      value: settings.hapticNavigation,
+                      onChanged: (v) => settings.setHapticCategory('navigation', v),
+                    ),
+                    _IndentedToggleRow(
+                      title: 'Chat haptics',
+                      value: settings.hapticChat,
+                      onChanged: (v) => settings.setHapticCategory('chat', v),
+                    ),
+                    _IndentedToggleRow(
+                      title: 'Button haptics',
+                      value: settings.hapticButtons,
+                      onChanged: (v) => settings.setHapticCategory('buttons', v),
+                    ),
+                    _IndentedToggleRow(
+                      title: 'Notification haptics',
+                      value: settings.hapticNotifications,
+                      onChanged: (v) => settings.setHapticCategory('notifications', v),
+                    ),
+                    _IndentedToggleRow(
+                      title: 'Call haptics',
+                      value: settings.hapticCalls,
+                      onChanged: (v) => settings.setHapticCategory('calls', v),
+                    ),
+                    _SettingsRow(
+                      leading: _iconBox(
+                        context,
+                        Icons.tune_rounded,
+                        const Color(0xFF6366F1),
+                        Colors.white,
                       ),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        indent: 68,
-                        endIndent: 16,
-                        color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
-                      ),
-                      _IndentedToggleRow(
-                        title: 'Chat haptics',
-                        value: settings.hapticChat,
-                        onChanged: (v) => settings.setHapticCategory('chat', v),
-                      ),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        indent: 68,
-                        endIndent: 16,
-                        color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
-                      ),
-                      _IndentedToggleRow(
-                        title: 'Button haptics',
-                        value: settings.hapticButtons,
-                        onChanged: (v) => settings.setHapticCategory('buttons', v),
-                      ),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        indent: 68,
-                        endIndent: 16,
-                        color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
-                      ),
-                      _IndentedToggleRow(
-                        title: 'Notification haptics',
-                        value: settings.hapticNotifications,
-                        onChanged: (v) => settings.setHapticCategory('notifications', v),
-                      ),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        indent: 68,
-                        endIndent: 16,
-                        color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
-                      ),
-                      _IndentedToggleRow(
-                        title: 'Call haptics',
-                        value: settings.hapticCalls,
-                        onChanged: (v) => settings.setHapticCategory('calls', v),
-                      ),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        indent: 68,
-                        endIndent: 16,
-                        color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
-                      ),
-                      _SettingsRow(
-                        leading: _iconBox(
-                    context,
-                          Icons.tune_rounded,
-                          const Color(0xFF6366F1),
-                          isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                        ),
-                        title: 'Haptic intensity',
-                        trailing: GestureDetector(
-                          onTap: () => _testVibration(settings),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF2C2844) : const Color(0xFFECE9FB),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.play_arrow_rounded,
-                                  size: 16,
+                      title: 'Haptic intensity',
+                      trailing: GestureDetector(
+                        onTap: () => _testVibration(settings),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF3F0F8),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.play_arrow_rounded,
+                                size: 16,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Test',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Test',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: Theme.of(context).colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _NvSlider(
-                                value: settings.hapticIntensity * 100,
-                                onChanged: (val) => settings.setHapticIntensity(val / 100),
-                              ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _NvSlider(
+                              value: settings.hapticIntensity * 100,
+                              onChanged: (val) => settings.setHapticIntensity(val / 100),
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${(settings.hapticIntensity * 100).round()}%',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '\${(settings.hapticIntensity * 100).round()}%',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ],
         ),
@@ -547,13 +527,8 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
   }
 
   static Widget _iconBox(BuildContext context, IconData icon, Color color, Color bg) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final dark = theme.brightness == Brightness.dark;
-    final iconColor = Color.lerp(color, accent, .72)!;
-    final base = dark ? NovynTheme.cardBg(context) : Colors.white;
-    final suppliedTint = Color.lerp(bg, accent, .55)!;
-    final iconBackground = Color.lerp(base, suppliedTint, dark ? .55 : .72)!;
+    final iconColor = color;
+    final iconBackground = bg;
     return Container(
       width: 42,
       height: 42,
@@ -602,33 +577,22 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
 
   static Widget _groupedCard(
     BuildContext context, {
+    required Color cardColor,
     required List<Widget> children,
     bool suppressDividerBeforeLast = false,
   }) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final accent = theme.colorScheme.primary;
-    final cardBg = Color.lerp(
-      dark ? NovynTheme.cardBg(context) : Colors.white,
-      accent,
-      dark ? .07 : .12,
-    )!;
-    final border = accent.withValues(alpha: dark ? .18 : .16);
-
     return Container(
       decoration: BoxDecoration(
-        color: cardBg,
+        color: cardColor,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border),
-        boxShadow: dark
-            ? null
-            : [
-                BoxShadow(
-                  color: accent.withValues(alpha: .045),
-                  blurRadius: 18,
-                  offset: const Offset(0, 5),
-                ),
-              ],
+        border: Border.all(color: const Color(0xFFE8DED5)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF211829).withValues(alpha: .035),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -637,12 +601,12 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
             children[i],
             if (i != children.length - 1 &&
                 !(suppressDividerBeforeLast && i == children.length - 2))
-              Divider(
+              const Divider(
                 height: 1,
                 thickness: 1,
                 indent: 68,
                 endIndent: 16,
-                color: accent.withValues(alpha: dark ? .12 : .10),
+                color: Color(0xFFE8DED5),
               ),
           ],
         ],
@@ -659,8 +623,7 @@ class _ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
 
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
@@ -717,8 +680,7 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
 
     return Material(
       color: Colors.transparent,
@@ -771,7 +733,7 @@ class _IndentedToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(68, 11, 16, 11),
@@ -942,13 +904,10 @@ class _RhythmOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = colors.primary;
-    final base = dark ? NovynTheme.cardBg(context) : Colors.white;
-    final selectedFill = Color.lerp(base, accent, dark ? .24 : .14)!;
+    const accent = Color(0xFF211829);
+    const selectedFill = Color(0xFFFFE79C);
     return Material(
-      color: selected ? selectedFill : base,
+      color: selected ? selectedFill : Colors.white,
       borderRadius: BorderRadius.circular(21),
       child: InkWell(
         onTap: onTap,
@@ -959,7 +918,7 @@ class _RhythmOptionCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(21),
             border: Border.all(
-              color: selected ? accent : colors.outlineVariant,
+              color: selected ? accent : const Color(0xFFE8DED5),
               width: selected ? 2 : 1,
             ),
           ),
@@ -970,9 +929,7 @@ class _RhythmOptionCard extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: dark
-                        ? colors.surfaceContainerHighest.withValues(alpha: .42)
-                        : Color.lerp(Colors.white, accent, .07),
+                    color: const Color(0xFFF6EEE7),
                     borderRadius: BorderRadius.circular(15),
                   ),
                   alignment: Alignment.center,
@@ -986,7 +943,7 @@ class _RhythmOptionCard extends StatelessWidget {
                     child: Text(
                       label,
                       style: TextStyle(
-                        color: NovynTheme.textPrimary(context),
+                        color: const Color(0xFF211829),
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
@@ -994,7 +951,7 @@ class _RhythmOptionCard extends StatelessWidget {
                   ),
                   Icon(
                     selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                    color: selected ? accent : colors.onSurfaceVariant,
+                    color: selected ? accent : const Color(0xFF9B96A2),
                     size: 21,
                   ),
                 ],
