@@ -32,6 +32,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   bool _isAuthenticating = false;
   bool _biometricAvailable = false;
   bool _recovering = false;
+  bool _showRecoveryConfirmation = false;
   Timer? _cooldownTicker;
 
   @override
@@ -152,47 +153,135 @@ class _AppLockScreenState extends State<AppLockScreen> {
         : '${rest}s';
   }
 
-  Future<void> _forgotPin() async {
-    final shouldRecover = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Forgot App Lock PIN?'),
-        content: const Text(
-          'To protect your chats, Novyn will sign you out and remove this '
-          'local App Lock PIN. Sign in again with your Novyn account, then '
-          'set a new PIN from Settings → Security & Privacy → App Lock. '
-          'If you also forgot your account password, use Forgot Password '
-          'on the login screen.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+  void _forgotPin() {
+    if (_recovering || _showRecoveryConfirmation) return;
+    HapticService.vibrate(
+      NovynHapticType.selection,
+      category: HapticCategory.buttons,
+    );
+    // AppLockWrapper is rendered above MaterialApp's Navigator. A showDialog()
+    // route is therefore painted underneath this lock overlay and is invisible.
+    // Keep this confirmation in AppLockScreen's own widget tree instead.
+    setState(() => _showRecoveryConfirmation = true);
+  }
+
+  void _dismissRecoveryConfirmation() {
+    if (_recovering || !_showRecoveryConfirmation) return;
+    HapticService.vibrate(
+      NovynHapticType.light,
+      category: HapticCategory.buttons,
+    );
+    setState(() => _showRecoveryConfirmation = false);
+  }
+
+  Future<void> _confirmPinRecovery() async {
+    if (!mounted || _recovering || !_showRecoveryConfirmation) return;
+    setState(() => _recovering = true);
+    try {
+      final settings = context.read<SettingsService>();
+      final auth = context.read<AuthService>();
+      // Sign out while the lock overlay is still covering the app. Removing
+      // the local PIN first would briefly reveal the signed-in screen.
+      await auth.logout();
+      await settings.prepareAppLockAccountRecovery();
+      // AuthService updates the signed-in state; the root router shows login.
+    } catch (error, stackTrace) {
+      debugPrint('[NovynAppLock] PIN recovery failed: $error\\n$stackTrace');
+      if (!mounted) return;
+      setState(() {
+        _recovering = false;
+        _showRecoveryConfirmation = false;
+        _showFailedPin = false;
+        _errorMessage = 'Could not start recovery. Please try again.';
+      });
+    }
+  }
+
+  Widget _buildRecoveryConfirmation(BuildContext context, Color accent) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _dismissRecoveryConfirmation,
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: isDark ? .58 : .38),
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sign out & recover'),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 390),
+                child: AlertDialog(
+                  backgroundColor: isDark
+                      ? const Color(0xFF211E2A)
+                      : const Color(0xFFFFFCF9),
+                  surfaceTintColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26),
+                    side: BorderSide(
+                      color: accent.withValues(alpha: .22),
+                    ),
+                  ),
+                  title: Text(
+                    'Forgot App Lock PIN?',
+                    style: TextStyle(
+                      color: NovynTheme.textPrimary(context),
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.3,
+                    ),
+                  ),
+                  content: Text(
+                    'To protect your chats, Novyn will sign you out and remove '
+                    'this local App Lock PIN. Sign in again with your Novyn '
+                    'account, then set a new PIN from Settings → Security & '
+                    'Privacy → App Lock. If you also forgot your account '
+                    'password, use Forgot Password on the login screen.',
+                    style: TextStyle(
+                      color: NovynTheme.textSecondary(context),
+                      height: 1.42,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                  actions: [
+                    TextButton(
+                      onPressed: _recovering
+                          ? null
+                          : _dismissRecoveryConfirmation,
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: _recovering ? null : _confirmPinRecovery,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: _recovering
+                          ? const SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Sign out & recover'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
     );
-
-    if (shouldRecover != true || !mounted || _recovering) return;
-    setState(() => _recovering = true);
-    try {
-      final settings = context.read<SettingsService>();
-      await settings.prepareAppLockAccountRecovery();
-      await context.read<AuthService>().logout();
-      // AuthService notifies the root router, which displays the sign-in page.
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _recovering = false;
-          _showFailedPin = false;
-          _errorMessage = 'Could not start recovery. Please try again.';
-        });
-      }
-    }
   }
 
   @override
@@ -231,7 +320,10 @@ class _AppLockScreenState extends State<AppLockScreen> {
         theme.brightness,
       ),
       body: SafeArea(
-        child: LayoutBuilder(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            LayoutBuilder(
           builder: (context, constraints) {
             final contentWidth = (constraints.maxWidth - 40)
                 .clamp(280.0, 440.0)
@@ -352,7 +444,11 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 ),
               ),
             );
-          },
+            },
+            ),
+            if (_showRecoveryConfirmation)
+              _buildRecoveryConfirmation(context, accent),
+          ],
         ),
       ),
     );

@@ -130,32 +130,10 @@ class AppearanceScreen extends StatelessWidget {
                     },
                   ),
                 ),
-                if (!settings.accentColorEnabled)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.palette_outlined,
-                          size: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 7),
-                        Text(
-                          'Accent colors are off',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     16,
-                    settings.accentColorEnabled ? 12 : 8,
+                    12,
                     16,
                     18,
                   ),
