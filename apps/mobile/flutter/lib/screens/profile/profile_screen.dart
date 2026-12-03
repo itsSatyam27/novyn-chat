@@ -59,11 +59,6 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
-          Positioned.fill(
-            child: ColoredBox(
-              color: NovynTheme.pageBg(context),
-            ),
-          ),
           SafeArea(
             bottom: false,
             child: ListView(

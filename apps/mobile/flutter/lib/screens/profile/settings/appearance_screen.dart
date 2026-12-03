@@ -61,7 +61,7 @@ class AppearanceScreen extends StatelessWidget {
     final currentDockStyle = _dockLabels[settings.dockStyle] ?? 'Slide Pill';
 
     return Scaffold(
-      backgroundColor: isDark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),

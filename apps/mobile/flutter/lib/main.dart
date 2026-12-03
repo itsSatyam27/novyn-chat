@@ -22,7 +22,7 @@ import 'models/user_model.dart';
 import 'theme/novyn_theme.dart';
 import 'screens/splash/splash_screen.dart';
 import 'widgets/app_lock_wrapper.dart';
-import 'widgets/novyn_chat_wallpaper.dart';
+import 'widgets/novyn_app_wallpaper.dart';
 import 'widgets/game_invitation_overlay.dart';
 import 'services/call_overlay_service.dart';
 import 'services/profile_deep_link_service.dart';
@@ -250,10 +250,8 @@ class NovynApp extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Positioned.fill(
-                          child: NovynChatWallpaper(
-                            child: const SizedBox.expand(),
-                          ),
+                        const Positioned.fill(
+                          child: NovynAppWallpaper(),
                         ),
                         child!,
                         GameInvitationOverlay(
