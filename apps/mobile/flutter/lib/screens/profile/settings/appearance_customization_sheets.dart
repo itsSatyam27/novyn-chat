@@ -165,6 +165,7 @@ class _SelectionMark extends StatelessWidget {
   final bool selected;
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final c = Theme.of(context).colorScheme.primary;
     return AnimatedContainer(duration: const Duration(milliseconds: 160), width: 27, height: 27,
       decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? c : Colors.transparent,

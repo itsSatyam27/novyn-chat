@@ -529,7 +529,6 @@ class _ThemeChoiceCard extends StatelessWidget {
     final dark = mode == ThemeMode.dark;
     final system = mode == ThemeMode.system;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = isDark ? Colors.white : const Color(0xFF1A1730);
     final previewSurface = dark ? const Color(0xFF1C1930) : const Color(0xFFF1EEFC);
     final previewAccent = resolveAccentSwatchColor(
       color: accentColor,
