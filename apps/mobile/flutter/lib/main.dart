@@ -22,12 +22,11 @@ import 'models/user_model.dart';
 import 'theme/novyn_theme.dart';
 import 'screens/splash/splash_screen.dart';
 import 'widgets/app_lock_wrapper.dart';
-import 'widgets/novyn_chat_wallpaper.dart';
+import 'widgets/novyn_app_wallpaper.dart';
 import 'widgets/game_invitation_overlay.dart';
 import 'services/call_overlay_service.dart';
 import 'services/profile_deep_link_service.dart';
 import 'services/incoming_share_service.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 
 void main() async {
@@ -215,28 +214,11 @@ class NovynApp extends StatelessWidget {
             theme: NovynTheme.lightTheme(accent: s.accentColorEnabled ? Color(s.accentColorValue) : NovynTheme.indigo, highContrast: s.highContrast),
             darkTheme: NovynTheme.darkTheme(accent: s.accentColorEnabled ? Color(s.accentColorValue) : NovynTheme.indigo, highContrast: s.highContrast),
             themeMode: s.themeMode,
-            locale: Locale(s.language),
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: const [
-              Locale('en'),
-              Locale('hi'),
-              Locale('mr'),
-              Locale('bn'),
-              Locale('ta'),
-              Locale('te'),
-              Locale('es'),
-              Locale('fr'),
-              Locale('de'),
-              Locale('it'),
-              Locale('ja'),
-              Locale('ko'),
-              Locale('ru'),
-            ],
+            locale: s.language.trim().toLowerCase() == 'hi'
+                ? const Locale('hi')
+                : const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) {
               final systemMediaQuery = MediaQuery.of(context);
               final systemTextScale = systemMediaQuery.textScaler.scale(1.0);
@@ -250,10 +232,8 @@ class NovynApp extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Positioned.fill(
-                          child: NovynChatWallpaper(
-                            child: const SizedBox.expand(),
-                          ),
+                        const Positioned.fill(
+                          child: NovynAppWallpaper(),
                         ),
                         child!,
                         GameInvitationOverlay(

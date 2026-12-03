@@ -92,10 +92,12 @@ abstract class AppLocalizations {
     GlobalWidgetsLocalizations.delegate,
   ];
 
-  /// A list of this localizations delegate's supported locales.
+  /// Only languages with translation bundles are app locales. Settings can
+  /// still store other language preferences; those safely use English until
+  /// their translations are shipped.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('hi')
+    Locale('hi'),
   ];
 
   /// No description provided for @settings.
@@ -188,7 +190,9 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'hi'].contains(locale.languageCode);
+      AppLocalizations.supportedLocales.any(
+        (supported) => supported.languageCode == locale.languageCode,
+      );
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -197,15 +201,12 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en':
-      return AppLocalizationsEn();
     case 'hi':
       return AppLocalizationsHi();
+    case 'en':
+    default:
+      // Do not let a selectable but not-yet-translated language crash the
+      // Settings tree. Material widgets still use the selected device locale.
+      return AppLocalizationsEn(locale.languageCode);
   }
-
-  throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
 }

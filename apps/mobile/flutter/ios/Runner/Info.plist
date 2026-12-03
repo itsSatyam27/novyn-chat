@@ -14,6 +14,8 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Novyn uses the camera when you choose Camera in a chat attachment.</string>
 	<key>CFBundleName</key>
 	<string>novyn</string>
 	<key>CFBundlePackageType</key>

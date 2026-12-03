@@ -172,50 +172,97 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
     final enabled = settings.notificationsOn;
     final previews = settings.messagePreview;
+    final accent = theme.colorScheme.primary;
+    final contentWidth = MediaQuery.of(context).size.width - 40;
+    final halfWidth = (contentWidth - 12) / 2;
+    final fullWidth = contentWidth;
 
-    Widget toggle({
+    Widget category({
       required String key,
       required IconData icon,
-      required Color iconColor,
-      required Color iconBgColor,
       required String title,
-      String? subtitle,
+      bool wide = false,
     }) {
       final value = settings.notificationPreference(key);
-      return AnimatedOpacity(
-        duration: const Duration(milliseconds: 180),
-        opacity: enabled ? 1 : .45,
-        child: IgnorePointer(
-          ignoring: !enabled || _savingKeys.contains(key),
-          child: _NotificationToggleRow(
-            icon: icon,
-            iconColor: iconColor,
-            iconBgColor: iconBgColor,
-            title: title,
-            subtitle: subtitle,
-            value: value,
-            onChanged: (next) => _saveServerToggle(
-              key,
-              next,
-              (v) => settings.setNotificationPreference(key, v),
+      final fill = switch (key) {
+        'directMessagesEnabled' => const Color(0xFFDEDBFF),
+        'groupMessagesEnabled' => const Color(0xFFC6EFDE),
+        'mentionsRepliesEnabled' => const Color(0xFFFFE79C),
+        'friendRequestsEnabled' => const Color(0xFFC6EFDE),
+        'friendRequestAcceptedEnabled' => const Color(0xFFDEDBFF),
+        'groupInvitationsEnabled' => const Color(0xFFF7D3DE),
+        'voiceCallsEnabled' => const Color(0xFFC6EFDE),
+        'videoCallsEnabled' => const Color(0xFFDEDBFF),
+        'missedCallsEnabled' => const Color(0xFFFFE79C),
+        'gameInvitationsEnabled' => const Color(0xFFF7D3DE),
+        'gameResultsEnabled' => const Color(0xFFFFE79C),
+        'notificationSoundEnabled' => const Color(0xFFCEDFFF),
+        'notificationVibrationEnabled' => const Color(0xFFFFE79C),
+        _ => Colors.white,
+      };
+      return SizedBox(
+        width: wide ? fullWidth : halfWidth,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 180),
+          opacity: enabled ? 1 : .42,
+          child: IgnorePointer(
+            ignoring: !enabled || _savingKeys.contains(key),
+            child: _NotificationCategoryTile(
+              icon: icon,
+              title: title,
+              value: value,
+              fill: fill,
+              saving: _savingKeys.contains(key),
+              onChanged: (next) => _saveServerToggle(
+                key,
+                next,
+                (v) => settings.setNotificationPreference(key, v),
+              ),
             ),
           ),
         ),
       );
     }
 
-    final pink = const Color(0xFFEC4899);
-    final indigo = const Color(0xFF6366F1);
-    final green = const Color(0xFF10B981);
-    final orange = const Color(0xFFF59E0B);
+    Widget groupedSurface(
+      Widget child, {
+      Color fill = Colors.white,
+      EdgeInsets padding = EdgeInsets.zero,
+    }) {
+      return Container(
+        width: double.infinity,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFE8DED5)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF211829).withValues(alpha: .035),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: child,
+      );
+    }
+
+    Widget categoryWrap(List<Widget> children) => Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: children,
+        );
+
+    const subtleAccent = Colors.white;
+    const lavender = Color(0xFFDEDBFF);
+    const pink = Color(0xFFF7D3DE);
 
     return Scaffold(
-      backgroundColor: isDark
-          ? NovynTheme.pageBg(context)
-          : const Color(0xFFF4F0FB),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
@@ -228,275 +275,203 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             const SizedBox(height: 10),
 
             _sectionHeader('NOTIFICATION CONTROLS'),
-            _groupedCard(context, children: [
-              _NotificationToggleRow(
-                icon: Icons.notifications_none_rounded,
-                iconColor: pink,
-                iconBgColor: isDark ? const Color(0xFF381F2E) : const Color(0xFFFDE8F1),
-                title: 'Push notifications',
-                subtitle: 'Master control for all Novyn alerts',
-                value: enabled,
-                onChanged: _saveMasterToggle,
-              ),
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 180),
-                opacity: enabled ? 1 : .45,
-                child: IgnorePointer(
-                  ignoring: !enabled || _savingKeys.contains('messagePreviewEnabled'),
-                  child: _NotificationToggleRow(
+            _MasterNotificationCard(
+              value: enabled,
+              saving: _savingKeys.contains('notificationsEnabled'),
+              onChanged: _saveMasterToggle,
+            ),
+            const SizedBox(height: 10),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: enabled ? 1 : .42,
+              child: IgnorePointer(
+                ignoring: !enabled || _savingKeys.contains('messagePreviewEnabled'),
+                child: groupedSurface(
+                  _NotificationToggleRow(
                     icon: Icons.remove_red_eye_outlined,
-                    iconColor: indigo,
-                    iconBgColor: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
+                    iconColor: accent,
+                    iconBgColor: subtleAccent,
                     title: 'Message previews',
                     subtitle: 'Show message content in alerts',
                     value: previews,
                     onChanged: _savePreviewToggle,
                   ),
+                  fill: lavender,
                 ),
               ),
-            ]),
+            ),
             const SizedBox(height: 22),
 
             _sectionHeader('MESSAGES'),
-            _groupedCard(context, children: [
-              toggle(
-                key: 'directMessagesEnabled',
-                icon: Icons.mark_chat_unread_outlined,
-                iconColor: indigo,
-                iconBgColor: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                title: 'Direct messages',
-              ),
-              toggle(
-                key: 'groupMessagesEnabled',
-                icon: Icons.groups_outlined,
-                iconColor: green,
-                iconBgColor: isDark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
-                title: 'Group messages',
-              ),
-              toggle(
-                key: 'mentionsRepliesEnabled',
-                icon: Icons.alternate_email_rounded,
-                iconColor: orange,
-                iconBgColor: isDark ? const Color(0xFF382D1C) : const Color(0xFFFFF2D9),
-                title: 'Mentions & replies',
-              ),
+            categoryWrap([
+              category(key: 'directMessagesEnabled', icon: Icons.chat_bubble_outline_rounded, title: 'Direct messages'),
+              category(key: 'groupMessagesEnabled', icon: Icons.groups_rounded, title: 'Group messages'),
+              category(key: 'mentionsRepliesEnabled', icon: Icons.alternate_email_rounded, title: 'Mentions & replies', wide: true),
             ]),
             const SizedBox(height: 22),
 
             _sectionHeader('SOCIAL ALERTS'),
-            _groupedCard(context, children: [
-              toggle(
-                key: 'friendRequestsEnabled',
-                icon: Icons.person_add_alt_1_rounded,
-                iconColor: green,
-                iconBgColor: isDark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
-                title: 'Friend requests',
-              ),
-              toggle(
-                key: 'friendRequestAcceptedEnabled',
-                icon: Icons.person_add_alt_rounded,
-                iconColor: indigo,
-                iconBgColor: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                title: 'Request accepted',
-              ),
-              toggle(
-                key: 'groupInvitationsEnabled',
-                icon: Icons.group_add_outlined,
-                iconColor: pink,
-                iconBgColor: isDark ? const Color(0xFF381F2E) : const Color(0xFFFDE8F1),
-                title: 'Group invitations',
-              ),
+            categoryWrap([
+              category(key: 'friendRequestsEnabled', icon: Icons.person_add_alt_1_rounded, title: 'Friend requests'),
+              category(key: 'friendRequestAcceptedEnabled', icon: Icons.person_add_alt_rounded, title: 'Request accepted'),
+              category(key: 'groupInvitationsEnabled', icon: Icons.group_add_outlined, title: 'Group invitations', wide: true),
             ]),
             const SizedBox(height: 22),
 
             _sectionHeader('CALLS'),
-            _groupedCard(context, children: [
-              toggle(
-                key: 'voiceCallsEnabled',
-                icon: Icons.call_outlined,
-                iconColor: green,
-                iconBgColor: isDark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
-                title: 'Voice calls',
-              ),
-              toggle(
-                key: 'videoCallsEnabled',
-                icon: Icons.videocam_outlined,
-                iconColor: indigo,
-                iconBgColor: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                title: 'Video calls',
-              ),
-              toggle(
-                key: 'missedCallsEnabled',
-                icon: Icons.call_missed_outgoing_rounded,
-                iconColor: orange,
-                iconBgColor: isDark ? const Color(0xFF382D1C) : const Color(0xFFFFF2D9),
-                title: 'Missed calls',
-              ),
+            categoryWrap([
+              category(key: 'voiceCallsEnabled', icon: Icons.call_outlined, title: 'Voice calls'),
+              category(key: 'videoCallsEnabled', icon: Icons.videocam_outlined, title: 'Video calls'),
+              category(key: 'missedCallsEnabled', icon: Icons.call_missed_outgoing_rounded, title: 'Missed calls', wide: true),
             ]),
             const SizedBox(height: 22),
 
             _sectionHeader('NOVYN GAMES'),
-            _groupedCard(context, children: [
-              toggle(
-                key: 'gameInvitationsEnabled',
-                icon: Icons.sports_esports_outlined,
-                iconColor: pink,
-                iconBgColor: isDark ? const Color(0xFF381F2E) : const Color(0xFFFDE8F1),
-                title: 'Game invitations',
-              ),
-              toggle(
-                key: 'gameResultsEnabled',
-                icon: Icons.emoji_events_outlined,
-                iconColor: orange,
-                iconBgColor: isDark ? const Color(0xFF382D1C) : const Color(0xFFFFF2D9),
-                title: 'Game results',
-              ),
-            ]),
-            const SizedBox(height: 22),
-
-            _sectionHeader('SOUND & VIBRATION'),
-            _groupedCard(context, children: [
-              toggle(
-                key: 'notificationSoundEnabled',
-                icon: Icons.volume_up_outlined,
-                iconColor: indigo,
-                iconBgColor: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                title: 'Notification sound',
-              ),
-              toggle(
-                key: 'notificationVibrationEnabled',
-                icon: Icons.vibration_rounded,
-                iconColor: green,
-                iconBgColor: isDark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
-                title: 'Vibration',
-              ),
-              _NavigationRow(
-                icon: Icons.tune_rounded,
-                iconColor: orange,
-                iconBgColor: isDark ? const Color(0xFF382D1C) : const Color(0xFFFFF2D9),
-                title: 'Customize tones & haptics',
-                subtitle: 'Choose notification sounds and vibration patterns',
-                onTap: () => _open(context, const SoundVibrationScreen()),
-              ),
+            categoryWrap([
+              category(key: 'gameInvitationsEnabled', icon: Icons.sports_esports_outlined, title: 'Game invitations'),
+              category(key: 'gameResultsEnabled', icon: Icons.emoji_events_outlined, title: 'Game results'),
             ]),
             const SizedBox(height: 22),
 
             _sectionHeader('SCHEDULE'),
-            _groupedCard(context, children: [
-              _NotificationToggleRow(
-                icon: Icons.bedtime_outlined,
-                iconColor: indigo,
-                iconBgColor: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                title: 'Quiet hours',
-                subtitle: 'Silence message, social and game alerts',
-                value: settings.notificationPreference('quietHoursEnabled'),
-                onChanged: _saveQuietHoursToggle,
-              ),
-              if (settings.notificationPreference('quietHoursEnabled')) ...[
-                _TimeChoiceRow(
-                  title: 'Start',
-                  value: settings.quietHoursStart,
-                  onTap: _savingKeys.contains('quietHoursSchedule')
-                      ? null
-                      : () => _pickQuietHours(true),
-                ),
-                _TimeChoiceRow(
-                  title: 'End',
-                  value: settings.quietHoursEnd,
-                  onTap: _savingKeys.contains('quietHoursSchedule')
-                      ? null
-                      : () => _pickQuietHours(false),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 2, 18, 14),
-                  child: Text(
-                    'Uses this device’s current time zone. Incoming calls remain available.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: enabled ? 1 : .42,
+              child: IgnorePointer(
+                ignoring: !enabled || _savingKeys.contains('quietHoursEnabled') || _savingKeys.contains('quietHoursSchedule'),
+                child: groupedSurface(
+                  Column(
+                    children: [
+                      _NotificationToggleRow(
+                        icon: Icons.bedtime_outlined,
+                        iconColor: accent,
+                        iconBgColor: subtleAccent,
+                        title: 'Quiet hours',
+                        subtitle: 'Silence message, social and game alerts',
+                        value: settings.notificationPreference('quietHoursEnabled'),
+                        onChanged: _saveQuietHoursToggle,
+                      ),
+                      if (settings.notificationPreference('quietHoursEnabled')) ...[
+                        Divider(
+                          height: 1,
+                          indent: 72,
+                          endIndent: 16,
+                          color: const Color(0xFFE8DED5),
                         ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _QuietHoursTimeCard(
+                                  title: 'START',
+                                  value: settings.quietHoursStart,
+                                  onTap: () => _pickQuietHours(true),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _QuietHoursTimeCard(
+                                  title: 'END',
+                                  value: settings.quietHoursEnd,
+                                  onTap: () => _pickQuietHours(false),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Uses this device’s current time zone. Incoming calls remain available.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: const Color(0xFF514958),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
+                  fill: lavender,
                 ),
-              ],
-            ]),
+              ),
+            ),
             const SizedBox(height: 22),
 
             _sectionHeader('CHAT NOTIFICATIONS'),
-            _groupedCard(context, children: [
-              FutureBuilder<int>(
-                future: _mutedCountFuture,
-                builder: (context, snapshot) => _NavigationRow(
-                  icon: Icons.notifications_off_outlined,
-                  iconColor: pink,
-                  iconBgColor: isDark ? const Color(0xFF381F2E) : const Color(0xFFFDE8F1),
-                  title: 'Muted chats',
-                  subtitle: snapshot.hasData
-                      ? '${snapshot.data} muted conversations'
-                      : 'Manage muted conversations',
-                  onTap: () => _open(context, const MutedChatsScreen()),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: enabled ? 1 : .42,
+              child: IgnorePointer(
+                ignoring: !enabled,
+                child: groupedSurface(
+                  FutureBuilder<int>(
+                    future: _mutedCountFuture,
+                    builder: (context, snapshot) => _NavigationRow(
+                      icon: Icons.notifications_off_outlined,
+                      iconColor: accent,
+                      iconBgColor: subtleAccent,
+                      title: 'Muted chats',
+                      subtitle: snapshot.hasData
+                          ? '${snapshot.data} muted conversations'
+                          : 'Manage muted conversations',
+                      onTap: () => _open(context, const MutedChatsScreen()),
+                    ),
+                  ),
+                  fill: pink,
                 ),
               ),
+            ),
+            const SizedBox(height: 22),
+
+            _sectionHeader('SOUND & VIBRATION'),
+            categoryWrap([
+              category(key: 'notificationSoundEnabled', icon: Icons.volume_up_outlined, title: 'Notification sound'),
+              category(key: 'notificationVibrationEnabled', icon: Icons.vibration_rounded, title: 'Vibration'),
             ]),
+            const SizedBox(height: 10),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: enabled ? 1 : .42,
+              child: IgnorePointer(
+                ignoring: !enabled,
+                child: groupedSurface(
+                  _NavigationRow(
+                    icon: Icons.tune_rounded,
+                    iconColor: accent,
+                    iconBgColor: subtleAccent,
+                    title: 'Customize tones & haptics',
+                    subtitle: 'Choose notification sounds and vibration patterns',
+                    onTap: () => _open(context, const SoundVibrationScreen()),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  static Widget _sectionHeader(String title) {
+  Widget _sectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 9),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           letterSpacing: 1.2,
-          color: Color(0xFF6246EA),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
   }
 
-  static Widget _groupedCard(BuildContext context, {required List<Widget> children}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1E1C2E) : Colors.white;
-    final border = isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6);
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: .03),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 72,
-                endIndent: 16,
-                color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
 }
-
 class _ScreenHeader extends StatelessWidget {
   final String title;
   final VoidCallback onBack;
@@ -504,8 +479,7 @@ class _ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
       child: Row(
@@ -516,9 +490,16 @@ class _ScreenHeader extends StatelessWidget {
               onBack();
             },
             borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 20),
+            child: Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: NovynTheme.cardBg(context),
+                shape: BoxShape.circle,
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
+              child: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 18),
             ),
           ),
           const SizedBox(width: 14),
@@ -534,6 +515,247 @@ class _ScreenHeader extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MasterNotificationCard extends StatelessWidget {
+  const _MasterNotificationCard({
+    required this.value,
+    required this.saving,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final bool saving;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final accent = theme.colorScheme.primary;
+    const background = Color(0xFF211829);
+    final cardBackground = value ? background : Colors.white;
+    final foreground = value ? Colors.white : const Color(0xFF211829);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+      decoration: BoxDecoration(
+        color: cardBackground,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: value ? background : const Color(0xFF211829),
+          width: value ? 1.2 : 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7D3DE),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.notifications_none_rounded,
+              color: const Color(0xFF211829),
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Push notifications',
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Master control for all Novyn alerts',
+                  style: TextStyle(
+                    color: foreground.withValues(alpha: .72),
+                    fontSize: 11.5,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (saving)
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: accent,
+              ),
+            )
+          else
+            Switch.adaptive(
+              value: value,
+              activeColor: Colors.white,
+              activeTrackColor: accent,
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: dark ? const Color(0xFF454252) : const Color(0xFFCFCBD4),
+              trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
+              onChanged: (next) {
+                HapticService.vibrate(NovynHapticType.selection);
+                onChanged(next);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationCategoryTile extends StatelessWidget {
+  const _NotificationCategoryTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.fill,
+    required this.saving,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final bool value;
+  final Color fill;
+  final bool saving;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final accent = theme.colorScheme.primary;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      height: 98,
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: const Color(0xFFE8DED5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: const Color(0xFF211829), size: 18),
+              ),
+              const Spacer(),
+              if (saving)
+                SizedBox(
+                  width: 19,
+                  height: 19,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+                )
+              else
+                Transform.scale(
+                  scale: .82,
+                  alignment: Alignment.centerRight,
+                  child: Switch.adaptive(
+                    value: value,
+                    activeColor: Colors.white,
+                    activeTrackColor: accent,
+                    inactiveThumbColor: Colors.white,
+                    inactiveTrackColor: dark ? const Color(0xFF454252) : const Color(0xFFCFCBD4),
+                    trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
+                    onChanged: (next) {
+                      HapticService.vibrate(NovynHapticType.selection);
+                      onChanged(next);
+                    },
+                  ),
+                ),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: const Color(0xFF211829),
+              fontSize: 13,
+              height: 1.14,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuietHoursTimeCard extends StatelessWidget {
+  const _QuietHoursTimeCard({
+    required this.title,
+    required this.value,
+    required this.onTap,
+  });
+
+  final String title;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final accent = colors.primary;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: const Color(0xFF514958),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .8,
+                  ),
+                ),
+              ),
+              Text(
+                value,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right_rounded, color: accent, size: 17),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -561,7 +783,7 @@ class _NotificationToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -595,7 +817,7 @@ class _NotificationToggleRow extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: const Color(0xFF514958),
                         ),
                   ),
                 ],
@@ -662,18 +884,18 @@ class _NavigationRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+                  Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Color(0xFF211829))),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          color: const Color(0xFF514958),
                         ),
                   ),
                 ],
               ),
             ),
-            trailing ?? Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            trailing ?? const Icon(Icons.chevron_right_rounded, color: Color(0xFF9B96A2)),
           ],
         ),
       ),
@@ -681,22 +903,3 @@ class _NavigationRow extends StatelessWidget {
   }
 }
 
-class _TimeChoiceRow extends StatelessWidget {
-  final String title;
-  final String value;
-  final VoidCallback? onTap;
-  const _TimeChoiceRow({required this.title, required this.value, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      dense: true,
-      contentPadding: const EdgeInsets.only(left: 73, right: 18),
-      title: Text(title),
-      trailing: TextButton(
-        onPressed: onTap,
-        child: Text(value),
-      ),
-    );
-  }
-}

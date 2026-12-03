@@ -239,6 +239,7 @@ class SettingsService extends ChangeNotifier {
   String? _customRingtonePath;
   String _region = 'India';
   bool _stealthModeEnabled = false;
+  int _stealthModeRevision = 0;
   String? _panicPin;
   bool _hideNotificationContent = false;
   bool _decoyMode = false;
@@ -531,6 +532,7 @@ class SettingsService extends ChangeNotifier {
   }
   bool get isAppLockCoolingDown => appLockRemaining > Duration.zero;
   bool get stealthModeEnabled => _stealthModeEnabled;
+  int get stealthModeRevision => _stealthModeRevision;
   String? get panicPin => _panicPin;
   bool get hideNotificationContent => _hideNotificationContent;
   bool get decoyMode => _decoyMode;
@@ -1426,14 +1428,30 @@ class SettingsService extends ChangeNotifier {
   Future<void> setStealthMode(bool v) async {
     if (v == _stealthModeEnabled) return;
 
-    // Commit the in-memory value only after the device confirms persistence.
-    final saved = await _prefs.setBool(_kStealthMode, v);
-    if (!saved) {
-      throw StateError('Your device could not save the Stealth Mode setting.');
-    }
-
+    // Update the visible state immediately. The revision protects a newer
+    // user choice from being rolled back by an older failed persistence write.
+    final previous = _stealthModeEnabled;
+    final revision = ++_stealthModeRevision;
     _stealthModeEnabled = v;
     notifyListeners();
+
+    try {
+      final saved = await _prefs.setBool(_kStealthMode, v);
+      if (!saved) {
+        throw StateError('Your device could not save the Stealth Mode setting.');
+      }
+    } catch (_) {
+      // A failed write from an older toggle must not interrupt the newer
+      // request or report a misleading error after the user changed it again.
+      if (_stealthModeRevision != revision) return;
+
+      _stealthModeEnabled = previous;
+      _stealthModeRevision++;
+      notifyListeners();
+      // Re-persist the latest accepted value after the failed write.
+      await _prefs.setBool(_kStealthMode, _stealthModeEnabled);
+      rethrow;
+    }
   }
 
   Future<void> setPanicPin(String? pin) async {

@@ -1,20 +1,23 @@
 import 'dart:async';
-import 'dart:ui';
-import 'package:novyn/services/haptic_service.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:novyn/services/haptic_service.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/local_auth_service.dart';
 import '../../services/settings_service.dart';
-import '../../widgets/doodle_background.dart';
+import '../../theme/novyn_theme.dart';
 
 class AppLockScreen extends StatefulWidget {
   final VoidCallback onUnlocked;
 
   const AppLockScreen({super.key, required this.onUnlocked});
+
+  static Color backgroundColorForBrightness(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? const Color(0xFF15131C)
+          : const Color(0xFFFFF7F1);
 
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
@@ -22,11 +25,15 @@ class AppLockScreen extends StatefulWidget {
 
 class _AppLockScreenState extends State<AppLockScreen> {
   static const int _pinLength = 4;
+  static const double _keyGap = 12;
+
   String _inputPin = '';
   String? _errorMessage;
+  bool _showFailedPin = false;
   bool _isAuthenticating = false;
   bool _biometricAvailable = false;
   bool _recovering = false;
+  bool _showRecoveryConfirmation = false;
   Timer? _cooldownTicker;
 
   @override
@@ -50,7 +57,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   Future<void> _triggerBiometrics() async {
-    if (_isAuthenticating) return;
+    if (_isAuthenticating || _recovering || !_biometricAvailable) return;
     setState(() => _isAuthenticating = true);
     final success = await LocalAuthService.authenticate(
       reason: 'Unlock Novyn Secure Node',
@@ -69,25 +76,39 @@ class _AppLockScreenState extends State<AppLockScreen> {
 
   Future<void> _onNumberPress(String num) async {
     final settings = context.read<SettingsService>();
-    if (_isAuthenticating || settings.isAppLockCoolingDown ||
+    if (_isAuthenticating ||
+        settings.isAppLockCoolingDown ||
         _inputPin.length >= _pinLength) {
       return;
     }
-    HapticService.vibrate(NovynHapticType.light, category: HapticCategory.buttons);
+    HapticService.vibrate(
+      NovynHapticType.light,
+      category: HapticCategory.buttons,
+    );
     setState(() {
       _errorMessage = null;
+      _showFailedPin = false;
       _inputPin += num;
     });
     if (_inputPin.length == _pinLength) await _verifyPin();
   }
 
   void _onBackspace() {
-    if (_isAuthenticating || context.read<SettingsService>().isAppLockCoolingDown) return;
-    HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.buttons);
-    if (_inputPin.isNotEmpty) {
+    if (_isAuthenticating ||
+        context.read<SettingsService>().isAppLockCoolingDown) {
+      return;
+    }
+    HapticService.vibrate(
+      NovynHapticType.selection,
+      category: HapticCategory.buttons,
+    );
+    if (_inputPin.isNotEmpty || _showFailedPin) {
       setState(() {
-        _inputPin = _inputPin.substring(0, _inputPin.length - 1);
+        _inputPin = _showFailedPin || _inputPin.isEmpty
+            ? ''
+            : _inputPin.substring(0, _inputPin.length - 1);
         _errorMessage = null;
+        _showFailedPin = false;
       });
     }
   }
@@ -100,18 +121,25 @@ class _AppLockScreenState extends State<AppLockScreen> {
     setState(() => _isAuthenticating = true);
     final enteredPin = _inputPin;
     if (enteredPin == settings.appLockPin) {
-      HapticService.vibrate(NovynHapticType.medium, category: HapticCategory.buttons);
+      HapticService.vibrate(
+        NovynHapticType.medium,
+        category: HapticCategory.buttons,
+      );
       await settings.resetAppLockFailures();
       if (mounted) widget.onUnlocked();
     } else {
-      HapticService.vibrate(NovynHapticType.error, category: HapticCategory.buttons);
+      HapticService.vibrate(
+        NovynHapticType.error,
+        category: HapticCategory.buttons,
+      );
       await settings.recordFailedAppLockAttempt();
       if (!mounted) return;
       setState(() {
         _inputPin = '';
+        _showFailedPin = true;
         _errorMessage = settings.isAppLockCoolingDown
             ? 'Too many incorrect attempts. Try again after the cooldown.'
-            : 'Incorrect PIN. Please try again.';
+            : 'Incorrect PIN. Try again.';
       });
     }
     if (mounted) setState(() => _isAuthenticating = false);
@@ -126,242 +154,518 @@ class _AppLockScreenState extends State<AppLockScreen> {
         : '${rest}s';
   }
 
-  Future<void> _forgotPin() async {
-    final shouldRecover = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Forgot App Lock PIN?'),
-        content: const Text(
-          'To protect your chats, Novyn will sign you out and remove this '
-          'local App Lock PIN. Sign in again with your Novyn account, then '
-          'set a new PIN from Settings → Security & Privacy → App Lock. '
-          'If you also forgot your account password, use Forgot Password '
-          'on the login screen.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+  void _forgotPin() {
+    if (_recovering || _showRecoveryConfirmation) return;
+    HapticService.vibrate(
+      NovynHapticType.selection,
+      category: HapticCategory.buttons,
+    );
+    // AppLockWrapper is rendered above MaterialApp's Navigator. A showDialog()
+    // route is therefore painted underneath this lock overlay and is invisible.
+    // Keep this confirmation in AppLockScreen's own widget tree instead.
+    setState(() => _showRecoveryConfirmation = true);
+  }
+
+  void _dismissRecoveryConfirmation() {
+    if (_recovering || !_showRecoveryConfirmation) return;
+    HapticService.vibrate(
+      NovynHapticType.light,
+      category: HapticCategory.buttons,
+    );
+    setState(() => _showRecoveryConfirmation = false);
+  }
+
+  Future<void> _confirmPinRecovery() async {
+    if (!mounted || _recovering || !_showRecoveryConfirmation) return;
+    setState(() => _recovering = true);
+    try {
+      final settings = context.read<SettingsService>();
+      final auth = context.read<AuthService>();
+      // Sign out while the lock overlay is still covering the app. Removing
+      // the local PIN first would briefly reveal the signed-in screen.
+      await auth.logout();
+      await settings.prepareAppLockAccountRecovery();
+      // AuthService updates the signed-in state; the root router shows login.
+    } catch (error, stackTrace) {
+      debugPrint('[NovynAppLock] PIN recovery failed: $error\\n$stackTrace');
+      if (!mounted) return;
+      setState(() {
+        _recovering = false;
+        _showRecoveryConfirmation = false;
+        _showFailedPin = false;
+        _errorMessage = 'Could not start recovery. Please try again.';
+      });
+    }
+  }
+
+  Widget _buildRecoveryConfirmation(BuildContext context, Color accent) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _dismissRecoveryConfirmation,
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: isDark ? .58 : .38),
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sign out & recover'),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 390),
+                child: AlertDialog(
+                  backgroundColor: isDark
+                      ? const Color(0xFF211E2A)
+                      : const Color(0xFFFFFCF9),
+                  surfaceTintColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26),
+                    side: BorderSide(
+                      color: accent.withValues(alpha: .22),
+                    ),
+                  ),
+                  title: Text(
+                    'Forgot App Lock PIN?',
+                    style: TextStyle(
+                      color: NovynTheme.textPrimary(context),
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.3,
+                    ),
+                  ),
+                  content: Text(
+                    'To protect your chats, Novyn will sign you out and remove '
+                    'this local App Lock PIN. Sign in again with your Novyn '
+                    'account, then set a new PIN from Settings → Security & '
+                    'Privacy → App Lock. If you also forgot your account '
+                    'password, use Forgot Password on the login screen.',
+                    style: TextStyle(
+                      color: NovynTheme.textSecondary(context),
+                      height: 1.42,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                  actions: [
+                    TextButton(
+                      onPressed: _recovering
+                          ? null
+                          : _dismissRecoveryConfirmation,
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: _recovering ? null : _confirmPinRecovery,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: _recovering
+                          ? const SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Sign out & recover'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
     );
-
-    if (shouldRecover != true || !mounted || _recovering) return;
-    setState(() => _recovering = true);
-    try {
-      final settings = context.read<SettingsService>();
-      await settings.prepareAppLockAccountRecovery();
-      await context.read<AuthService>().logout();
-      // AuthService notifies the root router, which displays the sign-in page.
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _recovering = false;
-          _errorMessage = 'Could not start recovery. Please try again.';
-        });
-      }
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    // The Material theme already resolves custom and preset accent colours.
     final accent = theme.colorScheme.primary;
     final settings = context.watch<SettingsService>();
     final coolingDown = settings.isAppLockCoolingDown;
     final pinUnavailable = settings.appLockEnabled &&
         (settings.appLockPin == null || !settings.secureStorageAvailable);
     final remaining = settings.appLockRemaining;
+    final disabled = coolingDown ||
+        pinUnavailable ||
+        _isAuthenticating ||
+        _recovering;
+
+    final ink = isDark ? const Color(0xFFF5F1FA) : const Color(0xFF211B2B);
+    final keySurface = isDark ? const Color(0xFF252231) : Colors.white;
+    final keyBorder = isDark ? const Color(0xFF40394A) : const Color(0xFFE9E1DA);
+    final backspaceSurface =
+        isDark ? const Color(0xFF342D36) : const Color(0xFFF0E8E0);
+    final error = theme.colorScheme.error;
+
+    final message = pinUnavailable
+        ? 'Secure storage is temporarily unavailable. Use biometrics or choose Forgot PIN to recover your account securely.'
+        : coolingDown
+            ? 'Try again in ${_formatRemaining(remaining)}'
+            : _errorMessage;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(child: DoodleBackground(isDark: isDark, seed: 101)),
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(color: Colors.black.withValues(alpha: 0.1)),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                const Spacer(),
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: accent.withValues(alpha: 0.1),
-                    border: Border.all(color: accent.withValues(alpha: 0.2)),
-                  ),
-                  child: Icon(Icons.lock_rounded, color: accent, size: 28),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Enter Secure PIN',
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(_pinLength, (index) {
-                    final active = index < _inputPin.length;
-                    return Container(
-                      width: 14,
-                      height: 14,
-                      margin: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: active
-                            ? accent
-                            : theme.colorScheme.onSurface.withValues(alpha: 0.1),
-                        boxShadow: active
-                            ? [BoxShadow(color: accent.withValues(alpha: 0.3), blurRadius: 8)]
-                            : [],
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 18),
-                if (pinUnavailable)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: Text(
-                      'Secure storage is temporarily unavailable. Use biometrics or choose Forgot PIN to recover your account securely.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: theme.colorScheme.error,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  )
-                else if (coolingDown)
-                  Text(
-                    'Try again in ${_formatRemaining(remaining)}',
-                    style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.w700),
-                  )
-                else if (_errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: Text(
-                      _errorMessage!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: theme.colorScheme.error,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                const Spacer(),
-                _buildNumPad(
-                  disabled: coolingDown || pinUnavailable || _isAuthenticating || _recovering,
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: _recovering ? null : _forgotPin,
-                  child: _recovering
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text('Forgot PIN?', style: TextStyle(color: accent, fontWeight: FontWeight.w800)),
-                ),
-                if (_biometricAvailable)
-                  TextButton.icon(
-                    onPressed: _isAuthenticating || _recovering ? null : _triggerBiometrics,
-                    icon: Icon(
-                      Theme.of(context).platform == TargetPlatform.iOS
-                          ? Icons.face_rounded
-                          : Icons.fingerprint_rounded,
-                      color: accent,
-                    ),
-                    label: Text(
-                      'Use Biometrics',
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontWeight: FontWeight.w800,
-                        color: accent,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 28),
-              ],
-            ),
-          ),
-        ],
+      // Keep App Lock on its own opaque surface so the screen is never
+      // see-through over the underlying app route.
+      backgroundColor: AppLockScreen.backgroundColorForBrightness(
+        theme.brightness,
       ),
-    );
-  }
+      body: SafeArea(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            LayoutBuilder(
+          builder: (context, constraints) {
+            final contentWidth = (constraints.maxWidth - 40)
+                .clamp(280.0, 440.0)
+                .toDouble();
+            final keyWidth = (contentWidth - (_keyGap * 2)) / 3;
+            final keyHeight =
+                (keyWidth * 0.64).clamp(62.0, 78.0).toDouble();
+            final slotWidth =
+                (constraints.maxWidth * 0.14).clamp(48.0, 60.0).toDouble();
+            final topSpacing =
+                (constraints.maxHeight * 0.055).clamp(18.0, 42.0).toDouble();
 
-  Widget _buildNumPad({required bool disabled}) {
-    return Opacity(
-      opacity: disabled ? 0.45 : 1,
-      child: Column(
-        children: [
-          for (final row in [
-            ['1', '2', '3'],
-            ['4', '5', '6'],
-            ['7', '8', '9'],
-          ])
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: row.map((number) => _buildNumButton(number, disabled: disabled)).toList(),
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20, topSpacing + 16, 20, 24),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 88,
+                        height: 88,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: isDark ? 0.20 : 0.17),
+                          borderRadius: BorderRadius.circular(27),
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.60),
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: accent.withValues(alpha: 0.10),
+                              blurRadius: 20,
+                              offset: const Offset(0, 7),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.lock_outline_rounded,
+                          color: accent,
+                          size: 34,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        'Enter Secure PIN',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
+                          color: ink,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      _buildPinSlots(
+                        accent: accent,
+                        error: error,
+                        neutralBorder: keyBorder,
+                        ink: ink,
+                        slotWidth: slotWidth,
+                        isDark: isDark,
+                      ),
+                      if (message != null) ...[
+                        const SizedBox(height: 16),
+                        _buildMessagePill(
+                          message,
+                          color: pinUnavailable || coolingDown || _showFailedPin
+                              ? error
+                              : accent,
+                          isDark: isDark,
+                        ),
+                      ],
+                      SizedBox(height: message == null ? 38 : 22),
+                      SizedBox(
+                        width: contentWidth,
+                        child: _buildNumPad(
+                          keyWidth: keyWidth,
+                          keyHeight: keyHeight,
+                          disabled: disabled,
+                          accent: accent,
+                          keySurface: keySurface,
+                          keyBorder: keyBorder,
+                          backspaceSurface: backspaceSurface,
+                          ink: ink,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      TextButton(
+                        onPressed: _recovering ? null : _forgotPin,
+                        style: TextButton.styleFrom(
+                          foregroundColor: accent,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 10,
+                          ),
+                          textStyle: const TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        child: _recovering
+                            ? SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: accent,
+                                ),
+                              )
+                            : const Text('Forgot PIN?'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+            },
             ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const SizedBox(width: 92, height: 92),
-              _buildNumButton('0', disabled: disabled),
-              _buildNumButton('backspace', isIcon: true, disabled: disabled),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNumButton(String value, {bool isIcon = false, required bool disabled}) {
-    return GestureDetector(
-      onTap: disabled ? null : () {
-        if (isIcon) {
-          _onBackspace();
-        } else {
-          _onNumberPress(value);
-        }
-      },
-      child: Container(
-        width: 72,
-        height: 72,
-        margin: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withValues(alpha: 0.05),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+            if (_showRecoveryConfirmation)
+              _buildRecoveryConfirmation(context, accent),
+          ],
         ),
-        child: Center(
-          child: isIcon
-              ? const Icon(Icons.backspace_outlined, color: Colors.white70, size: 20)
-              : Text(
-                  value,
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
+      ),
+    );
+  }
+
+  Widget _buildPinSlots({
+    required Color accent,
+    required Color error,
+    required Color neutralBorder,
+    required Color ink,
+    required double slotWidth,
+    required bool isDark,
+  }) {
+    final failed = _showFailedPin;
+    final spacing = 12.0;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(_pinLength, (index) {
+        final filled = failed || index < _inputPin.length;
+        final active = !failed && index == _inputPin.length;
+        final borderColor = failed
+            ? error
+            : active
+                ? accent
+                : neutralBorder;
+        return Padding(
+          padding: EdgeInsets.only(right: index == _pinLength - 1 ? 0 : spacing),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            width: slotWidth,
+            height: 58,
+            decoration: BoxDecoration(
+              color: filled
+                  ? (failed
+                      ? error.withValues(alpha: isDark ? 0.16 : 0.08)
+                      : accent.withValues(alpha: isDark ? 0.18 : 0.08))
+                  : (isDark ? const Color(0xFF211E2A) : Colors.white),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: borderColor,
+                width: active || failed ? 1.8 : 1.4,
+              ),
+            ),
+            child: Center(
+              child: filled
+                  ? Container(
+                      width: 13,
+                      height: 13,
+                      decoration: BoxDecoration(
+                        color: failed ? ink : accent,
+                        shape: BoxShape.circle,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildMessagePill(
+    String message, {
+    required Color color,
+    required bool isDark,
+  }) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isDark ? 0.18 : 0.12),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline_rounded, color: color, size: 17),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                  height: 1.25,
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNumPad({
+    required double keyWidth,
+    required double keyHeight,
+    required bool disabled,
+    required Color accent,
+    required Color keySurface,
+    required Color keyBorder,
+    required Color backspaceSurface,
+    required Color ink,
+  }) {
+    Widget numberRow(List<String> values) {
+      return Row(
+        children: [
+          for (var index = 0; index < values.length; index++) ...[
+            if (index > 0) const SizedBox(width: _keyGap),
+            SizedBox(
+              width: keyWidth,
+              height: keyHeight,
+              child: _buildNumButton(
+                values[index],
+                disabled: disabled,
+                accent: accent,
+                keySurface: keySurface,
+                keyBorder: keyBorder,
+                backspaceSurface: backspaceSurface,
+                ink: ink,
+                keyWidth: keyWidth,
+                keyHeight: keyHeight,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        numberRow(['1', '2', '3']),
+        const SizedBox(height: _keyGap),
+        numberRow(['4', '5', '6']),
+        const SizedBox(height: _keyGap),
+        numberRow(['7', '8', '9']),
+        const SizedBox(height: _keyGap),
+        numberRow(['biometric', '0', 'backspace']),
+      ],
+    );
+  }
+
+  Widget _buildNumButton(
+    String value, {
+    required bool disabled,
+    required Color accent,
+    required Color keySurface,
+    required Color keyBorder,
+    required Color backspaceSurface,
+    required Color ink,
+    required double keyWidth,
+    required double keyHeight,
+  }) {
+    final isBiometric = value == 'biometric';
+    final isBackspace = value == 'backspace';
+    final isNumber = !isBiometric && !isBackspace;
+    final buttonDisabled = isBiometric
+        ? !_biometricAvailable || _isAuthenticating || _recovering
+        : disabled;
+    final background = isBiometric
+        ? accent.withValues(alpha: 0.18)
+        : isBackspace
+            ? backspaceSurface
+            : keySurface;
+    final borderColor = isBiometric
+        ? accent.withValues(alpha: 0.20)
+        : isBackspace
+            ? Colors.transparent
+            : keyBorder;
+
+    return Opacity(
+      opacity: buttonDisabled ? 0.48 : 1,
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: buttonDisabled
+              ? null
+              : () {
+                  if (isBiometric) {
+                    _triggerBiometrics();
+                  } else if (isBackspace) {
+                    _onBackspace();
+                  } else {
+                    _onNumberPress(value);
+                  }
+                },
+          child: Container(
+            width: keyWidth,
+            height: keyHeight,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: borderColor, width: 1.4),
+            ),
+            child: isBiometric
+                ? Icon(Icons.fingerprint_rounded, color: accent, size: 27)
+                : isBackspace
+                    ? Icon(Icons.backspace_outlined, color: ink, size: 21)
+                    : Text(
+                        value,
+                        style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                          color: ink,
+                        ),
+                      ),
+          ),
         ),
       ),
     );

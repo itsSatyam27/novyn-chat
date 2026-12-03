@@ -6,9 +6,7 @@ import '../../../services/auth_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../utils/appearance_color_utils.dart';
 import '../../../widgets/novyn_alert.dart';
-import 'dock_customization_screen.dart';
-import 'alert_customization_screen.dart';
-import 'quick_toggle_customization_screen.dart';
+import 'appearance_customization_sheets.dart';
 
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key});
@@ -61,7 +59,7 @@ class AppearanceScreen extends StatelessWidget {
     final currentDockStyle = _dockLabels[settings.dockStyle] ?? 'Slide Pill';
 
     return Scaffold(
-      backgroundColor: isDark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
@@ -116,7 +114,7 @@ class AppearanceScreen extends StatelessWidget {
                   leading: _iconBox(
                     Icons.palette_outlined,
                     Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
+                    const Color(0xFFECE9FB),
                   ),
                   title: 'Apply selected accent',
                   trailing: Switch.adaptive(
@@ -132,32 +130,10 @@ class AppearanceScreen extends StatelessWidget {
                     },
                   ),
                 ),
-                if (!settings.accentColorEnabled)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.palette_outlined,
-                          size: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 7),
-                        Text(
-                          'Accent colors are off',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     16,
-                    settings.accentColorEnabled ? 12 : 8,
+                    12,
                     16,
                     18,
                   ),
@@ -203,59 +179,37 @@ class AppearanceScreen extends StatelessWidget {
 
             // QUICK CUSTOMIZATION Section
             _sectionHeader('QUICK CUSTOMIZATION'),
-            _groupedCard(
-              context,
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.42,
               children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.widgets_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
+                _QuickCustomizationCard(
                   title: 'Quick toggles',
-                  trailing: _trailingValueWithChevron(context, '$quickToggleCount/4'),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => QuickToggleCustomizationScreen(accountKey: username),
-                    ),
-                  ),
+                  value: '$quickToggleCount/4',
+                  icon: Icons.grid_view_rounded,
+                  onTap: () => showQuickToggleCustomizationSheet(context, accountKey: username),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.dock_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
+                _QuickCustomizationCard(
                   title: 'Dock style',
-                  trailing: _trailingValueWithChevron(context, currentDockStyle),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const DockCustomizationScreen()),
-                  ),
+                  value: currentDockStyle,
+                  icon: Icons.phone_android_rounded,
+                  onTap: () => showDockStyleSheet(context),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.notifications_none_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
+                _QuickCustomizationCard(
                   title: 'Alert style',
-                  trailing: _trailingValueWithChevron(context, currentAlertStyle),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AlertCustomizationScreen()),
-                  ),
+                  value: currentAlertStyle,
+                  icon: Icons.notifications_none_rounded,
+                  onTap: () => showAlertStyleSheet(context),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.phone_outlined,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
+                _QuickCustomizationCard(
                   title: 'Minimized call',
-                  trailing: _trailingValueWithChevron(context, currentCallStyle),
-                  onTap: () => _showCallMiniStylePicker(context, settings),
+                  value: currentCallStyle,
+                  icon: Icons.call_rounded,
+                  onTap: () => showMinimizedCallStyleSheet(context),
                 ),
               ],
             ),
@@ -274,7 +228,7 @@ class AppearanceScreen extends StatelessWidget {
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
-          color: Color(0xFF6246EA),
+          color: Color(0xFF797382),
         ),
       ),
     );
@@ -292,47 +246,19 @@ class AppearanceScreen extends StatelessWidget {
     );
   }
 
-  static Widget _trailingValueWithChevron(BuildContext context, String value) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Icon(
-          Icons.chevron_right_rounded,
-          color: Color(0xFF8F8BA0),
-          size: 20,
-        ),
-      ],
-    );
-  }
-
   static Widget _groupedCard(BuildContext context, {required List<Widget> children}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1E1C2E) : Colors.white;
-    final border = isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6);
-
     return Container(
       decoration: BoxDecoration(
-        color: cardBg,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.03),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        border: Border.all(color: const Color(0xFFE8DED5)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A211829),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -345,7 +271,7 @@ class AppearanceScreen extends StatelessWidget {
                 thickness: 1,
                 indent: 68,
                 endIndent: 16,
-                color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
+                color: const Color(0xFFE8DED5),
               ),
           ],
         ],
@@ -353,55 +279,6 @@ class AppearanceScreen extends StatelessWidget {
     );
   }
 
-  static void _showCallMiniStylePicker(BuildContext context, SettingsService settings) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: NovynTheme.cardBg(context),
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Minimized call style',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: NovynTheme.textPrimary(sheetContext),
-                ),
-              ),
-              const SizedBox(height: 14),
-              for (final style in _callMiniStyles)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    style.$2,
-                    style: TextStyle(
-                      fontWeight: settings.callMiniStyle == style.$1
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
-                  trailing: settings.callMiniStyle == style.$1
-                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
-                      : Icon(Icons.circle_outlined),
-                  onTap: () {
-                    settings.setCallMiniStyle(style.$1);
-                    Navigator.pop(sheetContext);
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _ScreenHeader extends StatelessWidget {
@@ -413,7 +290,7 @@ class _ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
 
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
@@ -425,12 +302,21 @@ class _ScreenHeader extends StatelessWidget {
               onBack();
             },
             borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF211E2D) : Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: dark ? const Color(0xFF393449) : const Color(0xFFF0E7DE),
+                ),
+              ),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 color: ink,
-                size: 20,
+                size: 18,
               ),
             ),
           ),
@@ -467,8 +353,7 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    const ink = Color(0xFF211829);
 
     return Material(
       color: Colors.transparent,
@@ -507,6 +392,89 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
+class _QuickCustomizationCard extends StatelessWidget {
+  const _QuickCustomizationCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String title;
+  final String value;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tileSurface = switch (title) {
+      'Quick toggles' => const Color(0xFFDEDBFF),
+      'Dock style' => const Color(0xFFCEDFFF),
+      'Alert style' => const Color(0xFFF7D3DE),
+      _ => const Color(0xFFC6EFDE),
+    };
+    const ink = Color(0xFF211829);
+    return Material(
+      color: tileSurface,
+      borderRadius: BorderRadius.circular(25),
+      child: InkWell(
+        onTap: () {
+          HapticService.vibrate(NovynHapticType.selection);
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(25),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 13, 13, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: const Color(0xFF211829), size: 20),
+              ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.2,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: const Color(0xFF211829),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ThemeChoiceCard extends StatelessWidget {
   final String label;
   final ThemeMode mode;
@@ -528,14 +496,14 @@ class _ThemeChoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = mode == ThemeMode.dark;
     final system = mode == ThemeMode.system;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = isDark ? Colors.white : const Color(0xFF1A1730);
     final previewSurface = dark ? const Color(0xFF1C1930) : const Color(0xFFF1EEFC);
     final previewAccent = resolveAccentSwatchColor(
       color: accentColor,
       surface: previewSurface,
       enabled: accentEnabled,
     );
+    const selectionAccent = Color(0xFF211829);
+    const selectedSurface = Color(0xFFFFE79C);
 
     return Expanded(
       child: GestureDetector(
@@ -546,14 +514,10 @@ class _ThemeChoiceCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
           decoration: BoxDecoration(
-            color: selected
-                ? (isDark ? const Color(0xFF242042) : Colors.white)
-                : (isDark ? const Color(0xFF1E1C2E) : Colors.white),
+            color: selected ? selectedSurface : Colors.white,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected
-                  ? Theme.of(context).colorScheme.primary
-                  : (isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6)),
+              color: selected ? selectionAccent : const Color(0xFFE8DED5),
               width: selected ? 2 : 1,
             ),
           ),
@@ -621,7 +585,7 @@ class _ThemeChoiceCard extends StatelessWidget {
                               width: 24,
                               height: 5,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF6D5DFC),
+                                color: previewAccent,
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
@@ -648,7 +612,7 @@ class _ThemeChoiceCard extends StatelessWidget {
                     Icon(
                       Icons.check_rounded,
                       size: 15,
-                      color: Color(0xFF1A1730),
+                      color: const Color(0xFF211829),
                     ),
                     const SizedBox(width: 4),
                   ],
@@ -658,8 +622,8 @@ class _ThemeChoiceCard extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: selected
-                          ? (isDark ? Colors.white : const Color(0xFF1A1730))
-                          : (isDark ? const Color(0xFF8F8BA0) : const Color(0xFF646078)),
+                          ? (dark ? Colors.white : const Color(0xFF1A1730))
+                          : (dark ? const Color(0xFF8F8BA0) : const Color(0xFF646078)),
                     ),
                   ),
                 ],

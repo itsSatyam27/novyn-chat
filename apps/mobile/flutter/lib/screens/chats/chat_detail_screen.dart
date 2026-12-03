@@ -2868,10 +2868,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       Uint8List? bytes;
       String filename = 'attachment';
       String mime = 'application/octet-stream';
-      if (type.toLowerCase().contains('photo') ||
+      if (type.toLowerCase() == 'camera' ||
+          type.toLowerCase().contains('photo') ||
           type.toLowerCase().contains('image') ||
           type.toLowerCase().contains('video')) {
-        final picked = await _imagePicker.pickMedia();
+        final picked = type.toLowerCase() == 'camera'
+            ? await _imagePicker.pickImage(source: ImageSource.camera)
+            : await _imagePicker.pickMedia();
         if (picked == null) return;
         bytes = await picked.readAsBytes();
         filename = picked.name;
@@ -7331,242 +7334,241 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
 class _AttachmentButton extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final Color? iconColor;
+
   const _AttachmentButton({required this.onSelected, this.iconColor});
 
-  static const _createItems = <_MenuItem>[
-    _MenuItem(
-      icon: Icons.poll_rounded,
-      label: 'Poll',
-      action: 'poll',
-      tint: Color(0xFF7051E8),
-      background: Color(0xFFF0EBFC),
-    ),
-    _MenuItem(
-      icon: Icons.help_outline_rounded,
-      label: 'Riddle',
-      action: 'riddle',
-      tint: Color(0xFF7C4DE2),
-      background: Color(0xFFF0E9FC),
-    ),
-    _MenuItem(
-      icon: Icons.gif_box_rounded,
-      label: 'GIFs &\nStickers',
-      action: 'gifs',
-      tint: Color(0xFF398D83),
-      background: Color(0xFFE7F4F1),
-    ),
+  static const _mainItems = <_MenuItem>[
+    _MenuItem(icon: Icons.camera_alt_outlined, label: 'Camera', action: 'camera'),
+    _MenuItem(icon: Icons.attach_file_rounded, label: 'Files', action: 'document'),
+    _MenuItem(icon: Icons.gif_box_outlined, label: 'GIFs & Stickers', action: 'gifs'),
+    _MenuItem(icon: Icons.person_outline_rounded, label: 'Contact', action: 'contact', enabled: false),
+    _MenuItem(icon: Icons.timer_outlined, label: 'Disappearing', action: 'disappearing', enabled: false),
+    _MenuItem(icon: Icons.schedule_rounded, label: 'Schedule', action: 'schedule', enabled: false),
+    _MenuItem(icon: Icons.sports_esports_outlined, label: 'Game invite', action: 'games', enabled: false),
+    _MenuItem(icon: Icons.more_horiz_rounded, label: 'More', action: 'more'),
   ];
 
-  static const _shareItems = <_MenuItem>[
-    _MenuItem(
-      icon: Icons.photo_library_outlined,
-      label: 'Media',
-      action: 'image',
-      tint: Color(0xFF3E73D5),
-      background: Color(0xFFE9F1FC),
-    ),
-    _MenuItem(
-      icon: Icons.description_outlined,
-      label: 'Document',
-      action: 'document',
-      tint: Color(0xFF398A62),
-      background: Color(0xFFE8F4ED),
-    ),
-    _MenuItem(
-      icon: Icons.headphones_rounded,
-      label: 'Sound',
-      action: 'sound',
-      tint: Color(0xFF6545CB),
-      background: Color(0xFFEDE8FC),
-    ),
-    _MenuItem(
-      icon: Icons.location_on_outlined,
-      label: 'Location',
-      action: 'location',
-      tint: Color(0xFF9294A6),
-      background: Color(0xFFF0F0F5),
-      enabled: false,
-      footnote: 'Soon',
-    ),
+  static const _moreItems = <_MenuItem>[
+    _MenuItem(icon: Icons.poll_outlined, label: 'Poll', action: 'poll'),
+    _MenuItem(icon: Icons.help_outline_rounded, label: 'Riddle', action: 'riddle'),
+    _MenuItem(icon: Icons.quiz_outlined, label: 'Quiz', action: 'quiz', enabled: false),
+    _MenuItem(icon: Icons.gesture_rounded, label: 'Doodle', action: 'doodle', enabled: false),
+    _MenuItem(icon: Icons.music_note_rounded, label: 'Music', action: 'music', enabled: false),
+    _MenuItem(icon: Icons.notifications_none_rounded, label: 'Reminder', action: 'reminder', enabled: false),
+    _MenuItem(icon: Icons.location_on_outlined, label: 'Location', action: 'location', enabled: false),
+    _MenuItem(icon: Icons.arrow_back_rounded, label: 'Back', action: 'back'),
   ];
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final foreground = iconColor ?? scheme.primary;
-
-    Widget sectionTitle(String title) => Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 10),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              title,
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.25,
-                color: scheme.primary,
-              ),
+  Future<void> _show(BuildContext context) async {
+    HapticService.vibrate(
+      NovynHapticType.light,
+      category: HapticCategory.chat,
+    );
+    final action = await showGeneralDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close attachments',
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (dialogContext, _, __) => _AttachmentPopover(
+        onSelected: (value) => Navigator.of(dialogContext).pop(value),
+      ),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        final curve = CurvedAnimation(
+          parent: animation,
+          curve: Curves.elasticOut,
+          reverseCurve: Curves.easeOutCubic,
+        );
+        final fade = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOut,
+          reverseCurve: Curves.easeIn,
+        );
+        return FadeTransition(
+          opacity: fade,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, .10),
+              end: Offset.zero,
+            ).animate(curve),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: .88, end: 1).animate(curve),
+              alignment: Alignment.bottomLeft,
+              child: child,
             ),
           ),
         );
-
-    Widget menuGrid(List<_MenuItem> items, int columns) {
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: items.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: columns == 4 ? 4 : 10,
-          childAspectRatio: columns == 4 ? .82 : .94,
-        ),
-        itemBuilder: (tileContext, index) {
-          final item = items[index];
-          return Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(17),
-              onTap: () {
-                HapticService.vibrate(
-                  NovynHapticType.selection,
-                  category: HapticCategory.chat,
-                );
-                Navigator.pop(context);
-                if (!item.enabled) {
-                  NovynAlert.show(
-                    context,
-                    '${item.label} sharing is not available yet.',
-                    title: 'Coming soon',
-                    icon: Icons.hourglass_top_rounded,
-                    tone: NovynAlertTone.neutral,
-                  );
-                  return;
-                }
-                onSelected(item.action);
-              },
-              child: Opacity(
-                opacity: item.enabled ? 1 : .7,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: item.background,
-                        borderRadius: BorderRadius.circular(21),
-                      ),
-                      child: Icon(item.icon, color: item.tint, size: 27),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 12.5,
-                        height: 1.15,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    if (item.footnote != null)
-                      Text(
-                        item.footnote!,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      );
+      },
+    );
+    if (action != null && action != 'more' && action != 'back') {
+      onSelected(action);
     }
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final foreground = iconColor ?? Theme.of(context).colorScheme.primary;
     return Material(
       color: Colors.transparent,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: () {
-          HapticService.vibrate(
-            NovynHapticType.light,
-            category: HapticCategory.chat,
-          );
-          showModalBottomSheet<void>(
-            context: context,
-            backgroundColor: Colors.transparent,
-            isScrollControlled: true,
-            useSafeArea: true,
-            builder: (sheetContext) {
-              final colors = Theme.of(sheetContext).colorScheme;
-              final screenWidth = MediaQuery.of(sheetContext).size.width;
-              final bottomSpace = MediaQuery.of(sheetContext).padding.bottom;
-              return SafeArea(
-                top: false,
-                child: Align(
-                  alignment: Alignment.bottomLeft,
-                  child: Container(
-                    width: math.min(screenWidth - 24, 440.0),
-                    margin: EdgeInsets.fromLTRB(10, 0, 10, 84 + bottomSpace),
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: .35),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: .16),
-                          blurRadius: 28,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          sectionTitle('CREATE & PLAY'),
-                          menuGrid(_createItems, 3),
-                          const SizedBox(height: 10),
-                          Divider(
-                            height: 1,
-                            color: colors.outlineVariant.withValues(alpha: .45),
-                          ),
-                          const SizedBox(height: 14),
-                          sectionTitle('SHARE'),
-                          menuGrid(_shareItems, 4),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        },
+        onTap: () => _show(context),
         child: SizedBox(
           width: 52,
           height: 50,
-          child: Icon(
-            Icons.grid_view_rounded,
-            size: 26,
-            color: foreground,
-          ),
+          child: Icon(Icons.grid_view_rounded, size: 26, color: foreground),
         ),
+      ),
+    );
+  }
+}
+
+class _AttachmentPopover extends StatefulWidget {
+  const _AttachmentPopover({required this.onSelected});
+
+  final ValueChanged<String> onSelected;
+
+  @override
+  State<_AttachmentPopover> createState() => _AttachmentPopoverState();
+}
+
+class _AttachmentPopoverState extends State<_AttachmentPopover> {
+  bool _showMore = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final media = MediaQuery.of(context);
+    final items = _showMore
+        ? _AttachmentButton._moreItems
+        : _AttachmentButton._mainItems;
+    final width = math.min(media.size.width - 36, 440.0).toDouble();
+    final bottomInset = media.viewInsets.bottom + media.padding.bottom;
+    final bottom = bottomInset + 82.0;
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
+        children: [
+          // A fully transparent hit target closes the panel when anything
+          // outside it is tapped; it never dims or fades the chat behind it.
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).pop(),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          Positioned(
+            left: 18,
+            bottom: bottom,
+            width: width,
+            child: Material(
+                color: colors.surface,
+                elevation: 16,
+                shadowColor: Colors.black.withValues(alpha: .18),
+                borderRadius: BorderRadius.circular(25),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 13),
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 190),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.bottomCenter,
+                    child: GridView.builder(
+                      key: ValueKey(_showMore),
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: items.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 4,
+                        crossAxisSpacing: 3,
+                        mainAxisSpacing: 4,
+                        childAspectRatio: .90,
+                      ),
+                      itemBuilder: (tileContext, index) {
+                        final item = items[index];
+                        final enabled = item.enabled;
+                        final muted = colors.onSurfaceVariant;
+                        final iconColor = enabled ? colors.onSurface : muted;
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: () {
+                            if (!enabled) {
+                              HapticService.vibrate(
+                                NovynHapticType.selection,
+                                category: HapticCategory.chat,
+                              );
+                              return;
+                            }
+                            HapticService.vibrate(
+                              NovynHapticType.selection,
+                              category: HapticCategory.chat,
+                            );
+                            if (item.action == 'more') {
+                              setState(() => _showMore = true);
+                            } else if (item.action == 'back') {
+                              setState(() => _showMore = false);
+                            } else {
+                              widget.onSelected(item.action);
+                            }
+                          },
+                          child: Opacity(
+                            opacity: enabled ? 1 : .48,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 1,
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    item.icon,
+                                    size: 25,
+                                    color: iconColor,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    item.label,
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 11.5,
+                                      height: 1.08,
+                                      fontWeight: FontWeight.w700,
+                                      color: iconColor,
+                                    ),
+                                  ),
+                                  if (!enabled) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Soon',
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        fontSize: 9,
+                                        height: 1,
+                                        fontWeight: FontWeight.w700,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -7576,19 +7578,13 @@ class _MenuItem {
   final IconData icon;
   final String label;
   final String action;
-  final Color tint;
-  final Color background;
   final bool enabled;
-  final String? footnote;
 
   const _MenuItem({
     required this.icon,
     required this.label,
     required this.action,
-    required this.tint,
-    required this.background,
     this.enabled = true,
-    this.footnote,
   });
 }
 
@@ -8159,7 +8155,7 @@ class _ChatMenuPopover extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final media = MediaQuery.of(context);
-    final width = math.min(264.0, media.size.width - 24).toDouble();
+    final width = math.min(media.size.width - 24, math.max(220.0, media.size.width * .72)).toDouble();
     final top = anchor.bottom + 6;
     final maxHeight = math.max(120.0, media.size.height - top - media.padding.bottom - 12).toDouble();
     const danger = Color(0xFFE3453B);
@@ -8294,19 +8290,19 @@ class _MenuRow extends StatelessWidget {
       splashColor: scheme.primary.withValues(alpha: .10),
       onTap: () => Navigator.of(context).pop(value),
       child: SizedBox(
-        height: 48,
+        height: 52,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: tint.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: tint, size: 17),
+                child: Icon(icon, color: tint, size: 19),
               ),
               const SizedBox(width: 12),
               Expanded(

@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
+import '../../../widgets/settings_feature_tile.dart';
 
 class DataStorageScreen extends StatefulWidget {
   const DataStorageScreen({super.key});
@@ -26,10 +27,8 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
-      backgroundColor: isDark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB),
+      backgroundColor: NovynTheme.pageBg(context),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
@@ -40,7 +39,6 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               onBack: () => Navigator.maybePop(context),
             ),
             const SizedBox(height: 10),
-
             _DeviceStorageCard(
               usageKey: _usageRefreshKey,
               clearingCache: _clearingCache,
@@ -53,33 +51,35 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             const SizedBox(height: 24),
 
             _sectionHeader('AUTOMATIC DOWNLOADS'),
-            _groupedCard(
-              context,
+            Row(
               children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.wifi_rounded,
-                    const Color(0xFF0D9488),
-                    isDark ? const Color(0xFF1B3330) : const Color(0xFFE0F7F4),
-                  ),
-                  title: 'Wi-Fi Networks',
-                  trailing: _pillDropdown(
-                    text: _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
+                Expanded(
+                  child: SettingsFeatureTile(
+                    title: 'Wi-Fi Networks',
+                    icon: Icons.wifi_rounded,
+                    tint: const Color(0xFFBDEEDC),
+                    height: 154,
+                    stackTrailing: true,
+                    trailing: _whiteValuePill(
+                      _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
+                      context,
+                    ),
                     onTap: () => _showDownloadChoice(settings, isWifi: true),
-                    context: context,
                   ),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.cell_tower_rounded,
-                    const Color(0xFFD97706),
-                    isDark ? const Color(0xFF382A1B) : const Color(0xFFFEF3E2),
-                  ),
-                  title: 'Mobile data',
-                  trailing: _pillDropdown(
-                    text: _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SettingsFeatureTile(
+                    title: 'Mobile data',
+                    icon: Icons.smartphone_rounded,
+                    tint: const Color(0xFFFFCBB8),
+                    height: 154,
+                    stackTrailing: true,
+                    trailing: _whiteValuePill(
+                      _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
+                      context,
+                    ),
                     onTap: () => _showDownloadChoice(settings, isWifi: false),
-                    context: context,
                   ),
                 ),
               ],
@@ -87,71 +87,75 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             const SizedBox(height: 24),
 
             _sectionHeader('MEDIA QUALITY'),
-            _groupedCard(
-              context,
-              children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    null,
-                    const Color(0xFF10B981),
-                    isDark ? const Color(0xFF1A3327) : const Color(0xFFE8F8F0),
-                    customIcon: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFF10B981), width: 1.5),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: const Text(
-                          'HL',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF10B981),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  title: 'Media quality',
-                  trailing: _pillDropdown(
-                    text: _qualityLabel(settings.photoQuality),
-                    onTap: () => _showQualityChoice(settings),
-                    context: context,
-                  ),
-                ),
-              ],
+            SettingsFeatureTile(
+              title: 'Media quality',
+              icon: Icons.high_quality_outlined,
+              tint: const Color(0xFFC9DEFF),
+              height: 144,
+              trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
+              onTap: () => _showQualityChoice(settings),
             ),
             const SizedBox(height: 24),
 
             _sectionHeader('DOWNLOADS'),
-            _groupedCard(
-              context,
-              children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.arrow_downward_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
-                  title: 'Your downloads',
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: Color(0xFF8F8BA0),
-                    size: 20,
-                  ),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const YourDownloadsScreen()),
-                  ).then((_) {
-                    if (mounted) setState(() => _usageRefreshKey++);
-                  }),
+            SettingsFeatureTile(
+              title: 'Your downloads',
+              icon: Icons.download_rounded,
+              tint: const Color(0xFFE2D9FF),
+              height: 132,
+              trailing: Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
                 ),
-              ],
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 19,
+                ),
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const YourDownloadsScreen()),
+              ).then((_) {
+                if (mounted) setState(() => _usageRefreshKey++);
+              }),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _whiteValuePill(String value, BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF5143CF);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF29283A) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: ink,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 3),
+          Icon(Icons.keyboard_arrow_down_rounded, color: ink, size: 17),
+        ],
       ),
     );
   }
@@ -167,97 +171,6 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
           letterSpacing: 1.2,
           color: Color(0xFF6246EA),
         ),
-      ),
-    );
-  }
-
-  static Widget _iconBox(IconData? icon, Color color, Color bg, {Widget? customIcon}) {
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: customIcon ?? Icon(icon, color: color, size: 21),
-    );
-  }
-
-  static Widget _pillDropdown({
-    required String text,
-    required VoidCallback onTap,
-    required BuildContext context,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: () {
-        HapticService.vibrate(NovynHapticType.selection);
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF2C2849) : const Color(0xFFECE9FB),
-          borderRadius: BorderRadius.circular(13),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              text,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static Widget _groupedCard(BuildContext context, {required List<Widget> children}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1E1C2E) : Colors.white;
-    final border = isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.03),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 68,
-                endIndent: 16,
-                color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
-              ),
-          ],
-        ],
       ),
     );
   }
@@ -398,7 +311,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFEF5350),
+                backgroundColor: const Color(0xFF6D5DFC),
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
@@ -465,24 +378,31 @@ class _ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
+    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
 
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
       child: Row(
         children: [
-          InkWell(
-            onTap: () {
-              HapticService.vibrate(NovynHapticType.light);
-              onBack();
-            },
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: ink,
-                size: 20,
+          Material(
+            color: dark ? const Color(0xFF211F35) : Colors.white,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: () {
+                HapticService.vibrate(NovynHapticType.light);
+                onBack();
+              },
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: dark ? const Color(0xFF49435F) : const Color(0xFFE5E0F0),
+                  ),
+                ),
+                child: Icon(Icons.chevron_left_rounded, color: ink, size: 27),
               ),
             ),
           ),
@@ -492,9 +412,9 @@ class _ScreenHeader extends StatelessWidget {
               title,
               style: TextStyle(
                 color: ink,
-                fontSize: 24,
+                fontSize: 23,
                 fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
+                letterSpacing: -0.45,
               ),
             ),
           ),
@@ -504,60 +424,7 @@ class _ScreenHeader extends StatelessWidget {
   }
 }
 
-class _SettingsRow extends StatelessWidget {
-  final Widget? leading;
-  final String title;
-  final Widget? trailing;
-  final VoidCallback? onTap;
 
-  const _SettingsRow({
-    this.leading,
-    required this.title,
-    this.trailing,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap != null
-            ? () {
-                HapticService.vibrate(NovynHapticType.selection);
-                onTap!();
-              }
-            : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: 14),
-              ],
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    color: ink,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-              if (trailing != null) trailing!,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _DeviceStorageCard extends StatelessWidget {
   static const MethodChannel _storageChannel = MethodChannel('com.example.novyn/storage');
@@ -660,9 +527,9 @@ class _DeviceStorageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
-    final cardBg = dark ? const Color(0xFF1E1C2E) : Colors.white;
-    final border = dark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6);
+    final ink = Colors.white;
+    final cardBg = dark ? NovynTheme.cardBg(context) : const Color(0xFF211B3C);
+    final border = dark ? const Color(0xFF2E2D3A) : const Color(0xFF29234F);
 
     return FutureBuilder<Map<String, int>>(
       key: ValueKey(usageKey),
@@ -716,7 +583,7 @@ class _DeviceStorageCard extends StatelessWidget {
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.1,
-                            color: Color(0xFF646078),
+                            color: Color(0xFFD8D2F2),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -753,13 +620,13 @@ class _DeviceStorageCard extends StatelessWidget {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                        borderRadius: BorderRadius.circular(13),
+                        color: Colors.white,
+                        shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.refresh_rounded,
                         size: 20,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: const Color(0xFF5143CF),
                       ),
                     ),
                   ),
@@ -776,17 +643,17 @@ class _DeviceStorageCard extends StatelessWidget {
                     children: [
                       Expanded(
                         flex: installedFlex,
-                        child: Container(color: const Color(0xFFF59E0B)),
+                        child: Container(color: const Color(0xFFC7BEFF)),
                       ),
                       const SizedBox(width: 3),
                       Expanded(
                         flex: appFlex,
-                        child: Container(color: Theme.of(context).colorScheme.primary),
+                        child: Container(color: const Color(0xFF8F80FF)),
                       ),
                       const SizedBox(width: 3),
                       Expanded(
                         flex: tempFlex,
-                        child: Container(color: const Color(0xFF10B981)),
+                        child: Container(color: const Color(0xFF6553E8)),
                       ),
                     ],
                   ),
@@ -795,21 +662,21 @@ class _DeviceStorageCard extends StatelessWidget {
               const SizedBox(height: 18),
 
               _storageLegendRow(
-                color: const Color(0xFFF59E0B),
+                color: const Color(0xFFC7BEFF),
                 label: 'Installed app (APK)',
                 value: isReady ? _formatBytes(installedBytes) : '—',
                 ink: ink,
               ),
               const SizedBox(height: 10),
               _storageLegendRow(
-                color: Theme.of(context).colorScheme.primary,
+                color: const Color(0xFF8F80FF),
                 label: 'App data & local database',
                 value: isReady ? _formatBytes(appBytes) : '—',
                 ink: ink,
               ),
               const SizedBox(height: 10),
               _storageLegendRow(
-                color: const Color(0xFF10B981),
+                color: const Color(0xFF6553E8),
                 label: 'Temporary files & cache',
                 value: isReady ? _formatBytes(temporaryBytes) : '—',
                 ink: ink,
@@ -827,7 +694,7 @@ class _DeviceStorageCard extends StatelessWidget {
 
               // Clear Cache Button
               Material(
-                color: dark ? const Color(0xFF33191B) : const Color(0xFFFFF1F1),
+                color: const Color(0xFF6D5DFC),
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   onTap: clearingCache ? null : onClearCache,
@@ -837,7 +704,7 @@ class _DeviceStorageCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: dark ? const Color(0xFF5A2228) : const Color(0xFFFFD4D4),
+                        color: const Color(0xFF8D80FF),
                       ),
                     ),
                     child: Center(
@@ -847,7 +714,7 @@ class _DeviceStorageCard extends StatelessWidget {
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFD32F2F)),
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             )
                           : const Row(
@@ -855,14 +722,14 @@ class _DeviceStorageCard extends StatelessWidget {
                               children: [
                                 Icon(
                                   Icons.cleaning_services_rounded,
-                                  color: Color(0xFFD32F2F),
+                                  color: Colors.white,
                                   size: 18,
                                 ),
                                 SizedBox(width: 8),
                                 Text(
                                   'Clear cache',
                                   style: TextStyle(
-                                    color: Color(0xFFD32F2F),
+                                    color: Colors.white,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14.5,
                                   ),

@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../services/settings_service.dart';
-import '../../../theme/novyn_theme.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 const _accessibilityChannel = MethodChannel('com.example.novyn/accessibility');
@@ -13,6 +12,7 @@ const _accessibilityChannel = MethodChannel('com.example.novyn/accessibility');
 class AccessibilityScreen extends StatelessWidget {
   const AccessibilityScreen({super.key});
 
+  // Keep the existing 95% default exactly as it is.
   static const _fontScales = <double>[0.85, 0.95, 1.20, 1.28, 1.35];
   static const _fontLabels = <String>[
     'Small',
@@ -44,19 +44,18 @@ class AccessibilityScreen extends StatelessWidget {
       );
       return;
     }
-
     try {
       await _accessibilityChannel.invokeMethod<void>(
         'openAccessibilitySettings',
       );
-    } on PlatformException catch (_) {
+    } on PlatformException {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not open Android Accessibility settings.'),
         ),
       );
-    } on MissingPluginException catch (_) {
+    } on MissingPluginException {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -69,11 +68,15 @@ class AccessibilityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final level = _fontLevel(settings.fontSize);
+    const fontCardFill = Color(0xFFDEDBFF);
+    const highContrastFill = Color(0xFFFFE79C);
+    const reduceMotionFill = Color(0xFFC6EFDE);
+    const iconFill = Colors.white;
+    const darkInk = Color(0xFF211829);
 
     return Scaffold(
-      backgroundColor: isDark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
@@ -84,172 +87,126 @@ class AccessibilityScreen extends StatelessWidget {
               onBack: () => Navigator.maybePop(context),
             ),
             const SizedBox(height: 10),
-
-            // DISPLAY Section
             _sectionHeader(context, 'DISPLAY'),
-            _groupedCard(
-              context,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                  child: Column(
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 17),
+              decoration: _surfaceDecoration(context, fontCardFill),
+              child: Column(
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          _iconBox(
-                            Icons.text_fields_rounded,
-                            const Color(0xFF6366F1),
-                            isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
+                      _iconBox(context, Icons.text_fields_rounded, iconFill),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Font size',
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF211829),
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              'Font size',
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : const Color(0xFF1A1730),
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${(settings.fontSize * 100).round()}%',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 14),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            trackHeight: 5,
-                            activeTrackColor: Theme.of(context).colorScheme.primary,
-                            inactiveTrackColor: isDark ? const Color(0xFF2C2844) : const Color(0xFFECE9FB),
-                            thumbColor: Theme.of(context).colorScheme.primary,
-                            overlayColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
-                            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-                            tickMarkShape: const RoundSliderTickMarkShape(tickMarkRadius: 2.5),
-                            activeTickMarkColor: Colors.transparent,
-                            inactiveTickMarkColor: const Color(0xFF9E9AA8),
+                      _valuePill(context, '${(settings.fontSize * 100).round()}%'),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: List.generate(_fontLabels.length, (index) {
+                      final selected = level == index;
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            right: index == _fontLabels.length - 1 ? 0 : 6,
                           ),
-                          child: Slider(
-                            value: level.toDouble(),
-                            min: 0,
-                            max: 4,
-                            divisions: 4,
-                            onChanged: (position) {
-                              final nextLevel = position.round().clamp(0, 4).toInt();
-                              final nextValue = _fontScales[nextLevel];
-                              if (nextValue == settings.fontSize) return;
+                          child: _FontSizeChoice(
+                            label: _fontLabels[index],
+                            value: _fontScales[index],
+                            selected: selected,
+                            onTap: () {
+                              if (settings.fontSize == _fontScales[index]) return;
                               HapticService.vibrate(NovynHapticType.selection);
-                              settings.setFontSize(nextValue);
+                              settings.setFontSize(_fontScales[index]);
                             },
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          children: List.generate(
-                            _fontLabels.length,
-                            (index) => Expanded(
-                              child: Text(
-                                _fontLabels[index],
-                                textAlign: index == 0
-                                    ? TextAlign.start
-                                    : index == _fontLabels.length - 1
-                                        ? TextAlign.end
-                                        : TextAlign.center,
-                                style: TextStyle(
-                                  color: index == level
-                                      ? Theme.of(context).colorScheme.primary
-                                      : (isDark ? const Color(0xFF8F8BA0) : const Color(0xFF5A5670)),
-                                  fontSize: 12,
-                                  fontWeight: index == level ? FontWeight.w700 : FontWeight.w500,
-                                ),
-                              ),
-                            ),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _ToggleSurface(
+              icon: Icons.contrast_rounded,
+              title: 'High contrast',
+              value: settings.highContrast,
+              onChanged: settings.setHighContrast,
+              fill: highContrastFill,
+              iconFill: iconFill,
+            ),
+            const SizedBox(height: 22),
+            _sectionHeader(context, 'MOTION'),
+            _ToggleSurface(
+              icon: Icons.trending_up_rounded,
+              title: 'Reduce motion',
+              value: settings.reduceMotion,
+              onChanged: settings.setReduceMotion,
+              fill: reduceMotionFill,
+              iconFill: iconFill,
+            ),
+            const SizedBox(height: 18),
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              child: InkWell(
+                onTap: () {
+                  HapticService.vibrate(NovynHapticType.selection);
+                  _openAndroidAccessibility(context);
+                },
+                borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: const Color(0xFF211829),
+                      width: settings.highContrast ? 2 : 1.2,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      _iconBox(context, Icons.open_in_new_rounded, iconFill),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          'Open Android accessibility settings',
+                          style: TextStyle(
+                            color: darkInk,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
+                      Icon(Icons.chevron_right_rounded,
+                          color: const Color(0xFF211829)),
                     ],
                   ),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.contrast_rounded,
-                    const Color(0xFFD97706),
-                    isDark ? const Color(0xFF382A1B) : const Color(0xFFFEF3E2),
-                  ),
-                  title: 'High contrast',
-                  trailing: _purpleSwitch(
-                    value: settings.highContrast,
-                    onChanged: settings.setHighContrast,
-                    context: context,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // MOTION Section
-            _sectionHeader(context, 'MOTION'),
-            _groupedCard(
-              context,
-              children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.show_chart_rounded,
-                    const Color(0xFF10B981),
-                    isDark ? const Color(0xFF1A3327) : const Color(0xFFE2F7ED),
-                  ),
-                  title: 'Reduce motion',
-                  trailing: _purpleSwitch(
-                    value: settings.reduceMotion,
-                    onChanged: settings.setReduceMotion,
-                    context: context,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-
-            // Android accessibility settings link card
-            _groupedCard(
-              context,
-              children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.open_in_new_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
-                  title: 'Open Android accessibility settings',
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: Color(0xFF8F8BA0),
-                    size: 20,
-                  ),
-                  onTap: () => _openAndroidAccessibility(context),
-                ),
-              ],
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  static BoxDecoration _surfaceDecoration(BuildContext context, Color fill) {
+    return BoxDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(26),
+      border: Border.all(
+        color: const Color(0xFFE8DED5),
       ),
     );
   }
@@ -258,84 +215,182 @@ class AccessibilityScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 9),
       child: Text(
-        title.toUpperCase(),
+        title,
         style: TextStyle(
           fontSize: 11.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           letterSpacing: 1.2,
-          color: Theme.of(context).colorScheme.primary,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
   }
 
-  static Widget _iconBox(IconData icon, Color color, Color bg) {
+  static Widget _iconBox(BuildContext context, IconData icon, Color fill) {
     return Container(
       width: 42,
       height: 42,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Icon(icon, color: color, size: 21),
+      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+      child: Icon(icon, color: const Color(0xFF211829), size: 21),
     );
   }
 
-  static Widget _purpleSwitch({
-    required bool value,
-    required ValueChanged<bool> onChanged,
-    required BuildContext context,
-  }) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Switch.adaptive(
-      value: value,
-      activeColor: Colors.white,
-      activeTrackColor: Theme.of(context).colorScheme.primary,
-      inactiveThumbColor: Colors.white,
-      inactiveTrackColor: dark ? const Color(0xFF3B394E) : const Color(0xFFE2E0EC),
-      trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
-      onChanged: (next) {
-        HapticService.vibrate(NovynHapticType.selection);
-        onChanged(next);
-      },
-    );
-  }
-
-  static Widget _groupedCard(BuildContext context, {required List<Widget> children}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1E1C2E) : Colors.white;
-    final border = Theme.of(context).colorScheme.outlineVariant;
-    final highContrast = context.watch<SettingsService>().highContrast;
-
+  static Widget _valuePill(BuildContext context, String value) {
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border, width: highContrast ? 2 : 1),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.03),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 68,
-                endIndent: 16,
-                color: Theme.of(context).colorScheme.outlineVariant,
+      child: Text(
+        value,
+        style: TextStyle(
+          color: const Color(0xFF211829),
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _FontSizeChoice extends StatelessWidget {
+  const _FontSizeChoice({
+    required this.label,
+    required this.value,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final double value;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const foreground = Color(0xFF211829);
+    const selectedForeground = Colors.white;
+    return Material(
+      color: selected ? const Color(0xFF211829) : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 92),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected
+                  ? const Color(0xFF211829)
+                  : const Color(0xFFE8DED5),
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'A',
+                style: TextStyle(
+                  color: selected ? selectedForeground : foreground,
+                  fontSize: 15 + ((value - .85) * 20),
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                ),
               ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: TextStyle(
+                  color: selected ? selectedForeground : foreground,
+                  fontSize: 10.5,
+                  height: 1.05,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToggleSurface extends StatelessWidget {
+  const _ToggleSurface({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    required this.fill,
+    required this.iconFill,
+  });
+
+  final IconData icon;
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final Color fill;
+  final Color iconFill;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 15),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: const Color(0xFFE8DED5),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: iconFill,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: const Color(0xFF211829), size: 21),
+              ),
+              const Spacer(),
+              Switch.adaptive(
+                value: value,
+                activeColor: Colors.white,
+                activeTrackColor: theme.colorScheme.primary,
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor: theme.brightness == Brightness.dark
+                    ? const Color(0xFF454252)
+                    : const Color(0xFFCFCBD4),
+                trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
+                onChanged: (next) {
+                  HapticService.vibrate(NovynHapticType.selection);
+                  onChanged(next);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: TextStyle(
+              color: const Color(0xFF211829),
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
@@ -343,32 +398,31 @@ class AccessibilityScreen extends StatelessWidget {
 }
 
 class _ScreenHeader extends StatelessWidget {
+  const _ScreenHeader({required this.title, required this.onBack});
   final String title;
   final VoidCallback onBack;
 
-  const _ScreenHeader({required this.title, required this.onBack});
-
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
-
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
       child: Row(
         children: [
-          InkWell(
-            onTap: () {
-              HapticService.vibrate(NovynHapticType.light);
-              onBack();
-            },
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: ink,
-                size: 20,
+          Material(
+            color: theme.colorScheme.surface,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                HapticService.vibrate(NovynHapticType.light);
+                onBack();
+              },
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(Icons.arrow_back_ios_new_rounded,
+                    size: 18, color: const Color(0xFF211829)),
               ),
             ),
           ),
@@ -377,69 +431,14 @@ class _ScreenHeader extends StatelessWidget {
             child: Text(
               title,
               style: TextStyle(
-                color: ink,
+                color: const Color(0xFF211829),
                 fontSize: 24,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.4,
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SettingsRow extends StatelessWidget {
-  final Widget? leading;
-  final String title;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  const _SettingsRow({
-    this.leading,
-    required this.title,
-    this.trailing,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1A1730);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap != null
-            ? () {
-                HapticService.vibrate(NovynHapticType.selection);
-                onTap!();
-              }
-            : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: 14),
-              ],
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    color: ink,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-              if (trailing != null) trailing!,
-            ],
-          ),
-        ),
       ),
     );
   }
