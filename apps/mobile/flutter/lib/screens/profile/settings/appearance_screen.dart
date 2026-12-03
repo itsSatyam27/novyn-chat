@@ -271,7 +271,7 @@ class AppearanceScreen extends StatelessWidget {
                 thickness: 1,
                 indent: 68,
                 endIndent: 16,
-                color: isDark ? const Color(0xFF28253E) : const Color(0xFFF3F0F8),
+                color: const Color(0xFFE8DED5),
               ),
           ],
         ],
@@ -289,6 +289,7 @@ class _ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     const ink = Color(0xFF211829);
 
     return Padding(
@@ -621,8 +622,8 @@ class _ThemeChoiceCard extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: selected
-                          ? (isDark ? Colors.white : const Color(0xFF1A1730))
-                          : (isDark ? const Color(0xFF8F8BA0) : const Color(0xFF646078)),
+                          ? (dark ? Colors.white : const Color(0xFF1A1730))
+                          : (dark ? const Color(0xFF8F8BA0) : const Color(0xFF646078)),
                     ),
                   ),
                 ],
