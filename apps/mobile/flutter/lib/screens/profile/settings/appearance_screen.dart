@@ -6,9 +6,7 @@ import '../../../services/auth_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../utils/appearance_color_utils.dart';
 import '../../../widgets/novyn_alert.dart';
-import 'dock_customization_screen.dart';
-import 'alert_customization_screen.dart';
-import 'quick_toggle_customization_screen.dart';
+import 'appearance_customization_sheets.dart';
 
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key});
@@ -61,7 +59,7 @@ class AppearanceScreen extends StatelessWidget {
     final currentDockStyle = _dockLabels[settings.dockStyle] ?? 'Slide Pill';
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: isDark ? NovynTheme.pageBg(context) : const Color(0xFFFFF6F0),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
@@ -203,59 +201,41 @@ class AppearanceScreen extends StatelessWidget {
 
             // QUICK CUSTOMIZATION Section
             _sectionHeader('QUICK CUSTOMIZATION'),
-            _groupedCard(
-              context,
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.42,
               children: [
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.widgets_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
+                _QuickCustomizationCard(
                   title: 'Quick toggles',
-                  trailing: _trailingValueWithChevron(context, '$quickToggleCount/4'),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => QuickToggleCustomizationScreen(accountKey: username),
-                    ),
-                  ),
+                  value: '$quickToggleCount/4',
+                  icon: Icons.grid_view_rounded,
+                  color: const Color(0xFFDED9FF),
+                  onTap: () => showQuickToggleCustomizationSheet(context, accountKey: username),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.dock_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
+                _QuickCustomizationCard(
                   title: 'Dock style',
-                  trailing: _trailingValueWithChevron(context, currentDockStyle),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const DockCustomizationScreen()),
-                  ),
+                  value: currentDockStyle,
+                  icon: Icons.phone_android_rounded,
+                  color: const Color(0xFFCCDEFF),
+                  onTap: () => showDockStyleSheet(context),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.notifications_none_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
+                _QuickCustomizationCard(
                   title: 'Alert style',
-                  trailing: _trailingValueWithChevron(context, currentAlertStyle),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AlertCustomizationScreen()),
-                  ),
+                  value: currentAlertStyle,
+                  icon: Icons.notifications_none_rounded,
+                  color: const Color(0xFFF6D3E0),
+                  onTap: () => showAlertStyleSheet(context),
                 ),
-                _SettingsRow(
-                  leading: _iconBox(
-                    Icons.phone_outlined,
-                    Theme.of(context).colorScheme.primary,
-                    isDark ? const Color(0xFF28234B) : const Color(0xFFECE9FB),
-                  ),
+                _QuickCustomizationCard(
                   title: 'Minimized call',
-                  trailing: _trailingValueWithChevron(context, currentCallStyle),
-                  onTap: () => _showCallMiniStylePicker(context, settings),
+                  value: currentCallStyle,
+                  icon: Icons.call_rounded,
+                  color: const Color(0xFFC5EEDD),
+                  onTap: () => showMinimizedCallStyleSheet(context),
                 ),
               ],
             ),
@@ -274,7 +254,7 @@ class AppearanceScreen extends StatelessWidget {
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
-          color: Color(0xFF6246EA),
+          color: Color(0xFF797382),
         ),
       ),
     );
@@ -289,28 +269,6 @@ class AppearanceScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(13),
       ),
       child: Icon(icon, color: color, size: 21),
-    );
-  }
-
-  static Widget _trailingValueWithChevron(BuildContext context, String value) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Icon(
-          Icons.chevron_right_rounded,
-          color: Color(0xFF8F8BA0),
-          size: 20,
-        ),
-      ],
     );
   }
 
@@ -353,55 +311,6 @@ class AppearanceScreen extends StatelessWidget {
     );
   }
 
-  static void _showCallMiniStylePicker(BuildContext context, SettingsService settings) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: NovynTheme.cardBg(context),
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Minimized call style',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: NovynTheme.textPrimary(sheetContext),
-                ),
-              ),
-              const SizedBox(height: 14),
-              for (final style in _callMiniStyles)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    style.$2,
-                    style: TextStyle(
-                      fontWeight: settings.callMiniStyle == style.$1
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
-                  trailing: settings.callMiniStyle == style.$1
-                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
-                      : Icon(Icons.circle_outlined),
-                  onTap: () {
-                    settings.setCallMiniStyle(style.$1);
-                    Navigator.pop(sheetContext);
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _ScreenHeader extends StatelessWidget {
@@ -425,12 +334,21 @@ class _ScreenHeader extends StatelessWidget {
               onBack();
             },
             borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF211E2D) : Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: dark ? const Color(0xFF393449) : const Color(0xFFF0E7DE),
+                ),
+              ),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 color: ink,
-                size: 20,
+                size: 18,
               ),
             ),
           ),
@@ -507,6 +425,82 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
+class _QuickCustomizationCard extends StatelessWidget {
+  const _QuickCustomizationCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(25),
+      child: InkWell(
+        onTap: () {
+          HapticService.vibrate(NovynHapticType.selection);
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(25),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 13, 13, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: Icon(icon, color: const Color(0xFF302A37), size: 20),
+              ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFF211A2A),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.2,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: dark ? .92 : .96),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF302A37),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ThemeChoiceCard extends StatelessWidget {
   final String label;
   final ThemeMode mode;
@@ -547,12 +541,12 @@ class _ThemeChoiceCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
           decoration: BoxDecoration(
             color: selected
-                ? (isDark ? const Color(0xFF242042) : Colors.white)
+                ? (isDark ? const Color(0xFF302A48) : const Color(0xFFFFE8A0))
                 : (isDark ? const Color(0xFF1E1C2E) : Colors.white),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected
-                  ? Theme.of(context).colorScheme.primary
+                  ? (isDark ? Theme.of(context).colorScheme.primary : const Color(0xFF211A2A))
                   : (isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6)),
               width: selected ? 2 : 1,
             ),
