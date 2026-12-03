@@ -7,6 +7,7 @@ import 'package:novyn/services/haptic_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/local_auth_service.dart';
 import '../../services/settings_service.dart';
+import '../../theme/novyn_theme.dart';
 
 class AppLockScreen extends StatefulWidget {
   final VoidCallback onUnlocked;
