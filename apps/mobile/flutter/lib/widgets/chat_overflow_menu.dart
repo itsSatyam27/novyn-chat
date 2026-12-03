@@ -41,19 +41,42 @@ class ChatOverflowMenu extends StatelessWidget {
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
         final media = MediaQuery.of(dialogContext);
         final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
-        final panelColor = isDark ? const Color(0xFF191B2B) : Colors.white;
+        final panelColor = isDark ? const Color(0xFF101014) : Colors.white;
         final lineColor = isDark
             ? Colors.white.withValues(alpha: .08)
             : const Color(0xFFECE7F7);
 
         final accent = Theme.of(dialogContext).colorScheme.primary;
-
+        const iconTints = <Color>[
+          Color(0xFF2D9B7D),
+          Color(0xFF3D8FCE),
+          Color(0xFF378F83),
+          Color(0xFF765DE0),
+          Color(0xFF765DE0),
+          Color(0xFF765DE0),
+          Color(0xFFE0A52F),
+          Color(0xFFDA9D26),
+          Color(0xFFD76E91),
+        ];
         Widget item({
           required IconData icon,
           required String title,
           required VoidCallback action,
           Widget? trailing,
         }) {
+          final tint = switch (title) {
+            'Create group' || 'Invite friends' => iconTints[0],
+            'Message requests' => iconTints[2],
+            'Archived chats' || 'Locked chats' || 'Starred messages' => iconTints[3],
+            'Select chats' || 'Mark all as read' => iconTints[6],
+            'Chat settings' => iconTints[8],
+            _ => accent,
+          };
+          final iconFill = Color.lerp(
+            isDark ? panelColor : Colors.white,
+            tint,
+            isDark ? .22 : .16,
+          )!;
           return Material(
             color: Colors.transparent,
             child: InkWell(
@@ -63,17 +86,17 @@ class ChatOverflowMenu extends StatelessWidget {
                 action();
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 child: Row(
                   children: [
                     Container(
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: isDark ? .17 : .12),
+                        color: iconFill,
                         borderRadius: BorderRadius.circular(13),
                       ),
-                      child: Icon(icon, color: accent, size: 21),
+                      child: Icon(icon, color: tint, size: 21),
                     ),
                     const SizedBox(width: 11),
                     Expanded(
@@ -139,7 +162,7 @@ class ChatOverflowMenu extends StatelessWidget {
                   borderRadius: BorderRadius.circular(24),
                   clipBehavior: Clip.antiAlias,
                   child: SizedBox(
-                    width: (media.size.width - 48).clamp(220.0, 252.0).toDouble(),
+                    width: math.min(media.size.width - 28, math.max(220.0, media.size.width * .70)).toDouble(),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: media.size.height * .68),
                       child: SingleChildScrollView(
