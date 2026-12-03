@@ -512,7 +512,7 @@ class ProfileScreen extends StatelessWidget {
       if (settings.appLockPin == null) {
         final configured = await Navigator.push<bool>(
           context,
-          NovynPageRoute<void>(child: const SetupPinScreen()),
+          NovynPageRoute<bool>(child: const SetupPinScreen()),
         );
         if (configured != true || !context.mounted) return;
       }
