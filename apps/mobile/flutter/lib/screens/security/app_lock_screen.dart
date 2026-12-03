@@ -13,6 +13,11 @@ class AppLockScreen extends StatefulWidget {
 
   const AppLockScreen({super.key, required this.onUnlocked});
 
+  static Color backgroundColorForBrightness(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? const Color(0xFF15131C)
+          : const Color(0xFFFFF7F1);
+
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
 }
@@ -220,9 +225,11 @@ class _AppLockScreenState extends State<AppLockScreen> {
             : _errorMessage;
 
     return Scaffold(
-      // Let the shared accent-tinted app background show through, just like
-      // the rest of Novyn's screens.
-      backgroundColor: Colors.transparent,
+      // Keep App Lock on its own opaque surface so the screen is never
+      // see-through over the underlying app route.
+      backgroundColor: AppLockScreen.backgroundColorForBrightness(
+        theme.brightness,
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

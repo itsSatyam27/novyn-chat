@@ -92,24 +92,21 @@ abstract class AppLocalizations {
     GlobalWidgetsLocalizations.delegate,
   ];
 
-  /// A list of this localizations delegate's supported locales.
-  // The app currently exposes these language choices in Settings. English
-  // strings are used as a safe fallback until each locale has translations.
+  /// Only languages with translation bundles are app locales. Settings can
+  /// still store other language preferences; those safely use English until
+  /// their translations are shipped.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('hi'),
-    Locale('mr'),
-    Locale('bn'),
-    Locale('ta'),
-    Locale('te'),
-    Locale('es'),
-    Locale('fr'),
-    Locale('de'),
-    Locale('it'),
-    Locale('ja'),
-    Locale('ko'),
-    Locale('ru'),
   ];
+
+  /// Maps a user-selected language to a locale supported by every framework
+  /// localization delegate used by MaterialApp.
+  static Locale localeForLanguage(String selectedLanguageCode) {
+    return selectedLanguageCode.trim().toLowerCase() == 'hi'
+        ? const Locale('hi')
+        : const Locale('en');
+  }
 
   /// No description provided for @settings.
   ///

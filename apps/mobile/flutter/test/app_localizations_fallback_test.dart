@@ -1,48 +1,63 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/l10n/app_localizations.dart';
 
+const _selectableLanguageCodes = <String>[
+  'en', 'hi', 'mr', 'bn', 'ta', 'te',
+  'es', 'fr', 'de', 'it', 'ja', 'ko', 'ru',
+];
+
 void main() {
-  testWidgets('selectable Marathi locale safely falls back to English strings',
-      (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        locale: Locale('mr'),
-        localizationsDelegates: [AppLocalizations.delegate],
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: _LocalizationProbe(),
-      ),
-    );
+  testWidgets(
+    'all selectable language preferences rebuild Settings with supported delegates',
+    (tester) async {
+      for (final languageCode in _selectableLanguageCodes) {
+        final resolvedLocale =
+            AppLocalizations.localeForLanguage(languageCode);
 
-    expect(find.text('Settings'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+        expect(
+          resolvedLocale,
+          languageCode == 'hi' ? const Locale('hi') : const Locale('en'),
+          reason: 'Selected language: $languageCode',
+        );
+        expect(
+          AppLocalizations.supportedLocales.contains(resolvedLocale),
+          isTrue,
+        );
 
-  testWidgets('selectable regional locales are accepted by app localization',
-      (tester) async {
-    for (final locale in AppLocalizations.supportedLocales) {
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: locale,
-          localizationsDelegates: const [AppLocalizations.delegate],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const _LocalizationProbe(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Settings'), findsOneWidget, reason: locale.toString());
-      expect(tester.takeException(), isNull, reason: locale.toString());
-    }
-  });
-}
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: resolvedLocale,
+            localizationsDelegates:
+                AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) {
+                final appStrings = AppLocalizations.of(context)!;
+                final materialStrings = MaterialLocalizations.of(context);
+                final cupertinoStrings = CupertinoLocalizations.of(context);
+                final sampleDate = materialStrings.formatMediumDate(
+                  DateTime(2026, 12, 3),
+                );
 
-class _LocalizationProbe extends StatelessWidget {
-  const _LocalizationProbe();
+                return Scaffold(
+                  body: Center(
+                    child: Text(
+                      '${appStrings.settings} · $sampleDate · ${cupertinoStrings.todayLabel}',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Text(AppLocalizations.of(context)!.settings),
-    );
-  }
+        await tester.pumpAndSettle();
+        expect(find.byType(Scaffold), findsOneWidget);
+        expect(tester.takeException(), isNull,
+            reason: 'Selected language: $languageCode');
+      }
+    },
+  );
 }
