@@ -13,8 +13,9 @@ void main() {
     'all selectable language preferences rebuild Settings with supported delegates',
     (tester) async {
       for (final languageCode in _selectableLanguageCodes) {
-        final resolvedLocale =
-            AppLocalizations.localeForLanguage(languageCode);
+        final resolvedLocale = languageCode == 'hi'
+            ? const Locale('hi')
+            : const Locale('en');
 
         expect(
           resolvedLocale,

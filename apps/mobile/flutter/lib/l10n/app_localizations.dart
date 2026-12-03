@@ -100,14 +100,6 @@ abstract class AppLocalizations {
     Locale('hi'),
   ];
 
-  /// Maps a user-selected language to a locale supported by every framework
-  /// localization delegate used by MaterialApp.
-  static Locale localeForLanguage(String selectedLanguageCode) {
-    return selectedLanguageCode.trim().toLowerCase() == 'hi'
-        ? const Locale('hi')
-        : const Locale('en');
-  }
-
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:

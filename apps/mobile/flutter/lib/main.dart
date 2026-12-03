@@ -214,7 +214,9 @@ class NovynApp extends StatelessWidget {
             theme: NovynTheme.lightTheme(accent: s.accentColorEnabled ? Color(s.accentColorValue) : NovynTheme.indigo, highContrast: s.highContrast),
             darkTheme: NovynTheme.darkTheme(accent: s.accentColorEnabled ? Color(s.accentColorValue) : NovynTheme.indigo, highContrast: s.highContrast),
             themeMode: s.themeMode,
-            locale: AppLocalizations.localeForLanguage(s.language),
+            locale: s.language.trim().toLowerCase() == 'hi'
+                ? const Locale('hi')
+                : const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) {
