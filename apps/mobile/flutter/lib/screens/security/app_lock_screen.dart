@@ -207,7 +207,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
         _recovering;
 
     final ink = isDark ? const Color(0xFFF5F1FA) : const Color(0xFF211B2B);
-    final page = isDark ? const Color(0xFF15131C) : const Color(0xFFFFF7F1);
     final keySurface = isDark ? const Color(0xFF252231) : Colors.white;
     final keyBorder = isDark ? const Color(0xFF40394A) : const Color(0xFFE9E1DA);
     final backspaceSurface =
@@ -221,7 +220,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
             : _errorMessage;
 
     return Scaffold(
-      backgroundColor: page,
+      // Let the shared accent-tinted app background show through, just like
+      // the rest of Novyn's screens.
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -241,7 +242,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, topSpacing, 20, 24),
+                  padding: EdgeInsets.fromLTRB(20, topSpacing + 16, 20, 24),
                   child: Column(
                     children: [
                       Container(
