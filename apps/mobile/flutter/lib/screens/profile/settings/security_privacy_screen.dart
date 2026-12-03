@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'dart:ui';
 import '../../../services/settings_service.dart';
@@ -1061,7 +1062,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
         SecurityPrivacyScreen._sectionHeader('CHAT PROTECTION'),
         _privacyTile(
           title: 'Stealth Mode',
-          icon: Icons.visibility_off_outlined,
+          icon: LucideIcons.glasses,
           tint: const Color(0xFFFFE49A),
           height: 100,
           trailing: _privacySwitch(
