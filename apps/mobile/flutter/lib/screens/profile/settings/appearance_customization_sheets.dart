@@ -130,11 +130,14 @@ class _ChoiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final border = selected ? (dark ? Theme.of(context).colorScheme.primary : const Color(0xFF211A2A))
+    final accent = Theme.of(context).colorScheme.primary;
+    final baseSurface = dark ? const Color(0xFF201D2C) : Colors.white;
+    final selectedSurface = Color.lerp(baseSurface, accent, dark ? .25 : .16)!;
+    final border = selected ? accent
       : (dark ? const Color(0xFF3A3549) : const Color(0xFFE8E0D8));
     return Material(color: selected
-      ? (dark ? Theme.of(context).colorScheme.primary.withValues(alpha: .16) : const Color(0xFFFFE8A0))
-      : (dark ? const Color(0xFF201D2C) : Colors.white),
+      ? selectedSurface
+      : baseSurface,
       borderRadius: BorderRadius.circular(21),
       child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(21),
         child: AnimatedContainer(duration: const Duration(milliseconds: 180), padding: const EdgeInsets.all(10),
@@ -162,8 +165,7 @@ class _SelectionMark extends StatelessWidget {
   final bool selected;
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final c = dark ? Theme.of(context).colorScheme.primary : const Color(0xFF211A2A);
+    final c = Theme.of(context).colorScheme.primary;
     return AnimatedContainer(duration: const Duration(milliseconds: 160), width: 27, height: 27,
       decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? c : Colors.transparent,
         border: Border.all(color: selected ? c : (dark ? const Color(0xFF8F899C) : const Color(0xFF9B96A2)),
@@ -338,19 +340,23 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = Theme.of(context).colorScheme.primary;
     final available = catalog.where((e) => !selectedIds.contains(e.id)).toList(growable: false);
     final height = math.min(MediaQuery.of(context).size.height * .86, 860.0).toDouble();
     return SafeArea(top: false, child: SizedBox(height: height, child: Column(children: [
       const _SheetHandle(),
       Padding(padding: const EdgeInsets.fromLTRB(20, 11, 20, 17), child: Row(children: [
         Container(width: 42, height: 42,
-          decoration: BoxDecoration(color: dark ? const Color(0xFF302A50) : const Color(0xFFE7E1FF), borderRadius: BorderRadius.circular(14)),
-          child: Icon(Icons.grid_view_rounded, color: Theme.of(context).colorScheme.primary, size: 22)),
+          decoration: BoxDecoration(
+            color: Color.lerp(dark ? NovynTheme.cardBg(context) : Colors.white, accent, dark ? .24 : .14),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(Icons.grid_view_rounded, color: accent, size: 22)),
         const SizedBox(width: 12),
         Expanded(child: Text(selectedIds.length.toString() + '/' + SettingsService.maxQuickToggles.toString() + ' selected',
           style: TextStyle(color: NovynTheme.textPrimary(context), fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.3))),
         TextButton(onPressed: restoreDefaults,
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFFB65F3D), textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+          style: TextButton.styleFrom(foregroundColor: accent, textStyle: const TextStyle(fontWeight: FontWeight.w800)),
           child: const Text('Reset')),
       ])),
       Expanded(child: SingleChildScrollView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -364,8 +370,8 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
             itemBuilder: (context, index) {
               if (index >= selectedIds.length) return _EmptyToggleSlot(dark: dark, onAccept: (id) => moveTo(id, index));
               final option = optionFor(selectedIds[index]);
-              return _SelectedToggleSlot(option: option, dark: dark, onRemove: () => toggleOption(option.id),
-                onAccept: (id) => moveTo(id, index));
+              return _SelectedToggleSlot(option: option, dark: dark, accentColor: accent,
+                onRemove: () => toggleOption(option.id), onAccept: (id) => moveTo(id, index));
             }),
           const SizedBox(height: 20),
           _sheetSectionLabel(context, 'AVAILABLE SHORTCUTS'),
@@ -383,7 +389,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
         ]))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 7, 20, 18), child: SizedBox(width: double.infinity, height: 52,
         child: FilledButton(onPressed: () => Navigator.of(context).pop(),
-          style: FilledButton.styleFrom(backgroundColor: dark ? const Color(0xFF342A48) : const Color(0xFF211A2A),
+          style: FilledButton.styleFrom(backgroundColor: accent,
             foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
           child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))))),
     ])));
@@ -395,15 +401,16 @@ class _QuickToggleOption {
   final IconData icon;
 }
 class _SelectedToggleSlot extends StatelessWidget {
-  const _SelectedToggleSlot({required this.option, required this.dark, required this.onRemove, required this.onAccept});
+  const _SelectedToggleSlot({required this.option, required this.dark, required this.accentColor, required this.onRemove, required this.onAccept});
   final _QuickToggleOption option;
   final bool dark;
+  final Color accentColor;
   final VoidCallback onRemove;
   final ValueChanged<String> onAccept;
   @override
   Widget build(BuildContext context) {
     final child = Container(padding: const EdgeInsets.fromLTRB(12, 11, 10, 9),
-      decoration: BoxDecoration(color: _toggleTileColor(option.id, dark), borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: _toggleTileColor(option.id, dark, accentColor), borderRadius: BorderRadius.circular(22)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(width: 35, height: 35, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
@@ -414,8 +421,8 @@ class _SelectedToggleSlot extends StatelessWidget {
         const Spacer(),
         Row(children: [
           Expanded(child: Text(option.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Color(0xFF211A2A), fontSize: 14.5, height: 1.1, fontWeight: FontWeight.w800))),
-          const Icon(Icons.drag_handle_rounded, color: Color(0xFF514958), size: 21),
+            style: TextStyle(color: dark ? Colors.white : const Color(0xFF211A2A), fontSize: 14.5, height: 1.1, fontWeight: FontWeight.w800))),
+          Icon(Icons.drag_handle_rounded, color: dark ? Colors.white70 : const Color(0xFF514958), size: 21),
         ]),
       ]));
     return DragTarget<String>(onWillAccept: (id) => id != null && id != option.id, onAccept: onAccept,
@@ -473,24 +480,19 @@ class _AvailableTogglePill extends StatelessWidget {
           const Icon(Icons.add_rounded, color: Color(0xFFB9654A), size: 18),
         ]))));
 }
-Color _toggleTileColor(String id, bool dark) {
+Color _toggleTileColor(String id, bool dark, Color accent) {
   if (dark) {
-    return switch (id) {
-      'stealth_mode' || 'dark_mode' => const Color(0xFF4B426C),
-      'app_lock' => const Color(0xFF45405C),
-      'do_not_disturb' => const Color(0xFF54404D),
-      _ => const Color(0xFF3C4D56),
-    };
+    return Color.lerp(const Color(0xFF191824), accent, .24)!;
   }
   return switch (id) {
-    'stealth_mode' => const Color(0xFFFFE7A0),
+    'stealth_mode' => Color.lerp(Colors.white, accent, .24)!,
     'dark_mode' => const Color(0xFFDFDAFF),
     'app_lock' => const Color(0xFFD8E3FF),
     'do_not_disturb' => const Color(0xFFF7D5E1),
     'read_receipts' => const Color(0xFFC7EFDF),
     'in_app_sounds' => const Color(0xFFD4E8FF),
     'in_app_vibration' => const Color(0xFFEADFFF),
-    _ => const Color(0xFFFFE7A0),
+    _ => Color.lerp(Colors.white, accent, .16)!,
   };
 }
 Widget _sheetSectionLabel(BuildContext context, String label) => Text(label,

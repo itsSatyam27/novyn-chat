@@ -59,7 +59,7 @@ class AppearanceScreen extends StatelessWidget {
     final currentDockStyle = _dockLabels[settings.dockStyle] ?? 'Slide Pill';
 
     return Scaffold(
-      backgroundColor: isDark ? NovynTheme.pageBg(context) : const Color(0xFFFFF6F0),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
@@ -213,28 +213,28 @@ class AppearanceScreen extends StatelessWidget {
                   title: 'Quick toggles',
                   value: '$quickToggleCount/4',
                   icon: Icons.grid_view_rounded,
-                  color: const Color(0xFFDED9FF),
+                  accentColor: Theme.of(context).colorScheme.primary,
                   onTap: () => showQuickToggleCustomizationSheet(context, accountKey: username),
                 ),
                 _QuickCustomizationCard(
                   title: 'Dock style',
                   value: currentDockStyle,
                   icon: Icons.phone_android_rounded,
-                  color: const Color(0xFFCCDEFF),
+                  accentColor: Theme.of(context).colorScheme.primary,
                   onTap: () => showDockStyleSheet(context),
                 ),
                 _QuickCustomizationCard(
                   title: 'Alert style',
                   value: currentAlertStyle,
                   icon: Icons.notifications_none_rounded,
-                  color: const Color(0xFFF6D3E0),
+                  accentColor: Theme.of(context).colorScheme.primary,
                   onTap: () => showAlertStyleSheet(context),
                 ),
                 _QuickCustomizationCard(
                   title: 'Minimized call',
                   value: currentCallStyle,
                   icon: Icons.call_rounded,
-                  color: const Color(0xFFC5EEDD),
+                  accentColor: Theme.of(context).colorScheme.primary,
                   onTap: () => showMinimizedCallStyleSheet(context),
                 ),
               ],
@@ -430,21 +430,24 @@ class _QuickCustomizationCard extends StatelessWidget {
     required this.title,
     required this.value,
     required this.icon,
-    required this.color,
+    required this.accentColor,
     required this.onTap,
   });
 
   final String title;
   final String value;
   final IconData icon;
-  final Color color;
+  final Color accentColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final baseSurface = dark ? NovynTheme.cardBg(context) : Colors.white;
+    final tileSurface = Color.lerp(baseSurface, accentColor, dark ? .16 : .14)!;
+    final ink = NovynTheme.textPrimary(context);
     return Material(
-      color: color,
+      color: tileSurface,
       borderRadius: BorderRadius.circular(25),
       child: InkWell(
         onTap: () {
@@ -460,16 +463,19 @@ class _QuickCustomizationCard extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: Icon(icon, color: const Color(0xFF302A37), size: 20),
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF211F2D) : Colors.white.withValues(alpha: .92),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: accentColor, size: 20),
               ),
               const Spacer(),
               Text(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF211A2A),
+                style: TextStyle(
+                  color: ink,
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.2,
@@ -479,15 +485,15 @@ class _QuickCustomizationCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: dark ? .92 : .96),
+                  color: dark ? const Color(0xFF211F2D) : Colors.white.withValues(alpha: .92),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF302A37),
+                  style: TextStyle(
+                    color: dark ? Colors.white : const Color(0xFF302A37),
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -530,6 +536,12 @@ class _ThemeChoiceCard extends StatelessWidget {
       surface: previewSurface,
       enabled: accentEnabled,
     );
+    final selectionAccent = accentEnabled ? accentColor : Theme.of(context).colorScheme.primary;
+    final selectedSurface = Color.lerp(
+      isDark ? const Color(0xFF1E1C2E) : Colors.white,
+      selectionAccent,
+      isDark ? .26 : .16,
+    )!;
 
     return Expanded(
       child: GestureDetector(
@@ -541,12 +553,12 @@ class _ThemeChoiceCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
           decoration: BoxDecoration(
             color: selected
-                ? (isDark ? const Color(0xFF302A48) : const Color(0xFFFFE8A0))
+                ? selectedSurface
                 : (isDark ? const Color(0xFF1E1C2E) : Colors.white),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected
-                  ? (isDark ? Theme.of(context).colorScheme.primary : const Color(0xFF211A2A))
+                  ? selectionAccent
                   : (isDark ? const Color(0xFF2C2844) : const Color(0xFFEDE9F6)),
               width: selected ? 2 : 1,
             ),
@@ -615,7 +627,7 @@ class _ThemeChoiceCard extends StatelessWidget {
                               width: 24,
                               height: 5,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF6D5DFC),
+                                color: previewAccent,
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
@@ -642,7 +654,7 @@ class _ThemeChoiceCard extends StatelessWidget {
                     Icon(
                       Icons.check_rounded,
                       size: 15,
-                      color: Color(0xFF1A1730),
+                      color: isDark ? Colors.white : const Color(0xFF1A1730),
                     ),
                     const SizedBox(width: 4),
                   ],
