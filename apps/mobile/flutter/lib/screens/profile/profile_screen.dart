@@ -2133,40 +2133,47 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surface = isDark ? const Color(0xFF191824) : Colors.white;
     final border = isDark ? const Color(0xFF484356) : const Color(0xFF2B2637);
+    final borderWidth = isDark ? 1.0 : 1.35;
+    final cardRadius = 30.0;
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      padding: EdgeInsets.zero,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(cardRadius),
         color: surface,
-        border: Border.all(color: border, width: isDark ? 1 : 1.35),
+        border: Border.all(color: border, width: borderWidth),
       ),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 360),
-        curve: Curves.easeInOutCubic,
-        alignment: Alignment.topCenter,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
-          reverseDuration: const Duration(milliseconds: 240),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) {
-            final curved = CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-              reverseCurve: Curves.easeInCubic,
-            );
-            final slide = Tween<Offset>(
-              begin: const Offset(0, .02),
-              end: Offset.zero,
-            ).animate(curved);
-            return FadeTransition(
-              opacity: curved,
-              child: SlideTransition(position: slide, child: child),
-            );
-          },
-          child: _editing ? _buildEditor(Theme.of(context)) : _buildSummary(Theme.of(context)),
+      child: Padding(
+        padding: EdgeInsets.all(borderWidth),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(cardRadius - borderWidth),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeInOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              reverseDuration: const Duration(milliseconds: 240),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) {
+                final curved = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                  reverseCurve: Curves.easeInCubic,
+                );
+                final slide = Tween<Offset>(
+                  begin: const Offset(0, .02),
+                  end: Offset.zero,
+                ).animate(curved);
+                return FadeTransition(
+                  opacity: curved,
+                  child: SlideTransition(position: slide, child: child),
+                );
+              },
+              child: _editing ? _buildEditor(Theme.of(context)) : _buildSummary(Theme.of(context)),
+            ),
+          ),
         ),
       ),
     );
@@ -2178,7 +2185,6 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final muted = isDark ? const Color(0xFFB8B3D2) : const Color(0xFF716B8E);
     final cardColor = isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF);
     final cornerGlow = isDark ? const Color(0xFF3B3460) : const Color(0xFFC8BFFF);
-    final outline = isDark ? const Color(0xFF514B70) : const Color(0xFF292337);
     final statusSurface = isDark ? const Color(0xFF171622) : Colors.white;
     final qrSurface = isDark ? const Color(0xFF6D5DFC) : const Color(0xFF29234F);
 
@@ -2195,17 +2201,18 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: outline, width: isDark ? 1 : 1.35),
       ),
       child: Stack(
         children: [
+          // Keep the accent shape centred exactly on the card's top-right
+          // corner so the visible portion is a clean 90-degree quarter circle.
           Positioned(
-            top: -76,
-            right: -56,
+            top: -160,
+            right: -160,
             child: IgnorePointer(
               child: Container(
-                width: 220,
-                height: 220,
+                width: 320,
+                height: 320,
                 decoration: BoxDecoration(
                   color: cornerGlow,
                   shape: BoxShape.circle,
