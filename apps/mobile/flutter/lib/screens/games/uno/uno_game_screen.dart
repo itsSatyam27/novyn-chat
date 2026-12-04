@@ -123,7 +123,7 @@ class _UnoGameScreenState extends State<UnoGameScreen> {
   void _effect(_Card card,{required bool human}) {
     final v=card.v(_dark);
     if(_flip && v=='Flip') { _dark=!_dark; _active=card.c(_dark); _turn=human?1:0; return; }
-    if(v=='Reverse') { _direction=-_direction; _turn=human?1:0; }
+    if(v=='Reverse') { _direction=-_direction; _turn=human?0:1; }
     else if(v=='Skip'||v=='Wild Skip'||v=='Draw Two'||v=='Wild Draw Two'||v=='Wild Draw Four'||v=='Wild Draw Color'||v=='Draw Five'||v=='Skip Everyone') {
       if(v=='Draw Two'||v=='Wild Draw Two') _stack+=2;
       if(v=='Wild Draw Four'||v=='Wild Draw Color') _stack+=4;
