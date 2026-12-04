@@ -66,7 +66,7 @@ class _QuickToggleCustomizationScreenState
     _QuickToggleOption(
       id: 'stealth_mode',
       title: 'Stealth Mode',
-      description: 'Hide your presence and profile visibility',
+      description: 'Prevent screenshots in protected chats',
       icon: Icons.visibility_off_rounded,
     ),
   ];
