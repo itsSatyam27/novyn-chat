@@ -312,8 +312,8 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF6D5DFC),
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(dialogContext).colorScheme.primary,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onPrimary,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Clear cache'),
@@ -725,7 +725,7 @@ class _DeviceStorageCard extends StatelessWidget {
                     ),
                     child: Center(
                       child: clearingCache
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
@@ -733,7 +733,7 @@ class _DeviceStorageCard extends StatelessWidget {
                                 valueColor: AlwaysStoppedAnimation<Color>(buttonInk),
                               ),
                             )
-                          : const Row(
+                          : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
