@@ -1952,32 +1952,34 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         final lastInGroup = next == null ||
             next.isFromMe != current.isFromMe ||
             (widget.isGroup && next.senderId != current.senderId);
-        // show time + tick only at the end of a run or when the minute changes
-        final showMeta = lastInGroup ||
-            next == null ||
-            !_isSameMinute(current.createdAt, next.createdAt) ||
-            (current.reactions ?? {}).isNotEmpty ||
-            (current.isFromMe &&
-                socket.messageStatusFor(current.id) == 'failed');
         return Selector<SocketService, String>(
           key: ValueKey<String>(current.id),
           selector: (_, service) => service.messageStatusFor(current.id),
-          builder: (context, messageStatus, _) => _SwipeToReply(
-            onSwipe: () => _startReply(current),
-            child: _MessageBubble(
-              message: current,
-              showAvatar: !current.isFromMe && lastInGroup,
-              showMeta: showMeta,
-              peer: widget.peer,
-              isGroup: widget.isGroup,
-              messageStatus: messageStatus,
-              myUid: _myUid ?? '',
-              quickEmojis: _quickEmojis,
-              useDinoTheme: useDinoTheme,
-              onReply: _startReply,
-              onForward: _showForwardDialog,
-            ),
-          ),
+          builder: (context, messageStatus, _) {
+            // Compute metadata from the selected status so a failed-send
+            // transition updates only this bubble rather than the whole list.
+            final showMeta = lastInGroup ||
+                next == null ||
+                !_isSameMinute(current.createdAt, next.createdAt) ||
+                (current.reactions ?? {}).isNotEmpty ||
+                (current.isFromMe && messageStatus == 'failed');
+            return _SwipeToReply(
+              onSwipe: () => _startReply(current),
+              child: _MessageBubble(
+                message: current,
+                showAvatar: !current.isFromMe && lastInGroup,
+                showMeta: showMeta,
+                peer: widget.peer,
+                isGroup: widget.isGroup,
+                messageStatus: messageStatus,
+                myUid: _myUid ?? '',
+                quickEmojis: _quickEmojis,
+                useDinoTheme: useDinoTheme,
+                onReply: _startReply,
+                onForward: _showForwardDialog,
+              ),
+            );
+          },
         );
       },
     );
