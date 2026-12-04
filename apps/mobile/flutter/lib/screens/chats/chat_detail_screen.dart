@@ -5163,7 +5163,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               ),
               const SizedBox(height: 6),
               Text(
-                'Choose a format to save this conversation.',
+                context.read<SocketService>().activeChatCaptureProtected
+                    ? 'Stealth Mode is on for this contact. Only your messages will be included.'
+                    : 'Choose a format to save this conversation.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
@@ -5186,9 +5188,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     );
     if (format == null || !mounted) return;
 
-    // Stealth Mode protects the chat from screenshots only; it does not
-    // restrict the user's ability to export their conversation.
-    final messages = context.read<SocketService>().messages.toList();
+    // If the other participant has Stealth Mode enabled, only export
+    // messages authored by the current user. Their messages stay private.
+    final socket = context.read<SocketService>();
+    final messages = socket.messages
+        .where((message) =>
+            !socket.activeChatCaptureProtected || message.isFromMe)
+        .toList();
     final title = 'Novyn chat with ${widget.peer.name}';
     final plainLines = messages.map((message) {
       final sender = message.isFromMe
