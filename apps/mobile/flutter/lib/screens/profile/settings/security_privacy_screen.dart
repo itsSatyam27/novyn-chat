@@ -91,114 +91,71 @@ class SecurityPrivacyScreen extends StatelessWidget {
               if (category == null || category == 'security') ...[
                 _sectionHeader('SIGN-IN & DEVICE PROTECTION'),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: SettingsFeatureTile(
-                        title: 'Account Info',
-                        icon: Icons.alternate_email_rounded,
-                        tint: const Color(0xFFC9DEFF),
-                        height: 130,
-                        onTap: () => Navigator.push(
-                          context,
-                          NovynPageRoute<void>(child: const AccountInfoScreen(), settingsPage: true),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SettingsFeatureTile(
-                        title: 'Active Sessions',
-                        icon: Icons.devices_rounded,
-                        tint: const Color(0xFFF9C9DD),
-                        height: 130,
-                        onTap: () => Navigator.push(
-                          context,
-                          NovynPageRoute<void>(child: const ActiveSessionsScreen(), settingsPage: true),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SettingsFeatureTile(
-                        title: 'Two-Factor Authentication',
-                        icon: Icons.verified_user_outlined,
-                        tint: const Color(0xFFE2D9FF),
-                        height: 130,
-                        onTap: () => Navigator.push(
-                          context,
-                          NovynPageRoute<void>(child: const TwoFactorScreen(), settingsPage: true),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SettingsFeatureTile(
-                        title: 'App Lock',
-                        icon: Icons.lock_outline_rounded,
-                        tint: const Color(0xFFFFE49A),
-                        height: 130,
-                        trailing: appLockSwitch(),
-                      ),
-                    ),
-                  ],
-                ),
-                if (settings.appLockEnabled) ...[
-                  const SizedBox(height: 12),
-                  _groupedCard(
-                    context,
-                    children: [
-                      _SettingsRow(
-                        leading: _iconBox(
-                          Icons.timer_outlined,
-                          const Color(0xFF5143CF),
-                          dark ? const Color(0xFF302B50) : const Color(0xFFDCD5FF),
-                        ),
-                        title: 'Auto-lock',
-                        trailing: _pillDropdown(
-                          text: _lockTimeoutLabel(settings.appLockTimeout),
-                          onTap: () => _showAutoLockChoice(context, settings),
-                          context: context,
-                        ),
-                      ),
-                      _SettingsRow(
-                        leading: _iconBox(
-                          Icons.password_rounded,
-                          const Color(0xFF5143CF),
-                          dark ? const Color(0xFF302B50) : const Color(0xFFD6E2FF),
-                        ),
-                        title: 'Change PIN',
-                        trailing: const Icon(
-                          Icons.chevron_right_rounded,
-                          color: Color(0xFF8F8BA0),
-                          size: 20,
-                        ),
-                        onTap: () => Navigator.push(
-                          context,
-                          NovynPageRoute<bool>(
-                            child: const SetupPinScreen(isChanging: true),
-                            settingsPage: true,
+                      child: Column(
+                        children: [
+                          SettingsFeatureTile(
+                            title: 'Account Info',
+                            icon: Icons.alternate_email_rounded,
+                            tint: const Color(0xFFC9DEFF),
+                            height: 104,
+                            onTap: () => Navigator.push(
+                              context,
+                              NovynPageRoute<void>(child: const AccountInfoScreen(), settingsPage: true),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 10),
+                          SettingsFeatureTile(
+                            title: 'Active Sessions',
+                            icon: Icons.devices_rounded,
+                            tint: const Color(0xFFF9C9DD),
+                            height: 104,
+                            onTap: () => Navigator.push(
+                              context,
+                              NovynPageRoute<void>(child: const ActiveSessionsScreen(), settingsPage: true),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _appLockTile(
+                        context,
+                        settings,
+                        switchWidget: appLockSwitch(),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _wideFeatureTile(
+                  context,
+                  title: 'Two-Factor Authentication',
+                  icon: Icons.verified_user_outlined,
+                  tint: const Color(0xFFE2D9FF),
+                  height: 82,
+                  onTap: () => Navigator.push(
+                    context,
+                    NovynPageRoute<void>(child: const TwoFactorScreen(), settingsPage: true),
                   ),
-                ],
-                const SizedBox(height: 24),
+                ),
+                const SizedBox(height: 22),
               ],
 
               if (category == null || category == 'device' || category == 'danger') ...[
                 _sectionHeader('CHAT PRIVACY & ACCOUNT ACTIONS'),
-                SettingsFeatureTile(
+                _wideFeatureTile(
+                  context,
                   title: 'Delete Account',
                   icon: Icons.delete_outline_rounded,
                   tint: const Color(0xFFFFDAD4),
                   iconColor: const Color(0xFFB42318),
                   titleColor: dark ? const Color(0xFFF0EFFF) : const Color(0xFF9F241B),
-                  height: 128,
+                  height: 94,
+                  border: dark ? Border.all(color: const Color(0xFF8D4540)) : Border.all(color: const Color(0xFFE98D80), width: 1.4),
                   onTap: () => _showDeleteAccount(context),
                 ),
               ],
@@ -219,6 +176,173 @@ class SecurityPrivacyScreen extends StatelessWidget {
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
           color: Color(0xFF6246EA),
+        ),
+      ),
+    );
+  }
+
+  static Widget _wideFeatureTile(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required Color tint,
+    required double height,
+    required VoidCallback onTap,
+    Color? iconColor,
+    Color? titleColor,
+    Border? border,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: dark ? NovynTheme.cardBg(context) : tint,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        onTap: () {
+          HapticService.vibrate(NovynHapticType.selection);
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: border ?? (dark ? Border.all(color: const Color(0xFF2E2D3A)) : null),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: Icon(icon, size: 21, color: iconColor ?? const Color(0xFF29243F)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: titleColor ?? (dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B)),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.2,
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: dark ? const Color(0xFFAAA6BC) : const Color(0xFF5E596C)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _appLockTile(
+    BuildContext context,
+    SettingsService settings, {
+    required Widget switchWidget,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final enabled = settings.appLockEnabled;
+    return Material(
+      color: dark ? NovynTheme.cardBg(context) : const Color(0xFFFFE49A),
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        height: 218,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: dark ? Border.all(color: const Color(0xFF2E2D3A)) : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: const Icon(Icons.lock_outline_rounded, size: 21, color: Color(0xFF29243F)),
+                ),
+                const Spacer(),
+                switchWidget,
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'App Lock',
+              style: TextStyle(
+                color: dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B),
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 9),
+            if (enabled) ...[
+              _appLockAction(
+                context,
+                icon: Icons.timer_outlined,
+                title: 'Auto-lock',
+                subtitle: _lockTimeoutLabel(settings.appLockTimeout),
+                onTap: () => _showAutoLockChoice(context, settings),
+              ),
+              const SizedBox(height: 7),
+              _appLockAction(
+                context,
+                icon: Icons.password_rounded,
+                title: 'Change PIN',
+                onTap: () => Navigator.push(
+                  context,
+                  NovynPageRoute<bool>(
+                    child: const SetupPinScreen(isChanging: true),
+                    settingsPage: true,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Widget _appLockAction(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required VoidCallback onTap,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: dark ? const Color(0xFF29283A) : const Color(0xFFFFF8E8),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: dark ? const Color(0xFFF0EFFF) : const Color(0xFF29243F)),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B))),
+                    if (subtitle != null)
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: dark ? const Color(0xFFBDB8CF) : const Color(0xFF514B60))),
+                  ],
+                ),
+              ),
+              if (subtitle != null) Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: dark ? const Color(0xFFBDB8CF) : const Color(0xFF514B60)),
+            ],
+          ),
         ),
       ),
     );
