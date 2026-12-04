@@ -29,7 +29,10 @@ class ChatAudioMessageBubble extends StatefulWidget {
   State<ChatAudioMessageBubble> createState() => _ChatAudioMessageBubbleState();
 }
 
-class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble> {
+class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
+    with AutomaticKeepAliveClientMixin<ChatAudioMessageBubble> {
+  @override
+  bool get wantKeepAlive => _isPlaying || _downloading || _loadingPlayback;
   late final AudioPlayer _player;
   PlayerState _playerState = PlayerState.stopped;
   Duration _position = Duration.zero;
@@ -141,6 +144,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final scheme = Theme.of(context).colorScheme;
     final accent = scheme.primary;
     final outgoing = widget.isOutgoing;
