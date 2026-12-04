@@ -6,6 +6,11 @@ const http = require("http");
 const express = require("express");
 const multer = require("multer");
 const { createMongoStorage } = require("./server/db/mongo");
+const {
+  buildMongoLegacyStateFields,
+  buildMongoUserPolicyFields,
+  buildMessageExpiryFields,
+} = require("./server/db/mongo-snapshot");
 const { registerHealthRoutes } = require("./server/routes/health");
 const { createSocketAuthMiddleware } = require("./server/realtime/socket-auth");
 const { isAllowedSocketOrigin } = require("./server/security/origins");
@@ -2923,6 +2928,7 @@ async function persistMongoNow() {
               publicKey: toDisplayName(entry.publicKey),
               e2eeIdentityBackup: toDisplayName(entry.e2eeIdentityBackup),
               e2eeIdentityBackupPublicKey: toDisplayName(entry.e2eeIdentityBackupPublicKey),
+              ...buildMongoUserPolicyFields(entry),
               callsEnabled: entry.callsEnabled !== false,
               callPrivacy: entry.callPrivacy || "friends",
               messagePrivacy: entry.messagePrivacy || "friends",
@@ -2992,15 +2998,7 @@ async function persistMongoNow() {
     await mongoLegacyCollection.updateOne(
       { _id: "main" },
       {
-        $set: {
-          _id: "main",
-          migratedToCollections: true,
-          updatedAt,
-          retentionDays: [7, 15, 30].includes(Number(user.retentionDays)) ? Number(user.retentionDays) : 7,
-          groups: state.groups || [],
-          wallpapers: state.wallpapers || [],
-          scheduledMessages: state.scheduledMessages || [],
-        },
+        $set: buildMongoLegacyStateFields(state, updatedAt),
       },
       { upsert: true, session }
     );
@@ -3580,6 +3578,7 @@ function hydrateMessage(rawMessage) {
     ciphertext: toDisplayName(message.ciphertext) || undefined,
     iv: toDisplayName(message.iv) || undefined,
     isEncrypted: Boolean(message.isEncrypted),
+    ...buildMessageExpiryFields(message),
   };
   if (toType === "group") {
     hydrated.seenBy = seenBy.length ? seenBy : (fromKey ? [fromKey] : []);
@@ -3956,6 +3955,7 @@ function toSerializedUserEntry(doc) {
     publicKey: toDisplayName(doc?.publicKey),
     e2eeIdentityBackup: toDisplayName(doc?.e2eeIdentityBackup),
     e2eeIdentityBackupPublicKey: toDisplayName(doc?.e2eeIdentityBackupPublicKey),
+    ...buildMongoUserPolicyFields(doc),
     callsEnabled: doc?.callsEnabled !== false,
     callPrivacy: doc?.callPrivacy || "friends", messagePrivacy: doc?.messagePrivacy || "friends",
     profilePhotoPrivacy: doc?.profilePhotoPrivacy || "everyone", presencePrivacy: doc?.presencePrivacy || "everyone", discoverPrivacy: doc?.discoverPrivacy || "everyone",
@@ -3996,6 +3996,7 @@ function toSerializedMessageEntry(doc) {
     isEncrypted: Boolean(doc?.isEncrypted),
     seenBy: Array.isArray(doc?.seenBy) ? doc.seenBy : undefined,
     riddle: doc?.riddle || undefined,
+    ...buildMessageExpiryFields(doc),
   };
 }
 
@@ -10849,11 +10850,6 @@ io.on("connection", (socket) => {
     markConversationAsSeen(userKey, resolved.targetKey, resolved.type);
 
     const allMessages = conversations.get(resolved.conversationKey) || [];
-    const cachedMessageIds = rawTarget && typeof rawTarget === "object" && Array.isArray(rawTarget.cachedMessageIds)
-      ? rawTarget.cachedMessageIds.map((id) => toDisplayName(id)).filter(Boolean).slice(0, 200)
-      : [];
-    const activeMessageIds = new Set(allMessages.map((message) => toDisplayName(message?.id)).filter(Boolean));
-    const expiredMessageIds = cachedMessageIds.filter((id) => !activeMessageIds.has(id));
     const requestedLimit = rawTarget && typeof rawTarget === "object"
       ? Number(rawTarget.limit)
       : NaN;
@@ -10884,7 +10880,6 @@ io.on("connection", (socket) => {
       with: resolved.targetKey,
       withLabel: resolved.targetLabel,
       messages,
-      expiredMessageIds,
       hasMore,
       nextBefore,
       before: before || null,

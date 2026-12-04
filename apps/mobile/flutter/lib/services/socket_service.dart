@@ -1156,20 +1156,6 @@ class SocketService extends ChangeNotifier {
         }
         final messageIdsBeforePage =
             _messages.map((message) => message.id).toSet();
-        final expiredCachedIds = data['expiredMessageIds'] is List
-            ? (data['expiredMessageIds'] as List)
-                .map((value) => value.toString())
-                .where((value) => value.isNotEmpty)
-                .toSet()
-            : <String>{};
-        if (expiredCachedIds.isNotEmpty) {
-          _messages = _messages
-              .where((message) => !expiredCachedIds.contains(message.id))
-              .toList();
-          for (final id in expiredCachedIds) {
-            await HybridDbService.deleteMessage(id);
-          }
-        }
         // Merge by message ID instead of replacing the local timeline with
         // only the server's latest page. The server also reconciles cached IDs
         // against its retained conversation so expired offline messages cannot
@@ -2671,11 +2657,6 @@ class SocketService extends ChangeNotifier {
     connection?.emit('get_history', {
       'to': peerUsername,
       'kind': isGroup ? 'group' : 'friend',
-      'cachedMessageIds': cachedHistory
-          .map((message) => message.id)
-          .where((id) => id.isNotEmpty)
-          .take(200)
-          .toList(growable: false),
     });
     connection?.emit('get_chat_wallpaper',
         {'to': peerUsername, 'toType': isGroup ? 'group' : 'friend'});

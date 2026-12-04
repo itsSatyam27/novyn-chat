@@ -3,6 +3,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createMongoStorage } = require("../server/db/mongo");
+const {
+  buildMongoLegacyStateFields,
+  buildMongoUserPolicyFields,
+  buildMessageExpiryFields,
+} = require("../server/db/mongo-snapshot");
 
 function createFakeMongoClient() {
   const collections = new Map();
@@ -74,4 +79,50 @@ test("Mongo storage supports a configured game history collection name", async (
   assert.equal(storage.getCollection("game_history"), collections.get("novyn_game_history"));
 
   await storage.close();
+});
+
+test("Mongo user snapshots preserve per-account retention and disappearing-message policy", () => {
+  assert.deepEqual(
+    buildMongoUserPolicyFields({
+      retentionDays: 15,
+      friendSince: { bob: "2026-11-20T00:00:00.000Z" },
+      disappearingMessages: { bob: 1 },
+    }),
+    {
+      retentionDays: 15,
+      friendSince: { bob: "2026-11-20T00:00:00.000Z" },
+      disappearingMessages: { bob: 1 },
+    },
+  );
+  assert.equal(buildMongoUserPolicyFields({ retentionDays: 0 }).retentionDays, 7);
+  assert.equal(buildMongoUserPolicyFields({ retentionDays: 30 }).retentionDays, 30);
+});
+
+test("legacy Mongo snapshot metadata is derived only from aggregate state", () => {
+  const updatedAt = new Date("2026-12-04T00:00:00.000Z");
+  const state = {
+    users: [
+      { key: "alice", retentionDays: 15 },
+      { key: "bob", retentionDays: 30 },
+    ],
+    groups: [{ id: "group-1" }],
+    wallpapers: [["alice::bob", "wallpaper.png"]],
+    scheduledMessages: [{ id: "scheduled-1" }],
+  };
+  assert.deepEqual(buildMongoLegacyStateFields(state, updatedAt), {
+    _id: "main",
+    migratedToCollections: true,
+    updatedAt,
+    groups: state.groups,
+    wallpapers: state.wallpapers,
+    scheduledMessages: state.scheduledMessages,
+  });
+});
+
+test("Mongo message snapshots retain explicit expiry timestamps", () => {
+  assert.deepEqual(
+    buildMessageExpiryFields({ expiresAt: "2026-12-05T10:00:00.000Z" }),
+    { expiresAt: "2026-12-05T10:00:00.000Z" },
+  );
+  assert.deepEqual(buildMessageExpiryFields({}), {});
 });
