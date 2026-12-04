@@ -5186,13 +5186,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     );
     if (format == null || !mounted) return;
 
-    final peerProtectsChat =
-        context.read<SocketService>().activeChatCaptureProtected;
-    final messages = context
-        .read<SocketService>()
-        .messages
-        .where((message) => !peerProtectsChat || message.isFromMe)
-        .toList();
+    // Stealth Mode protects the chat from screenshots only; it does not
+    // restrict the user's ability to export their conversation.
+    final messages = context.read<SocketService>().messages.toList();
     final title = 'Novyn chat with ${widget.peer.name}';
     final plainLines = messages.map((message) {
       final sender = message.isFromMe
@@ -5283,10 +5279,6 @@ ${htmlMessages}
           initiallyMuted: initiallyMuted,
           loadBuddyStats: () => context.read<SocketService>().fetchBuddyStats(widget.peer.username),
           onDisappearingMessagesChanged: (enabled) => context.read<SocketService>().setDisappearingMessages(widget.peer.username, enabled),
-          // Only the other participant's protection blocks exporting this chat.
-          // Your own Stealth Mode protects your privacy without locking you out.
-          chatProtected:
-              context.read<SocketService>().activeChatCaptureProtected,
           onVoiceCall: () {
             Navigator.pop(context);
             _startCall('voice');
