@@ -59,7 +59,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                     title: 'Wi-Fi Networks',
                     icon: Icons.wifi_rounded,
                     tint: const Color(0xFFBDEEDC),
-                    height: 154,
+                    height: 142,
                     stackTrailing: true,
                     trailing: _whiteValuePill(
                       _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
@@ -74,7 +74,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                     title: 'Mobile data',
                     icon: Icons.smartphone_rounded,
                     tint: const Color(0xFFFFCBB8),
-                    height: 154,
+                    height: 142,
                     stackTrailing: true,
                     trailing: _whiteValuePill(
                       _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
@@ -92,7 +92,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               title: 'Media quality',
               icon: Icons.high_quality_outlined,
               tint: const Color(0xFFC9DEFF),
-              height: 144,
+              height: 132,
               trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
               onTap: () => _showQualityChoice(settings),
             ),
@@ -103,7 +103,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               title: 'Your downloads',
               icon: Icons.download_rounded,
               tint: const Color(0xFFE2D9FF),
-              height: 132,
+              height: 120,
               trailing: Container(
                 width: 38,
                 height: 38,
@@ -312,8 +312,8 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF6D5DFC),
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(dialogContext).colorScheme.primary,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onPrimary,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Clear cache'),
@@ -527,8 +527,32 @@ class _DeviceStorageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     final ink = Colors.white;
+    final accentColor = theme.colorScheme.primary;
+    final buttonInk = theme.colorScheme.onPrimary;
+    final accentHsl = HSLColor.fromColor(accentColor);
+    final accentSaturation = accentHsl.saturation.clamp(0.5, 0.95).toDouble();
+
+    // Keep the same accent hue while assigning distinct shades to each
+    // storage category, so the bar and its legend always match.
+    final installedColor = accentHsl
+        .withSaturation(accentSaturation)
+        .withLightness((accentHsl.lightness + 0.18).clamp(0.42, 0.84).toDouble())
+        .toColor();
+    final appDataColor = accentHsl
+        .withSaturation(accentSaturation)
+        .withLightness(accentHsl.lightness.clamp(0.34, 0.72).toDouble())
+        .toColor();
+    final temporaryColor = accentHsl
+        .withSaturation(accentSaturation)
+        .withLightness((accentHsl.lightness - 0.18).clamp(0.20, 0.54).toDouble())
+        .toColor();
+    final accentBorder = accentHsl
+        .withSaturation(accentSaturation)
+        .withLightness((accentHsl.lightness + (dark ? 0.16 : -0.10)).clamp(0.12, 0.90).toDouble())
+        .toColor();
     final cardBg = dark ? NovynTheme.cardBg(context) : const Color(0xFF211B3C);
     final border = dark ? const Color(0xFF2E2D3A) : const Color(0xFF29234F);
 
@@ -627,7 +651,7 @@ class _DeviceStorageCard extends StatelessWidget {
                       child: Icon(
                         Icons.refresh_rounded,
                         size: 20,
-                        color: const Color(0xFF5143CF),
+                        color: accentColor,
                       ),
                     ),
                   ),
@@ -644,17 +668,17 @@ class _DeviceStorageCard extends StatelessWidget {
                     children: [
                       Expanded(
                         flex: installedFlex,
-                        child: Container(color: const Color(0xFFC7BEFF)),
+                        child: Container(color: installedColor),
                       ),
                       const SizedBox(width: 3),
                       Expanded(
                         flex: appFlex,
-                        child: Container(color: const Color(0xFF8F80FF)),
+                        child: Container(color: appDataColor),
                       ),
                       const SizedBox(width: 3),
                       Expanded(
                         flex: tempFlex,
-                        child: Container(color: const Color(0xFF6553E8)),
+                        child: Container(color: temporaryColor),
                       ),
                     ],
                   ),
@@ -663,39 +687,30 @@ class _DeviceStorageCard extends StatelessWidget {
               const SizedBox(height: 18),
 
               _storageLegendRow(
-                color: const Color(0xFFC7BEFF),
+                color: installedColor,
                 label: 'Installed app (APK)',
                 value: isReady ? _formatBytes(installedBytes) : '—',
                 ink: ink,
               ),
               const SizedBox(height: 10),
               _storageLegendRow(
-                color: const Color(0xFF8F80FF),
+                color: appDataColor,
                 label: 'App data & local database',
                 value: isReady ? _formatBytes(appBytes) : '—',
                 ink: ink,
               ),
               const SizedBox(height: 10),
               _storageLegendRow(
-                color: const Color(0xFF6553E8),
+                color: temporaryColor,
                 label: 'Temporary files & cache',
                 value: isReady ? _formatBytes(temporaryBytes) : '—',
                 ink: ink,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Installed size includes the base and split APK files. Android may report a different total because it also accounts for optimized system files.',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  height: 1.35,
-                  color: ink.withValues(alpha: 0.62),
-                ),
               ),
               const SizedBox(height: 18),
 
               // Clear Cache Button
               Material(
-                color: const Color(0xFF6D5DFC),
+                color: accentColor,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   onTap: clearingCache ? null : onClearCache,
@@ -705,32 +720,32 @@ class _DeviceStorageCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFF8D80FF),
+                        color: accentBorder,
                       ),
                     ),
                     child: Center(
                       child: clearingCache
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor: AlwaysStoppedAnimation<Color>(buttonInk),
                               ),
                             )
-                          : const Row(
+                          : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.cleaning_services_rounded,
-                                  color: Colors.white,
+                                  color: buttonInk,
                                   size: 18,
                                 ),
                                 SizedBox(width: 8),
                                 Text(
                                   'Clear cache',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: buttonInk,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14.5,
                                   ),
