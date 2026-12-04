@@ -101,7 +101,6 @@ class SettingsService extends ChangeNotifier {
     ),
   );
   static const _kStealthMode = 'stealth_mode_enabled';
-  static const _kStealthPreviousNotificationPrivacy = 'stealth_previous_notification_privacy';
   static const _kPanicPin = 'panic_pin';
   static const _kHideNotificationContent = 'hide_notification_content';
   static const _kStealthIcon = 'stealth_icon_enabled';
@@ -345,7 +344,7 @@ class SettingsService extends ChangeNotifier {
 
   // ── Getters ─────────────────────────────────────────────────────────────
   bool get notificationsOn => _notificationsOn;
-  bool get messagePreview => _messagePreview;
+  bool get messagePreview => _messagePreview && !_appLockEnabled;
   bool get chatLinkPreviews => _chatLinkPreviews;
   bool get readReceipts => _readReceipts;
   bool get onlineStatus => _onlineStatus;
@@ -512,8 +511,8 @@ class SettingsService extends ChangeNotifier {
   String get alertStyle => _alertStyle;
   String get callMiniStyle => _callMiniStyle;
   bool get twoFactorAuth => _twoFactorAuth;
-  String get lastSeenVisibility => _stealthModeEnabled ? 'nobody' : _lastSeenVisibility;
-  String get profilePhotoVisibility => _stealthModeEnabled ? 'nobody' : _profilePhotoVisibility;
+  String get lastSeenVisibility => _lastSeenVisibility;
+  String get profilePhotoVisibility => _profilePhotoVisibility;
   String get configuredLastSeenVisibility => _lastSeenVisibility;
   String get configuredProfilePhotoVisibility => _profilePhotoVisibility;
   List<String> get blockedUids => _blockedUids;
@@ -682,7 +681,7 @@ class SettingsService extends ChangeNotifier {
     final values = policy ?? smartPresencePolicyFor(normalized);
     _activeSmartPresenceMode = normalized;
     _notificationsOn = values['notificationsEnabled'] != false;
-    _messagePreview = values['messagePreviewEnabled'] != false;
+    _messagePreview = !_appLockEnabled && values['messagePreviewEnabled'] != false;
     _groupNotifications = values['groupNotificationsEnabled'] != false;
     _readReceipts = values['readReceiptsEnabled'] != false;
     _inAppSounds = values['inAppSoundsEnabled'] != false;
@@ -873,6 +872,11 @@ class SettingsService extends ChangeNotifier {
       _appLockEnabled = false;
       await _prefs.setBool(_kAppLockEnabled, false);
     }
+    if (_appLockEnabled && _messagePreview) {
+      // A locked app must never surface message text in notification previews.
+      _messagePreview = false;
+      await _prefs.setBool(_kMessagePreview, false);
+    }
     _stealthModeEnabled = _prefs.getBool(_kStealthMode) ?? false;
     _panicPin = await _readSecureValue(_securePanicPin);
     final legacyPanicPin = _prefs.getString(_kPanicPin);
@@ -881,12 +885,12 @@ class SettingsService extends ChangeNotifier {
       final migrated = await _writeSecureValue(_securePanicPin, legacyPanicPin);
       if (migrated) await _prefs.remove(_kPanicPin);
     }
-    _hideNotificationContent = _prefs.getBool(_kHideNotificationContent) ?? false;
-    // Keep older installations safe when Stealth Mode was already enabled.
-    if (_stealthModeEnabled && !_hideNotificationContent) {
-      await _prefs.setBool(_kStealthPreviousNotificationPrivacy, false);
-      _hideNotificationContent = true;
-      await _prefs.setBool(_kHideNotificationContent, true);
+    // Older Stealth Mode builds used this hidden flag to suppress notification
+    // text. Stealth Mode is screenshot protection only now, so discard that
+    // legacy side effect instead of carrying it into the current settings.
+    _hideNotificationContent = false;
+    if (_prefs.getBool(_kHideNotificationContent) == true) {
+      await _prefs.setBool(_kHideNotificationContent, false);
     }
     _stealthIconEnabled = _prefs.getBool(_kStealthIcon) ?? false;
     _highContrast = _prefs.getBool(_kHighContrast) ?? false;
@@ -942,6 +946,9 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> setMessagePreview(bool v, {bool recordPresenceOverride = true}) async {
+    if (v && _appLockEnabled) {
+      throw StateError('Message previews are unavailable while App Lock is on.');
+    }
     _messagePreview = v;
     await _prefs.setBool(_kMessagePreview, v);
     if (v && _hideNotificationContent) {
@@ -1352,6 +1359,12 @@ class SettingsService extends ChangeNotifier {
   Future<void> setAppLockEnabled(bool v) async {
     if (v && _appLockPin == null) {
       throw StateError('Set an app lock PIN before enabling App Lock.');
+    }
+    if (v) {
+      // Persist the privacy preference before exposing App Lock as enabled.
+      _messagePreview = false;
+      await _prefs.setBool(_kMessagePreview, false);
+      await recordActiveSmartPresenceOverride('messagePreviewEnabled', false);
     }
     _appLockEnabled = v;
     await _prefs.setBool(_kAppLockEnabled, v);
