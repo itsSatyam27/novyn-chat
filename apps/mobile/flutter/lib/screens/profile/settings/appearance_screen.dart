@@ -501,8 +501,8 @@ class _ThemeChoiceCard extends StatelessWidget {
       surface: previewSurface,
       enabled: accentEnabled,
     );
-    const selectionAccent = Color(0xFF211829);
-    const selectedSurface = Color(0xFFFFE79C);
+    final selectionAccent = Theme.of(context).colorScheme.primary;
+    final selectionInk = Theme.of(context).colorScheme.onPrimary;
 
     return Expanded(
       child: GestureDetector(
@@ -513,11 +513,18 @@ class _ThemeChoiceCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
           decoration: BoxDecoration(
-            color: darkUi ? NovynTheme.settingsDarkCard : (selected ? selectedSurface : Colors.white),
+            color: selected
+                ? selectionAccent
+                : (darkUi ? NovynTheme.settingsDarkCard : Colors.white),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: NovynTheme.settingsCardOutline(context, lightColor: selected ? selectionAccent : const Color(0xFFE8DED5)),
-              width: selected && !darkUi ? 2 : 1,
+              color: selected
+                  ? selectionAccent
+                  : NovynTheme.settingsCardOutline(
+                      context,
+                      lightColor: const Color(0xFFE8DED5),
+                    ),
+              width: selected ? 2 : 1,
             ),
           ),
           child: Column(
@@ -611,7 +618,7 @@ class _ThemeChoiceCard extends StatelessWidget {
                     Icon(
                       Icons.check_rounded,
                       size: 15,
-                      color: darkUi ? Theme.of(context).colorScheme.onSurface : const Color(0xFF211829),
+                      color: selected ? selectionInk : Theme.of(context).colorScheme.onSurface,
                     ),
                     const SizedBox(width: 4),
                   ],
@@ -620,9 +627,11 @@ class _ThemeChoiceCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: darkUi
-                          ? Theme.of(context).colorScheme.onSurface
-                          : (selected ? const Color(0xFF1A1730) : const Color(0xFF646078)),
+                      color: selected
+                          ? selectionInk
+                          : (darkUi
+                              ? Theme.of(context).colorScheme.onSurface
+                              : const Color(0xFF646078)),
                     ),
                   ),
                 ],

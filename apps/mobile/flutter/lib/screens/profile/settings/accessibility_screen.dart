@@ -268,11 +268,13 @@ class _FontSizeChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = Theme.of(context).colorScheme.onSurface;
-    const selectedForeground = Colors.white;
+    final colors = Theme.of(context).colorScheme;
+    final foreground = colors.onSurface;
+    final selectedForeground = colors.onPrimary;
     return Material(
-      color: NovynTheme.settingsCardSurface(context, lightColor: selected ? const Color(0xFF211829) : Colors.white),
+      color: selected
+          ? colors.primary
+          : NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -283,8 +285,13 @@ class _FontSizeChoice extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: NovynTheme.settingsCardOutline(context, lightColor: selected ? const Color(0xFF211829) : const Color(0xFFE8DED5)),
-              width: selected && !dark ? 1.4 : 1,
+              color: selected
+                  ? colors.primary
+                  : NovynTheme.settingsCardOutline(
+                      context,
+                      lightColor: const Color(0xFFE8DED5),
+                    ),
+              width: selected ? 1.6 : 1,
             ),
           ),
           child: Column(

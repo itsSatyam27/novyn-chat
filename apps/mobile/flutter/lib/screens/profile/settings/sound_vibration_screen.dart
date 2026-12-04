@@ -906,11 +906,12 @@ class _RhythmOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    const accent = Color(0xFF211829);
-    const selectedFill = Color(0xFFFFE79C);
+    final colors = Theme.of(context).colorScheme;
+    const artworkInk = Color(0xFF211829);
     return Material(
-      color: NovynTheme.settingsCardSurface(context, lightColor: selected ? selectedFill : Colors.white),
+      color: selected
+          ? colors.primary
+          : NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
       borderRadius: BorderRadius.circular(21),
       child: InkWell(
         onTap: onTap,
@@ -921,8 +922,13 @@ class _RhythmOptionCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(21),
             border: Border.all(
-              color: NovynTheme.settingsCardOutline(context, lightColor: selected ? accent : const Color(0xFFE8DED5)),
-              width: selected && !dark ? 2 : 1,
+              color: selected
+                  ? colors.primary
+                  : NovynTheme.settingsCardOutline(
+                      context,
+                      lightColor: const Color(0xFFE8DED5),
+                    ),
+              width: selected ? 2 : 1,
             ),
           ),
           child: Column(
@@ -936,7 +942,7 @@ class _RhythmOptionCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(15),
                   ),
                   alignment: Alignment.center,
-                  child: _RhythmPatternArtwork(id: id, color: accent),
+                  child: _RhythmPatternArtwork(id: id, color: artworkInk),
                 ),
               ),
               const SizedBox(height: 9),
@@ -946,7 +952,7 @@ class _RhythmOptionCard extends StatelessWidget {
                     child: Text(
                       label,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
+                        color: selected ? colors.onPrimary : colors.onSurface,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
@@ -954,7 +960,7 @@ class _RhythmOptionCard extends StatelessWidget {
                   ),
                   Icon(
                     selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                    color: selected ? accent : const Color(0xFF9B96A2),
+                    color: selected ? colors.onPrimary : colors.onSurfaceVariant,
                     size: 21,
                   ),
                 ],

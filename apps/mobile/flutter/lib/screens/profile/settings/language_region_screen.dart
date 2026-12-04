@@ -522,12 +522,13 @@ class _ChoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       width: width,
       child: Material(
         color: selected
-            ? const Color(0xFFFFE79C)
-            : Colors.white,
+            ? colors.primary
+            : NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
         borderRadius: BorderRadius.circular(19),
         child: InkWell(
           onTap: onTap,
@@ -538,7 +539,12 @@ class _ChoiceTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(19),
               border: Border.all(
-                color: selected ? const Color(0xFF211829) : const Color(0xFFE8DED5),
+                color: selected
+                    ? colors.primary
+                    : NovynTheme.settingsCardOutline(
+                        context,
+                        lightColor: const Color(0xFFE8DED5),
+                      ),
                 width: selected ? 1.8 : 1.2,
               ),
             ),
@@ -554,7 +560,7 @@ class _ChoiceTile extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: const Color(0xFF211829),
+                          color: selected ? colors.onPrimary : colors.onSurface,
                           fontSize: 14,
                           height: 1.12,
                           fontWeight: FontWeight.w800,
@@ -567,7 +573,9 @@ class _ChoiceTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: const Color(0xFF514958),
+                            color: selected
+                                ? colors.onPrimary.withValues(alpha: .82)
+                                : colors.onSurfaceVariant,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -581,7 +589,7 @@ class _ChoiceTile extends StatelessWidget {
                   selected
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: selected ? const Color(0xFF211829) : const Color(0xFF9B96A2),
+                  color: selected ? colors.onPrimary : colors.onSurfaceVariant,
                   size: 21,
                 ),
               ],
