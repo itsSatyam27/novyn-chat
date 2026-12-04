@@ -20,7 +20,6 @@ class ProfileInfoScreen extends StatelessWidget {
   final VoidCallback? onClearChat;
   final VoidCallback? onRemoveFriend;
   final VoidCallback? onExportChat;
-  final bool chatProtected;
   final Future<Map<String, dynamic>> Function()? loadBuddyStats;
   final Future<Map<String, dynamic>> Function(bool enabled)? onDisappearingMessagesChanged;
 
@@ -39,7 +38,6 @@ class ProfileInfoScreen extends StatelessWidget {
     this.onClearChat,
     this.onRemoveFriend,
     this.onExportChat,
-    this.chatProtected = false,
     this.loadBuddyStats,
     this.onDisappearingMessagesChanged,
   });
@@ -312,9 +310,7 @@ class ProfileInfoScreen extends StatelessWidget {
             const _SettingsDivider(),
             if (onExportChat != null)
               _SettingsTile(icon: Icons.ios_share_rounded, title: 'Export chat',
-                subtitle: chatProtected
-                    ? 'Only your messages will be included'
-                    : 'Export as HTML or text file',
+                subtitle: 'Export as HTML or text file',
                 tint: const Color(0xFFE0F4ED), accent: const Color(0xFF168B61),
                 onTap: onExportChat!),
           ]),

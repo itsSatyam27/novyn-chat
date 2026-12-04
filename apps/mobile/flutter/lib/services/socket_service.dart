@@ -76,6 +76,7 @@ class SocketService extends ChangeNotifier {
       : _stealthModePreference = initialStealthModeEnabled;
 
   bool _stealthModePreference;
+  bool _activeChatCaptureProtected = false;
   bool _stealthPreferenceSynced = false;
   // Uses the same ECDH P-256 + AES-GCM-256 wire format as the web client.
   final encryption = MessageEncryptionService();
@@ -224,7 +225,6 @@ class SocketService extends ChangeNotifier {
   UnmodifiableListView<Message>? _messagesView;
   String? _currentChatWith; // username for DMs or group ID for group chats
   bool _currentChatIsGroup = false;
-  bool _activeChatCaptureProtected = false;
   String _chatWallpaper = '';
   bool _chatWallpaperReady = false;
   String get chatWallpaper => _chatWallpaper;
@@ -368,12 +368,13 @@ class SocketService extends ChangeNotifier {
   bool get isConnected => _isConnected;
   bool get isConnecting => _isConnecting;
   bool get isAuthenticated => _isAuthenticated;
+  /// Whether the current chat partner has Stealth Mode enabled.
+  bool get activeChatCaptureProtected => _activeChatCaptureProtected;
   String? get myUsername => _myUsername;
   bool get hasLoadedConversations => _hasLoadedConversations;
   bool get peerIsTyping => _peerIsTyping;
   bool get peerIsRecordingVoice => _peerIsRecordingVoice;
   String? get currentChatWith => _currentChatWith;
-  bool get activeChatCaptureProtected => _activeChatCaptureProtected;
 
   Map<String, dynamic>? randomGameFor(String sessionId) {
     final game = _randomGames[sessionId];
@@ -1029,6 +1030,7 @@ class SocketService extends ChangeNotifier {
       if (username.toLowerCase() != _currentChatWith!.toLowerCase()) return;
       final protected = data['protected'] == true;
       _activeChatCaptureProtected = protected;
+      notifyListeners();
       unawaited(SecurityService.setSafeMode(protected));
     });
     _socket!.on('block_updated', (data) {
@@ -2634,8 +2636,8 @@ class SocketService extends ChangeNotifier {
 
     unawaited(decryptCurrentMessages());
 
-    // Ask the server whether this chat partner has enabled account-level
-    // screenshot protection. Only their preference protects this conversation.
+    // Ask the server whether this chat partner has enabled Stealth Mode.
+    // Their preference protects their messages from being exported by us.
     _activeChatCaptureProtected = false;
     unawaited(SecurityService.setSafeMode(false));
     final connection = _socket;
@@ -2651,6 +2653,7 @@ class SocketService extends ChangeNotifier {
             result['ok'] == true &&
             result['protected'] == true;
         _activeChatCaptureProtected = protected;
+        notifyListeners();
         unawaited(SecurityService.setSafeMode(protected));
       });
     }

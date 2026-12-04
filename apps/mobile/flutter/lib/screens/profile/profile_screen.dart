@@ -520,9 +520,26 @@ class ProfileScreen extends StatelessWidget {
         if (configured != true || !context.mounted) return;
       }
       try {
+        // Disable the account-level push preview before turning on the local
+        // App Lock so message content is not exposed by system notifications.
+        await settings.setMessagePreview(false);
+        final result = await context.read<SocketService>().updateAccountSettings({
+          'messagePreviewEnabled': false,
+        });
+        if (result['ok'] != true) {
+          throw StateError(
+            result['message']?.toString() ?? 'Could not hide message previews.',
+          );
+        }
         await settings.setAppLockEnabled(true);
         if (context.mounted) {
-          NovynAlert.show(context, 'Your app is now protected with a PIN.', title: 'App Lock enabled', icon: Icons.lock_rounded, tone: NovynAlertTone.success);
+          NovynAlert.show(
+            context,
+            'App Lock is on and message previews are hidden.',
+            title: 'App Lock enabled',
+            icon: Icons.lock_rounded,
+            tone: NovynAlertTone.success,
+          );
         }
       } catch (error) {
         if (context.mounted) {
@@ -542,7 +559,7 @@ class ProfileScreen extends StatelessWidget {
       if (context.mounted) {
         NovynAlert.show(
           context,
-          'App Lock disabled.',
+          'App Lock disabled. Message previews remain off until you enable them again.',
           title: 'App Lock off',
           icon: Icons.lock_open_rounded,
           tone: NovynAlertTone.neutral,

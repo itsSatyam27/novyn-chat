@@ -553,6 +553,24 @@ class SecurityPrivacyScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _enableAppLockWithPreviewProtection(
+    BuildContext context,
+    SettingsService settings,
+  ) async {
+    // Disable and sync previews before App Lock becomes active so push alerts
+    // cannot expose message text on the lock screen.
+    await settings.setMessagePreview(false);
+    final result = await context.read<SocketService>().updateAccountSettings({
+      'messagePreviewEnabled': false,
+    });
+    if (result['ok'] != true) {
+      throw StateError(
+        result['message']?.toString() ?? 'Could not hide message previews.',
+      );
+    }
+    await settings.setAppLockEnabled(true);
+  }
+
   void _handleAppLockToggle(BuildContext context, SettingsService settings, bool enable) async {
     if (enable) {
       if (settings.appLockPin == null) {
@@ -560,11 +578,27 @@ class SecurityPrivacyScreen extends StatelessWidget {
           context,
           NovynPageRoute<bool>(child: const SetupPinScreen(), settingsPage: true),
         );
-        if (success == true) {
-          await settings.setAppLockEnabled(true);
+        if (success != true || !context.mounted) return;
+      }
+      try {
+        await _enableAppLockWithPreviewProtection(context, settings);
+        if (context.mounted) {
+          NovynAlert.show(
+            context,
+            'App Lock is on and message previews are hidden.',
+            title: 'App Lock enabled',
+            icon: Icons.lock_rounded,
+            tone: NovynAlertTone.success,
+          );
         }
-      } else {
-        await settings.setAppLockEnabled(true);
+      } catch (error) {
+        if (context.mounted) {
+          NovynAlert.show(
+            context,
+            'Could not enable App Lock: $error',
+            isError: true,
+          );
+        }
       }
     } else {
       final verified = await Navigator.push<bool>(
@@ -579,7 +613,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
         if (context.mounted) {
           NovynAlert.show(
             context,
-            'App Lock disabled.',
+            'App Lock disabled. Message previews remain off until you enable them again.',
             title: 'App Lock off',
             icon: Icons.lock_open_rounded,
             tone: NovynAlertTone.neutral,
@@ -915,29 +949,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
     }
   }
 
-  bool _requireStealthModeOff() {
-    if (!widget.settings.stealthModeEnabled) return false;
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: Icon(Icons.visibility_off_rounded),
-        title: const Text('Stealth Mode is on'),
-        content: const Text(
-          'Turn off Stealth Mode first to change your privacy settings.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-    return true;
-  }
-
   Future<void> _save(String key, String value) async {
-    if (_requireStealthModeOff()) return;
     if (_saving) return;
     final previous = _values[key] ?? 'everyone';
     setState(() {
@@ -974,7 +986,6 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
   }
 
   Future<void> _saveToggle(String key, bool value) async {
-    if (_requireStealthModeOff()) return;
     if (_saving) return;
     final previous = key == 'readReceiptsEnabled'
         ? widget.settings.readReceipts
@@ -1194,7 +1205,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
         SecurityPrivacyScreen._sectionHeader('CHAT PROTECTION'),
         _privacyTile(
           title: 'Stealth Mode',
-          icon: LucideIcons.glasses,
+          icon: LucideIcons.hatGlasses,
           tint: const Color(0xFFFFE49A),
           height: 92,
           trailing: _privacySwitch(
@@ -1393,7 +1404,6 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
   }
 
   Future<void> _choose(String key, String current, List<String> options) async {
-    if (_requireStealthModeOff()) return;
     final selected = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
