@@ -1184,6 +1184,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
           ),
         ],
       ),
+        ),
         if (quickSignal != null)
           Positioned(
             left: 68,

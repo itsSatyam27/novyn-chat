@@ -70,7 +70,6 @@ class AccessibilityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final level = _fontLevel(settings.fontSize);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final fontCardFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFDEDBFF));
     final highContrastFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFFFE79C));
     final reduceMotionFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFC6EFDE));
