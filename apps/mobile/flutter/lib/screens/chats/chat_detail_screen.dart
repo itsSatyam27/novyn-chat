@@ -1857,7 +1857,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       _timelineChildIndices = Map<String, int>.unmodifiable(childIndices);
     }
     final timelineIndices = _timelineIndices;
-    final socket = context.read<SocketService>();
     if (peerIsTyping && _isNearLatest) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _scrollToBottom(force: true));
