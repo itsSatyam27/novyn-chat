@@ -83,6 +83,11 @@ class _SmartPresenceScreenState extends State<SmartPresenceScreen> {
   }
   Future<void> changePolicy(String key, dynamic value) async {
     if (saving) return;
+    if (key == 'messagePreviewEnabled' &&
+        value == true &&
+        NovynAlert.guardMessagePreviewEnable(context)) {
+      return;
+    }
     final settings = context.read<SettingsService>();
     final auth = context.read<AuthService>();
     final socket = context.read<SocketService>();
@@ -213,7 +218,13 @@ class _SmartPresenceScreenState extends State<SmartPresenceScreen> {
         heading(context, 'Notifications', 'Alerts can be off while message delivery remains on.'),
         Card(child: Column(children: [
           toggleRow(p, 'notificationsEnabled', 'Push notifications'),
-          toggleRow(p, 'messagePreviewEnabled', 'Message previews'),
+          toggleRow(
+            settings.appLockEnabled
+                ? {...p, 'messagePreviewEnabled': false}
+                : p,
+            'messagePreviewEnabled',
+            'Message previews',
+          ),
           toggleRow(p, 'groupNotificationsEnabled', 'Group notifications'),
           toggleRow(p, 'inAppSoundsEnabled', 'In-app sounds'),
           toggleRow(p, 'inAppVibrationEnabled', 'In-app vibration'),
