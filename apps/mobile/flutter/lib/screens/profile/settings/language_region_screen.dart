@@ -398,12 +398,13 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
     const iconBackground = Colors.white;
     return SizedBox(
       width: width,
       height: height,
       child: Material(
-        color: fill,
+        color: NovynTheme.settingsCardSurface(context, lightColor: fill),
         borderRadius: BorderRadius.circular(25),
         child: InkWell(
           onTap: () {
@@ -415,7 +416,7 @@ class _InfoTile extends StatelessWidget {
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(25),
-              border: Border.all(color: const Color(0xFFE8DED5)),
+              border: Border.all(color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5))),
             ),
             child: horizontal
                 ? Row(
@@ -426,7 +427,7 @@ class _InfoTile extends StatelessWidget {
                         child: Text(
                           title,
                           style: TextStyle(
-                            color: const Color(0xFF211829),
+                            color: ink,
                             fontSize: 15.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -445,7 +446,7 @@ class _InfoTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: const Color(0xFF211829),
+                          color: ink,
                           fontSize: 15.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -487,7 +488,7 @@ class _ValuePill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF343044) : Colors.white,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Text(
@@ -495,7 +496,7 @@ class _ValuePill extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: const Color(0xFF211829),
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
           ),
@@ -643,8 +644,9 @@ class _ScreenHeader extends StatelessWidget {
       child: Row(
         children: [
           Material(
-            color: Colors.white,
+            color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
             shape: const CircleBorder(),
+            side: BorderSide(color: NovynTheme.settingsCardOutline(context, lightColor: Colors.transparent)),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () {
@@ -657,7 +659,7 @@ class _ScreenHeader extends StatelessWidget {
                 child: Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 18,
-                  color: const Color(0xFF211829),
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ),
