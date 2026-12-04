@@ -368,6 +368,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Respect both the locally persisted preference and the server-side value
   // carried with encrypted pushes; either can disable previews.
   final previewEnabled = (prefs.getBool('message_preview') ?? true) &&
+      prefs.getBool('app_lock_enabled') != true &&
       data['previewEnabled']?.toString() != '0';
   final hideContent = prefs.getBool('hide_notification_content') ?? false;
   if (sender.isEmpty) {
@@ -1478,6 +1479,7 @@ class NotificationService {
       if (settings == null) return;
       await prefs.setBool('notifications_on', settings.notificationsOn);
       await prefs.setBool('message_preview', settings.messagePreview);
+      await prefs.setBool('app_lock_enabled', settings.appLockEnabled);
       await prefs.setBool(
           'hide_notification_content', settings.hideNotificationContent);
       await prefs.setBool(
@@ -2139,6 +2141,7 @@ class NotificationService {
     await prefs.setString('novyn_notification_account', uid);
     await prefs.setBool('notifications_on', _settings?.notificationsOn ?? true);
     await prefs.setBool('message_preview', _settings?.messagePreview ?? true);
+    await prefs.setBool('app_lock_enabled', _settings?.appLockEnabled ?? false);
     await prefs.setBool('hide_notification_content',
         _settings?.hideNotificationContent ?? false);
     await _syncUserPreferences();
@@ -2611,6 +2614,7 @@ class NotificationService {
 
     var body = data['body']?.toString().trim() ?? '';
     final previewEnabled = (prefs.getBool('message_preview') ?? true) &&
+        prefs.getBool('app_lock_enabled') != true &&
         data['previewEnabled']?.toString() != '0';
     final hideContent = prefs.getBool('hide_notification_content') ?? false;
     if (!previewEnabled || hideContent) {
