@@ -44,6 +44,11 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
     }
   }
 
+  Future<void> _saveMessagePreview(bool value) async {
+    if (value && NovynAlert.guardMessagePreviewEnable(context)) return;
+    await context.read<SettingsService>().setMessagePreview(value);
+  }
+
   Future<void> _loadQuickReactionEmojis() async {
     final preferences = await SharedPreferences.getInstance();
     final saved = preferences.getStringList(quickReactionEmojisPreferenceKey);
@@ -368,7 +373,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                     icon: Icons.visibility_outlined,
                     tint: const Color(0xFFBDEEDC),
                     height: 130,
-                    trailing: toggle(settings.messagePreview, settings.setMessagePreview),
+                    trailing: toggle(settings.messagePreview, _saveMessagePreview),
                   ),
                 ),
               ],

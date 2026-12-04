@@ -77,16 +77,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
   Future<void> _savePreviewToggle(bool value) async {
     final settings = context.read<SettingsService>();
-    if (value && settings.appLockEnabled) {
-      NovynAlert.show(
-        context,
-        'Turn off App Lock before enabling message previews.',
-        title: 'App Lock is on',
-        icon: Icons.lock_outline_rounded,
-        tone: NovynAlertTone.neutral,
-      );
-      return;
-    }
+    if (value && NovynAlert.guardMessagePreviewEnable(context)) return;
     await _saveServerToggle(
       'messagePreviewEnabled',
       value,

@@ -222,6 +222,22 @@ class NovynAlert {
   }
 
 
+  /// Shows a consistent explanation whenever a preview toggle is enabled
+  /// while App Lock is active. Returns true when the requested change is blocked.
+  static bool guardMessagePreviewEnable(BuildContext context) {
+    final settings = Provider.of<SettingsService>(context, listen: false);
+    if (!settings.appLockEnabled) return false;
+
+    show(
+      context,
+      'Turn off App Lock before enabling message previews.',
+      title: 'App Lock is on',
+      icon: Icons.lock_outline_rounded,
+      tone: NovynAlertTone.neutral,
+    );
+    return true;
+  }
+
   /// Adapts legacy Flutter SnackBars to the user's selected Novyn alert style.
   /// Keeps the original message, duration and action while replacing the old UI.
   static void showLegacy(BuildContext context, SnackBar snackBar) {
