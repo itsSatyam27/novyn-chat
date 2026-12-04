@@ -1471,10 +1471,11 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     setState(() => _sendingChat = true);
     try {
       final socket = _socket ?? context.read<SocketService>();
+      final isRandomMatch = widget.randomSessionId?.trim().isNotEmpty == true;
       await socket.sendChessQuickSignal(
-        sessionId: widget.randomSessionId,
-        messageId: widget.messageId,
-        peerUsername: widget.peerUsername,
+        sessionId: isRandomMatch ? widget.randomSessionId : null,
+        messageId: isRandomMatch ? null : widget.messageId,
+        peerUsername: isRandomMatch ? null : widget.peerUsername,
         kind: kind,
         content: content,
       );
