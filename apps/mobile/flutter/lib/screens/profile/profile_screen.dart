@@ -241,36 +241,39 @@ class ProfileScreen extends StatelessWidget {
                   padding: EdgeInsets.only(top: 20, bottom: 12),
                   child: _SettingsSectionLabel('SUPPORT'),
                 ),
-                Container(
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: isDark ? const Color(0xFF39345F) : const Color(0xFFEADFD5)),
-                  ),
-                  child: Column(
-                    children: [
-                      _SettingsSupportTile(
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SettingsSupportCard(
                         icon: Icons.help_outline_rounded,
-                        title: l10n.helpSupport,
+                        title: 'Help',
+                        tint: const Color(0xFFCADFFF),
                         onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const HelpSupportScreen(), settingsPage: true)),
                       ),
-                      _SettingsSupportTile(
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _SettingsSupportCard(
                         icon: Icons.edit_outlined,
-                        title: 'Send Feedback',
+                        title: 'Feedback',
+                        tint: const Color(0xFFFFCADD),
                         onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const FeedbackScreen(), settingsPage: true)),
                       ),
-                      AnimatedBuilder(
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AnimatedBuilder(
                         animation: AppUpdateService.instance,
-                        builder: (context, _) => _SettingsSupportTile(
+                        builder: (context, _) => _SettingsSupportCard(
                           icon: Icons.info_outline_rounded,
-                          title: 'About Novyn',
+                          title: 'About',
+                          tint: const Color(0xFFE5D9FF),
                           showDot: AppUpdateService.instance.hasAvailableUpdate,
-                          showDivider: false,
                           onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const AboutNovynScreen(), settingsPage: true)),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 24),
                 _NovynLogoutTile(title: l10n.logOut, onTap: () => _confirmLogout(context, auth)),
@@ -3033,6 +3036,90 @@ class _AppearanceColorDots extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _SettingsSupportCard extends StatelessWidget {
+  const _SettingsSupportCard({
+    required this.icon,
+    required this.title,
+    required this.tint,
+    required this.onTap,
+    this.showDot = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final Color tint;
+  final VoidCallback onTap;
+  final bool showDot;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = dark ? const Color(0xFF252333) : tint;
+    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
+
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(25),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(25),
+        child: SizedBox(
+          height: 132,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 25, color: const Color(0xFF211D2B)),
+                  ),
+                  if (showDot)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        key: const ValueKey('about-update-badge'),
+                        width: 9,
+                        height: 9,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE34D73),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
