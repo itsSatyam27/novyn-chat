@@ -200,6 +200,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
             _groupedCard(
               context,
               cardColor: const Color(0xFFCEDFFF),
+              suppressDividerBeforeLast: true,
               children: [
                 _SettingsRow(
                   leading: _iconBox(
@@ -286,6 +287,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
             _groupedCard(
               context,
               cardColor: const Color(0xFFC6EFDE),
+              suppressDividerBeforeLast: true,
               children: [
                 _SettingsRow(
                   leading: _iconBox(
@@ -491,7 +493,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '\${(settings.hapticIntensity * 100).round()}%',
+                            '${(settings.hapticIntensity * 100).round()}%',
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,

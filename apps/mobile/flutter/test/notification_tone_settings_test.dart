@@ -16,9 +16,9 @@ void main() {
 
   test('preview and incoming message playback share the same tone assets', () {
     expect(SettingsService.messageToneAsset('Drift'), 'audio/notification.mp3');
-    expect(SettingsService.messageToneAsset('Pulse'), 'audio/message_sent.mp3');
-    expect(SettingsService.messageToneAsset('Glass'), 'audio/ringtone.mp3');
-    expect(SettingsService.messageToneAsset('Echo'), 'audio/call_ring.mp3');
+    expect(SettingsService.messageToneAsset('Pulse'), 'audio/chime-pulse.wav');
+    expect(SettingsService.messageToneAsset('Glass'), 'audio/chime-glass.wav');
+    expect(SettingsService.messageToneAsset('Echo'), 'audio/chime-echo.wav');
     expect(SettingsService.messageToneAsset('unknown'), 'audio/notification.mp3');
   });
 }
