@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 import '../../../services/settings_service.dart';
+import '../../../theme/novyn_theme.dart';
 
 class LanguageRegionScreen extends StatelessWidget {
   const LanguageRegionScreen({super.key});
