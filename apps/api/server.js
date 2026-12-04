@@ -2998,12 +2998,7 @@ async function persistMongoNow() {
     await mongoLegacyCollection.updateOne(
       { _id: "main" },
       {
-        $set: {
-          _id: "main",
-          migratedToCollections: true,
-          updatedAt,
-          ...buildMongoLegacyStateFields(state, updatedAt),
-        },
+        $set: buildMongoLegacyStateFields(state, updatedAt),
       },
       { upsert: true, session }
     );
