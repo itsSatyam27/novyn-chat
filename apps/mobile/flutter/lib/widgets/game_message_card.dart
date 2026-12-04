@@ -37,7 +37,11 @@ class GameMessageCard extends StatefulWidget {
   State<GameMessageCard> createState() => _GameMessageCardState();
 }
 
-class _GameMessageCardState extends State<GameMessageCard> {
+class _GameMessageCardState extends State<GameMessageCard>
+    with AutomaticKeepAliveClientMixin<GameMessageCard> {
+  @override
+  bool get wantKeepAlive =>
+      _sendingMove || _startingRematch || _optimisticData != null;
   Map<String, dynamic>? _optimisticData;
   bool _sendingMove = false;
   bool _startingRematch = false;
@@ -454,6 +458,7 @@ class _GameMessageCardState extends State<GameMessageCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (widget.compact) return _buildSummary(context);
     if (_type == 'tictactoe') {
       return _TicTacToeMatchPanel(
