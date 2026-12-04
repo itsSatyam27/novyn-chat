@@ -116,7 +116,7 @@ class ProfileScreen extends StatelessWidget {
                     TextButton.icon(
                       onPressed: () => Navigator.push(
                         context,
-                        NovynPageRoute<void>(child: QuickToggleCustomizationScreen(accountKey: username)),
+                        NovynPageRoute<void>(child: QuickToggleCustomizationScreen(accountKey: username), settingsPage: true),
                       ),
                       icon: Icon(Icons.tune_rounded, size: 16, color: ink),
                       label: Text('Edit', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ink)),
@@ -157,7 +157,7 @@ class ProfileScreen extends StatelessWidget {
                   tint: const Color(0xFFB9EEDC),
                   wide: true,
                   showArrow: false,
-                  onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const SecurityPrivacyScreen())),
+                  onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const SecurityPrivacyScreen(), settingsPage: true)),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -167,7 +167,7 @@ class ProfileScreen extends StatelessWidget {
                         title: 'Chat Settings',
                         icon: Icons.chat_bubble_outline_rounded,
                         tint: const Color(0xFFCADFFF),
-                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const ChatSettingsScreen())),
+                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const ChatSettingsScreen(), settingsPage: true)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -176,7 +176,7 @@ class ProfileScreen extends StatelessWidget {
                         title: 'Data & Storage',
                         icon: Icons.storage_rounded,
                         tint: const Color(0xFFFFE39A),
-                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const DataStorageScreen())),
+                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const DataStorageScreen(), settingsPage: true)),
                       ),
                     ),
                   ],
@@ -191,7 +191,7 @@ class ProfileScreen extends StatelessWidget {
                   tint: const Color(0xFFFFCADD),
                   wide: true,
                   trailing: const _AppearanceColorDots(),
-                  onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const AppearanceScreen())),
+                  onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const AppearanceScreen(), settingsPage: true)),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -201,7 +201,7 @@ class ProfileScreen extends StatelessWidget {
                         title: l10n.notifications,
                         icon: Icons.notifications_none_rounded,
                         tint: const Color(0xFFFFC8B3),
-                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const NotificationSettingsScreen())),
+                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const NotificationSettingsScreen(), settingsPage: true)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -210,7 +210,7 @@ class ProfileScreen extends StatelessWidget {
                         title: l10n.soundVibration,
                         icon: Icons.volume_up_outlined,
                         tint: const Color(0xFFCADFFF),
-                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const SoundVibrationScreen())),
+                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const SoundVibrationScreen(), settingsPage: true)),
                       ),
                     ),
                   ],
@@ -223,7 +223,7 @@ class ProfileScreen extends StatelessWidget {
                         title: l10n.languageRegion,
                         icon: Icons.language_rounded,
                         tint: const Color(0xFFB9EEDC),
-                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const LanguageRegionScreen())),
+                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const LanguageRegionScreen(), settingsPage: true)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -232,7 +232,7 @@ class ProfileScreen extends StatelessWidget {
                         title: 'Accessibility',
                         icon: Icons.accessibility_new_rounded,
                         tint: const Color(0xFFFFE39A),
-                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const AccessibilityScreen())),
+                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const AccessibilityScreen(), settingsPage: true)),
                       ),
                     ),
                   ],
@@ -252,12 +252,12 @@ class ProfileScreen extends StatelessWidget {
                       _SettingsSupportTile(
                         icon: Icons.help_outline_rounded,
                         title: l10n.helpSupport,
-                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const HelpSupportScreen())),
+                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const HelpSupportScreen(), settingsPage: true)),
                       ),
                       _SettingsSupportTile(
                         icon: Icons.edit_outlined,
                         title: 'Send Feedback',
-                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const FeedbackScreen())),
+                        onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const FeedbackScreen(), settingsPage: true)),
                       ),
                       AnimatedBuilder(
                         animation: AppUpdateService.instance,
@@ -266,7 +266,7 @@ class ProfileScreen extends StatelessWidget {
                           title: 'About Novyn',
                           showDot: AppUpdateService.instance.hasAvailableUpdate,
                           showDivider: false,
-                          onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const AboutNovynScreen())),
+                          onTap: () => Navigator.push(context, NovynPageRoute<void>(child: const AboutNovynScreen(), settingsPage: true)),
                         ),
                       ),
                     ],
@@ -512,7 +512,7 @@ class ProfileScreen extends StatelessWidget {
       if (settings.appLockPin == null) {
         final configured = await Navigator.push<bool>(
           context,
-          NovynPageRoute<bool>(child: const SetupPinScreen()),
+          NovynPageRoute<bool>(child: const SetupPinScreen(), settingsPage: true),
         );
         if (configured != true || !context.mounted) return;
       }
@@ -560,18 +560,18 @@ class ProfileScreen extends StatelessWidget {
   void _showSettingsSearch(BuildContext context, SettingsService settings) {
     final controller = TextEditingController();
     final items = <Map<String, dynamic>>[
-      {'title': 'Appearance', 'subtitle': 'Theme, colours and text size', 'icon': Icons.palette_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AppearanceScreen()))},
-      {'title': 'Sound & Vibration', 'subtitle': 'Ringtones and haptics', 'icon': Icons.volume_up_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const SoundVibrationScreen()))},
-      {'title': 'Notifications', 'subtitle': 'Messages and call alerts', 'icon': Icons.notifications_none_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const NotificationSettingsScreen()))},
-      {'title': 'Language & Region', 'subtitle': 'App language and region', 'icon': Icons.language_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const LanguageRegionScreen()))},
-      {'title': 'Chat Settings', 'subtitle': 'Chat behavior and backup & restore', 'icon': Icons.chat_bubble_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const ChatSettingsScreen()))},
-      {'title': 'Data & Storage', 'subtitle': 'Storage usage and downloads', 'icon': Icons.storage_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const DataStorageScreen()))},
-      {'title': 'Accessibility', 'subtitle': 'Make Novyn easier to use', 'icon': Icons.accessibility_new_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AccessibilityScreen()))},
-      {'title': 'Security & Privacy', 'subtitle': 'Privacy and account protection', 'icon': Icons.shield_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const SecurityPrivacyScreen()))},
+      {'title': 'Appearance', 'subtitle': 'Theme, colours and text size', 'icon': Icons.palette_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AppearanceScreen(), settingsPage: true))},
+      {'title': 'Sound & Vibration', 'subtitle': 'Ringtones and haptics', 'icon': Icons.volume_up_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const SoundVibrationScreen(), settingsPage: true))},
+      {'title': 'Notifications', 'subtitle': 'Messages and call alerts', 'icon': Icons.notifications_none_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const NotificationSettingsScreen(), settingsPage: true))},
+      {'title': 'Language & Region', 'subtitle': 'App language and region', 'icon': Icons.language_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const LanguageRegionScreen(), settingsPage: true))},
+      {'title': 'Chat Settings', 'subtitle': 'Chat behavior and backup & restore', 'icon': Icons.chat_bubble_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const ChatSettingsScreen(), settingsPage: true))},
+      {'title': 'Data & Storage', 'subtitle': 'Storage usage and downloads', 'icon': Icons.storage_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const DataStorageScreen(), settingsPage: true))},
+      {'title': 'Accessibility', 'subtitle': 'Make Novyn easier to use', 'icon': Icons.accessibility_new_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AccessibilityScreen(), settingsPage: true))},
+      {'title': 'Security & Privacy', 'subtitle': 'Privacy and account protection', 'icon': Icons.shield_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const SecurityPrivacyScreen(), settingsPage: true))},
       {'title': 'QR Code', 'subtitle': 'Share your Novyn profile', 'icon': Icons.qr_code_2_rounded, 'open': () => _showQRCode(context)},
-      {'title': 'Help & Support', 'subtitle': 'FAQs and get help', 'icon': Icons.help_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const HelpSupportScreen()))},
-      {'title': 'Send Feedback', 'subtitle': 'Share ideas, report bugs or rate Novyn', 'icon': Icons.rate_review_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const FeedbackScreen()))},
-      {'title': 'About Novyn', 'subtitle': 'App information and credits', 'icon': Icons.info_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AboutNovynScreen()))},
+      {'title': 'Help & Support', 'subtitle': 'FAQs and get help', 'icon': Icons.help_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const HelpSupportScreen(), settingsPage: true))},
+      {'title': 'Send Feedback', 'subtitle': 'Share ideas, report bugs or rate Novyn', 'icon': Icons.rate_review_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const FeedbackScreen(), settingsPage: true))},
+      {'title': 'About Novyn', 'subtitle': 'App information and credits', 'icon': Icons.info_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AboutNovynScreen(), settingsPage: true))},
     ];
     showModalBottomSheet<void>(
       context: context,

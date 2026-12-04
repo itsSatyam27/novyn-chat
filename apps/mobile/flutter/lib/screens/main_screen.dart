@@ -104,7 +104,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       const PeopleScreen(),
       const GamesScreen(),
       const CallsScreen(),
-      const ProfileScreen(),
+      const RepaintBoundary(child: ProfileScreen()),
     ];
 
     // Auth can change without MainScreen being recreated (logout -> login).

@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/settings_feature_tile.dart';
+import '../../../widgets/novyn_page_route.dart';
 
 class DataStorageScreen extends StatefulWidget {
   const DataStorageScreen({super.key});
@@ -118,7 +119,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               ),
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const YourDownloadsScreen()),
+                NovynPageRoute<void>(child: const YourDownloadsScreen(), settingsPage: true),
               ).then((_) {
                 if (mounted) setState(() => _usageRefreshKey++);
               }),

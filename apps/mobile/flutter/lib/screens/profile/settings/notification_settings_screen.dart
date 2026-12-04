@@ -6,6 +6,7 @@ import 'package:novyn/widgets/novyn_alert.dart';
 import '../../../services/settings_service.dart';
 import '../../../services/socket_service.dart';
 import '../../../theme/novyn_theme.dart';
+import '../../../widgets/novyn_page_route.dart';
 import 'muted_chats_screen.dart';
 import 'sound_vibration_screen.dart';
 
@@ -158,7 +159,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   Future<void> _open(BuildContext context, Widget screen) async {
     HapticService.vibrate(NovynHapticType.light);
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => screen),
+      NovynPageRoute<void>(child: screen, settingsPage: true),
     );
     if (mounted) {
       setState(() {
