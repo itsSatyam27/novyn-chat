@@ -36,9 +36,9 @@ class SavedSession {
 class SettingsService extends ChangeNotifier {
   /// Shared message-tone mapping for settings previews and incoming alerts.
   static String messageToneAsset(String tone) => switch (tone) {
-        'Pulse' => 'audio/message_sent.mp3',
-        'Glass' => 'audio/ringtone.mp3',
-        'Echo' => 'audio/call_ring.mp3',
+        'Pulse' => 'audio/chime-pulse.wav',
+        'Glass' => 'audio/chime-glass.wav',
+        'Echo' => 'audio/chime-echo.wav',
         _ => 'audio/notification.mp3',
       };
 
