@@ -76,7 +76,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                   title: 'Privacy Controls',
                   icon: Icons.visibility_outlined,
                   tint: const Color(0xFFBDEEDC),
-                  height: 136,
+                  height: 128,
                   onTap: () => Navigator.push(
                     context,
                     NovynPageRoute<void>(
@@ -97,6 +97,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         title: 'Account Info',
                         icon: Icons.alternate_email_rounded,
                         tint: const Color(0xFFC9DEFF),
+                        height: 130,
                         onTap: () => Navigator.push(
                           context,
                           NovynPageRoute<void>(child: const AccountInfoScreen(), settingsPage: true),
@@ -109,6 +110,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         title: 'Active Sessions',
                         icon: Icons.devices_rounded,
                         tint: const Color(0xFFF9C9DD),
+                        height: 130,
                         onTap: () => Navigator.push(
                           context,
                           NovynPageRoute<void>(child: const ActiveSessionsScreen(), settingsPage: true),
@@ -125,6 +127,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         title: 'Two-Factor Authentication',
                         icon: Icons.verified_user_outlined,
                         tint: const Color(0xFFE2D9FF),
+                        height: 130,
                         onTap: () => Navigator.push(
                           context,
                           NovynPageRoute<void>(child: const TwoFactorScreen(), settingsPage: true),
@@ -137,6 +140,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         title: 'App Lock',
                         icon: Icons.lock_outline_rounded,
                         tint: const Color(0xFFFFE49A),
+                        height: 130,
                         trailing: appLockSwitch(),
                       ),
                     ),
@@ -194,7 +198,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                   tint: const Color(0xFFFFDAD4),
                   iconColor: const Color(0xFFB42318),
                   titleColor: dark ? const Color(0xFFF0EFFF) : const Color(0xFF9F241B),
-                  height: 136,
+                  height: 128,
                   onTap: () => _showDeleteAccount(context),
                 ),
               ],
@@ -1068,7 +1072,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
           title: 'Stealth Mode',
           icon: LucideIcons.glasses,
           tint: const Color(0xFFFFE49A),
-          height: 100,
+          height: 92,
           trailing: _privacySwitch(
             widget.settings.stealthModeEnabled,
             (value) {
@@ -1083,7 +1087,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
           title: 'Do Not Disturb',
           icon: Icons.do_not_disturb_on_outlined,
           tint: const Color(0xFFE2D9FF),
-          height: 100,
+          height: 92,
           trailing: _privacySwitch(
             widget.settings.doNotDisturbEnabled,
             (value) {
@@ -1101,7 +1105,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Profile photo',
                 icon: Icons.account_circle_outlined,
                 tint: const Color(0xFFF9C9DD),
-                height: 136,
+                height: 128,
                 footer: _privacyPill(
                   _label(profilePhoto),
                   () => _choose(
@@ -1118,7 +1122,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Online & last seen',
                 icon: Icons.visibility_outlined,
                 tint: const Color(0xFFBDEEDC),
-                height: 136,
+                height: 128,
                 footer: _privacyPill(
                   _label(presence),
                   () => _choose(
@@ -1142,7 +1146,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Who can call me',
                 icon: Icons.call_outlined,
                 tint: const Color(0xFFBDEEDC),
-                height: 136,
+                height: 128,
                 footer: _privacyPill(
                   _label(calls),
                   () => _choose(
@@ -1158,7 +1162,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Who can message me',
                 icon: Icons.chat_bubble_outline_rounded,
                 tint: const Color(0xFFC9DEFF),
-                height: 136,
+                height: 128,
                 footer: _privacyPill(
                   _label(messages),
                   () => _choose(
@@ -1179,7 +1183,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Who can add me to groups',
                 icon: Icons.group_outlined,
                 tint: const Color(0xFFFFE49A),
-                height: 136,
+                height: 128,
                 footer: _privacyPill(
                   _label(groups),
                   () => _choose(
@@ -1195,7 +1199,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Friend requests',
                 icon: Icons.person_add_alt_1_rounded,
                 tint: const Color(0xFFE2D9FF),
-                height: 136,
+                height: 128,
                 footer: _privacyPill(
                   _label(friendRequests),
                   () => _choose(
@@ -1217,7 +1221,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Read receipts',
                 icon: Icons.done_all_rounded,
                 tint: const Color(0xFFE2D9FF),
-                height: 136,
+                height: 128,
                 trailing: _privacySwitch(
                   widget.readReceipts,
                   (value) => _saveToggle('readReceiptsEnabled', value),
@@ -1230,7 +1234,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                 title: 'Typing status',
                 icon: Icons.keyboard_outlined,
                 tint: const Color(0xFFC9DEFF),
-                height: 136,
+                height: 128,
                 trailing: _privacySwitch(
                   _typing,
                   (value) => _saveToggle('typingIndicatorsEnabled', value),
@@ -1245,7 +1249,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
           title: 'Blocked contacts',
           icon: Icons.block_rounded,
           tint: const Color(0xFFF9C9DD),
-          height: 100,
+          height: 92,
           onTap: widget.onBlocked,
         ),
         const SizedBox(height: 26),

@@ -543,7 +543,11 @@ class _MasterNotificationCard extends StatelessWidget {
       context,
       lightColor: value ? const Color(0xFF211829) : Colors.white,
     );
-    final foreground = theme.colorScheme.onSurface;
+    // The enabled light-mode master card uses a dark plum surface; keep
+    // both title and supporting copy high-contrast against that surface.
+    final foreground = value && !dark
+        ? Colors.white
+        : theme.colorScheme.onSurface;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
@@ -587,7 +591,7 @@ class _MasterNotificationCard extends StatelessWidget {
                 Text(
                   'Master control for all Novyn alerts',
                   style: TextStyle(
-                    color: foreground.withValues(alpha: .72),
+                    color: foreground.withValues(alpha: .82),
                     fontSize: 11.5,
                     height: 1.2,
                   ),
