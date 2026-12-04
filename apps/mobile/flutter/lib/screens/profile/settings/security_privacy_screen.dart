@@ -1205,7 +1205,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
         SecurityPrivacyScreen._sectionHeader('CHAT PROTECTION'),
         _privacyTile(
           title: 'Stealth Mode',
-          icon: LucideIcons.glasses,
+          icon: LucideIcons.hatGlasses,
           tint: const Color(0xFFFFE49A),
           height: 92,
           trailing: _privacySwitch(
