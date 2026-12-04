@@ -43,11 +43,18 @@ class RichLinkPreviewCard extends StatelessWidget {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  Widget _image(String imageUrl, ColorScheme scheme) {
+  Widget _image(
+    BuildContext context,
+    String imageUrl,
+    ColorScheme scheme,
+  ) {
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
     return Image.network(
       imageUrl,
       width: double.infinity,
       height: imageHeight,
+      cacheWidth: (maxWidth * devicePixelRatio).round(),
+      cacheHeight: (imageHeight * devicePixelRatio).round(),
       fit: BoxFit.cover,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (wasSynchronouslyLoaded || frame != null) {
@@ -183,7 +190,7 @@ class RichLinkPreviewCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (imageUrl.isNotEmpty) _image(imageUrl, scheme),
+              if (imageUrl.isNotEmpty) _image(context, imageUrl, scheme),
               Padding(
                 padding: const EdgeInsets.fromLTRB(13, 11, 13, 12),
                 child: Column(

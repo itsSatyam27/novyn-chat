@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' as math;
 import '../../widgets/novyn_alert.dart';
@@ -85,8 +86,40 @@ String _mimeForFile(String filename) {
 }
 
 class _ChatAttachmentLoader {
-  static final Map<String, Future<Uint8List>> _bytesCache = {};
+  // Keep decrypted media in a bounded LRU. A chat can contain a long history
+  // of large encrypted images, so an unbounded static byte cache grows for
+  // the entire app session.
+  static const int _maxCachedBytes = 32 * 1024 * 1024;
+  static const int _maxCachedEntries = 48;
+  static int _cachedByteCount = 0;
+  static final LinkedHashMap<String, Future<Uint8List>> _bytesCache =
+      LinkedHashMap<String, Future<Uint8List>>();
+  static final Map<String, int> _cachedByteSizes = {};
+
+  // This cache is deliberately in-flight-only. Completed files are discovered
+  // through findPreparedFile and do not need a retained Future for the session.
   static final Map<String, Future<String>> _fileCache = {};
+
+  static void _rememberBytes(
+    String key,
+    Future<Uint8List> future,
+    Uint8List bytes,
+  ) {
+    if (!identical(_bytesCache[key], future)) return;
+    if (bytes.length > _maxCachedBytes) {
+      _bytesCache.remove(key);
+      return;
+    }
+
+    _cachedByteSizes[key] = bytes.length;
+    _cachedByteCount += bytes.length;
+    while (_bytesCache.length > _maxCachedEntries ||
+        _cachedByteCount > _maxCachedBytes) {
+      final oldestKey = _bytesCache.keys.first;
+      _bytesCache.remove(oldestKey);
+      _cachedByteCount -= _cachedByteSizes.remove(oldestKey) ?? 0;
+    }
+  }
 
   static String _safeCachePart(String value) {
     final cleaned = value.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
@@ -147,8 +180,12 @@ class _ChatAttachmentLoader {
     if (encrypted && account.isEmpty) throw StateError('Sign in to open this attachment.');
     if (encrypted && peerPublicKey.isEmpty) throw StateError('The attachment encryption key is missing.');
     final cacheKey = '$url|${attachment['iv'] ?? ''}|${message.isFromMe}|$account|$peerPublicKey';
-    final cached = _bytesCache[cacheKey];
-    if (cached != null) return cached;
+    final cached = _bytesCache.remove(cacheKey);
+    if (cached != null) {
+      // Reinsert on access so the map order represents least-to-most recent.
+      _bytesCache[cacheKey] = cached;
+      return cached;
+    }
     final loading = () async {
       final localFile = backupLocalPath.isEmpty ? null : File(backupLocalPath);
       final bytes = localFile != null && await localFile.exists()
@@ -161,9 +198,13 @@ class _ChatAttachmentLoader {
     }();
     _bytesCache[cacheKey] = loading;
     try {
-      return await loading;
+      final bytes = await loading;
+      _rememberBytes(cacheKey, loading, bytes);
+      return bytes;
     } catch (_) {
-      _bytesCache.remove(cacheKey);
+      if (identical(_bytesCache[cacheKey], loading)) {
+        _bytesCache.remove(cacheKey);
+      }
       rethrow;
     }
   }
@@ -205,9 +246,12 @@ class _ChatAttachmentLoader {
     _fileCache[cacheKey] = loading;
     try {
       return await loading;
-    } catch (_) {
-      _fileCache.remove(cacheKey);
-      rethrow;
+    } finally {
+      // Keep concurrent callers deduplicated while a download is in flight,
+      // but let the persistent-file lookup handle later requests.
+      if (identical(_fileCache[cacheKey], loading)) {
+        _fileCache.remove(cacheKey);
+      }
     }
   }
 }
@@ -219,7 +263,6 @@ class _ChatContentSnapshot {
     required this.peerIsRecordingVoice,
     required this.chatWallpaper,
     required this.chatWallpaperReady,
-    required this.messageStatusRevision,
   });
 
   final List<Message> messages;
@@ -227,7 +270,6 @@ class _ChatContentSnapshot {
   final bool peerIsRecordingVoice;
   final String chatWallpaper;
   final bool chatWallpaperReady;
-  final int messageStatusRevision;
 
   @override
   bool operator ==(Object other) {
@@ -237,7 +279,6 @@ class _ChatContentSnapshot {
         peerIsRecordingVoice != other.peerIsRecordingVoice ||
         chatWallpaper != other.chatWallpaper ||
         chatWallpaperReady != other.chatWallpaperReady ||
-        messageStatusRevision != other.messageStatusRevision ||
         messages.length != other.messages.length) {
       return false;
     }
@@ -251,7 +292,6 @@ class _ChatContentSnapshot {
         peerIsRecordingVoice,
         chatWallpaper,
         chatWallpaperReady,
-        messageStatusRevision,
       );
 }
 
@@ -295,6 +335,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   bool _showPeerLastSeen = false;
   Timer? _presenceTransitionTimer;
   Timer? _lastSeenRefreshTimer;
+  Timer? _keyboardMetricsTimer;
   dynamic _replyingTo; // the message being replied to
   bool _uploadingAttachment = false;
   double _uploadProgress = 0;
@@ -810,18 +851,28 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
 
   @override
   void didChangeMetrics() {
-    if (!_messageFocusNode.hasFocus) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      // Keyboard insets can change the viewport abruptly on Android. A short,
-      // bounded animation keeps the latest message visible without a harsh jump.
-      _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-      );
-      _isNearLatest = true;
-      if (_showJumpToLatest) setState(() => _showJumpToLatest = false);
+    // Android reports several inset changes during one keyboard animation.
+    // Coalesce them and only preserve the latest position when the user was
+    // already at the bottom; never yank someone away from older messages.
+    if (!_messageFocusNode.hasFocus || !_isNearLatest) return;
+    _keyboardMetricsTimer?.cancel();
+    _keyboardMetricsTimer = Timer(const Duration(milliseconds: 100), () {
+      if (!mounted ||
+          !_messageFocusNode.hasFocus ||
+          !_isNearLatest ||
+          !_scroll.hasClients ||
+          !_scroll.position.hasContentDimensions) {
+        return;
+      }
+      final position = _scroll.position;
+      final target = position.maxScrollExtent;
+      if ((target - position.pixels).abs() > 1) {
+        _scroll.animateTo(
+          target,
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOutCubic,
+        );
+      }
     });
   }
 
@@ -832,6 +883,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _voiceTimer?.cancel();
     _presenceTransitionTimer?.cancel();
     _lastSeenRefreshTimer?.cancel();
+    _keyboardMetricsTimer?.cancel();
     if (_isRecordingVoice) unawaited(_voiceRecorder.stop());
     _socketService.stopVoiceActivity();
     unawaited(_voiceRecorder.dispose());
@@ -987,7 +1039,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         peerIsRecordingVoice: service.peerIsRecordingVoice,
         chatWallpaper: service.chatWallpaper,
         chatWallpaperReady: service.chatWallpaperReady,
-        messageStatusRevision: service.messageStatusRevision,
       ),
     );
     final messages = snapshot.messages;
@@ -1761,6 +1812,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   bool _initialTimelineBuild = true;
   List<Message>? _timelineSource;
   List<int> _timelineIndices = const <int>[];
+  Map<String, int> _timelineChildIndices = const <String, int>{};
 
   Widget _buildMessageList(
     List<Message> messages,
@@ -1788,6 +1840,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     }
     if (!identical(_timelineSource, messages)) {
       final indices = <int>[];
+      final childIndices = <String, int>{};
       for (var index = 0; index < messages.length; index++) {
         if (index == 0 ||
             !_isSameChatDay(
@@ -1796,12 +1849,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
           indices.add(-index - 1);
         }
         indices.add(index);
+        // ListView item zero is the history/loading header.
+        childIndices[messages[index].id] = indices.length;
       }
       _timelineSource = messages;
       _timelineIndices = List<int>.unmodifiable(indices);
+      _timelineChildIndices = Map<String, int>.unmodifiable(childIndices);
     }
     final timelineIndices = _timelineIndices;
-    final socket = context.read<SocketService>();
     if (peerIsTyping && _isNearLatest) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _scrollToBottom(force: true));
@@ -1812,10 +1867,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       itemCount: timelineIndices.length +
           1 +
           (peerIsTyping || peerIsRecordingVoice ? 1 : 0),
-      // Performance optimizations
-      addAutomaticKeepAlives: false,
+      // Preserve keyed message state when older history is prepended. Only
+      // rows that explicitly request keep-alive retain state off-screen.
+      findChildIndexCallback: (key) {
+        if (key is ValueKey<String>) {
+          return _timelineChildIndices[key.value];
+        }
+        return null;
+      },
+      addAutomaticKeepAlives: true,
       addRepaintBoundaries: true,
-      cacheExtent: 500, // Cache 500px above/below viewport
+      cacheExtent: 500,
       itemBuilder: (context, i) {
         // Top item: loading indicator or "start of conversation"
         if (i == 0) {
@@ -1889,28 +1951,34 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         final lastInGroup = next == null ||
             next.isFromMe != current.isFromMe ||
             (widget.isGroup && next.senderId != current.senderId);
-        // show time + tick only at the end of a run or when the minute changes
-        final showMeta = lastInGroup ||
-            next == null ||
-            !_isSameMinute(current.createdAt, next.createdAt) ||
-            (current.reactions ?? {}).isNotEmpty ||
-            (current.isFromMe &&
-                socket.messageStatusFor(current.id) == 'failed');
-        return _SwipeToReply(
-          onSwipe: () => _startReply(current),
-          child: _MessageBubble(
-            message: current,
-            showAvatar: !current.isFromMe && lastInGroup,
-            showMeta: showMeta,
-            peer: widget.peer,
-            isGroup: widget.isGroup,
-            messageStatus: socket.messageStatusFor(current.id),
-            myUid: _myUid ?? '',
-            quickEmojis: _quickEmojis,
-            useDinoTheme: useDinoTheme,
-            onReply: _startReply,
-            onForward: _showForwardDialog,
-          ),
+        return Selector<SocketService, String>(
+          key: ValueKey<String>(current.id),
+          selector: (_, service) => service.messageStatusFor(current.id),
+          builder: (context, messageStatus, _) {
+            // Compute metadata from the selected status so a failed-send
+            // transition updates only this bubble rather than the whole list.
+            final showMeta = lastInGroup ||
+                next == null ||
+                !_isSameMinute(current.createdAt, next.createdAt) ||
+                (current.reactions ?? {}).isNotEmpty ||
+                (current.isFromMe && messageStatus == 'failed');
+            return _SwipeToReply(
+              onSwipe: () => _startReply(current),
+              child: _MessageBubble(
+                message: current,
+                showAvatar: !current.isFromMe && lastInGroup,
+                showMeta: showMeta,
+                peer: widget.peer,
+                isGroup: widget.isGroup,
+                messageStatus: messageStatus,
+                myUid: _myUid ?? '',
+                quickEmojis: _quickEmojis,
+                useDinoTheme: useDinoTheme,
+                onReply: _startReply,
+                onForward: _showForwardDialog,
+              ),
+            );
+          },
         );
       },
     );
@@ -2321,7 +2389,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   }
 
   Widget _buildInputBar(SocketService socket) {
-    final hasText = _ctrl.text.trim().isNotEmpty;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final chatWallpaperReady = socket.chatWallpaperReady;
@@ -2699,7 +2766,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                 : theme.colorScheme.onSurface,
                           ),
                           onChanged: (v) {
-                            setState(() {});
+                            // Typing only updates the composer and socket
+                            // presence; it must not rebuild the chat timeline.
                             if (v.isNotEmpty) {
                               socket.startTyping(widget.peer.uid,
                                   isGroup: widget.isGroup);
@@ -2749,79 +2817,85 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               const SizedBox(width: 8),
 
               // ── Mic / Send button ──────────────────────────────────────
-              GestureDetector(
-                onTap: _uploadingAttachment
-                    ? null
-                    : hasText
-                        ? _send
-                        : _isRecordingVoice
-                            ? _stopVoiceNote
-                            : _startVoiceNote,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeInOut,
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: useDinoTheme
-                          ? [
-                              _dinoChatAccent,
-                              Color.lerp(_dinoChatAccent, Colors.black, .12)!,
-                            ]
-                          : !chatWallpaperReady
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _ctrl,
+                builder: (context, editingValue, _) {
+                  final hasText = editingValue.text.trim().isNotEmpty;
+                  return GestureDetector(
+                    onTap: _uploadingAttachment
+                        ? null
+                        : hasText
+                            ? _send
+                            : _isRecordingVoice
+                                ? _stopVoiceNote
+                                : _startVoiceNote,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeInOut,
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: useDinoTheme
                               ? [
-                                  theme.colorScheme.surfaceContainerHighest,
-                                  theme.colorScheme.surface,
+                                  _dinoChatAccent,
+                                  Color.lerp(_dinoChatAccent, Colors.black, .12)!,
                                 ]
-                              : hasText
+                              : !chatWallpaperReady
                                   ? [
-                                      theme.colorScheme.primary,
-                                      Color.lerp(theme.colorScheme.primary,
-                                          Colors.black, 0.14)!
+                                      theme.colorScheme.surfaceContainerHighest,
+                                      theme.colorScheme.surface,
                                     ]
-                                  : [
-                                      theme.colorScheme.primary,
-                                      Color.lerp(theme.colorScheme.primary,
-                                          Colors.black, 0.10)!
-                                    ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: (useDinoTheme
-                                ? _dinoChatAccent
-                                : chatWallpaperReady
-                                    ? theme.colorScheme.primary
-                                    : theme.colorScheme.onSurfaceVariant)
-                            .withValues(alpha: _isRecordingVoice ? 0.28 : 0.20),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                                  : hasText
+                                      ? [
+                                          theme.colorScheme.primary,
+                                          Color.lerp(theme.colorScheme.primary,
+                                              Colors.black, 0.14)!
+                                        ]
+                                      : [
+                                          theme.colorScheme.primary,
+                                          Color.lerp(theme.colorScheme.primary,
+                                              Colors.black, 0.10)!
+                                        ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: (useDinoTheme
+                                    ? _dinoChatAccent
+                                    : chatWallpaperReady
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurfaceVariant)
+                                .withValues(alpha: _isRecordingVoice ? 0.28 : 0.20),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    transitionBuilder: (child, anim) => ScaleTransition(
-                      scale: anim,
-                      child: child,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        transitionBuilder: (child, anim) => ScaleTransition(
+                          scale: anim,
+                          child: child,
+                        ),
+                        child: Icon(
+                          hasText
+                              ? Icons.send_rounded
+                              : (_isRecordingVoice
+                                  ? Icons.stop_rounded
+                                  : Icons.mic_rounded),
+                          key: ValueKey('$hasText-$_isRecordingVoice'),
+                          color: chatWallpaperReady
+                              ? Colors.white
+                              : theme.colorScheme.onSurfaceVariant,
+                          size: 21,
+                        ),
+                      ),
                     ),
-                    child: Icon(
-                      hasText
-                          ? Icons.send_rounded
-                          : (_isRecordingVoice
-                              ? Icons.stop_rounded
-                              : Icons.mic_rounded),
-                      key: ValueKey('$hasText-$_isRecordingVoice'),
-                      color: chatWallpaperReady
-                          ? Colors.white
-                          : theme.colorScheme.onSurfaceVariant,
-                      size: 21,
-                    ),
-                  ),
-                ),
+                  );
+                },
               ),
             ],
           ),
@@ -5440,7 +5514,9 @@ class _MessageBubble extends StatelessWidget {
         message.createdAt, context.read<SettingsService>().timeFormat);
     final reactions = Map<String, String>.from(message.reactions ?? {});
     final labelScale = context.watch<SettingsService>().chatLabelSize;
-    final bubbleKey = GlobalKey();
+    // The message object is stable across ordinary chat rebuilds, so this
+    // GlobalObjectKey remains stable without keeping a separate key per row.
+    final bubbleKey = GlobalObjectKey<State<StatefulWidget>>(message);
 
     return Padding(
       padding: EdgeInsets.only(bottom: showMeta ? 8 : 3),
@@ -6361,6 +6437,12 @@ class _MessageBubble extends StatelessWidget {
             headers: ApiService.imageHeaders,
             width: width,
             height: height,
+            cacheWidth: width == null
+                ? null
+                : (width * MediaQuery.devicePixelRatioOf(context)).round(),
+            cacheHeight: height == null
+                ? null
+                : (height * MediaQuery.devicePixelRatioOf(context)).round(),
             fit: fit,
             errorBuilder: (_, __, ___) => SizedBox(
               width: width,
@@ -6466,6 +6548,10 @@ class _MessageBubble extends StatelessWidget {
                 Image.network(
                   thumbnailUrl,
                   headers: ApiService.imageHeaders,
+                  cacheWidth:
+                      (236 * MediaQuery.devicePixelRatioOf(context)).round(),
+                  cacheHeight:
+                      (188 * MediaQuery.devicePixelRatioOf(context)).round(),
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF302B59)),
                 )

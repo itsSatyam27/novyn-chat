@@ -22,7 +22,11 @@ class RiddleMessageCard extends StatefulWidget {
   State<RiddleMessageCard> createState() => _RiddleMessageCardState();
 }
 
-class _RiddleMessageCardState extends State<RiddleMessageCard> {
+class _RiddleMessageCardState extends State<RiddleMessageCard>
+    with AutomaticKeepAliveClientMixin<RiddleMessageCard> {
+  @override
+  bool get wantKeepAlive =>
+      _busy || _answer.text.isNotEmpty || _feedback != null;
   final TextEditingController _answer = TextEditingController();
   bool _busy = false;
   int? _triesLeftOverride;
@@ -62,6 +66,7 @@ class _RiddleMessageCardState extends State<RiddleMessageCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final unlocked = widget.riddle['unlocked'] == true;
     final triesLeft = _triesLeftOverride ?? (widget.riddle['triesLeft'] as num?)?.toInt() ?? 0;
     final maxTries = (widget.riddle['maxTries'] as num?)?.toInt() ?? 3;
@@ -100,6 +105,7 @@ class _RiddleMessageCardState extends State<RiddleMessageCard> {
               controller: _answer,
               obscureText: true,
               enabled: !_busy && !exhausted,
+              onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _unlock(),
               decoration: InputDecoration(
                 hintText: exhausted ? 'No attempts left' : 'Your answer',
