@@ -646,8 +646,14 @@ class _ScreenHeader extends StatelessWidget {
         children: [
           Material(
             color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
-            shape: const CircleBorder(),
-            side: BorderSide(color: NovynTheme.settingsCardOutline(context, lightColor: Colors.transparent)),
+            shape: CircleBorder(
+              side: BorderSide(
+                color: NovynTheme.settingsCardOutline(
+                  context,
+                  lightColor: Colors.transparent,
+                ),
+              ),
+            ),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () {

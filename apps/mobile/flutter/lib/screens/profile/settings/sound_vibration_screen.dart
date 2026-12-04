@@ -603,7 +603,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
             children[i],
             if (i != children.length - 1 &&
                 !(suppressDividerBeforeLast && i == children.length - 2))
-              const Divider(
+              Divider(
                 height: 1,
                 thickness: 1,
                 indent: 68,
