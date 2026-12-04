@@ -40,8 +40,8 @@ class _UnoGameScreenState extends State<UnoGameScreen> {
     _makeDeck(); _draw.shuffle(_rng);
     for (var i = 0; i < 7; i++) { _mine.add(_take()); _bot.add(_take()); }
     var first = _take();
-    while (first.wild) { _draw.add(first); _draw.shuffle(_rng); first = _take(); }
-    _discard.add(first); _active = first.c(false);
+    while (first.wild && !_allWild) { _draw.add(first); _draw.shuffle(_rng); first = _take(); }
+    _discard.add(first); _active = first.wild ? ['Red','Yellow','Green','Blue'][_rng.nextInt(4)] : first.c(false);
     if (first.value == 'Skip' || first.value == 'Reverse') _turn = 1;
     if (first.value == 'Draw Two') { _stack = 2; _turn = 1; }
     setState(() {});
@@ -180,7 +180,7 @@ class _UnoGameScreenState extends State<UnoGameScreen> {
     if(counts.isEmpty) return 'Red';
     return counts.entries.reduce((a,b)=>a.value>=b.value?a:b).key;
   }
-  void _callUno() { if(_mine.length==1) setState(()=>_unoCalled=true); }
+  void _callUno() { if(_mine.length==2) setState(()=>_unoCalled=true); }
   void _snack(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));
 
   Color _paint(String c)=>switch(c) {
@@ -236,7 +236,7 @@ class _UnoGameScreenState extends State<UnoGameScreen> {
         const Spacer(),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
           Padding(padding:const EdgeInsets.only(left:16),child:Text('${widget.username} · ${_mine.length} cards',style:const TextStyle(fontWeight:FontWeight.w800))),
-          TextButton.icon(onPressed:_mine.length==1?_callUno:null,icon:const Icon(Icons.campaign_rounded),label:const Text('UNO!')),
+          TextButton.icon(onPressed:_mine.length==2?_callUno:null,icon:const Icon(Icons.campaign_rounded),label:const Text('UNO!')),
         ]),
         SizedBox(height:128,child:ListView.builder(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),
           itemCount:_mine.length,itemBuilder:(ctx,i)=>_card(_mine[i],tap:_turn==0&&!_thinking?()=>_play(i):null))),
