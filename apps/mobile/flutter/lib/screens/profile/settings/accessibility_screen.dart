@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../services/settings_service.dart';
+import '../../../theme/novyn_theme.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 const _accessibilityChannel = MethodChannel('com.example.novyn/accessibility');
