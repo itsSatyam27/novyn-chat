@@ -108,7 +108,7 @@ class _UnoGameScreenState extends State<UnoGameScreen> {
       _active=chosen ?? card.c(_dark);
       _effect(card, human:true);
       if(_mine.isEmpty) _winner=widget.username;
-      _status=_winner.isNotEmpty?'You won!':_turn==1?'Bot is up':'Your turn';
+      _status=_winner.isNotEmpty?'You won!':_mine.length>1 && !_unoCalled && _status.startsWith('UNO missed')?'UNO missed! Two-card penalty':_turn==1?'Bot is up':'Your turn';
     });
     if(_winner.isEmpty && _turn==1) _botMove();
   }
