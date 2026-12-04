@@ -176,6 +176,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     final enabled = settings.notificationsOn;
     final previews = settings.messagePreview;
     final accent = theme.colorScheme.primary;
+    final dark = theme.brightness == Brightness.dark;
     final contentWidth = MediaQuery.of(context).size.width - 40;
     final halfWidth = (contentWidth - 12) / 2;
     final fullWidth = contentWidth;
@@ -187,7 +188,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       bool wide = false,
     }) {
       final value = settings.notificationPreference(key);
-      final fill = switch (key) {
+      final lightFill = switch (key) {
         'directMessagesEnabled' => const Color(0xFFDEDBFF),
         'groupMessagesEnabled' => const Color(0xFFC6EFDE),
         'mentionsRepliesEnabled' => const Color(0xFFFFE79C),
@@ -203,6 +204,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         'notificationVibrationEnabled' => const Color(0xFFFFE79C),
         _ => Colors.white,
       };
+      final fill = dark ? NovynTheme.settingsDarkCard : lightFill;
       return SizedBox(
         width: wide ? fullWidth : halfWidth,
         child: AnimatedOpacity(
@@ -236,10 +238,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         width: double.infinity,
         padding: padding,
         decoration: BoxDecoration(
-          color: fill,
+          color: dark ? NovynTheme.settingsDarkCard : fill,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFE8DED5)),
-          boxShadow: [
+          border: Border.all(color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5))),
+          boxShadow: dark ? null : [
             BoxShadow(
               color: const Color(0xFF211829).withValues(alpha: .035),
               blurRadius: 16,
@@ -387,7 +389,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                             child: Text(
                               'Uses this device’s current time zone. Incoming calls remain available.',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: const Color(0xFF514958),
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -479,7 +481,7 @@ class _ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF211829);
+    final ink = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
       child: Row(
@@ -536,9 +538,11 @@ class _MasterNotificationCard extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
-    const background = Color(0xFF211829);
-    final cardBackground = value ? background : Colors.white;
-    final foreground = value ? Colors.white : const Color(0xFF211829);
+    final cardBackground = NovynTheme.settingsCardSurface(
+      context,
+      lightColor: value ? const Color(0xFF211829) : Colors.white,
+    );
+    final foreground = theme.colorScheme.onSurface;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
@@ -546,8 +550,8 @@ class _MasterNotificationCard extends StatelessWidget {
         color: cardBackground,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: value ? background : const Color(0xFF211829),
-          width: value ? 1.2 : 1,
+          color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFF211829)),
+          width: 1,
         ),
       ),
       child: Row(
@@ -645,9 +649,9 @@ class _NotificationCategoryTile extends StatelessWidget {
       height: 98,
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       decoration: BoxDecoration(
-        color: fill,
+        color: NovynTheme.settingsCardSurface(context, lightColor: fill),
         borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: const Color(0xFFE8DED5)),
+        border: Border.all(color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -695,7 +699,7 @@ class _NotificationCategoryTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: const Color(0xFF211829),
+              color: theme.colorScheme.onSurface,
               fontSize: 13,
               height: 1.14,
               fontWeight: FontWeight.w800,
@@ -736,7 +740,7 @@ class _QuietHoursTimeCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    color: const Color(0xFF514958),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: .8,
@@ -783,7 +787,7 @@ class _NotificationToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    const ink = Color(0xFF211829);
+    final ink = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -817,7 +821,7 @@ class _NotificationToggleRow extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF514958),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
                 ],
@@ -884,12 +888,12 @@ class _NavigationRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Color(0xFF211829))),
+                  Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF514958),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
                 ],

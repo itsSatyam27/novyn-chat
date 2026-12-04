@@ -581,12 +581,14 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     required List<Widget> children,
     bool suppressDividerBeforeLast = false,
   }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final border = NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5));
     return Container(
       decoration: BoxDecoration(
-        color: cardColor,
+        color: NovynTheme.settingsCardSurface(context, lightColor: cardColor),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE8DED5)),
-        boxShadow: [
+        border: Border.all(color: border),
+        boxShadow: dark ? null : [
           BoxShadow(
             color: const Color(0xFF211829).withValues(alpha: .035),
             blurRadius: 16,
@@ -606,7 +608,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                 thickness: 1,
                 indent: 68,
                 endIndent: 16,
-                color: Color(0xFFE8DED5),
+                color: border,
               ),
           ],
         ],
@@ -680,7 +682,7 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF211829);
+    final ink = Theme.of(context).colorScheme.onSurface;
 
     return Material(
       color: Colors.transparent,
@@ -904,10 +906,11 @@ class _RhythmOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     const accent = Color(0xFF211829);
     const selectedFill = Color(0xFFFFE79C);
     return Material(
-      color: selected ? selectedFill : Colors.white,
+      color: NovynTheme.settingsCardSurface(context, lightColor: selected ? selectedFill : Colors.white),
       borderRadius: BorderRadius.circular(21),
       child: InkWell(
         onTap: onTap,
@@ -918,8 +921,8 @@ class _RhythmOptionCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(21),
             border: Border.all(
-              color: selected ? accent : const Color(0xFFE8DED5),
-              width: selected ? 2 : 1,
+              color: NovynTheme.settingsCardOutline(context, lightColor: selected ? accent : const Color(0xFFE8DED5)),
+              width: selected && !dark ? 2 : 1,
             ),
           ),
           child: Column(
@@ -943,7 +946,7 @@ class _RhythmOptionCard extends StatelessWidget {
                     child: Text(
                       label,
                       style: TextStyle(
-                        color: const Color(0xFF211829),
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),

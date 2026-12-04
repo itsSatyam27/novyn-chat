@@ -132,12 +132,14 @@ class _ChoiceTile extends StatelessWidget {
     const baseSurface = Colors.white;
     const selectedSurface = Color(0xFFFFE79C);
     const selectedInk = Color(0xFF211829);
-    final border = selected
-      ? selectedInk
-      : const Color(0xFFE8DED5);
-    return Material(color: selected
-      ? selectedSurface
-      : baseSurface,
+    final border = NovynTheme.settingsCardOutline(
+      context,
+      lightColor: selected ? selectedInk : const Color(0xFFE8DED5),
+    );
+    return Material(color: NovynTheme.settingsCardSurface(
+      context,
+      lightColor: selected ? selectedSurface : baseSurface,
+    ),
       borderRadius: BorderRadius.circular(21),
       child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(21),
         child: AnimatedContainer(duration: const Duration(milliseconds: 180), padding: const EdgeInsets.all(10),
@@ -149,7 +151,7 @@ class _ChoiceTile extends StatelessWidget {
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFF211829), fontSize: 13.5,
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13.5,
                   height: 1.18, fontWeight: FontWeight.w700))),
               const SizedBox(width: 5),
               _SelectionMark(selected: selected),
