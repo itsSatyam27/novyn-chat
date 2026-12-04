@@ -17,6 +17,7 @@ import '../shared/lobby/game_lobby_screen.dart';
 import '../raja_mantri/raja_mantri_lobby_screen.dart';
 import '../leaderboard/leaderboard_screen.dart';
 import '../invitations/game_invitations_screen.dart';
+import '../uno/uno_variant_selection_screen.dart';
 
 class GamesScreen extends StatefulWidget {
   const GamesScreen({super.key});
@@ -60,6 +61,13 @@ class _GamesScreenState extends State<GamesScreen> {
       subtitle: 'Fast showdown · 2P',
       icon: Icons.content_cut_rounded,
       gradient: [Color(0xFFE53468), Color(0xFFD61E53)],
+    ),
+    _GameOption(
+      type: 'uno',
+      title: 'UNO',
+      subtitle: 'Card battle · 2–4P',
+      icon: Icons.style_rounded,
+      gradient: [Color(0xFFE53B43), Color(0xFF9F1239)],
     ),
     _GameOption(
       type: 'chess',
@@ -243,6 +251,15 @@ class _GamesScreenState extends State<GamesScreen> {
         await prefs.setString(_lastPlayedKey, game.type);
       } catch (_) {}
     }());
+    if (game.type == 'uno') {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => UnoVariantSelectionScreen(playerLevel: _stats.level),
+        ),
+      );
+      if (mounted) _statsLoadFuture = _loadStats(_statsUsername);
+      return;
+    }
     if (game.type == 'rajamantri') {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
@@ -1177,6 +1194,7 @@ class _GameBreakdownTile extends StatelessWidget {
     final title = switch (stats.gameType) {
       'tictactoe' => 'Tic-Tac-Toe',
       'rps' => 'Rock Paper Scissors',
+      'uno' || 'uno_classic' || 'uno_flip' || 'uno_all_wild' => 'UNO',
       'rajamantri' || 'raja_mantri' || 'rmcs' => 'Raja Mantri',
       _ => 'Novyn Game',
     };

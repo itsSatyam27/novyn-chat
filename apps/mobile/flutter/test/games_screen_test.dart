@@ -114,6 +114,7 @@ void main() {
     expect(find.text('Tic-Tac-Toe'), findsOneWidget);
     expect(find.text('Rock Paper'), findsOneWidget);
     expect(find.text('Chess'), findsOneWidget);
+    expect(find.text('UNO'), findsOneWidget);
     expect(find.text('Raja Mantri'), findsOneWidget);
     expect(find.text('Connect 4'), findsNothing);
     expect(find.text('Doodle Duel'), findsNothing);
@@ -135,8 +136,9 @@ void main() {
     expect(find.byKey(const ValueKey('game-streak-tictactoe')), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-rps')), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-chess')), findsOneWidget);
+    expect(find.byKey(const ValueKey('game-streak-uno')), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-rajamantri')), findsOneWidget);
-    expect(find.byIcon(Icons.local_fire_department_rounded), findsNWidgets(4));
+    expect(find.byIcon(Icons.local_fire_department_rounded), findsNWidgets(5));
     expect(find.text('Game History'), findsOneWidget);
     expect(find.text('Leaderboard'), findsOneWidget);
     expect(find.text('Achievements'), findsOneWidget);

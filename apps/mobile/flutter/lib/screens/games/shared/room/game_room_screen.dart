@@ -9,6 +9,7 @@ import '../../../../services/chess_engine.dart';
 import '../../../../services/socket_service.dart';
 import '../../../../widgets/game_message_card.dart';
 import '../../chess/chess_game_screen.dart';
+import '../../uno/uno_game_screen.dart';
 
 String resolveGameRoomStatusLabel({
   required bool isFinished,
@@ -50,6 +51,18 @@ class GameRoomScreen extends StatefulWidget {
     String botDifficulty = 'medium',
   }) {
     final account = currentUsername.trim();
+    if (gameType.startsWith('uno_')) {
+      if (account.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sign in to start a practice game.')),
+        );
+        return;
+      }
+      Navigator.of(context).push<void>(MaterialPageRoute<void>(
+        builder: (_) => UnoGameScreen(variant: gameType, username: account),
+      ));
+      return;
+    }
     if (account.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Sign in to start a practice game.')),
@@ -319,7 +332,14 @@ class _GameRoomScreenState extends State<GameRoomScreen> {
             ? accent
             : colors.onSurfaceVariant;
 
-    if ((game ?? widget.initialGame)['gameType']?.toString() == 'chess') {
+    final activeType = (game ?? widget.initialGame)['gameType']?.toString() ?? '';
+    if (activeType.startsWith('uno_')) {
+      return UnoGameScreen(
+        variant: activeType,
+        username: widget.currentUsername,
+      );
+    }
+    if (activeType == 'chess') {
       return ChessGameScreen(
         currentUsername: widget.currentUsername,
         initialGame: game ?? widget.initialGame,
