@@ -16,6 +16,7 @@ const { createGroupCallRegistry, registerGroupCallHandlers } = require("./server
 const groupCallRegistry = createGroupCallRegistry();
 const { applyGameMove, createGameChallenge } = require("./server/realtime/game-rules");
 const { ChessVoiceRegistry } = require("./server/realtime/chess-voice");
+const { createChessQuickSignalPacket } = require("./server/realtime/chess-quick-signal");
 const {
   buildTwoPlayerGameHistoryRecords,
   buildRajaMantriHistoryRecords,
@@ -9080,6 +9081,102 @@ io.on("connection", (socket) => {
       if (playerSocketId) io.to(playerSocketId).emit("random_game_chat_message", packet);
     }
     return respond({ ok: true, message: packet });
+  });
+
+  // Chess quick-chat signals are transient match events. They are never
+  // written to conversations, unread counts, push notifications, or game chat history.
+  socket.on("chess_quick_signal", (payload, callback) => {
+    const respond = typeof callback === "function" ? callback : () => {};
+    const userKey = normalizeName(socket.data.userKey || "");
+    if (!userKey || onlineUsers.get(userKey) !== socket.id) {
+      return respond({ ok: false, message: "Reconnect before sending a Chess signal." });
+    }
+    if (!allowSocketAction(socket, "chess_quick_signal", 36, 60_000)) {
+      return respond({ ok: false, message: "Please slow down before sending another Chess signal." });
+    }
+
+    const sessionId = String(payload?.sessionId || "").trim().slice(0, 128);
+    const messageId = String(payload?.messageId || "").trim().slice(0, 128);
+    if (Boolean(sessionId) === Boolean(messageId)) {
+      return respond({ ok: false, message: "An active Chess match is required." });
+    }
+
+    let participantKeys = [];
+    if (sessionId) {
+      const session = randomGameSessions.get(sessionId);
+      if (!session || session.expiresAt <= Date.now() ||
+          session.game?.gameType !== "chess" ||
+          session.game?.state !== "in_progress") {
+        return respond({ ok: false, message: "This random Chess match is no longer active." });
+      }
+      participantKeys = Array.from(new Set(
+        (session.players || []).map(normalizeName).filter(Boolean),
+      ));
+      if (participantKeys.length !== 2 || !participantKeys.includes(userKey)) {
+        return respond({ ok: false, message: "You are not a player in this Chess match." });
+      }
+    } else {
+      const requestedPeer = toDisplayName(payload?.peerUsername);
+      if (!requestedPeer) {
+        return respond({ ok: false, message: "Your Chess opponent could not be found." });
+      }
+      const resolved = resolveChatTargetForUser(
+        userKey,
+        requestedPeer,
+        "friend",
+        { inferGroup: false },
+      );
+      if (!resolved.ok || resolved.type !== "friend") {
+        return respond({ ok: false, message: "You are not authorized for this Chess match." });
+      }
+      const peerKey = normalizeName(resolved.targetKey || requestedPeer);
+      if (!peerKey || peerKey === userKey || usersAreBlocked(userKey, peerKey)) {
+        return respond({ ok: false, message: "Chess quick chat is unavailable for this contact." });
+      }
+      const conversation = conversations.get(resolved.conversationKey) || [];
+      const message = conversation.find((entry) =>
+        String(entry.id) === messageId &&
+        entry.game?.gameType === "chess"
+      );
+      const game = message?.game;
+      if (!game || game.state !== "in_progress" ||
+          String(game.id || "").startsWith("random_")) {
+        return respond({ ok: false, message: "This Chess match is no longer active." });
+      }
+      const gameData = game.data && typeof game.data === "object" ? game.data : {};
+      const players = new Set([
+        game.createdBy,
+        game.opponent,
+        gameData.white,
+        gameData.black,
+        gameData.player1,
+        gameData.player2,
+      ].map(normalizeName).filter(Boolean));
+      if (players.size !== 2 || !players.has(userKey) || !players.has(peerKey)) {
+        return respond({ ok: false, message: "You are not a player in this Chess match." });
+      }
+      participantKeys = Array.from(players);
+    }
+
+    const account = users.get(userKey);
+    const created = createChessQuickSignalPacket({
+      from: userKey,
+      displayName: toDisplayName(account?.displayName || account?.username || userKey),
+      kind: payload?.kind,
+      content: payload?.content,
+      messageId,
+      sessionId,
+    });
+    if (!created.ok) {
+      return respond({ ok: false, message: created.message });
+    }
+
+    const packet = created.packet;
+    for (const playerKey of participantKeys) {
+      const playerSocketId = onlineUsers.get(playerKey);
+      if (playerSocketId) io.to(playerSocketId).emit("chess_quick_signal", packet);
+    }
+    return respond({ ok: true, id: packet.id });
   });
 
   socket.on("random_game_move", async (payload, callback) => {

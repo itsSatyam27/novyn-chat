@@ -247,17 +247,15 @@ class AppearanceScreen extends StatelessWidget {
   }
 
   static Widget _groupedCard(BuildContext context, {required List<Widget> children}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final border = NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5));
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE8DED5)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A211829),
-            blurRadius: 16,
-            offset: Offset(0, 4),
-          ),
+        border: Border.all(color: border),
+        boxShadow: dark ? null : const [
+          BoxShadow(color: Color(0x0A211829), blurRadius: 16, offset: Offset(0, 4)),
         ],
       ),
       clipBehavior: Clip.antiAlias,
@@ -266,13 +264,7 @@ class AppearanceScreen extends StatelessWidget {
           for (var i = 0; i < children.length; i++) ...[
             children[i],
             if (i != children.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 68,
-                endIndent: 16,
-                color: const Color(0xFFE8DED5),
-              ),
+              Divider(height: 1, thickness: 1, indent: 68, endIndent: 16, color: border),
           ],
         ],
       ),
@@ -290,7 +282,7 @@ class _ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    const ink = Color(0xFF211829);
+    final ink = Theme.of(context).colorScheme.onSurface;
 
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 18),
@@ -353,7 +345,7 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF211829);
+    final ink = Theme.of(context).colorScheme.onSurface;
 
     return Material(
       color: Colors.transparent,
@@ -407,15 +399,21 @@ class _QuickCustomizationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tileSurface = switch (title) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final lightTileSurface = switch (title) {
       'Quick toggles' => const Color(0xFFDEDBFF),
       'Dock style' => const Color(0xFFCEDFFF),
       'Alert style' => const Color(0xFFF7D3DE),
       _ => const Color(0xFFC6EFDE),
     };
-    const ink = Color(0xFF211829);
+    final tileSurface = NovynTheme.settingsCardSurface(context, lightColor: lightTileSurface);
+    final ink = Theme.of(context).colorScheme.onSurface;
     return Material(
       color: tileSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(25),
+        side: dark ? const BorderSide(color: NovynTheme.settingsDarkCardBorder) : BorderSide.none,
+      ),
       borderRadius: BorderRadius.circular(25),
       child: InkWell(
         onTap: () {
@@ -453,7 +451,7 @@ class _QuickCustomizationCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: dark ? const Color(0xFF343044) : Colors.white,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
@@ -461,7 +459,7 @@ class _QuickCustomizationCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: const Color(0xFF211829),
+                    color: ink,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -495,6 +493,7 @@ class _ThemeChoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = mode == ThemeMode.dark;
+    final darkUi = Theme.of(context).brightness == Brightness.dark;
     final system = mode == ThemeMode.system;
     final previewSurface = dark ? const Color(0xFF1C1930) : const Color(0xFFF1EEFC);
     final previewAccent = resolveAccentSwatchColor(
@@ -502,8 +501,8 @@ class _ThemeChoiceCard extends StatelessWidget {
       surface: previewSurface,
       enabled: accentEnabled,
     );
-    const selectionAccent = Color(0xFF211829);
-    const selectedSurface = Color(0xFFFFE79C);
+    final selectionAccent = Theme.of(context).colorScheme.primary;
+    final selectionInk = Theme.of(context).colorScheme.onPrimary;
 
     return Expanded(
       child: GestureDetector(
@@ -514,10 +513,17 @@ class _ThemeChoiceCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
           decoration: BoxDecoration(
-            color: selected ? selectedSurface : Colors.white,
+            color: selected
+                ? selectionAccent
+                : (darkUi ? NovynTheme.settingsDarkCard : Colors.white),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected ? selectionAccent : const Color(0xFFE8DED5),
+              color: selected
+                  ? selectionAccent
+                  : NovynTheme.settingsCardOutline(
+                      context,
+                      lightColor: const Color(0xFFE8DED5),
+                    ),
               width: selected ? 2 : 1,
             ),
           ),
@@ -612,7 +618,7 @@ class _ThemeChoiceCard extends StatelessWidget {
                     Icon(
                       Icons.check_rounded,
                       size: 15,
-                      color: const Color(0xFF211829),
+                      color: selected ? selectionInk : Theme.of(context).colorScheme.onSurface,
                     ),
                     const SizedBox(width: 4),
                   ],
@@ -622,8 +628,10 @@ class _ThemeChoiceCard extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: selected
-                          ? (dark ? Colors.white : const Color(0xFF1A1730))
-                          : (dark ? const Color(0xFF8F8BA0) : const Color(0xFF646078)),
+                          ? selectionInk
+                          : (darkUi
+                              ? Theme.of(context).colorScheme.onSurface
+                              : const Color(0xFF646078)),
                     ),
                   ),
                 ],

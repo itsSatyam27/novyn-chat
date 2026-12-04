@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../services/settings_service.dart';
+import '../../../theme/novyn_theme.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 const _accessibilityChannel = MethodChannel('com.example.novyn/accessibility');
@@ -69,11 +70,11 @@ class AccessibilityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final level = _fontLevel(settings.fontSize);
-    const fontCardFill = Color(0xFFDEDBFF);
-    const highContrastFill = Color(0xFFFFE79C);
-    const reduceMotionFill = Color(0xFFC6EFDE);
+    final fontCardFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFDEDBFF));
+    final highContrastFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFFFE79C));
+    final reduceMotionFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFC6EFDE));
     const iconFill = Colors.white;
-    const darkInk = Color(0xFF211829);
+    final darkInk = Theme.of(context).colorScheme.onSurface;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -157,7 +158,7 @@ class AccessibilityScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Material(
-              color: Colors.white,
+              color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
               borderRadius: BorderRadius.circular(24),
               child: InkWell(
                 onTap: () {
@@ -170,7 +171,7 @@ class AccessibilityScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: const Color(0xFF211829),
+                      color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFF211829)),
                       width: settings.highContrast ? 2 : 1.2,
                     ),
                   ),
@@ -188,8 +189,7 @@ class AccessibilityScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded,
-                          color: const Color(0xFF211829)),
+                      Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurface),
                     ],
                   ),
                 ),
@@ -203,11 +203,9 @@ class AccessibilityScreen extends StatelessWidget {
 
   static BoxDecoration _surfaceDecoration(BuildContext context, Color fill) {
     return BoxDecoration(
-      color: fill,
+      color: NovynTheme.settingsCardSurface(context, lightColor: fill),
       borderRadius: BorderRadius.circular(26),
-      border: Border.all(
-        color: const Color(0xFFE8DED5),
-      ),
+      border: Border.all(color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5))),
     );
   }
 
@@ -269,10 +267,13 @@ class _FontSizeChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const foreground = Color(0xFF211829);
-    const selectedForeground = Colors.white;
+    final colors = Theme.of(context).colorScheme;
+    final foreground = colors.onSurface;
+    final selectedForeground = colors.onPrimary;
     return Material(
-      color: selected ? const Color(0xFF211829) : Colors.white,
+      color: selected
+          ? colors.primary
+          : NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -284,9 +285,12 @@ class _FontSizeChoice extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected
-                  ? const Color(0xFF211829)
-                  : const Color(0xFFE8DED5),
-              width: selected ? 1.4 : 1,
+                  ? colors.primary
+                  : NovynTheme.settingsCardOutline(
+                      context,
+                      lightColor: const Color(0xFFE8DED5),
+                    ),
+              width: selected ? 1.6 : 1,
             ),
           ),
           child: Column(
@@ -345,11 +349,9 @@ class _ToggleSurface extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.fromLTRB(16, 14, 14, 15),
       decoration: BoxDecoration(
-        color: fill,
+        color: NovynTheme.settingsCardSurface(context, lightColor: fill),
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: const Color(0xFFE8DED5),
-        ),
+        border: Border.all(color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +388,7 @@ class _ToggleSurface extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              color: const Color(0xFF211829),
+              color: theme.colorScheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
@@ -422,7 +424,7 @@ class _ScreenHeader extends StatelessWidget {
                 width: 48,
                 height: 48,
                 child: Icon(Icons.arrow_back_ios_new_rounded,
-                    size: 18, color: const Color(0xFF211829)),
+                    size: 18, color: theme.colorScheme.onSurface),
               ),
             ),
           ),
@@ -431,7 +433,7 @@ class _ScreenHeader extends StatelessWidget {
             child: Text(
               title,
               style: TextStyle(
-                color: const Color(0xFF211829),
+                color: theme.colorScheme.onSurface,
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -.4,

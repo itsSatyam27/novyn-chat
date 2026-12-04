@@ -11,6 +11,7 @@ import '../../../utils/quick_reaction_preferences.dart';
 import '../../../widgets/custom_emoji.dart';
 import '../../../widgets/novyn_alert.dart';
 import '../../../widgets/settings_feature_tile.dart';
+import '../../../widgets/novyn_page_route.dart';
 
 class ChatSettingsScreen extends StatefulWidget {
   const ChatSettingsScreen({super.key});
@@ -453,7 +454,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               height: 132,
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const BackupRestoreScreen()),
+                NovynPageRoute<void>(child: const BackupRestoreScreen(), settingsPage: true),
               ),
             ),
 

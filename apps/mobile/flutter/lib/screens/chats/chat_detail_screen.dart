@@ -7369,15 +7369,15 @@ class _AttachmentButton extends StatelessWidget {
       barrierDismissible: true,
       barrierLabel: 'Close attachments',
       barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: const Duration(milliseconds: 160),
       pageBuilder: (dialogContext, _, __) => _AttachmentPopover(
         onSelected: (value) => Navigator.of(dialogContext).pop(value),
       ),
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         final curve = CurvedAnimation(
           parent: animation,
-          curve: Curves.elasticOut,
-          reverseCurve: Curves.easeOutCubic,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
         );
         final fade = CurvedAnimation(
           parent: animation,
@@ -7388,11 +7388,11 @@ class _AttachmentButton extends StatelessWidget {
           opacity: fade,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(0, .10),
+              begin: const Offset(0, .07),
               end: Offset.zero,
             ).animate(curve),
             child: ScaleTransition(
-              scale: Tween<double>(begin: .88, end: 1).animate(curve),
+              scale: Tween<double>(begin: .93, end: 1).animate(curve),
               alignment: Alignment.bottomLeft,
               child: child,
             ),

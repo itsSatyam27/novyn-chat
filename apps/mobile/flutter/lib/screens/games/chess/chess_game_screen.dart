@@ -41,7 +41,6 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   static const _whitePieces = 'KQRBNP';
   static const _blackPieces = 'kqrbnp';
 
-  final TextEditingController _chatController = TextEditingController();
   SocketService? _socket;
   Map<String, dynamic> _game = <String, dynamic>{};
   Timer? _clockTimer;
@@ -51,6 +50,10 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
   int get _now => _clockNow.value;
   StreamSubscription<Map<String, dynamic>>? _gameUpdateSubscription;
+  StreamSubscription<Map<String, dynamic>>? _chessQuickSignalSubscription;
+  final Map<String, Map<String, dynamic>> _quickSignalsByPlayer =
+      <String, Map<String, dynamic>>{};
+  final Map<String, Timer> _quickSignalTimers = <String, Timer>{};
   bool _lastSocketConnected = false;
   int? _selected;
   bool _busy = false;
@@ -170,6 +173,8 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       _lastSocketConnected = _socket!.isConnected;
       _socket!.addListener(_handleSocketConnectionState);
       _gameUpdateSubscription = _socket!.gameUpdateStream.listen(_handleGameUpdatePacket);
+      _chessQuickSignalSubscription =
+          _socket!.chessQuickSignalStream.listen(_handleChessQuickSignal);
       if (_voiceAllowed) {
         _socket!.onChessVoiceInviteCallback = _handleChessVoiceInvite;
         _socket!.onChessVoicePeerJoinedCallback = _handleChessVoicePeerJoined;
@@ -189,12 +194,17 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     _clockNow.dispose();
     _socket?.removeListener(_handleSocketConnectionState);
     unawaited(_gameUpdateSubscription?.cancel());
+    unawaited(_chessQuickSignalSubscription?.cancel());
+    for (final timer in _quickSignalTimers.values) {
+      timer.cancel();
+    }
+    _quickSignalTimers.clear();
+    _quickSignalsByPlayer.clear();
     _socket?.onChessVoiceInviteCallback = null;
     _socket?.onChessVoicePeerJoinedCallback = null;
     _socket?.onChessVoiceSignalCallback = null;
     _socket?.onChessVoicePeerLeftCallback = null;
     _stopChessVoice(updateUi: false);
-    _chatController.dispose();
     unawaited(SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]));
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     super.dispose();
@@ -238,6 +248,47 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     if (rawGame is Map) {
       _applyIncomingGame(Map<String, dynamic>.from(rawGame));
     }
+  }
+
+  void _handleChessQuickSignal(Map<String, dynamic> packet) {
+    if (!mounted || _offlineBot) return;
+    final isRandom = widget.randomSessionId?.trim().isNotEmpty == true;
+    final expectedId = isRandom ? widget.randomSessionId : widget.messageId;
+    final receivedId =
+        (isRandom ? packet['sessionId'] : packet['messageId'])?.toString() ?? '';
+    if (expectedId == null || expectedId.isEmpty || receivedId != expectedId) {
+      return;
+    }
+
+    final sender =
+        packet['from']?.toString().trim().toLowerCase() ?? '';
+    final white = (_data['white'] ?? _data['player1'])
+            ?.toString()
+            .trim()
+            .toLowerCase() ??
+        '';
+    final black = (_data['black'] ?? _data['player2'])
+            ?.toString()
+            .trim()
+            .toLowerCase() ??
+        '';
+    if (sender.isEmpty || (sender != white && sender != black)) return;
+
+    final kind = packet['kind']?.toString() ?? '';
+    final content = packet['content']?.toString().trim() ?? '';
+    if (!const {'message', 'reaction'}.contains(kind) || content.isEmpty) {
+      return;
+    }
+
+    _quickSignalTimers.remove(sender)?.cancel();
+    setState(() {
+      _quickSignalsByPlayer[sender] = Map<String, dynamic>.from(packet);
+    });
+    _quickSignalTimers[sender] = Timer(const Duration(milliseconds: 2600), () {
+      _quickSignalTimers.remove(sender);
+      if (!mounted) return;
+      setState(() => _quickSignalsByPlayer.remove(sender));
+    });
   }
 
   void _applyIncomingGame(Map<String, dynamic> latest) {
@@ -729,34 +780,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     if (leave == true && mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _sendChat() async {
-    final text = _chatController.text.trim();
-    if (text.isEmpty || _sendingChat) return;
-    setState(() => _sendingChat = true);
-    try {
-      final socket = _socket ?? context.read<SocketService>();
-      final sessionId = widget.randomSessionId;
-      if (sessionId != null && sessionId.isNotEmpty) {
-        await socket.sendRandomGameChat(sessionId, text);
-      } else if (widget.peerUsername.trim().isNotEmpty) {
-        await socket.sendChessQuickMessage(widget.peerUsername, text);
-      } else {
-        throw StateError('This Chess match has no active chat recipient.');
-      }
-      _chatController.clear();
-    } catch (error) {
-      if (mounted) {
-        final message = error is StateError
-            ? error.message.toString()
-            : 'Message could not be sent. Please retry.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _sendingChat = false);
-    }
-  }
+
 
   bool _matchesChessVoiceMatch(Map<String, dynamic> packet) {
     return _voiceAllowed &&
@@ -1012,6 +1036,12 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             .toLowerCase() ==
         _user;
     final name = _playerName(white);
+    final playerKey = (white ? (_data['white'] ?? _data['player1']) : (_data['black'] ?? _data['player2']))
+            ?.toString()
+            .trim()
+            .toLowerCase() ??
+        '';
+    final quickSignal = _quickSignalsByPlayer[playerKey];
     final cardBackground = white
         ? (dark ? colors.surfaceContainerHighest : Colors.white)
         : const Color(0xFF17171D);
@@ -1027,7 +1057,10 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             : const Color(0xFF292D36);
     final timerForeground = active || !white ? Colors.white : colors.onSurface;
 
-    return Container(
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
       width: double.infinity,
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1150,6 +1183,60 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             ),
           ),
         ],
+      ),
+        ),
+        if (quickSignal != null)
+          Positioned(
+            left: 68,
+            right: 10,
+            top: -42,
+            child: _quickSignalBubble(quickSignal, accent),
+          ),
+      ],
+    );
+  }
+
+  Widget _quickSignalBubble(Map<String, dynamic> signal, Color accent) {
+    final isReaction = signal['kind'] == 'reaction';
+    final content = signal['content']?.toString() ?? '';
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Material(
+        color: accent,
+        elevation: 5,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: isReaction ? 12 : 13,
+            vertical: isReaction ? 5 : 8,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!isReaction) ...[
+                const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: Colors.white,
+                  size: 14,
+                ),
+                const SizedBox(width: 7),
+              ],
+              Flexible(
+                child: Text(
+                  content,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: isReaction ? 24 : 12.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1370,9 +1457,41 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   }
 
   Future<void> _sendQuickChat(String text) async {
-    if (_sendingChat || text.trim().isEmpty) return;
-    _chatController.text = text;
-    await _sendChat();
+    await _sendChessQuickSignal(text, kind: 'message');
+  }
+
+  Future<void> _sendQuickReaction(String emoji) async {
+    await _sendChessQuickSignal(emoji, kind: 'reaction');
+  }
+
+  Future<void> _sendChessQuickSignal(
+    String content, {
+    required String kind,
+  }) async {
+    if (_sendingChat || content.trim().isEmpty) return;
+    setState(() => _sendingChat = true);
+    try {
+      final socket = _socket ?? context.read<SocketService>();
+      final isRandomMatch = widget.randomSessionId?.trim().isNotEmpty == true;
+      await socket.sendChessQuickSignal(
+        sessionId: isRandomMatch ? widget.randomSessionId : null,
+        messageId: isRandomMatch ? null : widget.messageId,
+        peerUsername: isRandomMatch ? null : widget.peerUsername,
+        kind: kind,
+        content: content,
+      );
+    } catch (error) {
+      if (mounted) {
+        final message = error is StateError
+            ? error.message.toString()
+            : 'Signal could not be sent. Please retry.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sendingChat = false);
+    }
   }
 
   Widget _rightPanel(
@@ -1443,7 +1562,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                               spacing: 5, runSpacing: 8,
                               children: quickReactions.map((emoji) => InkWell(
                                 borderRadius: BorderRadius.circular(16),
-                                onTap: sending ? null : () => _sendQuickChat(emoji),
+                                onTap: sending ? null : () => _sendQuickReaction(emoji),
                                 child: Container(
                                   width: 44, height: 44,
                                   alignment: Alignment.center,

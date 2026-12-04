@@ -12,6 +12,7 @@ import 'active_sessions_screen.dart';
 import 'email_password_screen.dart';
 import 'blocked_users_screen.dart';
 import '../../../theme/novyn_theme.dart';
+import '../../../widgets/novyn_page_route.dart';
 import '../../../widgets/settings_feature_tile.dart';
 import 'package:novyn/services/haptic_service.dart';
 
@@ -78,8 +79,9 @@ class SecurityPrivacyScreen extends StatelessWidget {
                   height: 136,
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const SecurityPrivacyScreen(category: 'privacy'),
+                    NovynPageRoute<void>(
+                      child: const SecurityPrivacyScreen(category: 'privacy'),
+                      settingsPage: true,
                     ),
                   ),
                 ),
@@ -97,7 +99,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         tint: const Color(0xFFC9DEFF),
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const AccountInfoScreen()),
+                          NovynPageRoute<void>(child: const AccountInfoScreen(), settingsPage: true),
                         ),
                       ),
                     ),
@@ -109,7 +111,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         tint: const Color(0xFFF9C9DD),
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const ActiveSessionsScreen()),
+                          NovynPageRoute<void>(child: const ActiveSessionsScreen(), settingsPage: true),
                         ),
                       ),
                     ),
@@ -125,7 +127,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         tint: const Color(0xFFE2D9FF),
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const TwoFactorScreen()),
+                          NovynPageRoute<void>(child: const TwoFactorScreen(), settingsPage: true),
                         ),
                       ),
                     ),
@@ -172,8 +174,9 @@ class SecurityPrivacyScreen extends StatelessWidget {
                         ),
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(
-                            builder: (_) => const SetupPinScreen(isChanging: true),
+                          NovynPageRoute<bool>(
+                            child: const SetupPinScreen(isChanging: true),
+                            settingsPage: true,
                           ),
                         ),
                       ),
@@ -427,7 +430,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
       if (settings.appLockPin == null) {
         final success = await Navigator.push<bool>(
           context,
-          MaterialPageRoute(builder: (_) => const SetupPinScreen()),
+          NovynPageRoute<bool>(child: const SetupPinScreen(), settingsPage: true),
         );
         if (success == true) {
           await settings.setAppLockEnabled(true);
@@ -438,8 +441,9 @@ class SecurityPrivacyScreen extends StatelessWidget {
     } else {
       final verified = await Navigator.push<bool>(
         context,
-        MaterialPageRoute(
-          builder: (_) => const SetupPinScreen(isVerifyingOnly: true),
+        NovynPageRoute<bool>(
+          child: const SetupPinScreen(isVerifyingOnly: true),
+          settingsPage: true,
         ),
       );
       if (verified == true) {
@@ -460,7 +464,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
   void _showBlockedUsers(BuildContext context, SocketService socket) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const BlockedUsersScreen()),
+      NovynPageRoute<void>(child: const BlockedUsersScreen(), settingsPage: true),
     );
   }
 

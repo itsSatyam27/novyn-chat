@@ -187,6 +187,12 @@ class NovynTheme {
     );
   }
 
+  static const Color settingsDarkCard = Color(0xFF252233);
+  static const Color settingsDarkCardBorder = Color(0xFF403A50);
+  static Color settingsCardSurface(BuildContext context, {required Color lightColor}) =>
+      Theme.of(context).brightness == Brightness.dark ? settingsDarkCard : lightColor;
+  static Color settingsCardOutline(BuildContext context, {required Color lightColor}) =>
+      Theme.of(context).brightness == Brightness.dark ? settingsDarkCardBorder : lightColor;
   // ── Semantic color helpers (use these in screens) ─────────────────────────
   /// Card / tile background
   static Color cardBg(BuildContext context) =>

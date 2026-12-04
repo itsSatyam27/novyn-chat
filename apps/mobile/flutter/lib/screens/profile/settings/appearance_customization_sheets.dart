@@ -129,15 +129,20 @@ class _ChoiceTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    const baseSurface = Colors.white;
-    const selectedSurface = Color(0xFFFFE79C);
-    const selectedInk = Color(0xFF211829);
+    final colors = Theme.of(context).colorScheme;
     final border = selected
-      ? selectedInk
-      : const Color(0xFFE8DED5);
-    return Material(color: selected
-      ? selectedSurface
-      : baseSurface,
+        ? colors.primary
+        : NovynTheme.settingsCardOutline(
+            context,
+            lightColor: const Color(0xFFE8DED5),
+          );
+    return Material(
+      color: selected
+          ? colors.primary
+          : NovynTheme.settingsCardSurface(
+              context,
+              lightColor: Colors.white,
+            ),
       borderRadius: BorderRadius.circular(21),
       child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(21),
         child: AnimatedContainer(duration: const Duration(milliseconds: 180), padding: const EdgeInsets.all(10),
@@ -149,8 +154,12 @@ class _ChoiceTile extends StatelessWidget {
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFF211829), fontSize: 13.5,
-                  height: 1.18, fontWeight: FontWeight.w700))),
+                style: TextStyle(
+                  color: selected ? colors.onPrimary : colors.onSurface,
+                  fontSize: 13.5,
+                  height: 1.18,
+                  fontWeight: FontWeight.w700,
+                ))),
               const SizedBox(width: 5),
               _SelectionMark(selected: selected),
             ]),
@@ -165,12 +174,23 @@ class _SelectionMark extends StatelessWidget {
   final bool selected;
   @override
   Widget build(BuildContext context) {
-    const c = Color(0xFF211829);
-    return AnimatedContainer(duration: const Duration(milliseconds: 160), width: 27, height: 27,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? c : Colors.transparent,
-        border: Border.all(color: selected ? c : const Color(0xFF9B96A2),
-          width: selected ? 1 : 1.6)),
-      child: selected ? const Icon(Icons.check_rounded, color: Colors.white, size: 17) : null);
+    final colors = Theme.of(context).colorScheme;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: 27,
+      height: 27,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected ? colors.onPrimary : Colors.transparent,
+        border: Border.all(
+          color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+          width: selected ? 1 : 1.6,
+        ),
+      ),
+      child: selected
+          ? Icon(Icons.check_rounded, color: colors.primary, size: 17)
+          : null,
+    );
   }
 }
 
