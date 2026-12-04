@@ -59,7 +59,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                     title: 'Wi-Fi Networks',
                     icon: Icons.wifi_rounded,
                     tint: const Color(0xFFBDEEDC),
-                    height: 154,
+                    height: 142,
                     stackTrailing: true,
                     trailing: _whiteValuePill(
                       _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
@@ -74,7 +74,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                     title: 'Mobile data',
                     icon: Icons.smartphone_rounded,
                     tint: const Color(0xFFFFCBB8),
-                    height: 154,
+                    height: 142,
                     stackTrailing: true,
                     trailing: _whiteValuePill(
                       _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
@@ -92,7 +92,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               title: 'Media quality',
               icon: Icons.high_quality_outlined,
               tint: const Color(0xFFC9DEFF),
-              height: 144,
+              height: 132,
               trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
               onTap: () => _showQualityChoice(settings),
             ),
@@ -103,7 +103,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               title: 'Your downloads',
               icon: Icons.download_rounded,
               tint: const Color(0xFFE2D9FF),
-              height: 132,
+              height: 120,
               trailing: Container(
                 width: 38,
                 height: 38,
@@ -681,15 +681,6 @@ class _DeviceStorageCard extends StatelessWidget {
                 label: 'Temporary files & cache',
                 value: isReady ? _formatBytes(temporaryBytes) : '—',
                 ink: ink,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Installed size includes the base and split APK files. Android may report a different total because it also accounts for optimized system files.',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  height: 1.35,
-                  color: ink.withValues(alpha: 0.62),
-                ),
               ),
               const SizedBox(height: 18),
 
