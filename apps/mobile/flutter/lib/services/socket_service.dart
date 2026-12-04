@@ -224,7 +224,6 @@ class SocketService extends ChangeNotifier {
   UnmodifiableListView<Message>? _messagesView;
   String? _currentChatWith; // username for DMs or group ID for group chats
   bool _currentChatIsGroup = false;
-  bool _activeChatCaptureProtected = false;
   String _chatWallpaper = '';
   bool _chatWallpaperReady = false;
   String get chatWallpaper => _chatWallpaper;
@@ -373,7 +372,6 @@ class SocketService extends ChangeNotifier {
   bool get peerIsTyping => _peerIsTyping;
   bool get peerIsRecordingVoice => _peerIsRecordingVoice;
   String? get currentChatWith => _currentChatWith;
-  bool get activeChatCaptureProtected => _activeChatCaptureProtected;
 
   Map<String, dynamic>? randomGameFor(String sessionId) {
     final game = _randomGames[sessionId];
@@ -1028,7 +1026,6 @@ class SocketService extends ChangeNotifier {
       final username = data['username']?.toString() ?? '';
       if (username.toLowerCase() != _currentChatWith!.toLowerCase()) return;
       final protected = data['protected'] == true;
-      _activeChatCaptureProtected = protected;
       unawaited(SecurityService.setSafeMode(protected));
     });
     _socket!.on('block_updated', (data) {
@@ -2636,7 +2633,6 @@ class SocketService extends ChangeNotifier {
 
     // Ask the server whether this chat partner has enabled account-level
     // screenshot protection. Only their preference protects this conversation.
-    _activeChatCaptureProtected = false;
     unawaited(SecurityService.setSafeMode(false));
     final connection = _socket;
     connection?.emit('set_active_chat',
@@ -2650,7 +2646,6 @@ class SocketService extends ChangeNotifier {
         final protected = result is Map &&
             result['ok'] == true &&
             result['protected'] == true;
-        _activeChatCaptureProtected = protected;
         unawaited(SecurityService.setSafeMode(protected));
       });
     }
@@ -2715,7 +2710,6 @@ class SocketService extends ChangeNotifier {
     _chatHistoryTarget = null;
     _currentChatWith = null;
     _currentChatIsGroup = false;
-    _activeChatCaptureProtected = false;
     unawaited(SecurityService.setSafeMode(false));
     _messages = [];
     _peerIsTyping = false;
