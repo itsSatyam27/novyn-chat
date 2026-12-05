@@ -674,7 +674,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                           Text(
                             displayName.isNotEmpty
                                 ? displayName
-                                : '@\${user.username}',
+                                : '@' + user.username,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -767,7 +767,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         Text(
                           displayName.isNotEmpty
                               ? displayName
-                              : '@\${user.username}',
+                              : '@' + user.username,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
@@ -841,7 +841,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  displayName.isNotEmpty ? displayName : '@\${user.username}',
+                  displayName.isNotEmpty ? displayName : '@' + user.username,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
