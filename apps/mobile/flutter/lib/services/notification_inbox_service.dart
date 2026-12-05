@@ -304,7 +304,7 @@ class NotificationInboxService extends ChangeNotifier {
                   ? 'call:$eventId'
                   : 'call:${caller.toLowerCase()}:${createdAt.millisecondsSinceEpoch}',
           category: InboxNotificationCategory.call,
-          type: 'missed_call',
+          type: isVideo ? 'missed_video_call' : 'missed_voice_call',
           title: isVideo ? 'Missed video call' : 'Missed call',
           body: caller,
           createdAt: createdAt,
