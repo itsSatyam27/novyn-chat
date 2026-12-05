@@ -339,6 +339,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     context,
                     icon: Icons.cloud_upload_outlined,
                     title: 'Google Drive',
+                    background: dark ? const Color(0xFF28483F) : const Color(0xFFC5EFDE),
                     onTap: () => _drive(restore: false),
                   ),
                 ),
@@ -348,6 +349,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     context,
                     icon: Icons.upload_rounded,
                     title: 'Backup file',
+                    background: dark ? const Color(0xFF28483F) : const Color(0xFFC5EFDE),
                     onTap: () => _file(restore: false),
                   ),
                 ),
@@ -363,6 +365,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     context,
                     icon: Icons.cloud_download_outlined,
                     title: 'Google Drive',
+                    background: dark ? const Color(0xFF583A32) : const Color(0xFFF7CBB9),
                     onTap: () => _drive(restore: true),
                   ),
                 ),
@@ -372,6 +375,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     context,
                     icon: Icons.download_rounded,
                     title: 'Backup file',
+                    background: dark ? const Color(0xFF583A32) : const Color(0xFFF7CBB9),
                     onTap: () => _file(restore: true),
                   ),
                 ),
@@ -380,18 +384,14 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             const SizedBox(height: 20),
             _heading(context, 'Encryption identity'),
             const SizedBox(height: 12),
-            _actionCard(context, [
-              _ActionItem(
-                Icons.cloud_upload_outlined,
-                'Protect encryption identity',
-                () => _identity(restore: false),
-              ),
-              _ActionItem(
-                Icons.key_rounded,
-                'Restore encryption identity',
-                () => _identity(restore: true),
-              ),
-            ]),
+            _actionCard(
+              context,
+              [
+                _ActionItem(Icons.cloud_upload_outlined, 'Protect', () => _identity(restore: false)),
+                _ActionItem(Icons.key_rounded, 'Restore', () => _identity(restore: true)),
+              ],
+              background: dark ? const Color(0xFF594A25) : const Color(0xFFFFE69A),
+            ),
             if (_working && (_backupProgress == null || _backupProgress!.completed)) ...[
               const SizedBox(height: 20),
               LinearProgressIndicator(borderRadius: BorderRadius.circular(8)),
