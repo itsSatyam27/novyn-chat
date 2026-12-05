@@ -69,6 +69,7 @@ typedef IncomingMessageCallback = void Function(
   String body,
   bool isGroup,
   bool mentionOrReply,
+  String messageId,
 );
 
 class SocketService extends ChangeNotifier {
@@ -1338,6 +1339,7 @@ class SocketService extends ChangeNotifier {
           msg.text,
           isGroupMessage,
           mentionOrReply,
+          msgId,
         );
         // Sound and vibration remain independent user preferences.
         if (!(notificationsMuted?.call(chatPartner) ?? false)) {
