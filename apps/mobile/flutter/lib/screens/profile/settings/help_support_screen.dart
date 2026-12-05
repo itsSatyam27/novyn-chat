@@ -618,8 +618,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       leading: Container(
                         width: 40,
                         height: 40,
-                        decoration: const BoxDecoration(color: Color(0xFFE6DDFB), shape: BoxShape.circle),
-                        child: Icon(entry.icon, color: const Color(0xFF211728), size: 19),
+                        decoration: BoxDecoration(
+                          color: entry.accent.withValues(alpha: .13),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(entry.icon, color: entry.accent, size: 19),
                       ),
                       title: Text(
                         entry.title,
