@@ -173,6 +173,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       ),
                       Switch.adaptive(
                         value: _dailyEnabled,
+                        activeTrackColor: const Color(0xFFE77D52),
+                        activeThumbColor: Colors.white,
                         onChanged: _working ? null : _setDailyBackup,
                       ),
                     ],
@@ -439,8 +441,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     required String label,
     required IconData icon,
   }) {
-    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final selected = _networkPreference == value;
+    final unselected = dark ? Colors.white70 : const Color(0xFF5B5664);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -451,13 +454,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? colors.primary : Colors.transparent,
+            color: selected ? const Color(0xFF211728) : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: selected ? Colors.white : colors.onSurfaceVariant),
+              Icon(icon, size: 18, color: selected ? Colors.white : unselected),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(
@@ -465,7 +468,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   style: TextStyle(
-                    color: selected ? Colors.white : colors.onSurfaceVariant,
+                    color: selected ? Colors.white : unselected,
                     fontSize: 11.5,
                     height: 1.1,
                     fontWeight: FontWeight.w800,
@@ -478,61 +481,6 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       ),
     );
   }
-
-  Widget _backupGridTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: _working ? null : onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          height: 124,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: colors.outlineVariant.withValues(alpha: .25)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: dark ? colors.primary.withValues(alpha: .17) : const Color(0xFFEDE9FC),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(icon, color: colors.primary, size: 26),
-              ),
-              const Spacer(),
-              Text(
-                title,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _backupIcon(IconData icon, Color foreground, Color background) => Container(
-    width: 52, height: 52,
-    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(18)),
-    child: Icon(icon, color: foreground, size: 25),
-  );
 
   Widget _heading(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.only(left: 2),
