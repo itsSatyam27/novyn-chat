@@ -71,11 +71,12 @@ class SecurityPrivacyScreen extends StatelessWidget {
             ] else ...[
               if (category == null) ...[
                 _sectionHeader('MANAGE'),
-                SettingsFeatureTile(
+                _wideFeatureTile(
+                  context,
                   title: 'Privacy Controls',
                   icon: Icons.visibility_outlined,
                   tint: const Color(0xFFBDEEDC),
-                  height: 128,
+                  height: 82,
                   onTap: () => Navigator.push(
                     context,
                     NovynPageRoute<void>(
@@ -149,7 +150,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                   context,
                   title: 'Blocked users',
                   icon: Icons.block_outlined,
-                  tint: const Color(0xFFF9C9DD),
+                  tint: const Color(0xFFBDEEDC),
                   height: 82,
                   onTap: () => _showBlockedUsers(context),
                 ),
@@ -288,28 +289,30 @@ class SecurityPrivacyScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 9),
-            if (enabled) ...[
-              _appLockAction(
-                context,
-                icon: Icons.timer_outlined,
-                title: 'Auto-lock',
-                subtitle: _lockTimeoutLabel(settings.appLockTimeout),
-                onTap: () => _showAutoLockChoice(context, settings),
-              ),
-              const SizedBox(height: 7),
-              _appLockAction(
-                context,
-                icon: Icons.password_rounded,
-                title: 'Change PIN',
-                onTap: () => Navigator.push(
-                  context,
-                  NovynPageRoute<bool>(
-                    child: const SetupPinScreen(isChanging: true),
-                    settingsPage: true,
-                  ),
-                ),
-              ),
-            ],
+            _appLockAction(
+              context,
+              icon: Icons.timer_outlined,
+              title: 'Auto-lock',
+              subtitle: _lockTimeoutLabel(settings.appLockTimeout),
+              enabled: enabled,
+              onTap: enabled ? () => _showAutoLockChoice(context, settings) : null,
+            ),
+            const SizedBox(height: 7),
+            _appLockAction(
+              context,
+              icon: Icons.password_rounded,
+              title: 'Change PIN',
+              enabled: enabled,
+              onTap: enabled
+                  ? () => Navigator.push(
+                        context,
+                        NovynPageRoute<bool>(
+                          child: const SetupPinScreen(isChanging: true),
+                          settingsPage: true,
+                        ),
+                      )
+                  : null,
+            ),
           ],
         ),
       ),
@@ -321,11 +324,17 @@ class SecurityPrivacyScreen extends StatelessWidget {
     required IconData icon,
     required String title,
     String? subtitle,
-    required VoidCallback onTap,
+    required bool enabled,
+    required VoidCallback? onTap,
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final actionColor = enabled
+        ? (dark ? const Color(0xFFF0EFFF) : const Color(0xFF29243F))
+        : (dark ? const Color(0xFF777486) : const Color(0xFF9A99A3));
     return Material(
-      color: dark ? const Color(0xFF29283A) : const Color(0xFFFFF8E8),
+      color: enabled
+          ? (dark ? const Color(0xFF29283A) : const Color(0xFFFFF8E8))
+          : (dark ? const Color(0xFF22212B) : const Color(0xFFECECF0)),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -334,20 +343,20 @@ class SecurityPrivacyScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: dark ? const Color(0xFFF0EFFF) : const Color(0xFF29243F)),
+              Icon(icon, size: 18, color: actionColor),
               const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(title, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B))),
+                    Text(title, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: actionColor)),
                     if (subtitle != null)
-                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: dark ? const Color(0xFFBDB8CF) : const Color(0xFF514B60))),
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: enabled ? (dark ? const Color(0xFFBDB8CF) : const Color(0xFF514B60)) : actionColor)),
                   ],
                 ),
               ),
-              if (subtitle != null) Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: dark ? const Color(0xFFBDB8CF) : const Color(0xFF514B60)),
+              if (subtitle != null) Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: actionColor),
             ],
           ),
         ),
