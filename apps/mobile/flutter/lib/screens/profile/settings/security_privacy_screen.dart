@@ -64,7 +64,6 @@ class SecurityPrivacyScreen extends StatelessWidget {
                 readReceipts: settings.readReceipts,
                 socket: socket,
                 settings: settings,
-                onBlocked: () => _showBlockedUsers(context, socket),
                 onStealthModeChanged: (enabled) =>
                     _setStealthMode(context, settings, enabled),
                 onDndChanged: settings.setDoNotDisturbEnabled,
@@ -85,8 +84,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-              ],
+                const SizedBox(height: 24),              ],
 
               if (category == null || category == 'security') ...[
                 _sectionHeader('SIGN-IN & DEVICE PROTECTION'),
@@ -147,6 +145,15 @@ class SecurityPrivacyScreen extends StatelessWidget {
 
               if (category == null || category == 'device' || category == 'danger') ...[
                 _sectionHeader('CHAT PRIVACY & ACCOUNT ACTIONS'),
+                _wideFeatureTile(
+                  context,
+                  title: 'Blocked users',
+                  icon: Icons.block_outlined,
+                  tint: const Color(0xFFF9C9DD),
+                  height: 82,
+                  onTap: () => _showBlockedUsers(context),
+                ),
+                const SizedBox(height: 10),
                 _wideFeatureTile(
                   context,
                   title: 'Delete Account',
@@ -623,7 +630,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
     }
   }
 
-  void _showBlockedUsers(BuildContext context, SocketService socket) {
+  void _showBlockedUsers(BuildContext context) {
     Navigator.push(
       context,
       NovynPageRoute<void>(child: const BlockedUsersScreen(), settingsPage: true),
@@ -872,7 +879,6 @@ class _PrivacyDashboard extends StatefulWidget {
     required this.readReceipts,
     required this.socket,
     required this.settings,
-    required this.onBlocked,
     required this.onStealthModeChanged,
     required this.onDndChanged,
   });
@@ -882,7 +888,6 @@ class _PrivacyDashboard extends StatefulWidget {
   final bool readReceipts;
   final SocketService socket;
   final SettingsService settings;
-  final VoidCallback onBlocked;
   final ValueChanged<bool> onStealthModeChanged;
   final ValueChanged<bool> onDndChanged;
 
@@ -1380,15 +1385,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
         ),
         const SizedBox(height: 20),
 
-        _privacyTile(
-          title: 'Blocked contacts',
-          icon: Icons.block_rounded,
-          tint: const Color(0xFFF9C9DD),
-          height: 92,
-          onTap: widget.onBlocked,
-        ),
-        const SizedBox(height: 26),
-        const Center(
+        const SizedBox(height: 26),        const Center(
           child: Text(
             'NOVYN · YOUR SPACE. YOUR PEOPLE.',
             style: TextStyle(

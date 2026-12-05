@@ -18,8 +18,6 @@ class ChatOverflowMenu extends StatelessWidget {
     required this.onChatSettings,
     this.messageRequestCount = 0,
     this.onMessageRequests,
-    this.onManageBuddies,
-    this.onBlockedUsers,
   });
 
   final int archivedCount;
@@ -34,8 +32,6 @@ class ChatOverflowMenu extends StatelessWidget {
   final VoidCallback onChatSettings;
   final int messageRequestCount;
   final VoidCallback? onMessageRequests;
-  final VoidCallback? onManageBuddies;
-  final VoidCallback? onBlockedUsers;
 
   void _show(BuildContext context) {
     showGeneralDialog<void>(
@@ -226,18 +222,6 @@ class ChatOverflowMenu extends StatelessWidget {
                               action: onMarkAllRead,
                             ),
                             divider(),
-                            if (onManageBuddies != null)
-                              item(
-                                icon: Icons.people_alt_outlined,
-                                title: 'Manage buddies',
-                                action: onManageBuddies!,
-                              ),
-                            if (onBlockedUsers != null)
-                              item(
-                                icon: Icons.block_outlined,
-                                title: 'Blocked users',
-                                action: onBlockedUsers!,
-                              ),
                             divider(),
                             item(
                               icon: Icons.tune_rounded,
