@@ -18,6 +18,7 @@ class NovynDock extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     this.unreadCount = 0,
+    this.requestCount = 0,
     this.updateAvailable = false,
     this.style = 'slide_pill',
     this.preview = false,
@@ -26,6 +27,7 @@ class NovynDock extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final int unreadCount;
+  final int requestCount;
   final bool updateAvailable;
   final String style;
   final bool preview;
