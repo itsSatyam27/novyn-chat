@@ -1463,8 +1463,13 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final recentChats = activeChats.where((chat) => !chat.isPinned).toList();
 
 
-    final canShowNewChatFab = _showNewChatFab && !_selectionMode &&
-        !_showingArchivedChats && !_showingLockedChats;
+    // Keep the + action in its normal dock position only. Hide it while
+    // the keyboard is visible instead of floating it above the keyboard.
+    final canShowNewChatFab = _showNewChatFab &&
+        keyboardInset <= 0 &&
+        !_selectionMode &&
+        !_showingArchivedChats &&
+        !_showingLockedChats;
 
     return WillPopScope(
       onWillPop: () async {
