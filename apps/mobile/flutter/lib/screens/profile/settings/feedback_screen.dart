@@ -81,7 +81,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       return;
     }
     if (email.isNotEmpty &&
-        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
       context.showNovynAlert(const SnackBar(
         content: Text('Enter a valid email address or leave it blank.'),
         behavior: SnackBarBehavior.floating,
