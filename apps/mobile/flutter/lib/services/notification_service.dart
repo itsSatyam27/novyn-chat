@@ -21,6 +21,7 @@ import 'settings_service.dart';
 import 'haptic_service.dart';
 import 'socket_service.dart';
 import 'friend_service.dart';
+import 'notification_inbox_service.dart';
 import '../screens/chats/chat_detail_screen.dart';
 import '../screens/calls/calls_screen.dart';
 import '../screens/calls/call_screen.dart';
@@ -144,6 +145,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: FirebaseConfiguration.options);
   ui.DartPluginRegistrant.ensureInitialized();
   final data = message.data;
+  await NotificationInboxService.recordPush(data);
   // FCM automatically posts notification-payload messages while Android is
   // backgrounded. Let the OS own those alerts; posting them again through
   // flutter_local_notifications creates two tray entries for one message.
@@ -465,6 +467,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     debugPrint(
         '[NovynNotifications] Message preview is disabled or content is hidden.');
   }
+
+  await NotificationInboxService.recordPush({...data, 'body': body});
 
   final plugin = FlutterLocalNotificationsPlugin();
   await plugin.initialize(const InitializationSettings(
@@ -1994,7 +1998,27 @@ class NotificationService {
       body,
       isGroup,
       mentionOrReply,
+      messageId,
     ) {
+      final account =
+          (_presenceAuth?.user?.username ?? _activeUsername ?? '').trim();
+      if (account.isNotEmpty && messageId.trim().isNotEmpty) {
+        final showPreview = (_settings?.messagePreview ?? true) &&
+            !(_settings?.hideNotificationContent ?? false);
+        unawaited(NotificationInboxService.instance.record(
+          account: account,
+          id: 'message:' + messageId,
+          category: InboxNotificationCategory.message,
+          type: 'message',
+          title: username,
+          body: showPreview
+              ? body
+              : (isGroup ? 'New group message' : 'You have a new message'),
+          username: username,
+          chatId: username,
+          isGroup: isGroup,
+        ));
+      }
       if (!context.mounted) return;
       final lifecycleState = WidgetsBinding.instance.lifecycleState;
       if (lifecycleState == AppLifecycleState.paused ||
@@ -2210,6 +2234,7 @@ class NotificationService {
   // ── Handle foreground message ─────────────────────────────────────────────
   static void _handleForegroundMessage(
       RemoteMessage message, BuildContext context) {
+    unawaited(NotificationInboxService.recordPush(message.data));
     final type = message.data['type'];
     if (type == 'game_invitation') {
       final appIsResumed =
@@ -2669,6 +2694,7 @@ class NotificationService {
     if (body.isEmpty || body == 'New message') {
       body = isGroup ? 'New group message' : 'You have a new message';
     }
+    await NotificationInboxService.recordPush({...data, 'body': body});
     await _showForegroundMessageNotification(
       sender,
       body,
@@ -3135,6 +3161,17 @@ class NotificationService {
     } finally {
       _openingCallIds.remove(callId);
     }
+  }
+
+  static Future<void> openInboxChat(
+    String username,
+    BuildContext context, {
+    bool isGroup = false,
+  }) =>
+      _openChatFromNotification(username, context, isGroup: isGroup);
+
+  static void openSocialInboxNotification(String type) {
+    _handleSocialTap(type);
   }
 
   static Future<void> _openChatFromNotification(
