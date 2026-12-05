@@ -22,10 +22,12 @@ class PeopleScreen extends StatefulWidget {
     super.key,
     this.isNewChatSheet = false,
     this.onOpenChat,
+    this.onOpenDiscover,
   });
 
   final bool isNewChatSheet;
   final ValueChanged<UserModel>? onOpenChat;
+  final VoidCallback? onOpenDiscover;
 
   @override
   State<PeopleScreen> createState() => _PeopleScreenState();
@@ -167,6 +169,12 @@ class _PeopleScreenState extends State<PeopleScreen> {
   }
 
   void _openDiscover() {
+    final onOpenDiscover = widget.onOpenDiscover;
+    if (onOpenDiscover != null) {
+      Navigator.of(context).pop();
+      onOpenDiscover();
+      return;
+    }
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const DiscoverScreen()),
     );
