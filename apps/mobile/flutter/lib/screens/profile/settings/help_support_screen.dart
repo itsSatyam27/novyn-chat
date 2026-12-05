@@ -680,7 +680,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     onTap: () => _openIssues(newBug: true),
                     external: true,
                     ink: ink,
-                    muted: muted,
                   ),
                   const SizedBox(width: 10),
                   _actionCard(
@@ -690,7 +689,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     cardColor: dark ? const Color(0xFF4C422E) : const Color(0xFFFFE69A),
                     onTap: _openFeedback,
                     ink: ink,
-                    muted: muted,
                   ),
                 ],
               ),
