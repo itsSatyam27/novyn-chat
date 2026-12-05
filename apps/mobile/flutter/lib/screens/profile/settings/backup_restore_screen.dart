@@ -535,50 +535,133 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   );
 
   Widget _heading(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(left: 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w600, letterSpacing: -.2)),
+    padding: const EdgeInsets.only(left: 2),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.45,
+      ),
+    ),
   );
 
-  BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
-    color: Theme.of(context).cardColor,
-    borderRadius: BorderRadius.circular(28),
-    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .25)),
+  Widget _backupGridTile(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required Color background,
+    required VoidCallback onTap,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFF5F0FA) : const Color(0xFF211728);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _working ? null : onTap,
+        borderRadius: BorderRadius.circular(28),
+        child: Container(
+          height: 74,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF322E3B) : Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: ink, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _backupIcon(IconData icon, Color foreground, Color background) => Container(
+    width: 52,
+    height: 52,
+    decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+    child: Icon(icon, color: foreground, size: 24),
   );
 
-  Widget _actionCard(BuildContext context, List<_ActionItem> items) => Container(
-    decoration: _cardDecoration(context),
-    child: Column(children: [
+  Widget _actionCard(
+    BuildContext context,
+    List<_ActionItem> items, {
+    required Color background,
+  }) => Row(
+    children: [
       for (var i = 0; i < items.length; i++) ...[
-        _actionRow(context, items[i]),
-        if (i != items.length - 1)
-          Padding(
-            padding: const EdgeInsets.only(left: 80, right: 16),
-            child: Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .55)),
-          ),
+        if (i > 0) const SizedBox(width: 12),
+        Expanded(child: _actionRow(context, items[i], background: background)),
       ],
-    ]),
+    ],
   );
 
-  Widget _actionRow(BuildContext context, _ActionItem item) {
-    final colors = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: _working ? null : item.onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        child: Row(children: [
-          Container(
-            width: 46, height: 46,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF3C4D6B) : const Color(0xFFF0F2FA), borderRadius: BorderRadius.circular(18)),
-            child: Icon(item.icon, color: colors.primary, size: 22),
+  Widget _actionRow(
+    BuildContext context,
+    _ActionItem item, {
+    required Color background,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFFFF7E7) : const Color(0xFF211728);
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: _working ? null : item.onTap,
+        child: Container(
+          height: 74,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF3F382C) : Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(item.icon, color: ink, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 16),
-          Expanded(child: Text(item.title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: colors.onSurface, fontWeight: FontWeight.w700))),
-          Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant, size: 22),
-        ]),
+        ),
       ),
     );
   }
