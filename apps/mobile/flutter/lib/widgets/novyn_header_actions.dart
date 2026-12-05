@@ -55,9 +55,13 @@ class NovynHeaderActions extends StatelessWidget {
                 height: 27,
                 color: accent.withValues(alpha: isDark ? .28 : .22),
               ),
-              for (final action in trailingActions!) ...[
-                SizedBox(width: 48, height: 46, child: action),
-                if (action != trailingActions!.last)
+              for (var index = 0; index < trailingActions!.length; index++) ...[
+                SizedBox(
+                  width: 48,
+                  height: 46,
+                  child: trailingActions![index],
+                ),
+                if (index < trailingActions!.length - 1)
                   Container(
                     width: 1,
                     height: 27,
