@@ -1456,6 +1456,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    // Read this above Scaffold: its FAB subtree may receive adjusted
+    // MediaQuery insets after Scaffold has consumed the keyboard inset.
+    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
     final isDecoy = context.watch<SettingsService>().decoyMode;
     final allChats = isDecoy ? <ChatPreview>[] : _filtered;
     final activeChats = allChats;
@@ -1701,7 +1704,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             child: Padding(
               // Keep the FAB near the lower-right edge while the keyboard is open.
               padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom > 0 ? 8 : 100,
+                bottom: keyboardInset > 0 ? 8 : 100,
               ),
               child: TapRegion(
                 onTapOutside: (_) {
