@@ -25,7 +25,6 @@ import '../people/discover_screen.dart';
 import '../people/received_friend_requests_screen.dart';
 import '../profile/settings/chat_settings_screen.dart';
 import '../notifications/notification_inbox_screen.dart';
-import '../profile/settings/blocked_users_screen.dart';
 import '../security/app_lock_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
@@ -1273,15 +1272,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     );
   }
 
-  void _openBlockedUsers() {
-    Navigator.of(context).push<void>(
-      NovynPageRoute<void>(
-        child: const BlockedUsersScreen(),
-        settingsPage: true,
-      ),
-    );
-  }
-
   void _openBuddyChat(UserModel user) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -1621,9 +1611,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                                 onSelectChats: _toggleSelectionMode,
                                 onMarkAllRead: _markAllChatsRead,
                                 onChatSettings: _openChatSettings,
-                                onManageBuddies: () =>
-                                    _openBuddyPicker(title: 'Buddies'),
-                                onBlockedUsers: _openBlockedUsers,
                               ),
                             ],
                     ),
