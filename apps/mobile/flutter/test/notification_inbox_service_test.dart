@@ -67,7 +67,7 @@ void main() {
         'novyn_notification_account': 'alice',
         'message_preview': false,
       });
-      await inbox.recordPush({
+      await NotificationInboxService.recordPush({
         'type': 'message',
         'recipient': 'alice',
         'chat': 'aarav',
