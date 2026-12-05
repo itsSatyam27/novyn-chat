@@ -6,7 +6,7 @@ import '../theme/novyn_theme.dart';
 import 'chats/chats_screen.dart';
 import 'calls/calls_screen.dart';
 import 'auth/auth_screen.dart';
-import 'people/people_screen.dart';
+import 'people/received_friend_requests_screen.dart';
 import 'games/home/games_screen.dart';
 import 'profile/profile_screen.dart';
 import '../services/auth_service.dart';
@@ -72,9 +72,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (widget.managePresence) {
       NotificationService.setSocialNotificationTapHandler((type) {
         if (!mounted) return;
-        // Friend-request events belong in Contacts; a group invitation belongs
-        // in Chats so the newly added group is immediately visible.
-        _onTabTap(type == 'group_invite' ? 0 : 1);
+        // Group invitations open Chats. Friend-request alerts now open the
+        // dedicated Requests screen from the Chats header.
+        _onTabTap(0);
+        if (type != 'group_invite') {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openFriendRequests();
+          });
+        }
       });
       NotificationService.setGroupNotificationTapHandler(() {
         if (mounted) _onTabTap(0);
@@ -97,11 +102,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       AppUpdateService.backgroundCheckFrequency,
       (_) => _runUpdateCheck(force: true),
     );
-    // Main navigation: Chats, Contacts, Games, Calls, Settings.
-    // Discover is opened from inside Contacts rather than taking a bottom-tab slot.
+    // Main navigation: Chats, Games, Calls, Settings.
+    // Buddy discovery and selection are opened from the Chats screen.
     _screens = [
-      ChatsScreen(onNavigateToPeople: () => _onTabTap(1)),
-      const PeopleScreen(),
+      const ChatsScreen(),
       const GamesScreen(),
       const CallsScreen(),
       const RepaintBoundary(child: ProfileScreen()),
@@ -182,6 +186,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         ),
       );
     });
+  }
+
+  void _openFriendRequests() {
+    final username = (_authService ?? context.read<AuthService>())
+            .user
+            ?.username
+            .trim() ??
+        '';
+    if (username.isEmpty || !mounted) return;
+    Navigator.of(context).push<void>(
+      NovynPageRoute<void>(
+        child: ReceivedFriendRequestsScreen(myUid: username),
+      ),
+    );
   }
 
   void _openAboutNovyn(BuildContext hostContext) {
@@ -545,7 +563,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                             selectedIndex: _selectedIndex,
                             onSelected: _onTabTap,
                             unreadCount: unreadCount,
-                            requestCount: socket.contacts.requests.length,
                             updateAvailable:
                                 AppUpdateService.instance.hasAvailableUpdate,
                             style: dockStyle,
