@@ -23,7 +23,6 @@ import '../people/create_group_screen.dart';
 import '../people/people_screen.dart';
 import '../people/discover_screen.dart';
 import '../people/received_friend_requests_screen.dart';
-import '../profile/settings/chat_settings_screen.dart';
 import '../notifications/notification_inbox_screen.dart';
 import '../security/app_lock_screen.dart';
 import 'starred_messages_screen.dart';
@@ -1173,13 +1172,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     );
   }
 
-  void _openChatSettings() {
-    Navigator.push(
-      context,
-      NovynPageRoute<void>(child: const ChatSettingsScreen()),
-    );
-  }
-
   void _openChat(ChatPreview chat) async {
     await Navigator.of(context).push<void>(
       NovynPageRoute<void>(
@@ -1476,6 +1468,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         return true;
       },
       child: Scaffold(
+      // MainScreen already resizes this tab above the keyboard. Prevent this
+      // nested Scaffold from applying a second keyboard inset to its FAB.
+      resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
       body: Listener(
         behavior: HitTestBehavior.translucent,
@@ -1610,7 +1605,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                                 onStarredMessages: _openStarredMessages,
                                 onSelectChats: _toggleSelectionMode,
                                 onMarkAllRead: _markAllChatsRead,
-                                onChatSettings: _openChatSettings,
                               ),
                             ],
                     ),

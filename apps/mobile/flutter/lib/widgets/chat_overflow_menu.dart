@@ -15,7 +15,6 @@ class ChatOverflowMenu extends StatelessWidget {
     required this.onStarredMessages,
     required this.onSelectChats,
     required this.onMarkAllRead,
-    required this.onChatSettings,
     this.messageRequestCount = 0,
     this.onMessageRequests,
   });
@@ -29,7 +28,6 @@ class ChatOverflowMenu extends StatelessWidget {
   final VoidCallback onStarredMessages;
   final VoidCallback onSelectChats;
   final VoidCallback onMarkAllRead;
-  final VoidCallback onChatSettings;
   final int messageRequestCount;
   final VoidCallback? onMessageRequests;
 
@@ -58,7 +56,6 @@ class ChatOverflowMenu extends StatelessWidget {
           Color(0xFF765DE0),
           Color(0xFFE0A52F),
           Color(0xFFDA9D26),
-          Color(0xFFD76E91),
         ];
         Widget item({
           required IconData icon,
@@ -71,7 +68,6 @@ class ChatOverflowMenu extends StatelessWidget {
             'Message requests' => iconTints[2],
             'Archived chats' || 'Locked chats' || 'Starred messages' => iconTints[3],
             'Select chats' || 'Mark all as read' => iconTints[6],
-            'Chat settings' => iconTints[8],
             _ => accent,
           };
           final iconFill = Color.lerp(
@@ -220,13 +216,6 @@ class ChatOverflowMenu extends StatelessWidget {
                               icon: Icons.done_all_rounded,
                               title: 'Mark all as read',
                               action: onMarkAllRead,
-                            ),
-                            divider(),
-                            divider(),
-                            item(
-                              icon: Icons.tune_rounded,
-                              title: 'Chat settings',
-                              action: onChatSettings,
                             ),
                           ],
                         ),
