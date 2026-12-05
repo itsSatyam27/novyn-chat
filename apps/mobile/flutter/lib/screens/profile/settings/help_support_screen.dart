@@ -4,8 +4,6 @@ import 'package:novyn/widgets/novyn_alert.dart';
 import '../../../theme/novyn_theme.dart';
 import 'feedback_screen.dart';
 
-const _appSupportEmail = 'novynchat.app@gmail.com';
-
 class _HelpEntry {
   const _HelpEntry(this.title, this.subtitle, this.detail, this.icon,
       this.accent, this.kind);
@@ -342,7 +340,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     required VoidCallback onTap,
     bool external = false,
     required Color ink,
-    required Color muted,
   }) {
     return Expanded(
       child: Material(
@@ -410,7 +407,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   Widget _topicItem(
     _HelpEntry entry,
     Color ink,
-    Color surface,
   ) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final tileColor = dark
@@ -674,7 +670,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     onTap: () => _openIssues(),
                     external: true,
                     ink: ink,
-                    muted: muted,
                   ),
                   const SizedBox(width: 10),
                   _actionCard(
@@ -710,7 +705,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   crossAxisSpacing: 10,
                   mainAxisExtent: 54,
                 ),
-                itemBuilder: (context, index) => _topicItem(_topics[index], ink, surface),
+                itemBuilder: (context, index) => _topicItem(_topics[index], ink),
               ),
               _section('Popular questions'),
               _faqList(ink, muted, surface, border),
