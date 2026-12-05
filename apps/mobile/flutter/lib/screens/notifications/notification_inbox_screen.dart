@@ -199,7 +199,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                     child: Text(
                       'Notifications',
                       style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w750,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: -1,
                       ),
                     ),
