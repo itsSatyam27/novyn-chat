@@ -470,7 +470,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final socket = context.read<SocketService>();
     // The Scaffold resizes its body above the keyboard. Keep the floating dock
     // out of that resized area while typing instead of letting it ride above it.
-    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final rootViewInsets = MediaQuery.viewInsetsOf(context);
+    final keyboardVisible = rootViewInsets.bottom > 0;
 
     return PopScope(
       // Let Android close the app only from the Chats tab. From every other
@@ -521,7 +522,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                                   curve: Curves.easeOut,
                                   child: TickerMode(
                                     enabled: isSelected,
-                                    child: _screens[index],
+                                    child: index == 0
+                                        ? Builder(
+                                            builder: (tabContext) => MediaQuery(
+                                              // The parent Scaffold resizes the tab viewport and
+                                              // consumes viewInsets. Restore the original keyboard
+                                              // inset for ChatsScreen so its FAB can dock to the
+                                              // keyboard edge instead of keeping the idle dock gap.
+                                              data: MediaQuery.of(tabContext).copyWith(
+                                                viewInsets: rootViewInsets,
+                                              ),
+                                              child: _screens[index],
+                                            ),
+                                          )
+                                        : _screens[index],
                                   ),
                                 ),
                               ),
