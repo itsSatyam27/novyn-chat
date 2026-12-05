@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +9,7 @@ import '../../services/notification_inbox_service.dart';
 import '../../services/notification_service.dart';
 import '../../theme/novyn_theme.dart';
 import '../calls/calls_screen.dart';
+import '../profile/settings/active_sessions_screen.dart';
 import '../profile/settings/notification_settings_screen.dart';
 
 enum _InboxFilter { all, messages, calls, requests }
@@ -19,7 +22,8 @@ class NotificationInboxScreen extends StatefulWidget {
       _NotificationInboxScreenState();
 }
 
-class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
+class _NotificationInboxScreenState extends State<NotificationInboxScreen>
+    with WidgetsBindingObserver {
   _InboxFilter _filter = _InboxFilter.all;
   final Set<String> _processing = <String>{};
   bool _loading = true;
@@ -30,6 +34,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _account = context.read<AuthService>().user?.username.trim() ?? '';
     _inbox.addListener(_onInboxChanged);
     _activateInbox();
@@ -49,7 +54,15 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _account.isNotEmpty) {
+      unawaited(_inbox.activate(_account));
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _inbox.removeListener(_onInboxChanged);
     super.dispose();
   }
@@ -92,6 +105,8 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
       case InboxNotificationCategory.activity:
         if (item.type == 'group_invite') {
           NotificationService.openSocialInboxNotification('group_invite');
+          Navigator.of(context, rootNavigator: true)
+              .popUntil((route) => route.isFirst);
         } else if (item.chatId.isNotEmpty) {
           await NotificationService.openInboxChat(
             item.chatId, context, isGroup: item.isGroup);
@@ -100,7 +115,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
       case InboxNotificationCategory.security:
         await Navigator.of(context).push<void>(
           MaterialPageRoute<void>(
-            builder: (_) => const NotificationSettingsScreen(),
+            builder: (_) => const ActiveSessionsScreen(),
           ),
         );
         return;
@@ -469,12 +484,12 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text.rich(TextSpan(children: [
-            const TextSpan(text: 'Missed call',
-                style: TextStyle(fontWeight: FontWeight.w800)),
+            TextSpan(text: item.title,
+                style: const TextStyle(fontWeight: FontWeight.w800)),
             TextSpan(text: ' – ${item.body}'),
           ]), style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: 5),
-          Text('Voice or video call · ${TimeOfDay.fromDateTime(item.createdAt.toLocal()).format(context)}',
+          Text('${item.type == 'missed_video_call' ? 'Video' : 'Voice'} call · ${TimeOfDay.fromDateTime(item.createdAt.toLocal()).format(context)}',
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
