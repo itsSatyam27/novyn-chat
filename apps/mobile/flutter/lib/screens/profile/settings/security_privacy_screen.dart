@@ -84,16 +84,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                SettingsFeatureTile(
-                  title: 'Blocked users',
-                  icon: Icons.block_outlined,
-                  tint: const Color(0xFFF9C9DD),
-                  height: 92,
-                  onTap: () => _showBlockedUsers(context),
-                ),
-                const SizedBox(height: 24),
-              ],
+                const SizedBox(height: 24),              ],
 
               if (category == null || category == 'security') ...[
                 _sectionHeader('SIGN-IN & DEVICE PROTECTION'),
@@ -154,6 +145,15 @@ class SecurityPrivacyScreen extends StatelessWidget {
 
               if (category == null || category == 'device' || category == 'danger') ...[
                 _sectionHeader('CHAT PRIVACY & ACCOUNT ACTIONS'),
+                _wideFeatureTile(
+                  context,
+                  title: 'Blocked users',
+                  icon: Icons.block_outlined,
+                  tint: const Color(0xFFF9C9DD),
+                  height: 82,
+                  onTap: () => _showBlockedUsers(context),
+                ),
+                const SizedBox(height: 10),
                 _wideFeatureTile(
                   context,
                   title: 'Delete Account',
