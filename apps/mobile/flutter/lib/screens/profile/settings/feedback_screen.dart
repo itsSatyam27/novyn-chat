@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:novyn/widgets/novyn_alert.dart';
 
 import '../../../services/api_service.dart';
-import '../../../services/auth_service.dart';
 import '../../../theme/novyn_theme.dart';
 
 class FeedbackScreen extends StatefulWidget {
@@ -30,18 +28,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   String _type = 'general';
   int _rating = 0;
   bool _sending = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _emailController.text.trim().isNotEmpty) return;
-      final accountEmail = context.read<AuthService>().user?.email.trim() ?? '';
-      if (accountEmail.isNotEmpty) {
-        setState(() => _emailController.text = accountEmail);
-      }
-    });
-  }
 
   @override
   void dispose() {
@@ -93,7 +79,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       } else if (adminSent) {
         statusText =
             'Your feedback was saved and delivered to the Novyn team. No email receipt was sent.';
-      } else if (receiptSent) {
+      } else if (receiptSent && email.isNotEmpty) {
         statusText =
             'Your feedback was saved. A receipt was sent to $email, but the team email could not be delivered right now.';
       } else {
@@ -444,9 +430,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   ),
                 ),
                 decoration: InputDecoration(
+                  filled: false,
+                  fillColor: Colors.transparent,
                   hintText: 'Tell us what is on your mind...',
                   hintStyle: TextStyle(color: muted, fontSize: 14.5),
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
                   contentPadding: const EdgeInsets.fromLTRB(17, 17, 17, 10),
                 ),
               ),
@@ -467,10 +458,15 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 autofillHints: const [AutofillHints.email],
                 style: TextStyle(color: ink, fontSize: 14.5),
                 decoration: InputDecoration(
-                  hintText: 'Email address',
+                  filled: false,
+                  fillColor: Colors.transparent,
+                  hintText: 'Email address (optional)',
                   hintStyle: TextStyle(color: muted, fontSize: 14.5),
                   prefixIcon: Icon(Icons.mail_outline_rounded, color: muted, size: 21),
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
                 ),
               ),
