@@ -18,7 +18,14 @@ import 'discover_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 class PeopleScreen extends StatefulWidget {
-  const PeopleScreen({super.key});
+  const PeopleScreen({
+    super.key,
+    this.isNewChatSheet = false,
+    this.onOpenChat,
+  });
+
+  final bool isNewChatSheet;
+  final ValueChanged<UserModel>? onOpenChat;
 
   @override
   State<PeopleScreen> createState() => _PeopleScreenState();
@@ -166,6 +173,12 @@ class _PeopleScreenState extends State<PeopleScreen> {
   }
 
   void _openChat(UserModel user) {
+    final onOpenChat = widget.onOpenChat;
+    if (onOpenChat != null) {
+      Navigator.of(context).pop();
+      onOpenChat(user);
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -211,7 +224,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Buddy',
+                      widget.isNewChatSheet ? 'New chat' : 'Buddy',
                       style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 36,
@@ -242,16 +255,18 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         _searchFocusNode.unfocus();
                       }
                     },
-                    trailingAction: StreamBuilder<int>(
-                      stream: friends.pendingRequestsCountStream(myUid),
-                      builder: (context, requestSnapshot) {
-                        return _buildContactsOverflowMenu(
-                          theme: Theme.of(context),
-                          requestCount: requestSnapshot.data ?? 0,
-                          myUid: myUid,
-                        );
-                      },
-                    ),
+                    trailingAction: widget.isNewChatSheet
+                        ? null
+                        : StreamBuilder<int>(
+                            stream: friends.pendingRequestsCountStream(myUid),
+                            builder: (context, requestSnapshot) {
+                              return _buildContactsOverflowMenu(
+                                theme: Theme.of(context),
+                                requestCount: requestSnapshot.data ?? 0,
+                                myUid: myUid,
+                              );
+                            },
+                          ),
                   ),
                 ],
               ),
