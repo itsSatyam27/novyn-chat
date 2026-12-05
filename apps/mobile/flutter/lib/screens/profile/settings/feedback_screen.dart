@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:novyn/widgets/novyn_alert.dart';
 
 import '../../../services/api_service.dart';
-import '../../../services/auth_service.dart';
 import '../../../theme/novyn_theme.dart';
 
 class FeedbackScreen extends StatefulWidget {
