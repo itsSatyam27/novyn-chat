@@ -1239,6 +1239,21 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     _applyFilters();
   }
 
+  void _closeSearch() {
+    if (!_isSearchVisible &&
+        !_searchFocusNode.hasFocus &&
+        _search.isEmpty) {
+      return;
+    }
+    _searchFocusNode.unfocus();
+    _searchController.clear();
+    _search = '';
+    if (_isSearchVisible && mounted) {
+      setState(() => _isSearchVisible = false);
+    }
+    _applyFilters();
+  }
+
   void _openNotificationInbox() {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -1556,16 +1571,16 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                     NovynHeaderActions(
                       searchVisible: _isSearchVisible,
                       onSearchTap: () {
-                        setState(() => _isSearchVisible = !_isSearchVisible);
                         if (_isSearchVisible) {
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted) _searchFocusNode.requestFocus();
-                          });
-                        } else {
-                          _searchFocusNode.unfocus();
-                          _searchController.clear();
-                          _onSearch('');
+                          _closeSearch();
+                          return;
                         }
+                        setState(() => _isSearchVisible = true);
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && _isSearchVisible) {
+                            _searchFocusNode.requestFocus();
+                          }
+                        });
                       },
                       trailingActions: (_showingArchivedChats || _showingLockedChats)
                           ? const <Widget>[]
@@ -1616,13 +1631,25 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               curve: Curves.easeInOutCubic,
               alignment: Alignment.topCenter,
               child: _isSearchVisible
-                  ? TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0, end: 1),
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOut,
-                      builder: (context, opacity, child) =>
-                          Opacity(opacity: opacity, child: child),
-                      child: _buildSearch(),
+                  ? TapRegion(
+                      onTapOutside: (_) {
+                        // Defer until the outside control has handled its tap.
+                        // This also prevents the header search button from
+                        // reopening search when it is used to close the field.
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && _isSearchVisible) {
+                            _closeSearch();
+                          }
+                        });
+                      },
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                        builder: (context, opacity, child) =>
+                            Opacity(opacity: opacity, child: child),
+                        child: _buildSearch(),
+                      ),
                     )
                   : const SizedBox(width: double.infinity, height: 0),
             ),
