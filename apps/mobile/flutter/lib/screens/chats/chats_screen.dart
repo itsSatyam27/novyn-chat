@@ -937,11 +937,11 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
     _newChatFabTimer = Timer(_newChatFabIdleDelay, () {
       if (!mounted || _homeTabIsActive != true) return;
-      if (_showNewChatFab || _newChatActionsExpanded) {
-        setState(() {
-          _showNewChatFab = false;
-          _newChatActionsExpanded = false;
-        });
+      // Keep the quick-action menu pinned open until the user dismisses it.
+      // The five-second idle timer starts again only after it is collapsed.
+      if (_newChatActionsExpanded) return;
+      if (_showNewChatFab) {
+        setState(() => _showNewChatFab = false);
       }
     });
   }
@@ -1292,12 +1292,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         final theme = Theme.of(sheetContext);
         return FractionallySizedBox(
           heightFactor: .94,
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.scaffoldBackgroundColor,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(30),
-              ),
+          child: Material(
+            color: NovynTheme.pageBg(sheetContext),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(30),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -1686,11 +1684,16 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           child: IgnorePointer(
             ignoring: !canShowNewChatFab,
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 100),
+                 // Stay close to the keyboard while searching instead of
+                 // retaining the full dock clearance and jumping up the list.
+                 padding: EdgeInsets.only(
+                   bottom: MediaQuery.viewInsetsOf(context).bottom > 0 ? 8 : 100,
+                 ),
               child: TapRegion(
                 onTapOutside: (_) {
                   if (_newChatActionsExpanded && mounted) {
                     setState(() => _newChatActionsExpanded = false);
+                    _scheduleNewChatFabHide();
                   }
                 },
                 child: Column(
@@ -1734,9 +1737,16 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                           NovynHapticType.medium,
                           category: HapticCategory.chat,
                         );
+                        final shouldExpand = !_newChatActionsExpanded;
                         setState(() {
-                          _newChatActionsExpanded = !_newChatActionsExpanded;
+                          _newChatActionsExpanded = shouldExpand;
                         });
+                        if (shouldExpand) {
+                          // Do not let the idle timer hide an open action menu.
+                          _newChatFabTimer?.cancel();
+                        } else {
+                          _scheduleNewChatFabHide();
+                        }
                       },
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       foregroundColor: Colors.white,
@@ -1744,14 +1754,23 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(22),
                       ),
-                      child: AnimatedRotation(
-                        turns: _newChatActionsExpanded ? .125 : 0,
+                      child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
+                        switchInCurve: Curves.easeOutBack,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(
+                          scale: animation,
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
+                        ),
                         child: Icon(
                           _newChatActionsExpanded
                               ? Icons.close_rounded
                               : Icons.add_rounded,
+                          key: ValueKey<bool>(_newChatActionsExpanded),
                           size: 27,
                         ),
                       ),
