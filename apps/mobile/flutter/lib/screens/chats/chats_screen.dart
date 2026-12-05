@@ -1312,6 +1312,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                   child: PeopleScreen(
                     isNewChatSheet: true,
                     onOpenChat: _openBuddyChat,
+                    onOpenDiscover: _openDiscoverPeople,
                   ),
                 ),
               ],
@@ -1708,7 +1709,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                                   const SizedBox(height: 9),
                                   _buildNewChatQuickAction(
                                     title: 'New chat',
-                                    icon: Icons.message_square_plus_rounded,
+                                    icon: Icons.add_comment_rounded,
                                     onTap: _openBuddyPicker,
                                   ),
                                 ],
