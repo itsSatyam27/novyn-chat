@@ -468,6 +468,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         '[NovynNotifications] Message preview is disabled or content is hidden.');
   }
 
+  await NotificationInboxService.recordPush({...data, 'body': body});
+
   final plugin = FlutterLocalNotificationsPlugin();
   await plugin.initialize(const InitializationSettings(
     android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
@@ -2692,6 +2694,7 @@ class NotificationService {
     if (body.isEmpty || body == 'New message') {
       body = isGroup ? 'New group message' : 'You have a new message';
     }
+    await NotificationInboxService.recordPush({...data, 'body': body});
     await _showForegroundMessageNotification(
       sender,
       body,
