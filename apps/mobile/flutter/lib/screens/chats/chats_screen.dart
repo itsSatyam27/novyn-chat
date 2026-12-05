@@ -937,7 +937,12 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
     _newChatFabTimer = Timer(_newChatFabIdleDelay, () {
       if (!mounted || _homeTabIsActive != true) return;
-      if (_showNewChatFab) setState(() => _showNewChatFab = false);
+      if (_showNewChatFab || _newChatActionsExpanded) {
+        setState(() {
+          _showNewChatFab = false;
+          _newChatActionsExpanded = false;
+        });
+      }
     });
   }
 
