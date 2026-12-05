@@ -7,11 +7,13 @@ class NovynHeaderActions extends StatelessWidget {
     required this.searchVisible,
     required this.onSearchTap,
     this.trailingAction,
+    this.trailingActions,
   });
 
   final bool searchVisible;
   final VoidCallback onSearchTap;
   final Widget? trailingAction;
+  final List<Widget>? trailingActions;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +49,26 @@ class NovynHeaderActions extends StatelessWidget {
                 ),
               ),
             ),
-            if (trailingAction != null) ...[
+            if (trailingActions != null && trailingActions!.isNotEmpty) ...[
+              Container(
+                width: 1,
+                height: 27,
+                color: accent.withValues(alpha: isDark ? .28 : .22),
+              ),
+              for (var index = 0; index < trailingActions!.length; index++) ...[
+                SizedBox(
+                  width: 48,
+                  height: 46,
+                  child: trailingActions![index],
+                ),
+                if (index < trailingActions!.length - 1)
+                  Container(
+                    width: 1,
+                    height: 27,
+                    color: accent.withValues(alpha: isDark ? .28 : .22),
+                  ),
+              ],
+            ] else if (trailingAction != null) ...[
               Container(
                 width: 1,
                 height: 27,

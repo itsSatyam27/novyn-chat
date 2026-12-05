@@ -19,8 +19,13 @@ import '../../models/chat_preview.dart';
 import 'chat_detail_screen.dart';
 import 'message_requests_screen.dart';
 import '../people/create_group_screen.dart';
-import '../security/app_lock_screen.dart';
+import '../people/people_screen.dart';
+import '../people/discover_screen.dart';
+import '../people/received_friend_requests_screen.dart';
 import '../profile/settings/chat_settings_screen.dart';
+import '../profile/settings/notification_settings_screen.dart';
+import '../profile/settings/blocked_users_screen.dart';
+import '../security/app_lock_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
 import '../../widgets/novyn_header_actions.dart';
@@ -30,8 +35,7 @@ import 'package:novyn/services/haptic_service.dart';
 import '../../utils/presence_utils.dart';
 
 class ChatsScreen extends StatefulWidget {
-  final VoidCallback? onNavigateToPeople;
-  const ChatsScreen({super.key, this.onNavigateToPeople});
+  const ChatsScreen({super.key});
 
   // Public statics for real-time updates from SocketService
   static int totalUnread = 0;
@@ -52,6 +56,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   static const _newChatFabIdleDelay = Duration(seconds: 5);
   Timer? _newChatFabTimer;
   bool _showNewChatFab = true;
+  bool _newChatActionsExpanded = false;
   bool? _homeTabIsActive;
   List<ChatPreview> _chats = [];
   List<ChatPreview> _filtered = [];
@@ -932,7 +937,12 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
     _newChatFabTimer = Timer(_newChatFabIdleDelay, () {
       if (!mounted || _homeTabIsActive != true) return;
-      if (_showNewChatFab) setState(() => _showNewChatFab = false);
+      if (_showNewChatFab || _newChatActionsExpanded) {
+        setState(() {
+          _showNewChatFab = false;
+          _newChatActionsExpanded = false;
+        });
+      }
     });
   }
 
@@ -1227,6 +1237,214 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     _applyFilters();
   }
 
+  void _openNotificationSettings() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const NotificationSettingsScreen(),
+      ),
+    );
+  }
+
+  void _openFriendRequests() {
+    final myUid = context.read<AuthService>().user?.username.trim();
+    if (myUid == null || myUid.isEmpty) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ReceivedFriendRequestsScreen(myUid: myUid),
+      ),
+    );
+  }
+
+  void _openDiscoverPeople() {
+    setState(() => _newChatActionsExpanded = false);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const DiscoverScreen()),
+    );
+  }
+
+  void _openBlockedUsers() {
+    Navigator.of(context).push<void>(
+      NovynPageRoute<void>(
+        child: const BlockedUsersScreen(),
+        settingsPage: true,
+      ),
+    );
+  }
+
+  void _openBuddyChat(UserModel user) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ChatDetailScreen(peer: user),
+      ),
+    );
+  }
+
+  void _openBuddyPicker({String title = 'New chat'}) {
+    if (_newChatActionsExpanded) {
+      setState(() => _newChatActionsExpanded = false);
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return FractionallySizedBox(
+          heightFactor: .94,
+          child: Container(
+            decoration: BoxDecoration(
+              color: theme.scaffoldBackgroundColor,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(30),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 13, bottom: 8),
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.onSurfaceVariant.withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: PeopleScreen(
+                    isNewChatSheet: true,
+                    sheetTitle: title,
+                    onOpenChat: _openBuddyChat,
+                    onOpenDiscover: _openDiscoverPeople,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeaderAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    int badgeCount = 0,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: SizedBox(
+            width: 48,
+            height: 46,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Center(
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: colors.primary,
+                  ),
+                ),
+                if (badgeCount > 0)
+                  Positioned(
+                    top: 3,
+                    right: 5,
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 17,
+                        minHeight: 17,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE34D73),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: colors.surface,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNewChatQuickAction({
+    required String title,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      elevation: 4,
+      shadowColor: Colors.black.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          HapticService.vibrate(
+            NovynHapticType.selection,
+            category: HapticCategory.chat,
+          );
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 8, 8, 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: theme.colorScheme.onPrimary, size: 20),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDecoy = context.watch<SettingsService>().decoyMode;
@@ -1241,6 +1459,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
 
     return WillPopScope(
       onWillPop: () async {
+        if (_newChatActionsExpanded) {
+          setState(() => _newChatActionsExpanded = false);
+          return false;
+        }
         if (_selectionMode || _showingArchivedChats || _showingLockedChats) {
           if (_selectionMode) {
             _toggleSelectionMode();
@@ -1348,22 +1570,46 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                           _onSearch('');
                         }
                       },
-                      trailingAction: (_showingArchivedChats || _showingLockedChats)
-                          ? null
-                          : ChatOverflowMenu(
-                              archivedCount: _archivedChatUsernames.length,
-                              lockedCount: _lockedChatUsernames.length,
-                              messageRequestCount: context.watch<SocketService>().incomingMessageRequests.length,
-                              onMessageRequests: _openMessageRequests,
-                              onCreateGroup: _openCreateGroup,
-                              onInviteFriends: _inviteFriends,
-                              onArchivedChats: _showArchivedChats,
-                              onLockedChats: _showLockedChats,
-                              onStarredMessages: _openStarredMessages,
-                              onSelectChats: _toggleSelectionMode,
-                              onMarkAllRead: _markAllChatsRead,
-                              onChatSettings: _openChatSettings,
-                            ),
+                      trailingActions: (_showingArchivedChats || _showingLockedChats)
+                          ? const <Widget>[]
+                          : [
+                              _buildHeaderAction(
+                                icon: Icons.notifications_none_rounded,
+                                tooltip: 'Notification settings',
+                                onTap: _openNotificationSettings,
+                              ),
+                              AnimatedBuilder(
+                                animation: context.read<SocketService>().contacts,
+                                builder: (context, _) =>
+                                    _buildHeaderAction(
+                                  icon: Icons.person_add_alt_1_rounded,
+                                  tooltip: 'Friend requests',
+                                  badgeCount: context
+                                      .read<SocketService>()
+                                      .contacts
+                                      .requests
+                                      .length,
+                                  onTap: _openFriendRequests,
+                                ),
+                              ),
+                              ChatOverflowMenu(
+                                archivedCount: _archivedChatUsernames.length,
+                                lockedCount: _lockedChatUsernames.length,
+                                messageRequestCount: context.watch<SocketService>().incomingMessageRequests.length,
+                                onMessageRequests: _openMessageRequests,
+                                onCreateGroup: _openCreateGroup,
+                                onInviteFriends: _inviteFriends,
+                                onArchivedChats: _showArchivedChats,
+                                onLockedChats: _showLockedChats,
+                                onStarredMessages: _openStarredMessages,
+                                onSelectChats: _toggleSelectionMode,
+                                onMarkAllRead: _markAllChatsRead,
+                                onChatSettings: _openChatSettings,
+                                onManageBuddies: () =>
+                                    _openBuddyPicker(title: 'Buddies'),
+                                onBlockedUsers: _openBlockedUsers,
+                              ),
+                            ],
                     ),
                 ],
               ),
@@ -1397,6 +1643,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                               notification is ScrollUpdateNotification ||
                               notification is UserScrollNotification) {
                             _revealNewChatFab();
+                            if (_newChatActionsExpanded) {
+                              setState(() => _newChatActionsExpanded = false);
+                            }
                           }
                           return false;
                         },
@@ -1438,18 +1687,77 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             ignoring: !canShowNewChatFab,
             child: Padding(
               padding: const EdgeInsets.only(bottom: 100),
-              child: FloatingActionButton(
-          heroTag: 'novyn_new_chat_fab',
-          tooltip: 'New chat',
-          onPressed: () {
-            HapticService.vibrate(NovynHapticType.medium, category: HapticCategory.chat);
-            widget.onNavigateToPeople?.call();
-          },
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          foregroundColor: Colors.white,
-          elevation: 8,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-                child: const Icon(Icons.edit_rounded, size: 27),
+              child: TapRegion(
+                onTapOutside: (_) {
+                  if (_newChatActionsExpanded && mounted) {
+                    setState(() => _newChatActionsExpanded = false);
+                  }
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 210),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.bottomRight,
+                      child: _newChatActionsExpanded
+                          ? Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _buildNewChatQuickAction(
+                                    title: 'Discover people',
+                                    icon: Icons.explore_outlined,
+                                    onTap: _openDiscoverPeople,
+                                  ),
+                                  const SizedBox(height: 9),
+                                  _buildNewChatQuickAction(
+                                    title: 'New chat',
+                                    icon: Icons.add_comment_rounded,
+                                    onTap: _openBuddyPicker,
+                                  ),
+                                ],
+                              ),
+                            )
+                          : const SizedBox(width: 1, height: 1),
+                    ),
+                    FloatingActionButton(
+                      heroTag: 'novyn_new_chat_fab',
+                      tooltip: _newChatActionsExpanded
+                          ? 'Close quick actions'
+                          : 'New chat options',
+                      onPressed: () {
+                        HapticService.vibrate(
+                          NovynHapticType.medium,
+                          category: HapticCategory.chat,
+                        );
+                        setState(() {
+                          _newChatActionsExpanded = !_newChatActionsExpanded;
+                        });
+                      },
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 8,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: AnimatedRotation(
+                        turns: _newChatActionsExpanded ? .125 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          _newChatActionsExpanded
+                              ? Icons.close_rounded
+                              : Icons.add_rounded,
+                          size: 27,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2036,9 +2344,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       description: 'Say hi to a buddy and your first conversation will show up here',
       buttonLabel: 'Start a chat',
       buttonIcon: Icons.edit_outlined,
-      onButtonTap: () {
-        widget.onNavigateToPeople?.call();
-      },
+      onButtonTap: _openBuddyPicker,
     );
   }
 

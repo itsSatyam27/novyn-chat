@@ -18,7 +18,18 @@ import 'discover_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 class PeopleScreen extends StatefulWidget {
-  const PeopleScreen({super.key});
+  const PeopleScreen({
+    super.key,
+    this.isNewChatSheet = false,
+    this.sheetTitle = 'New chat',
+    this.onOpenChat,
+    this.onOpenDiscover,
+  });
+
+  final bool isNewChatSheet;
+  final String sheetTitle;
+  final ValueChanged<UserModel>? onOpenChat;
+  final VoidCallback? onOpenDiscover;
 
   @override
   State<PeopleScreen> createState() => _PeopleScreenState();
@@ -160,12 +171,24 @@ class _PeopleScreenState extends State<PeopleScreen> {
   }
 
   void _openDiscover() {
+    final onOpenDiscover = widget.onOpenDiscover;
+    if (onOpenDiscover != null) {
+      Navigator.of(context).pop();
+      onOpenDiscover();
+      return;
+    }
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const DiscoverScreen()),
     );
   }
 
   void _openChat(UserModel user) {
+    final onOpenChat = widget.onOpenChat;
+    if (onOpenChat != null) {
+      Navigator.of(context).pop();
+      onOpenChat(user);
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -211,7 +234,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Buddy',
+                      widget.isNewChatSheet ? widget.sheetTitle : 'Buddy',
                       style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 36,
@@ -242,16 +265,18 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         _searchFocusNode.unfocus();
                       }
                     },
-                    trailingAction: StreamBuilder<int>(
-                      stream: friends.pendingRequestsCountStream(myUid),
-                      builder: (context, requestSnapshot) {
-                        return _buildContactsOverflowMenu(
-                          theme: Theme.of(context),
-                          requestCount: requestSnapshot.data ?? 0,
-                          myUid: myUid,
-                        );
-                      },
-                    ),
+                    trailingAction: widget.isNewChatSheet
+                        ? null
+                        : StreamBuilder<int>(
+                            stream: friends.pendingRequestsCountStream(myUid),
+                            builder: (context, requestSnapshot) {
+                              return _buildContactsOverflowMenu(
+                                theme: Theme.of(context),
+                                requestCount: requestSnapshot.data ?? 0,
+                                myUid: myUid,
+                              );
+                            },
+                          ),
                   ),
                 ],
               ),
