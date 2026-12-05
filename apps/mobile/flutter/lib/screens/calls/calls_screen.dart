@@ -901,13 +901,17 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(width: 2),
-              IconButton(
-                tooltip: 'Edit quick call contacts',
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints.tightFor(width: 34, height: 34),
-                padding: EdgeInsets.zero,
-                onPressed: _showQuickCallPicker,
-                icon: Icon(Icons.edit_outlined, size: 18, color: accent),
+              Material(
+                color: accent.withValues(alpha: .10),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'Edit quick call contacts',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                  padding: EdgeInsets.zero,
+                  onPressed: _showQuickCallPicker,
+                  icon: Icon(Icons.edit_outlined, size: 18, color: accent),
+                ),
               ),
             ],
           ),
@@ -1159,13 +1163,50 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         description: 'Nothing matches\n“$_search”',
       );
     }
-    return const NovynEmptyState(
-      icon: Icons.call_rounded,
-      title: 'No calls yet',
-      description: 'Your call history will\nappear here',
+
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: .13),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Icon(Icons.call_rounded, size: 52, color: colors.primary),
+            ),
+            const SizedBox(height: 28),
+            Text(
+              'No calls yet',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.45,
+                color: colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Your call history will\nappear here',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontFamily: 'PlusJakartaSans',
+                height: 1.45,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-  }
-}
+  }}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -1577,13 +1618,17 @@ class _CallHistorySheet extends StatelessWidget {
     }) {
       final foreground = primary ? colors.onPrimary : accent;
       return Material(
-        color: primary ? accent : accent.withValues(alpha: .11),
+        color: primary ? accent : colors.surface,
         borderRadius: BorderRadius.circular(30),
         child: InkWell(
           borderRadius: BorderRadius.circular(30),
           onTap: onTap,
-          child: SizedBox(
+          child: Container(
             height: 50,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              border: primary ? null : Border.all(color: accent, width: 1.5),
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
