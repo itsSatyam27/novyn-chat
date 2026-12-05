@@ -64,7 +64,6 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
     final ink = dark ? Colors.white : const Color(0xFF1D1933);
     final muted = dark ? Colors.white70 : const Color(0xFF625D85);
@@ -73,7 +72,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         : 'Last backup · ${DateFormat('dd MMM yyyy, HH:mm').format(_lastAutomaticBackup!.toLocal())}';
 
     return Scaffold(
-      backgroundColor: dark ? const Color(0xFF111019) : const Color(0xFFF6F4FD),
+      backgroundColor: dark ? const Color(0xFF111019) : const Color(0xFFFFF6EF),
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
@@ -112,18 +111,18 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF292342) : const Color(0xFFEDE9FB),
+                color: dark ? const Color(0xFF292342) : const Color(0xFFE6DDFB),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.verified_user_outlined, color: colors.primary, size: 22),
+                  Icon(Icons.verified_user_outlined, color: dark ? const Color(0xFFEDE7FA) : const Color(0xFF35253F), size: 22),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       'AES-256 encrypted · password required to restore',
                       style: theme.textTheme.titleSmall?.copyWith(
-                        color: colors.primary,
+                        color: dark ? const Color(0xFFEDE7FA) : const Color(0xFF35253F),
                         fontWeight: FontWeight.w800,
                         height: 1.2,
                       ),
@@ -137,8 +136,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: _cardDecoration(context).copyWith(
-                borderRadius: BorderRadius.circular(18),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF263754) : const Color(0xFFC9DDFF),
+                borderRadius: BorderRadius.circular(28),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,8 +147,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     children: [
                       _backupIcon(
                         Icons.calendar_month_rounded,
-                        colors.primary,
-                        colors.primary.withValues(alpha: .11),
+                        dark ? const Color(0xFFECE6F8) : const Color(0xFF35253F),
+                        dark ? const Color(0xFF3B4F70) : Colors.white,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -189,7 +189,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: .10),
+                      color: dark ? const Color(0xFF3C4D6B) : const Color(0xFFF0F2FA),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Row(
@@ -223,7 +223,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF211E32) : const Color(0xFFF5F3FC),
+                      color: dark ? const Color(0xFF344561) : const Color(0xFFF2F5FF),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -243,12 +243,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (_backupProgress != null) ...[
+                  if (_backupProgress != null && !_backupProgress!.completed) ...[
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF211E32) : const Color(0xFFF5F3FC),
+                        color: dark ? const Color(0xFF344561) : const Color(0xFFF2F5FF),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(
@@ -281,9 +281,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                           ),
                           const SizedBox(height: 10),
                           LinearProgressIndicator(
-                            value: _backupProgress!.completed
-                                ? (_backupProgress!.cancelled || _backupProgress!.failed ? 0 : 1)
-                                : _backupProgress!.percent / 100,
+                            value: _backupProgress!.percent / 100,
+                            backgroundColor: dark ? const Color(0xFF56627A) : Colors.white,
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFE77D52)),
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ],
@@ -298,6 +298,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                           onPressed: _working || (_backupProgress != null && !_backupProgress!.completed)
                               ? null
                               : _backupNow,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF211728),
+                            disabledBackgroundColor: const Color(0xFFA6A9C1),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: const StadiumBorder(),
+                          ),
                           icon: const Icon(Icons.cloud_upload_outlined, size: 18),
                           label: const Text('Backup now'),
                         ),
@@ -306,6 +313,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                         const SizedBox(width: 10),
                         OutlinedButton.icon(
                           onPressed: _cancelBackup,
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF211728),
+                            side: const BorderSide(color: Color(0xFF211728), width: 1.3),
+                            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
+                            shape: const StadiumBorder(),
+                          ),
                           icon: const Icon(Icons.close_rounded, size: 18),
                           label: const Text('Cancel'),
                         ),
@@ -378,7 +392,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 () => _identity(restore: true),
               ),
             ]),
-            if (_working) ...[
+            if (_working && (_backupProgress == null || _backupProgress!.completed)) ...[
               const SizedBox(height: 20),
               LinearProgressIndicator(borderRadius: BorderRadius.circular(8)),
               const SizedBox(height: 8),
@@ -557,7 +571,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         child: Row(children: [
           Container(
             width: 46, height: 46,
-            decoration: BoxDecoration(color: colors.primary.withValues(alpha: .10), borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: dark ? const Color(0xFF3C4D6B) : const Color(0xFFF0F2FA), borderRadius: BorderRadius.circular(18)),
             child: Icon(item.icon, color: colors.primary, size: 22),
           ),
           const SizedBox(width: 16),
