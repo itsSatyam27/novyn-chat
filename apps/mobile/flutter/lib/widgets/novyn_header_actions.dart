@@ -6,12 +6,16 @@ class NovynHeaderActions extends StatelessWidget {
     super.key,
     required this.searchVisible,
     required this.onSearchTap,
+    this.searchTapRegionGroupId,
     this.trailingAction,
     this.trailingActions,
   });
 
   final bool searchVisible;
   final VoidCallback onSearchTap;
+  /// Optional shared region ID so the search toggle is treated as part of the
+  /// search field when TapRegion handles outside taps.
+  final Object? searchTapRegionGroupId;
   final Widget? trailingAction;
   final List<Widget>? trailingActions;
 
@@ -33,18 +37,21 @@ class NovynHeaderActions extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 48,
-              height: 46,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: onSearchTap,
-                  child: Icon(
-                    searchVisible ? Icons.close_rounded : Icons.search_rounded,
-                    color: accent,
-                    size: 23,
+            TapRegion(
+              groupId: searchTapRegionGroupId,
+              child: SizedBox(
+                width: 48,
+                height: 46,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: onSearchTap,
+                    child: Icon(
+                      searchVisible ? Icons.close_rounded : Icons.search_rounded,
+                      color: accent,
+                      size: 23,
+                    ),
                   ),
                 ),
               ),

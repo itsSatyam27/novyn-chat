@@ -75,6 +75,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   String _search = '';
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
+  final Object _searchTapRegionGroup = Object();
   AuthService? _authService;
   String? _observedUsername;
   int _loadGeneration = 0;
@@ -1575,6 +1576,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                   else
                     NovynHeaderActions(
                       searchVisible: _isSearchVisible,
+                      searchTapRegionGroupId: _searchTapRegionGroup,
                       onSearchTap: () {
                         if (_isSearchVisible) {
                           _closeSearch();
@@ -1637,6 +1639,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               alignment: Alignment.topCenter,
               child: _isSearchVisible
                   ? TapRegion(
+                      groupId: _searchTapRegionGroup,
                       onTapOutside: (_) {
                         // Defer until the outside control has handled its tap.
                         // This also prevents the header search button from
