@@ -106,7 +106,7 @@ class NotificationInboxService extends ChangeNotifier {
   int get unreadCount => _items.where((item) => !item.isRead).length;
 
   static String _storageKey(String account) =>
-      'novyn_notification_inbox_v1_\${account.trim().toLowerCase()}';
+      'novyn_notification_inbox_v1_${account.trim().toLowerCase()}';
 
   Future<void> activate(String account) async {
     final normalized = account.trim().toLowerCase();
@@ -273,7 +273,7 @@ class NotificationInboxService extends ChangeNotifier {
             ? 'message:$messageId'
             : eventId.isNotEmpty
                 ? 'message:$eventId'
-                : 'message:\${chatId.toLowerCase()}:\${createdAt.millisecondsSinceEpoch}';
+                : 'message:${chatId.toLowerCase()}:${createdAt.millisecondsSinceEpoch}';
         await inbox.record(
           account: account,
           id: id,
@@ -302,7 +302,7 @@ class NotificationInboxService extends ChangeNotifier {
               ? 'call:$callId'
               : eventId.isNotEmpty
                   ? 'call:$eventId'
-                  : 'call:\${caller.toLowerCase()}:\${createdAt.millisecondsSinceEpoch}',
+                  : 'call:${caller.toLowerCase()}:${createdAt.millisecondsSinceEpoch}',
           category: InboxNotificationCategory.call,
           type: 'missed_call',
           title: isVideo ? 'Missed video call' : 'Missed call',
@@ -330,7 +330,7 @@ class NotificationInboxService extends ChangeNotifier {
           account: account,
           id: eventId.isNotEmpty
               ? 'social:$eventId'
-              : 'social:$type:\${actor.toLowerCase()}:\${createdAt.millisecondsSinceEpoch}',
+              : 'social:$type:${actor.toLowerCase()}:${createdAt.millisecondsSinceEpoch}',
           category: InboxNotificationCategory.request,
           type: type,
           title: title,
@@ -367,7 +367,7 @@ class NotificationInboxService extends ChangeNotifier {
           account: account,
           id: eventId.isNotEmpty
               ? 'activity:$eventId'
-              : 'activity:$type:\${chatId.toLowerCase()}:\${createdAt.millisecondsSinceEpoch}',
+              : 'activity:$type:${chatId.toLowerCase()}:${createdAt.millisecondsSinceEpoch}',
           category: InboxNotificationCategory.activity,
           type: type,
           title: title,
@@ -384,7 +384,7 @@ class NotificationInboxService extends ChangeNotifier {
           account: account,
           id: eventId.isNotEmpty
               ? 'security:$eventId'
-              : 'security:$type:\${createdAt.millisecondsSinceEpoch}',
+              : 'security:$type:${createdAt.millisecondsSinceEpoch}',
           category: InboxNotificationCategory.security,
           type: type,
           title: data['title']?.toString() ?? 'Security alert',
