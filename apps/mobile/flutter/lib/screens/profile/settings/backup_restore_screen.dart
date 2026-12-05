@@ -909,43 +909,219 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     final controller = TextEditingController();
     final confirm = TextEditingController();
     var obscure = true;
+    String? validationError;
     final minLength = identity ? 12 : 8;
-    final result = await showDialog<String>(
+    final result = await showModalBottomSheet<String>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
-        title: Text(identity ? (restore ? 'Restore encryption identity' : 'Protect encryption identity')
-            : (restore ? 'Restore chat backup' : 'Protect your backup')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(restore ? 'Enter the password used to protect this backup.'
-              : 'Create a password with at least $minLength characters. You will need it to restore this backup.',
-              style: const TextStyle(height: 1.4)),
-          const SizedBox(height: 14),
-          TextField(controller: controller, autofocus: true, obscureText: obscure,
-            decoration: InputDecoration(labelText: identity ? 'Recovery password' : 'Backup password',
-              border: const OutlineInputBorder(), suffixIcon: IconButton(
-                onPressed: () => refresh(() => obscure = !obscure),
-                icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined)))),
-          if (!restore) ...[
-            const SizedBox(height: 10),
-            TextField(controller: confirm, obscureText: obscure, decoration: const InputDecoration(
-              labelText: 'Confirm password', border: OutlineInputBorder())),
-          ],
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            if (controller.text.trim().length < minLength || (!restore && controller.text != confirm.text)) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(controller.text.trim().length < minLength
-                    ? 'Use at least $minLength characters.'
-                    : 'The passwords do not match.'),
-              ));
-              return;
-            }
-            Navigator.pop(dialogContext, controller.text);
-          }, child: Text(restore ? 'Continue' : 'Create backup')),
-        ],
-      )),
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, refresh) {
+          final dark = Theme.of(sheetContext).brightness == Brightness.dark;
+          final ink = dark ? Colors.white : const Color(0xFF211728);
+          final muted = dark ? Colors.white70 : const Color(0xFF77717B);
+          final fieldFill = dark ? const Color(0xFF24212B) : const Color(0xFFFFFCF8);
+          final borderColor = dark ? const Color(0xFF514B5A) : const Color(0xFFE4D9CE);
+          final title = identity
+              ? (restore ? 'Restore encryption identity' : 'Protect encryption identity')
+              : (restore ? 'Restore your backup' : 'Protect your backup');
+          final description = restore
+              ? 'Enter the password used to protect this backup.'
+              : 'Create a password with at least $minLength characters. You will need it to restore this backup.';
+
+          InputDecoration passwordDecoration({
+            required String label,
+            Widget? suffix,
+          }) {
+            return InputDecoration(
+              labelText: label.toUpperCase(),
+              labelStyle: TextStyle(
+                color: muted,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .8,
+              ),
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              hintText: '••••••••',
+              hintStyle: TextStyle(color: muted.withValues(alpha: .7), letterSpacing: 2),
+              filled: true,
+              fillColor: fieldFill,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 19),
+              suffixIcon: suffix,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(color: borderColor, width: 1.6),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: const BorderSide(color: Color(0xFF8C7BB8), width: 1.8),
+              ),
+            );
+          }
+
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF19171F) : Colors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 48,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: dark ? const Color(0xFF5A5561) : const Color(0xFFD9D0C6),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: dark ? const Color(0xFF33324A) : const Color(0xFFDCE7FF),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            identity ? Icons.key_rounded : Icons.shield_outlined,
+                            color: dark ? const Color(0xFFE5E1FA) : const Color(0xFF30233E),
+                            size: 25,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.45,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        color: dark ? Colors.white70 : const Color(0xFF625D68),
+                        fontSize: 15,
+                        height: 1.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    TextField(
+                      controller: controller,
+                      autofocus: true,
+                      obscureText: obscure,
+                      textInputAction: restore ? TextInputAction.done : TextInputAction.next,
+                      style: TextStyle(color: ink, fontWeight: FontWeight.w600),
+                      decoration: passwordDecoration(
+                        label: identity ? 'Recovery password' : 'Backup password',
+                        suffix: IconButton(
+                          onPressed: () => refresh(() => obscure = !obscure),
+                          icon: Icon(
+                            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (!restore) ...[
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: confirm,
+                        obscureText: obscure,
+                        textInputAction: TextInputAction.done,
+                        style: TextStyle(color: ink, fontWeight: FontWeight.w600),
+                        decoration: passwordDecoration(label: 'Confirm password'),
+                      ),
+                    ],
+                    if (validationError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        validationError!,
+                        style: const TextStyle(
+                          color: Color(0xFFC33F3F),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(sheetContext),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: ink,
+                              side: BorderSide(
+                                color: dark ? const Color(0xFF77717F) : const Color(0xFF322D37),
+                                width: 1.4,
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: const StadiumBorder(),
+                            ),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () {
+                              if (controller.text.trim().length < minLength) {
+                                validationError = 'Use at least $minLength characters.';
+                                refresh(() {});
+                                return;
+                              }
+                              if (!restore && controller.text != confirm.text) {
+                                validationError = 'The passwords do not match.';
+                                refresh(() {});
+                                return;
+                              }
+                              Navigator.pop(sheetContext, controller.text);
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF211728),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(
+                              restore ? 'Continue' : 'Create backup',
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
     controller.dispose();
     confirm.dispose();
