@@ -1476,6 +1476,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         return true;
       },
       child: Scaffold(
+      // MainScreen already resizes this tab above the keyboard. Prevent this
+      // nested Scaffold from applying a second keyboard inset to its FAB.
+      resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
       body: Listener(
         behavior: HitTestBehavior.translucent,
