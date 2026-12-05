@@ -757,6 +757,10 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   Widget _buildQuickCall() {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
+    final cardBackground = Color.alphaBlend(
+      accent.withValues(alpha: .22),
+      theme.colorScheme.surface,
+    );
     final socketFriends = context.watch<SocketService>().contacts.friends;
     final byUsername = <String, UserModel>{};
     for (final entry in _calls) {
@@ -862,8 +866,12 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       margin: const EdgeInsets.fromLTRB(20, 8, 20, 10),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
+        color: cardBackground,
         borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: accent.withValues(alpha: .16),
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1179,7 +1187,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                 color: colors.primary.withValues(alpha: .13),
                 borderRadius: BorderRadius.circular(30),
               ),
-              child: Icon(Icons.call_rounded, size: 52, color: colors.primary),
+              child: Icon(Icons.call_outlined, size: 52, color: colors.primary),
             ),
             const SizedBox(height: 28),
             Text(
@@ -1383,11 +1391,9 @@ class _CallCard extends StatelessWidget {
         : isIncoming
             ? const Color(0xFF15803D)
             : accent;
-    final statusIcon = isMissed
-        ? Icons.call_missed_rounded
-        : isIncoming
-            ? Icons.call_received_rounded
-            : Icons.call_made_rounded;
+    final statusIcon = isMissed || isIncoming
+        ? Icons.south_west_rounded
+        : Icons.north_east_rounded;
 
     final name = _displayName(entry.peer.name);
     final subtitle =
@@ -1542,7 +1548,7 @@ class _CallCard extends StatelessWidget {
                         width: 52,
                         height: 52,
                         child: Icon(
-                          isVideo ? Icons.videocam_rounded : Icons.call_rounded,
+                          isVideo ? Icons.videocam_outlined : Icons.call_outlined,
                           color: accent,
                           size: 22,
                         ),
@@ -1753,7 +1759,7 @@ class _CallHistorySheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: callAction(
-                      icon: Icons.call_rounded,
+                      icon: Icons.call_outlined,
                       label: 'Voice call',
                       onTap: () => onCall('voice'),
                       primary: true,
@@ -1762,7 +1768,7 @@ class _CallHistorySheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: callAction(
-                      icon: Icons.videocam_rounded,
+                      icon: Icons.videocam_outlined,
                       label: 'Video call',
                       onTap: () => onCall('video'),
                       primary: false,
@@ -1833,11 +1839,9 @@ class _CallHistorySheet extends StatelessWidget {
         : isIncoming
             ? accent
             : accent;
-    final icon = isMissed
-        ? Icons.call_missed_rounded
-        : isIncoming
-            ? Icons.call_received_rounded
-            : Icons.call_made_rounded;
+    final icon = isMissed || isIncoming
+        ? Icons.south_west_rounded
+        : Icons.north_east_rounded;
     final mediaLabel = type == 'video' ? 'video' : 'voice';
     final statusLabel = status.isEmpty
         ? 'Call'
