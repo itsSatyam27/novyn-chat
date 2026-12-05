@@ -18,7 +18,6 @@ class NovynDock extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     this.unreadCount = 0,
-    this.requestCount = 0,
     this.updateAvailable = false,
     this.style = 'slide_pill',
     this.preview = false,
@@ -27,7 +26,6 @@ class NovynDock extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final int unreadCount;
-  final int requestCount;
   final bool updateAvailable;
   final String style;
   final bool preview;
@@ -45,7 +43,6 @@ class NovynDock extends StatelessWidget {
 
   static const labels = <String>[
     'Messages',
-    'Buddy',
     'Games',
     'Calls',
     'Settings',
@@ -53,7 +50,6 @@ class NovynDock extends StatelessWidget {
 
   static const icons = <IconData>[
     LucideIcons.messageCircle,
-    LucideIcons.usersRound,
     Icons.sports_esports_rounded,
     LucideIcons.phone,
     LucideIcons.userRound,
@@ -718,7 +714,7 @@ class NovynDock extends StatelessWidget {
     required Color avatarFallback,
     required Color avatarBorder,
   }) {
-    final Widget icon = index == 4
+    final Widget icon = index == 3
         ? UserAvatar(
             name: profileName,
             photoUrl: profilePhotoUrl,
@@ -741,19 +737,7 @@ class NovynDock extends StatelessWidget {
               value: unreadCount > 99 ? '99+' : '$unreadCount',
             ),
           ),
-        if (index == 1 && requestCount > 0)
-          const Positioned(
-            top: -5,
-            right: -8,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Color(0xFFFF5C85),
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox(width: 8, height: 8),
-            ),
-          ),
-        if (index == 4 && updateAvailable)
+        if (index == 3 && updateAvailable)
           Positioned(
             key: const ValueKey('dock-update-badge'),
             top: -5,
