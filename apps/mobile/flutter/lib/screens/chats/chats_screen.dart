@@ -967,6 +967,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      final username = _observedUsername;
+      if (username != null && username.isNotEmpty) {
+        unawaited(NotificationInboxService.instance.activate(username));
+      }
       _revealNewChatFab();
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
