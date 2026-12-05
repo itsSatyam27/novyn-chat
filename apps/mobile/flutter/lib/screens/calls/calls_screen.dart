@@ -862,7 +862,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       margin: const EdgeInsets.fromLTRB(20, 8, 20, 10),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: theme.colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(26),
       ),
       child: Column(
@@ -1032,7 +1032,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                                 icon: Icon(
                                   favorite ? Icons.star_rounded : Icons.star_outline_rounded,
                                   color: favorite
-                                      ? const Color(0xFFFFB84D)
+                                      ? Theme.of(context).colorScheme.primary
                                       : Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                               ),
@@ -1408,7 +1408,7 @@ class _CallCard extends StatelessWidget {
                             width: 20,
                             height: 20,
                             decoration: BoxDecoration(color: theme.colorScheme.surface, shape: BoxShape.circle),
-                            child: const Icon(Icons.star_rounded, size: 15, color: Color(0xFFFFB84D)),
+                            child: Icon(Icons.star_rounded, size: 15, color: accent),
                           ),
                         ),
                     ],
