@@ -21,11 +21,13 @@ class PeopleScreen extends StatefulWidget {
   const PeopleScreen({
     super.key,
     this.isNewChatSheet = false,
+    this.sheetTitle = 'New chat',
     this.onOpenChat,
     this.onOpenDiscover,
   });
 
   final bool isNewChatSheet;
+  final String sheetTitle;
   final ValueChanged<UserModel>? onOpenChat;
   final VoidCallback? onOpenDiscover;
 
@@ -232,7 +234,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      widget.isNewChatSheet ? 'New chat' : 'Buddy',
+                      widget.isNewChatSheet ? widget.sheetTitle : 'Buddy',
                       style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 36,
