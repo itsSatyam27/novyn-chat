@@ -10,6 +10,7 @@ import '../../services/settings_service.dart';
 import '../../services/socket_service.dart';
 import '../../services/hybrid_db_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/notification_inbox_service.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/novyn_empty_state.dart';
 import '../../widgets/novyn_page_route.dart';
@@ -23,7 +24,7 @@ import '../people/people_screen.dart';
 import '../people/discover_screen.dart';
 import '../people/received_friend_requests_screen.dart';
 import '../profile/settings/chat_settings_screen.dart';
-import '../profile/settings/notification_settings_screen.dart';
+import '../notifications/notification_inbox_screen.dart';
 import '../profile/settings/blocked_users_screen.dart';
 import '../security/app_lock_screen.dart';
 import 'starred_messages_screen.dart';
@@ -100,6 +101,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     _authService!.addListener(_handleAuthChanged);
     final initialUsername = _observedUsername;
     if (initialUsername != null && initialUsername.isNotEmpty) {
+      unawaited(NotificationInboxService.instance.activate(initialUsername));
+    }
+    if (initialUsername != null && initialUsername.isNotEmpty) {
       _loadPinnedChatPreferences(initialUsername);
       _loadArchiveAndLockPreferences(initialUsername);
     }
@@ -154,6 +158,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         context.read<AuthService>().user?.username.trim().toLowerCase();
     if (username == _observedUsername) return;
     _observedUsername = username;
+    if (username != null && username.isNotEmpty) {
+      unawaited(NotificationInboxService.instance.activate(username));
+    }
     _loadGeneration++;
     _lastSocketConversations = const [];
     _topChatsPreloadStarted = false;
@@ -1237,10 +1244,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     _applyFilters();
   }
 
-  void _openNotificationSettings() {
+  void _openNotificationInbox() {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => const NotificationSettingsScreen(),
+        builder: (_) => const NotificationInboxScreen(),
       ),
     );
   }
@@ -1573,10 +1580,14 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       trailingActions: (_showingArchivedChats || _showingLockedChats)
                           ? const <Widget>[]
                           : [
-                              _buildHeaderAction(
-                                icon: Icons.notifications_none_rounded,
-                                tooltip: 'Notification settings',
-                                onTap: _openNotificationSettings,
+                              AnimatedBuilder(
+                                animation: NotificationInboxService.instance,
+                                builder: (context, _) => _buildHeaderAction(
+                                  icon: Icons.notifications_none_rounded,
+                                  tooltip: 'Notifications',
+                                  badgeCount: NotificationInboxService.instance.unreadCount,
+                                  onTap: _openNotificationInbox,
+                                ),
                               ),
                               AnimatedBuilder(
                                 animation: context.read<SocketService>().contacts,
