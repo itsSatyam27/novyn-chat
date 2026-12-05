@@ -4,8 +4,6 @@ import 'package:novyn/widgets/novyn_alert.dart';
 import '../../../theme/novyn_theme.dart';
 import 'feedback_screen.dart';
 
-const _appSupportEmail = 'novynchat.app@gmail.com';
-
 class _HelpEntry {
   const _HelpEntry(this.title, this.subtitle, this.detail, this.icon,
       this.accent, this.kind);
@@ -158,130 +156,149 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   void _openFeedback() => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const FeedbackScreen()));
 
-  void _showEntry(_HelpEntry e) {
+  void _showEntry(_HelpEntry entry) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        final surface = dark ? const Color(0xFF171622) : Colors.white;
-        final ink = dark ? const Color(0xFFF2F0FF) : const Color(0xFF1C1B29);
-        final muted = dark ? const Color(0xFFAAA7BE) : const Color(0xFF6B6880);
-        return SafeArea(
-          top: false,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 4,
+        final ink = dark ? Colors.white : const Color(0xFF211728);
+        final muted = dark ? Colors.white70 : const Color(0xFF77717B);
+        return Container(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF19171F) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 48,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: dark ? const Color(0xFF5A5561) : const Color(0xFFD9D0C6),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      color: muted.withValues(alpha: .35),
-                      borderRadius: BorderRadius.circular(8),
+                      color: dark ? const Color(0xFF33324A) : const Color(0xFFDCE7FF),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(entry.icon, color: dark ? Colors.white : const Color(0xFF211728), size: 23),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      entry.kind.toUpperCase(),
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: e.accent.withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Icon(e.icon, color: e.accent, size: 23),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        e.kind.toUpperCase(),
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.1,
+                  Material(
+                    color: Colors.transparent,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.pop(sheetContext),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: muted.withValues(alpha: .25)),
                         ),
+                        child: Icon(Icons.close_rounded, color: ink, size: 21),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(sheetContext),
-                      icon: Icon(Icons.close_rounded, color: muted),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  e.title,
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -.45,
                   ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Text(
+                entry.title,
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.5,
                 ),
-                const SizedBox(height: 9),
-                Text(
-                  e.detail,
-                  style: TextStyle(color: muted, fontSize: 14, height: 1.55),
-                ),
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF5E4AE3),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                    ),
-                    child: const Text('Got it'),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                entry.detail,
+                style: TextStyle(color: muted, fontSize: 15, height: 1.5),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF211728),
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
                   ),
+                  child: const Text('Got it', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _header(Color ink) => Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 18),
-        child: Row(
-          children: [
-            IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-              color: ink,
-              onPressed: () => Navigator.maybePop(context),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-            ),
-            const SizedBox(width: 14),
-            Text(
-              'Help & Support',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: ink,
-                letterSpacing: -0.5,
+  Widget _header(Color ink, Color border) => Padding(
+    padding: const EdgeInsets.only(top: 6, bottom: 16),
+    child: Row(
+      children: [
+        Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => Navigator.maybePop(context),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: border.withValues(alpha: .6)),
               ),
+              child: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 17),
             ),
-          ],
+          ),
         ),
-      );
+        const SizedBox(width: 13),
+        Text(
+          'Help & Support',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: ink,
+            letterSpacing: -.45,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _search(Color ink, Color muted, Color surface, Color border) => Container(
         height: 52,
@@ -299,7 +316,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             hintText: 'Search help topics',
             hintStyle: TextStyle(color: muted, fontSize: 14.5),
             prefixIcon: const Icon(Icons.search_rounded,
-                color: Color(0xFF6246EA), size: 22),
+                color: Color(0xFF211728), size: 22),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
@@ -319,39 +336,27 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     required String title,
     required IconData icon,
     required Color iconColor,
-    required Color iconBg,
+    required Color cardColor,
     required VoidCallback onTap,
     bool external = false,
     required Color ink,
-    required Color muted,
-    required Color surface,
-    required Color border,
   }) {
     return Expanded(
       child: Material(
-        color: surface,
-        borderRadius: BorderRadius.circular(22),
+        color: cardColor,
+        borderRadius: BorderRadius.circular(24),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            height: 106,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: border.withValues(alpha: 0.5)),
-            ),
+          borderRadius: BorderRadius.circular(24),
+          child: SizedBox(
+            height: 82,
             child: Stack(
               children: [
                 if (external)
                   Positioned(
-                    top: 0,
-                    right: 2,
-                    child: Icon(
-                      Icons.open_in_new_rounded,
-                      color: muted.withValues(alpha: 0.7),
-                      size: 13,
-                    ),
+                    top: 8,
+                    right: 8,
+                    child: Icon(Icons.open_in_new_rounded, color: ink.withValues(alpha: .65), size: 12),
                   ),
                 Center(
                   child: Column(
@@ -360,23 +365,19 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       Container(
                         width: 42,
                         height: 42,
-                        decoration: BoxDecoration(
-                          color: iconBg,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(icon, color: iconColor, size: 22),
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: Icon(icon, color: iconColor, size: 21),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 5),
                       Text(
                         title,
                         textAlign: TextAlign.center,
                         maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
                         ),
                       ),
                     ],
@@ -391,80 +392,67 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   Widget _section(String title) => Padding(
-        padding: const EdgeInsets.only(left: 4, top: 22, bottom: 12),
-        child: Text(
-          title.toUpperCase(),
-          style: const TextStyle(
-            color: Color(0xFF6246EA),
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(left: 2, top: 20, bottom: 10),
+    child: Text(
+      title.toUpperCase(),
+      style: const TextStyle(
+        color: Color(0xFF77717B),
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.45,
+      ),
+    ),
+  );
 
   Widget _topicItem(
-    _HelpEntry e,
+    _HelpEntry entry,
     Color ink,
-    Color surface,
-    Color border,
   ) {
-    Color iconBg;
-    if (e.icon == Icons.menu_book_rounded) {
-      iconBg = const Color(0xFFEFE9FE);
-    } else if (e.icon == Icons.lock_outline_rounded) {
-      iconBg = const Color(0xFFE3F7EE);
-    } else if (e.icon == Icons.cloud_upload_outlined) {
-      iconBg = const Color(0xFFE5F1FD);
-    } else if (e.icon == Icons.people_outline_rounded) {
-      iconBg = const Color(0xFFFCE8F0);
-    } else if (e.icon == Icons.call_outlined) {
-      iconBg = const Color(0xFFE4F7F4);
-    } else {
-      iconBg = const Color(0xFFFCF4E4);
-    }
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final finalIconBg = isDark ? e.accent.withValues(alpha: 0.16) : iconBg;
-
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tileColor = dark
+        ? const Color(0xFF292635)
+        : switch (entry.title) {
+            'Getting started' => const Color(0xFFDFD9FC),
+            'Account & privacy' => const Color(0xFFC5EFDE),
+            'Chat backup' => const Color(0xFFC9DDFF),
+            'Friends & requests' => const Color(0xFFF5D5E1),
+            'Calls & video' => const Color(0xFFC9DDFF),
+            _ => const Color(0xFFFFE69A),
+          };
     return Material(
-      color: surface,
-      borderRadius: BorderRadius.circular(20),
+      color: tileColor,
+      borderRadius: BorderRadius.circular(28),
       child: InkWell(
-        onTap: () => _showEntry(e),
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: border.withValues(alpha: 0.5)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: finalIconBg,
-                  borderRadius: BorderRadius.circular(13),
+        onTap: () => _showEntry(entry),
+        borderRadius: BorderRadius.circular(28),
+        child: SizedBox(
+          height: 52,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: Icon(entry.icon, color: const Color(0xFF211728), size: 19),
                 ),
-                child: Icon(e.icon, color: e.accent, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  e.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    entry.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: dark ? Colors.white : ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -472,59 +460,45 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   Widget _faqList(Color ink, Color muted, Color surface, Color border) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pillBg = isDark ? const Color(0xFF2B2844) : const Color(0xFFEFEBFD);
-
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: border.withValues(alpha: .65)),
       ),
       child: Column(
-        children: List.generate(_faqs.length, (i) {
-          final e = _faqs[i];
-          final expanded = _expandedFaq == e.title;
-          final vote = _votes[e.title];
-
+        children: List.generate(_faqs.length, (index) {
+          final entry = _faqs[index];
+          final expanded = _expandedFaq == entry.title;
+          final vote = _votes[entry.title];
           return Column(
             children: [
               InkWell(
-                onTap: () => setState(() => _expandedFaq = expanded ? null : e.title),
-                borderRadius: BorderRadius.vertical(
-                  top: i == 0 ? const Radius.circular(24) : Radius.zero,
-                  bottom: i == _faqs.length - 1 && !expanded
-                      ? const Radius.circular(24)
-                      : Radius.zero,
-                ),
+                onTap: () => setState(() => _expandedFaq = expanded ? null : entry.title),
+                borderRadius: BorderRadius.circular(24),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
-                          e.title,
-                          style: TextStyle(
-                            color: ink,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          entry.title,
+                          style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w800),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Container(
-                        width: 32,
-                        height: 32,
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
-                          color: pillBg,
+                          color: expanded ? const Color(0xFF211728) : const Color(0xFFF2EAE2),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          expanded
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.keyboard_arrow_down_rounded,
-                          color: const Color(0xFF6246EA),
-                          size: 20,
+                          expanded ? Icons.remove_rounded : Icons.add_rounded,
+                          color: expanded ? Colors.white : const Color(0xFF211728),
+                          size: 19,
                         ),
                       ),
                     ],
@@ -533,50 +507,34 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               ),
               if (expanded)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 13),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        e.detail,
-                        style: TextStyle(color: muted, fontSize: 13, height: 1.5),
-                      ),
+                      Text(entry.detail, style: TextStyle(color: muted, fontSize: 13, height: 1.45)),
                       const SizedBox(height: 12),
                       Row(
                         children: [
                           Expanded(
                             child: Text(
                               'Was this helpful?',
-                              style: TextStyle(
-                                color: muted,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w700),
                             ),
                           ),
-                          _voteButton(
-                            Icons.thumb_up_alt_outlined,
-                            vote == true,
-                            () => setState(() => _votes[e.title] = true),
-                          ),
+                          _voteButton(Icons.thumb_up_alt_outlined, vote == true, () {
+                            setState(() => _votes[entry.title] = true);
+                          }, dark: dark),
                           const SizedBox(width: 8),
-                          _voteButton(
-                            Icons.thumb_down_alt_outlined,
-                            vote == false,
-                            () => setState(() => _votes[e.title] = false),
-                          ),
+                          _voteButton(Icons.thumb_down_alt_outlined, vote == false, () {
+                            setState(() => _votes[entry.title] = false);
+                          }, dark: dark),
                         ],
                       ),
                     ],
                   ),
                 ),
-              if (i != _faqs.length - 1)
-                Divider(
-                  height: 1,
-                  color: border.withValues(alpha: 0.4),
-                  indent: 16,
-                  endIndent: 16,
-                ),
+              if (index != _faqs.length - 1)
+                Divider(height: 1, color: border.withValues(alpha: .45), indent: 16, endIndent: 16),
             ],
           );
         }),
@@ -584,21 +542,26 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     );
   }
 
-  Widget _voteButton(IconData icon, bool selected, VoidCallback tap) {
+  Widget _voteButton(
+    IconData icon,
+    bool selected,
+    VoidCallback onTap, {
+    required bool dark,
+  }) {
     return Material(
-      color: selected ? const Color(0xFFEAE4FF) : const Color(0xFFF5F3FA),
+      color: selected
+          ? const Color(0xFFE8E0D8)
+          : dark
+              ? const Color(0xFF34303E)
+              : const Color(0xFFF2EAE2),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: tap,
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
-          width: 36,
+          width: 42,
           height: 30,
-          child: Icon(
-            icon,
-            color: selected ? const Color(0xFF6246EA) : const Color(0xFF777389),
-            size: 16,
-          ),
+          child: Icon(icon, color: dark ? Colors.white70 : const Color(0xFF5C5660), size: 16),
         ),
       ),
     );
@@ -610,14 +573,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 12),
+          padding: const EdgeInsets.only(left: 2, bottom: 10),
           child: Text(
             '${results.length} RESULTS',
             style: const TextStyle(
-              color: Color(0xFF6246EA),
+              color: Color(0xFF77717B),
               fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.4,
             ),
           ),
         ),
@@ -627,7 +590,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             decoration: BoxDecoration(
               color: surface,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: border.withValues(alpha: 0.5)),
+              border: Border.all(color: border),
             ),
             child: Center(
               child: Text(
@@ -642,42 +605,34 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             decoration: BoxDecoration(
               color: surface,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: border.withValues(alpha: 0.5)),
+              border: Border.all(color: border),
             ),
             child: Column(
-              children: List.generate(results.length, (i) {
-                final e = results[i];
+              children: List.generate(results.length, (index) {
+                final entry = results[index];
                 return Column(
                   children: [
                     ListTile(
-                      onTap: () => _showEntry(e),
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      onTap: () => _showEntry(entry),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       leading: Container(
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: e.accent.withValues(alpha: .13),
-                          borderRadius: BorderRadius.circular(13),
+                          color: entry.accent.withValues(alpha: .13),
+                          shape: BoxShape.circle,
                         ),
-                        child: Icon(e.icon, color: e.accent, size: 20),
+                        child: Icon(entry.icon, color: entry.accent, size: 19),
                       ),
                       title: Text(
-                        e.title,
-                        style: TextStyle(
-                            color: ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+                        entry.title,
+                        style: TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w800),
                       ),
-                      subtitle: Text(e.kind,
-                          style: TextStyle(color: muted, fontSize: 11.5)),
+                      subtitle: Text(entry.kind, style: TextStyle(color: muted, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_right_rounded, color: muted),
                     ),
-                    if (i != results.length - 1)
-                      Divider(
-                        height: 1,
-                        color: border.withValues(alpha: 0.4),
-                        indent: 68,
-                        endIndent: 16,
-                      ),
+                    if (index != results.length - 1)
+                      Divider(height: 1, color: border.withValues(alpha: .5), indent: 68, endIndent: 16),
                   ],
                 );
               }),
@@ -690,68 +645,53 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFF4F0FB);
-    final surface = dark ? const Color(0xFF191824) : Colors.white;
-    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF1D1B26);
-    final muted = dark ? const Color(0xFFAAA8C6) : const Color(0xFF7E7A94);
-    final border = dark ? const Color(0xFF39345F) : const Color(0xFFE4DFFB);
+    final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFFFF6EF);
+    final surface = dark ? const Color(0xFF19171F) : Colors.white;
+    final ink = dark ? Colors.white : const Color(0xFF211728);
+    final muted = dark ? Colors.white70 : const Color(0xFF77717B);
+    final border = dark ? const Color(0xFF514B5A) : const Color(0xFFE4D9CE);
 
     return Scaffold(
       backgroundColor: pageBg,
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
           children: [
-            _header(ink),
+            _header(ink, border),
             _search(ink, muted, surface, border),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             if (_query.isEmpty) ...[
               Row(
                 children: [
                   _actionCard(
                     title: 'Contact\nsupport',
                     icon: Icons.headset_mic_rounded,
-                    iconColor: const Color(0xFF6246EA),
-                    iconBg: dark
-                        ? const Color(0xFF2C2455)
-                        : const Color(0xFFEBE7FD),
+                    iconColor: const Color(0xFF211728),
+                    cardColor: dark ? const Color(0xFF353047) : const Color(0xFFDFD9FC),
                     onTap: () => _openIssues(),
                     external: true,
                     ink: ink,
-                    muted: muted,
-                    surface: surface,
-                    border: border,
                   ),
                   const SizedBox(width: 10),
                   _actionCard(
-                    title: 'Report a bug',
+                    title: 'Report\na bug',
                     icon: Icons.pest_control_rounded,
-                    iconColor: const Color(0xFFE25241),
-                    iconBg: dark
-                        ? const Color(0xFF3F2124)
-                        : const Color(0xFFFDECEB),
+                    iconColor: const Color(0xFF211728),
+                    cardColor: dark ? const Color(0xFF453137) : const Color(0xFFF7D9D6),
                     onTap: () => _openIssues(newBug: true),
                     external: true,
                     ink: ink,
-                    muted: muted,
-                    surface: surface,
-                    border: border,
                   ),
                   const SizedBox(width: 10),
                   _actionCard(
-                    title: 'Send feedback',
+                    title: 'Send\nfeedback',
                     icon: Icons.chat_bubble_outline_rounded,
-                    iconColor: const Color(0xFFD4973B),
-                    iconBg: dark
-                        ? const Color(0xFF3D3220)
-                        : const Color(0xFFFBF4E6),
+                    iconColor: const Color(0xFF211728),
+                    cardColor: dark ? const Color(0xFF4C422E) : const Color(0xFFFFE69A),
                     onTap: _openFeedback,
-                    external: false,
                     ink: ink,
-                    muted: muted,
-                    surface: surface,
-                    border: border,
                   ),
                 ],
               ),
@@ -762,45 +702,39 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 itemCount: _topics.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  mainAxisSpacing: 10,
+                  mainAxisSpacing: 9,
                   crossAxisSpacing: 10,
-                  mainAxisExtent: 64,
+                  mainAxisExtent: 54,
                 ),
-                itemBuilder: (context, i) =>
-                    _topicItem(_topics[i], ink, surface, border),
+                itemBuilder: (context, index) => _topicItem(_topics[index], ink),
               ),
               _section('Popular questions'),
               _faqList(ink, muted, surface, border),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 48,
                 child: FilledButton.icon(
                   onPressed: () => _openIssues(),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 20),
-                  label: const Text(
-                    'Open support page',
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  ),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  label: const Text('Open support page', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF5E4AE3),
+                    backgroundColor: const Color(0xFF211728),
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                 ),
               ),
             ] else ...[
               _searchResults(ink, muted, surface, border),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: 18),
             Center(
               child: Text(
-                'NOVYN · YOUR SPACE, YOUR PEOPLE',
+                'NOVYN · YOUR SPACE, YOUR PEOPLE.',
                 style: TextStyle(
-                  color: muted.withValues(alpha: 0.65),
-                  fontSize: 11,
+                  color: muted.withValues(alpha: .72),
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.5,
                 ),
@@ -811,4 +745,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       ),
     );
   }
+
+
 }

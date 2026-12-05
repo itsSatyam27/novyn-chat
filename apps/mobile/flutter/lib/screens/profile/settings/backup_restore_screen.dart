@@ -64,7 +64,6 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
     final ink = dark ? Colors.white : const Color(0xFF1D1933);
     final muted = dark ? Colors.white70 : const Color(0xFF625D85);
@@ -73,7 +72,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         : 'Last backup · ${DateFormat('dd MMM yyyy, HH:mm').format(_lastAutomaticBackup!.toLocal())}';
 
     return Scaffold(
-      backgroundColor: dark ? const Color(0xFF111019) : const Color(0xFFF6F4FD),
+      backgroundColor: dark ? const Color(0xFF111019) : const Color(0xFFFFF6EF),
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
@@ -112,18 +111,18 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF292342) : const Color(0xFFEDE9FB),
+                color: dark ? const Color(0xFF292342) : const Color(0xFFE6DDFB),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.verified_user_outlined, color: colors.primary, size: 22),
+                  Icon(Icons.verified_user_outlined, color: dark ? const Color(0xFFEDE7FA) : const Color(0xFF35253F), size: 22),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       'AES-256 encrypted · password required to restore',
                       style: theme.textTheme.titleSmall?.copyWith(
-                        color: colors.primary,
+                        color: dark ? const Color(0xFFEDE7FA) : const Color(0xFF35253F),
                         fontWeight: FontWeight.w800,
                         height: 1.2,
                       ),
@@ -137,8 +136,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: _cardDecoration(context).copyWith(
-                borderRadius: BorderRadius.circular(18),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF263754) : const Color(0xFFC9DDFF),
+                borderRadius: BorderRadius.circular(28),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,8 +147,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     children: [
                       _backupIcon(
                         Icons.calendar_month_rounded,
-                        colors.primary,
-                        colors.primary.withValues(alpha: .11),
+                        dark ? const Color(0xFFECE6F8) : const Color(0xFF35253F),
+                        dark ? const Color(0xFF3B4F70) : Colors.white,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -173,6 +173,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       ),
                       Switch.adaptive(
                         value: _dailyEnabled,
+                        activeTrackColor: const Color(0xFFE77D52),
+                        activeThumbColor: Colors.white,
                         onChanged: _working ? null : _setDailyBackup,
                       ),
                     ],
@@ -189,7 +191,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: .10),
+                      color: dark ? const Color(0xFF3C4D6B) : const Color(0xFFF0F2FA),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Row(
@@ -223,7 +225,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF211E32) : const Color(0xFFF5F3FC),
+                      color: dark ? const Color(0xFF344561) : const Color(0xFFF2F5FF),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -243,12 +245,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (_backupProgress != null) ...[
+                  if (_backupProgress != null && !_backupProgress!.completed) ...[
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF211E32) : const Color(0xFFF5F3FC),
+                        color: dark ? const Color(0xFF344561) : const Color(0xFFF2F5FF),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(
@@ -281,9 +283,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                           ),
                           const SizedBox(height: 10),
                           LinearProgressIndicator(
-                            value: _backupProgress!.completed
-                                ? (_backupProgress!.cancelled || _backupProgress!.failed ? 0 : 1)
-                                : _backupProgress!.percent / 100,
+                            value: _backupProgress!.percent / 100,
+                            backgroundColor: dark ? const Color(0xFF56627A) : Colors.white,
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFE77D52)),
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ],
@@ -298,6 +300,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                           onPressed: _working || (_backupProgress != null && !_backupProgress!.completed)
                               ? null
                               : _backupNow,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF211728),
+                            disabledBackgroundColor: const Color(0xFFA6A9C1),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: const StadiumBorder(),
+                          ),
                           icon: const Icon(Icons.cloud_upload_outlined, size: 18),
                           label: const Text('Backup now'),
                         ),
@@ -306,6 +315,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                         const SizedBox(width: 10),
                         OutlinedButton.icon(
                           onPressed: _cancelBackup,
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF211728),
+                            side: const BorderSide(color: Color(0xFF211728), width: 1.3),
+                            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
+                            shape: const StadiumBorder(),
+                          ),
                           icon: const Icon(Icons.close_rounded, size: 18),
                           label: const Text('Cancel'),
                         ),
@@ -325,6 +341,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     context,
                     icon: Icons.cloud_upload_outlined,
                     title: 'Google Drive',
+                    background: dark ? const Color(0xFF28483F) : const Color(0xFFC5EFDE),
                     onTap: () => _drive(restore: false),
                   ),
                 ),
@@ -334,6 +351,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     context,
                     icon: Icons.upload_rounded,
                     title: 'Backup file',
+                    background: dark ? const Color(0xFF28483F) : const Color(0xFFC5EFDE),
                     onTap: () => _file(restore: false),
                   ),
                 ),
@@ -349,6 +367,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     context,
                     icon: Icons.cloud_download_outlined,
                     title: 'Google Drive',
+                    background: dark ? const Color(0xFF583A32) : const Color(0xFFF7CBB9),
                     onTap: () => _drive(restore: true),
                   ),
                 ),
@@ -358,6 +377,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     context,
                     icon: Icons.download_rounded,
                     title: 'Backup file',
+                    background: dark ? const Color(0xFF583A32) : const Color(0xFFF7CBB9),
                     onTap: () => _file(restore: true),
                   ),
                 ),
@@ -366,19 +386,15 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             const SizedBox(height: 20),
             _heading(context, 'Encryption identity'),
             const SizedBox(height: 12),
-            _actionCard(context, [
-              _ActionItem(
-                Icons.cloud_upload_outlined,
-                'Protect encryption identity',
-                () => _identity(restore: false),
-              ),
-              _ActionItem(
-                Icons.key_rounded,
-                'Restore encryption identity',
-                () => _identity(restore: true),
-              ),
-            ]),
-            if (_working) ...[
+            _actionCard(
+              context,
+              [
+                _ActionItem(Icons.cloud_upload_outlined, 'Protect', () => _identity(restore: false)),
+                _ActionItem(Icons.key_rounded, 'Restore', () => _identity(restore: true)),
+              ],
+              background: dark ? const Color(0xFF594A25) : const Color(0xFFFFE69A),
+            ),
+            if (_working && (_backupProgress == null || _backupProgress!.completed)) ...[
               const SizedBox(height: 20),
               LinearProgressIndicator(borderRadius: BorderRadius.circular(8)),
               const SizedBox(height: 8),
@@ -425,8 +441,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     required String label,
     required IconData icon,
   }) {
-    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final selected = _networkPreference == value;
+    final unselected = dark ? Colors.white70 : const Color(0xFF5B5664);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -437,13 +454,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? colors.primary : Colors.transparent,
+            color: selected ? const Color(0xFF211728) : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: selected ? Colors.white : colors.onSurfaceVariant),
+              Icon(icon, size: 18, color: selected ? Colors.white : unselected),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(
@@ -451,7 +468,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   style: TextStyle(
-                    color: selected ? Colors.white : colors.onSurfaceVariant,
+                    color: selected ? Colors.white : unselected,
                     fontSize: 11.5,
                     height: 1.1,
                     fontWeight: FontWeight.w800,
@@ -465,46 +482,62 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     );
   }
 
+  Widget _heading(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(left: 2),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.45,
+      ),
+    ),
+  );
+
   Widget _backupGridTile(
     BuildContext context, {
     required IconData icon,
     required String title,
+    required Color background,
     required VoidCallback onTap,
   }) {
-    final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFF5F0FA) : const Color(0xFF211728);
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: _working ? null : onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(28),
         child: Container(
-          height: 124,
-          padding: const EdgeInsets.all(14),
+          height: 74,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: colors.outlineVariant.withValues(alpha: .25)),
+            color: background,
+            borderRadius: BorderRadius.circular(28),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: dark ? colors.primary.withValues(alpha: .17) : const Color(0xFFEDE9FC),
-                  borderRadius: BorderRadius.circular(18),
+                  color: dark ? const Color(0xFF322E3B) : Colors.white,
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: colors.primary, size: 26),
+                child: Icon(icon, color: ink, size: 22),
               ),
-              const Spacer(),
-              Text(
-                title,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
@@ -515,56 +548,68 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }
 
   Widget _backupIcon(IconData icon, Color foreground, Color background) => Container(
-    width: 52, height: 52,
-    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(18)),
-    child: Icon(icon, color: foreground, size: 25),
+    width: 52,
+    height: 52,
+    decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+    child: Icon(icon, color: foreground, size: 24),
   );
 
-  Widget _heading(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(left: 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      fontWeight: FontWeight.w600, letterSpacing: -.2)),
-  );
-
-  BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
-    color: Theme.of(context).cardColor,
-    borderRadius: BorderRadius.circular(28),
-    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .25)),
-  );
-
-  Widget _actionCard(BuildContext context, List<_ActionItem> items) => Container(
-    decoration: _cardDecoration(context),
-    child: Column(children: [
+  Widget _actionCard(
+    BuildContext context,
+    List<_ActionItem> items, {
+    required Color background,
+  }) => Row(
+    children: [
       for (var i = 0; i < items.length; i++) ...[
-        _actionRow(context, items[i]),
-        if (i != items.length - 1)
-          Padding(
-            padding: const EdgeInsets.only(left: 80, right: 16),
-            child: Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .55)),
-          ),
+        if (i > 0) const SizedBox(width: 12),
+        Expanded(child: _actionRow(context, items[i], background: background)),
       ],
-    ]),
+    ],
   );
 
-  Widget _actionRow(BuildContext context, _ActionItem item) {
-    final colors = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: _working ? null : item.onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        child: Row(children: [
-          Container(
-            width: 46, height: 46,
-            decoration: BoxDecoration(color: colors.primary.withValues(alpha: .10), borderRadius: BorderRadius.circular(18)),
-            child: Icon(item.icon, color: colors.primary, size: 22),
+  Widget _actionRow(
+    BuildContext context,
+    _ActionItem item, {
+    required Color background,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFFFF7E7) : const Color(0xFF211728);
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: _working ? null : item.onTap,
+        child: Container(
+          height: 74,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF3F382C) : Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(item.icon, color: ink, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 16),
-          Expanded(child: Text(item.title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: colors.onSurface, fontWeight: FontWeight.w700))),
-          Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant, size: 22),
-        ]),
+        ),
       ),
     );
   }
@@ -812,43 +857,219 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     final controller = TextEditingController();
     final confirm = TextEditingController();
     var obscure = true;
+    String? validationError;
     final minLength = identity ? 12 : 8;
-    final result = await showDialog<String>(
+    final result = await showModalBottomSheet<String>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
-        title: Text(identity ? (restore ? 'Restore encryption identity' : 'Protect encryption identity')
-            : (restore ? 'Restore chat backup' : 'Protect your backup')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(restore ? 'Enter the password used to protect this backup.'
-              : 'Create a password with at least $minLength characters. You will need it to restore this backup.',
-              style: const TextStyle(height: 1.4)),
-          const SizedBox(height: 14),
-          TextField(controller: controller, autofocus: true, obscureText: obscure,
-            decoration: InputDecoration(labelText: identity ? 'Recovery password' : 'Backup password',
-              border: const OutlineInputBorder(), suffixIcon: IconButton(
-                onPressed: () => refresh(() => obscure = !obscure),
-                icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined)))),
-          if (!restore) ...[
-            const SizedBox(height: 10),
-            TextField(controller: confirm, obscureText: obscure, decoration: const InputDecoration(
-              labelText: 'Confirm password', border: OutlineInputBorder())),
-          ],
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            if (controller.text.trim().length < minLength || (!restore && controller.text != confirm.text)) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(controller.text.trim().length < minLength
-                    ? 'Use at least $minLength characters.'
-                    : 'The passwords do not match.'),
-              ));
-              return;
-            }
-            Navigator.pop(dialogContext, controller.text);
-          }, child: Text(restore ? 'Continue' : 'Create backup')),
-        ],
-      )),
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, refresh) {
+          final dark = Theme.of(sheetContext).brightness == Brightness.dark;
+          final ink = dark ? Colors.white : const Color(0xFF211728);
+          final muted = dark ? Colors.white70 : const Color(0xFF77717B);
+          final fieldFill = dark ? const Color(0xFF24212B) : const Color(0xFFFFFCF8);
+          final borderColor = dark ? const Color(0xFF514B5A) : const Color(0xFFE4D9CE);
+          final title = identity
+              ? (restore ? 'Restore encryption identity' : 'Protect encryption identity')
+              : (restore ? 'Restore your backup' : 'Protect your backup');
+          final description = restore
+              ? 'Enter the password used to protect this backup.'
+              : 'Create a password with at least $minLength characters. You will need it to restore this backup.';
+
+          InputDecoration passwordDecoration({
+            required String label,
+            Widget? suffix,
+          }) {
+            return InputDecoration(
+              labelText: label.toUpperCase(),
+              labelStyle: TextStyle(
+                color: muted,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .8,
+              ),
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              hintText: '••••••••',
+              hintStyle: TextStyle(color: muted.withValues(alpha: .7), letterSpacing: 2),
+              filled: true,
+              fillColor: fieldFill,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 19),
+              suffixIcon: suffix,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(color: borderColor, width: 1.6),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: const BorderSide(color: Color(0xFF8C7BB8), width: 1.8),
+              ),
+            );
+          }
+
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF19171F) : Colors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 48,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: dark ? const Color(0xFF5A5561) : const Color(0xFFD9D0C6),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: dark ? const Color(0xFF33324A) : const Color(0xFFDCE7FF),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            identity ? Icons.key_rounded : Icons.shield_outlined,
+                            color: dark ? const Color(0xFFE5E1FA) : const Color(0xFF30233E),
+                            size: 25,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.45,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        color: dark ? Colors.white70 : const Color(0xFF625D68),
+                        fontSize: 15,
+                        height: 1.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    TextField(
+                      controller: controller,
+                      autofocus: true,
+                      obscureText: obscure,
+                      textInputAction: restore ? TextInputAction.done : TextInputAction.next,
+                      style: TextStyle(color: ink, fontWeight: FontWeight.w600),
+                      decoration: passwordDecoration(
+                        label: identity ? 'Recovery password' : 'Backup password',
+                        suffix: IconButton(
+                          onPressed: () => refresh(() => obscure = !obscure),
+                          icon: Icon(
+                            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (!restore) ...[
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: confirm,
+                        obscureText: obscure,
+                        textInputAction: TextInputAction.done,
+                        style: TextStyle(color: ink, fontWeight: FontWeight.w600),
+                        decoration: passwordDecoration(label: 'Confirm password'),
+                      ),
+                    ],
+                    if (validationError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        validationError!,
+                        style: const TextStyle(
+                          color: Color(0xFFC33F3F),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(sheetContext),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: ink,
+                              side: BorderSide(
+                                color: dark ? const Color(0xFF77717F) : const Color(0xFF322D37),
+                                width: 1.4,
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: const StadiumBorder(),
+                            ),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () {
+                              if (controller.text.trim().length < minLength) {
+                                validationError = 'Use at least $minLength characters.';
+                                refresh(() {});
+                                return;
+                              }
+                              if (!restore && controller.text != confirm.text) {
+                                validationError = 'The passwords do not match.';
+                                refresh(() {});
+                                return;
+                              }
+                              Navigator.pop(sheetContext, controller.text);
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF211728),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Text(
+                              restore ? 'Continue' : 'Create backup',
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
     controller.dispose();
     confirm.dispose();

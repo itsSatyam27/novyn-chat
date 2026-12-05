@@ -543,124 +543,318 @@ class _PeopleScreenState extends State<PeopleScreen> {
 
   Widget _buildOnlineBuddiesStrip(List<UserModel> buddies) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final count = buddies.length;
+    final panelColor =
+        isDark ? const Color(0xFF183B33) : const Color(0xFFD9F7EB);
+    final panelTextColor =
+        isDark ? const Color(0xFFD4F8E8) : const Color(0xFF167653);
+    final cardColor = isDark ? const Color(0xFF23302E) : Colors.white;
+    const onlineGreen = Color(0xFF19A879);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 10, 18, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    Widget presenceAvatar(
+      UserModel user, {
+      required double radius,
+      required double dotSize,
+      required Color dotBorder,
+    }) {
+      final displayName = user.name.trim().isNotEmpty
+          ? user.name.trim()
+          : user.username.trim();
+      final statusColor = presenceStatusColor(
+        user.status,
+        isOnline: user.isOnline,
+      );
+      return Stack(
+        clipBehavior: Clip.none,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'ONLINE NOW',
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
-                    color: theme.colorScheme.onSurfaceVariant,
+          UserAvatar(
+            name: displayName.isNotEmpty ? displayName : '?',
+            photoUrl: user.photoUrl.trim(),
+            radius: radius,
+            fallbackColor: _avatarColorFor(user),
+            showOnlineIndicator: false,
+          ),
+          Positioned(
+            right: -1,
+            bottom: -1,
+            child: Container(
+              width: dotSize,
+              height: dotSize,
+              decoration: BoxDecoration(
+                color: statusColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: dotBorder, width: 2),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    Widget heading() {
+      return Row(
+        children: [
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: onlineGreen,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: onlineGreen.withValues(alpha: .22),
+                  blurRadius: 0,
+                  spreadRadius: 5,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'ONLINE NOW',
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.15,
+                color: panelTextColor,
+              ),
+            ),
+          ),
+          Text(
+            '$count online',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: panelTextColor,
+            ),
+          ),
+        ],
+      );
+    }
+
+    Widget singleOnlineCard() {
+      final user = buddies.first;
+      final displayName = user.name.trim().isNotEmpty
+          ? user.name.trim()
+          : user.username.trim();
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 310),
+          child: Material(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(999),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => _openChat(user),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 8,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    presenceAvatar(
+                      user,
+                      radius: 29,
+                      dotSize: 16,
+                      dotBorder: cardColor,
+                    ),
+                    const SizedBox(width: 13),
+                    Flexible(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName.isNotEmpty
+                                ? displayName
+                                : '@' + user.username,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Active now',
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: panelTextColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget twoOnlineCards() {
+      return Row(
+        children: [
+          for (var index = 0; index < 2; index++) ...[
+            if (index > 0) const SizedBox(width: 9),
+            Expanded(
+              child: _buildCompactOnlineBuddyCard(
+                user: buddies[index],
+                cardColor: cardColor,
+                textColor: theme.colorScheme.onSurface,
+                onTap: () => _openChat(buddies[index]),
+                avatar: presenceAvatar(
+                  buddies[index],
+                  radius: 22,
+                  dotSize: 13,
+                  dotBorder: cardColor,
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    Widget multipleOnlineAvatars() {
+      return SizedBox(
+        height: 91,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          itemCount: buddies.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (context, index) {
+            final user = buddies[index];
+            final displayName = user.name.trim().isNotEmpty
+                ? user.name.trim()
+                : user.username.trim();
+            return SizedBox(
+              width: 62,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => _openChat(user),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 2,
+                    ),
+                    child: Column(
+                      children: [
+                        presenceAvatar(
+                          user,
+                          radius: 25,
+                          dotSize: 14,
+                          dotBorder: panelColor,
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          displayName.isNotEmpty
+                              ? displayName
+                              : '@' + user.username,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF24223A),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              Text(
-                '${buddies.length} online',
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurfaceVariant,
+            );
+          },
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 10, 18, 16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(17, 15, 17, 16),
+        decoration: BoxDecoration(
+          color: panelColor,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            heading(),
+            const SizedBox(height: 14),
+            if (count == 1)
+              singleOnlineCard()
+            else if (count == 2)
+              twoOnlineCards()
+            else
+              multipleOnlineAvatars(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactOnlineBuddyCard({
+    required UserModel user,
+    required Color cardColor,
+    required Color textColor,
+    required Widget avatar,
+    required VoidCallback onTap,
+  }) {
+    final displayName = user.name.trim().isNotEmpty
+        ? user.name.trim()
+        : user.username.trim();
+    return Material(
+      color: cardColor,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+          child: Row(
+            children: [
+              avatar,
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  displayName.isNotEmpty ? displayName : '@' + user.username,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: textColor,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 82,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: buddies.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final user = buddies[index];
-                final displayName = user.name.trim().isNotEmpty
-                    ? user.name.trim()
-                    : user.username.trim();
-                final statusColor = presenceStatusColor(
-                  user.status,
-                  isOnline: user.isOnline,
-                );
-
-                return SizedBox(
-                  width: 62,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => _openChat(user),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 2,
-                          vertical: 2,
-                        ),
-                        child: Column(
-                          children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                UserAvatar(
-                                  name: displayName.isNotEmpty
-                                      ? displayName
-                                      : '?',
-                                  photoUrl: user.photoUrl.trim(),
-                                  radius: 24,
-                                  fallbackColor: _avatarColorFor(user),
-                                  showOnlineIndicator: false,
-                                ),
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: Container(
-                                    width: 12,
-                                    height: 12,
-                                    decoration: BoxDecoration(
-                                      color: statusColor,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: theme.colorScheme.surface,
-                                        width: 2,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              displayName.isNotEmpty
-                                  ? displayName
-                                  : '@${user.username}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
