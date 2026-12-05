@@ -1279,7 +1279,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     );
   }
 
-  void _openBuddyPicker() {
+  void _openBuddyPicker({String title = 'New chat'}) {
     if (_newChatActionsExpanded) {
       setState(() => _newChatActionsExpanded = false);
     }
@@ -1316,6 +1316,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                 Expanded(
                   child: PeopleScreen(
                     isNewChatSheet: true,
+                    sheetTitle: title,
                     onOpenChat: _openBuddyChat,
                     onOpenDiscover: _openDiscoverPeople,
                   ),
@@ -1604,7 +1605,8 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                                 onSelectChats: _toggleSelectionMode,
                                 onMarkAllRead: _markAllChatsRead,
                                 onChatSettings: _openChatSettings,
-                                onManageBuddies: _openBuddyPicker,
+                                onManageBuddies: () =>
+                                    _openBuddyPicker(title: 'Buddies'),
                                 onBlockedUsers: _openBlockedUsers,
                               ),
                             ],
