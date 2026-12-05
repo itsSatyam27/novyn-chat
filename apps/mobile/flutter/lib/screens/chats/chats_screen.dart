@@ -1751,7 +1751,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         child: Icon(
                           _newChatActionsExpanded
                               ? Icons.close_rounded
-                              : Icons.edit_rounded,
+                              : Icons.add_rounded,
                           size: 27,
                         ),
                       ),
