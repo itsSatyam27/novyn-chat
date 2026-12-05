@@ -2344,9 +2344,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       description: 'Say hi to a buddy and your first conversation will show up here',
       buttonLabel: 'Start a chat',
       buttonIcon: Icons.edit_outlined,
-      onButtonTap: () {
-        widget.onNavigateToPeople?.call();
-      },
+      onButtonTap: _openBuddyPicker,
     );
   }
 
