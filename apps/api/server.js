@@ -5773,6 +5773,16 @@ function buildDiscoverOnlineList(forUser, limit = 100) {
     if (!presenceAllowed) continue;
     const presence = getEffectivePresence(onlineKey);
     if (presence === "offline") continue;
+    const conversation = conversations.get(getConversationKey(userKey, onlineKey)) || [];
+    const hasAcceptedConversation = conversation.some((message) => message?.messageRequestStatus !== "pending");
+    const hasIncomingMessageRequest = (Array.isArray(me.messageRequests) ? me.messageRequests : [])
+      .some((request) => normalizeName(request?.fromKey) === onlineKey);
+    const messagePrivacy = ["everyone", "friends", "nobody"].includes(user.messagePrivacy)
+      ? user.messagePrivacy
+      : "friends";
+    const canMessage = !hasIncomingMessageRequest && (
+      hasAcceptedConversation || messagePrivacy === "everyone"
+    );
     list.push({
       username: user.username || onlineKey,
       displayName: user.displayName || "",
@@ -5781,12 +5791,14 @@ function buildDiscoverOnlineList(forUser, limit = 100) {
       lastSeenAt: getVisibleLastSeen(user),
       online: true,
       presence,
-      canMessage: user.messagePrivacy === "everyone",
-      messageUnavailableReason: user.messagePrivacy === "nobody"
-        ? "This person is not accepting messages right now."
-        : user.messagePrivacy === "everyone"
-          ? ""
-          : "Only friends can message this person.",
+      canMessage,
+      messageUnavailableReason: canMessage
+        ? ""
+        : hasIncomingMessageRequest
+          ? "Accept or delete their message request before starting another chat."
+          : messagePrivacy === "nobody"
+            ? "This person is not accepting messages right now."
+            : "Only friends can message this person.",
     });
   }
 
