@@ -2629,9 +2629,12 @@ class SocketService extends ChangeNotifier {
         final username = directUsername.isNotEmpty ? directUsername : groupId;
         if (username.isEmpty) continue;
 
-        final displayName = item['displayName']?.toString() ??
-            item['name']?.toString() ??
-            username;
+        final suppliedDisplayName =
+            (item['displayName'] ?? item['name'] ?? '').toString().trim();
+        // Empty strings are not useful display labels; preserve the stored
+        // profile value but consistently fall back to the account username.
+        final displayName =
+            suppliedDisplayName.isNotEmpty ? suppliedDisplayName : username;
         // The relay keeps the encrypted envelope in lastMessageData. The
         // legacy lastMessage field may not contain the ciphertext/IV.
         final lastMsg = item['lastMessageData'] ?? item['lastMessage'];
