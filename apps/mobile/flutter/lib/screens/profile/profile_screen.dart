@@ -910,7 +910,7 @@ class ProfileScreen extends StatelessWidget {
                 impactRow(
                   icon: Icons.chat_bubble_outline_rounded,
                   title: 'Local chats and offline history',
-                  detail: 'Novyn’s local chat database, cached conversations, contacts cache and pending unsent local queue will be cleared.',
+                  detail: 'Novyn’s local chat database, cached conversations, contacts cache and pending media-download queue will be cleared.',
                   tint: const Color(0xFFE09A43),
                 ),
                 impactRow(
