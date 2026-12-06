@@ -2486,30 +2486,8 @@ class _ChatCard extends StatelessWidget {
     this.onOptions,
   });
 
-  // Keep contact and chat-list avatars visually consistent. People always
-  // use UserAvatar so both profile photos and the soft pastel initials fallback
-  // match the Contacts screen. Photo-less group chats keep their group icon.
-  static const List<Color> _avatarPalette = [
-    Color(0xFF6D4CF5),
-    Color(0xFFC03F72),
-    Color(0xFF287A70),
-    Color(0xFFB85A0A),
-    Color(0xFF2865E8),
-    Color(0xFF8054C9),
-  ];
-
-  Color _avatarColor() {
-    final value = preview.peer.username.isNotEmpty
-        ? preview.peer.username
-        : preview.peer.name;
-    final index = value.codeUnits.fold<int>(0, (sum, unit) => sum + unit) %
-        _avatarPalette.length;
-    return _avatarPalette[index];
-  }
-
+  // Person avatars use the shared A–Z initial palette from UserAvatar.
   Widget _buildAvatar(BuildContext context) {
-    final color = _avatarColor();
-
     if (!preview.isGroup || preview.peer.photoUrl.isNotEmpty) {
       final displayName = preview.peer.name.trim().isNotEmpty
           ? preview.peer.name.trim()
@@ -2518,7 +2496,6 @@ class _ChatCard extends StatelessWidget {
         name: displayName,
         photoUrl: preview.peer.photoUrl.trim(),
         radius: 26,
-        fallbackColor: color,
         showOnlineIndicator: false,
         isOnline: preview.peer.isOnline,
         presence: preview.peer.status,
