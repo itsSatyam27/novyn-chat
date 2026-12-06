@@ -679,6 +679,37 @@ class LocalDbService {
     );
   }
 
+  static String _historyBackfillKey(String chatId, {required bool isGroup}) {
+    final normalized = chatId.trim().toLowerCase();
+    final encoded = base64Url.encode(utf8.encode(normalized)).replaceAll('=', '');
+    return 'history_backfill_v1_${isGroup ? 'group' : 'friend'}_$encoded';
+  }
+
+  /// Resume interrupted history backfills and avoid downloading completed
+  /// history again. Metadata lives in the signed-in account's private Hive box.
+  static Future<Map<String, dynamic>> getHistoryBackfillState(
+    String chatId, {
+    required bool isGroup,
+  }) async {
+    await _ensureInit();
+    final value = _metaBox?.get(_historyBackfillKey(chatId, isGroup: isGroup));
+    if (value is Map) return Map<String, dynamic>.from(value);
+    return const <String, dynamic>{};
+  }
+
+  static Future<void> saveHistoryBackfillState(
+    String chatId,
+    Map<String, dynamic> state, {
+    required bool isGroup,
+  }) async {
+    await _ensureInit();
+    if (chatId.trim().isEmpty) return;
+    await _metaBox?.put(
+      _historyBackfillKey(chatId, isGroup: isGroup),
+      Map<String, dynamic>.from(state),
+    );
+  }
+
   /// Set last sync time for a chat
   static Future<void> setLastSync(String chatId, DateTime time) async {
     await _ensureInit();

@@ -92,6 +92,11 @@ class SocketService extends ChangeNotifier {
   String? _olderHistoryTarget;
   Completer<List<Message>>? _chatHistoryCompleter;
   String? _chatHistoryTarget;
+  Completer<Map<String, dynamic>>? _historyBackfillCompleter;
+  String? _historyBackfillTarget;
+  String? _historyBackfillBefore;
+  String? _historyBackfillRunningTarget;
+  String? _lastHistoryNextBefore;
   VoidCallback? onAuthenticated;
   final Map<String, String> _peerKeys = {};
   final Map<String, Future<String>> _inFlightMessageDecryptions = {};
@@ -1330,6 +1335,28 @@ class SocketService extends ChangeNotifier {
             _currentChatWith?.toLowerCase() != withUser.toLowerCase()) {
           return;
         }
+
+        if (data['backgroundBackfill'] == true) {
+          final backfill = _historyBackfillCompleter;
+          final expectedBefore = _historyBackfillBefore;
+          final responseBefore = data['before']?.toString();
+          if (backfill != null &&
+              !backfill.isCompleted &&
+              _historyBackfillTarget == withUser.trim().toLowerCase() &&
+              expectedBefore == responseBefore) {
+            if (decrypted.isNotEmpty) {
+              await HybridDbService.saveMessages(decrypted);
+            }
+            backfill.complete({
+              'saved': decrypted.length,
+              'hasMore': data['hasMore'] == true,
+              'nextBefore': data['nextBefore']?.toString(),
+            });
+          }
+          return;
+        }
+
+        _lastHistoryNextBefore = data['nextBefore']?.toString();
         final messageIdsBeforePage =
             _messages.map((message) => message.id).toSet();
         // Merge by message ID instead of replacing the local timeline with
@@ -2602,9 +2629,12 @@ class SocketService extends ChangeNotifier {
         final username = directUsername.isNotEmpty ? directUsername : groupId;
         if (username.isEmpty) continue;
 
-        final displayName = item['displayName']?.toString() ??
-            item['name']?.toString() ??
-            username;
+        final suppliedDisplayName =
+            (item['displayName'] ?? item['name'] ?? '').toString().trim();
+        // Empty strings are not useful display labels; preserve the stored
+        // profile value but consistently fall back to the account username.
+        final displayName =
+            suppliedDisplayName.isNotEmpty ? suppliedDisplayName : username;
         // The relay keeps the encrypted envelope in lastMessageData. The
         // legacy lastMessage field may not contain the ciphertext/IV.
         final lastMsg = item['lastMessageData'] ?? item['lastMessage'];
@@ -2828,9 +2858,19 @@ class SocketService extends ChangeNotifier {
       previousRequest.complete(const <Message>[]);
     }
 
+    final runningBackfill = _historyBackfillCompleter;
+    if (runningBackfill != null && !runningBackfill.isCompleted) {
+      runningBackfill.complete({'saved': 0, 'hasMore': false, 'cancelled': true});
+    }
+    _historyBackfillCompleter = null;
+    _historyBackfillTarget = null;
+    _historyBackfillBefore = null;
+    _historyBackfillRunningTarget = null;
+
     final historyRequest = Completer<List<Message>>();
     _chatHistoryCompleter = historyRequest;
     _chatHistoryTarget = peerUsername.trim().toLowerCase();
+    _lastHistoryNextBefore = null;
 
     if (_typingTargetKey != null) _stopActiveTyping();
     _currentChatWith = peerUsername;
@@ -2945,6 +2985,15 @@ class SocketService extends ChangeNotifier {
     }
     _chatHistoryCompleter = null;
     _chatHistoryTarget = null;
+    final backfill = _historyBackfillCompleter;
+    if (backfill != null && !backfill.isCompleted) {
+      backfill.complete({'saved': 0, 'hasMore': false, 'cancelled': true});
+    }
+    _historyBackfillCompleter = null;
+    _historyBackfillTarget = null;
+    _historyBackfillBefore = null;
+    _historyBackfillRunningTarget = null;
+    _lastHistoryNextBefore = null;
     _currentChatWith = null;
     _currentChatIsGroup = false;
     _activeChatCaptureProtected = false;
@@ -2961,8 +3010,35 @@ class SocketService extends ChangeNotifier {
 
   Future<bool> loadOlderHistory(String peerUsername, String beforeMessageId,
       {bool isGroup = false}) async {
-    if (beforeMessageId.isEmpty || !_isConnected || !_isAuthenticated)
-      return false;
+    if (beforeMessageId.isEmpty) return false;
+
+    // Prefer a previously backfilled local page, including while offline.
+    final boundary = _messages.where((message) => message.id == beforeMessageId);
+    if (boundary.isNotEmpty) {
+      final localOlder = await HybridDbService.getOlderMessages(
+        peerUsername,
+        boundary.first.createdAt,
+        beforeId: beforeMessageId,
+        limit: 30,
+      );
+      final now = DateTime.now();
+      final validOlder = localOlder.where((message) =>
+          message.expiresAt == null || message.expiresAt!.isAfter(now)).toList();
+      final expiredIds = localOlder
+          .where((message) =>
+              message.expiresAt != null && !message.expiresAt!.isAfter(now))
+          .map((message) => message.id)
+          .where((id) => id.isNotEmpty);
+      for (final id in expiredIds) {
+        unawaited(HybridDbService.deleteMessage(id));
+      }
+      if (validOlder.isNotEmpty) {
+        prependOlderMessages(validOlder);
+        return true;
+      }
+    }
+
+    if (!_isConnected || !_isAuthenticated) return false;
     _olderHistoryCompleter?.complete(false);
     final completer = Completer<bool>();
     _olderHistoryCompleter = completer;
@@ -2984,6 +3060,106 @@ class SocketService extends ChangeNotifier {
         _olderHistoryTarget = null;
       }
     }
+  }
+  /// Download retained server history in small pages into Hive/Drift without
+  /// expanding the active in-memory timeline. Existing local rows are upserted
+  /// by message ID; no local or server history is cleared.
+  Future<int> backfillChatHistory(
+    String peerUsername, {
+    bool isGroup = false,
+    int maxPages = 1000,
+  }) async {
+    final target = peerUsername.trim().toLowerCase();
+    final connection = _socket;
+    if (target.isEmpty ||
+        connection == null ||
+        !_isConnected ||
+        !_isAuthenticated ||
+        _currentChatWith?.toLowerCase() != target ||
+        _historyBackfillRunningTarget == target) {
+      return 0;
+    }
+
+    final savedState = await HybridDbService.getHistoryBackfillState(
+      peerUsername,
+      isGroup: isGroup,
+    );
+    if (savedState['complete'] == true) return 0;
+    var cursor = savedState['cursor']?.toString();
+    if (cursor == null || cursor.isEmpty) cursor = _lastHistoryNextBefore;
+    if (cursor == null || cursor.isEmpty) return 0;
+    _historyBackfillRunningTarget = target;
+    var savedCount = 0;
+    var pages = 0;
+    final visitedCursors = <String>{};
+
+    try {
+      while (pages < maxPages &&
+          _isConnected &&
+          _isAuthenticated &&
+          _currentChatWith?.toLowerCase() == target &&
+          cursor != null &&
+          cursor.isNotEmpty &&
+          visitedCursors.add(cursor)) {
+        final completer = Completer<Map<String, dynamic>>();
+        _historyBackfillCompleter = completer;
+        _historyBackfillTarget = target;
+        _historyBackfillBefore = cursor;
+        connection.emit('get_history', {
+          'to': peerUsername,
+          'kind': isGroup ? 'group' : 'friend',
+          'limit': 100,
+          'before': cursor,
+          'backgroundBackfill': true,
+        });
+
+        Map<String, dynamic> page;
+        try {
+          page = await completer.future.timeout(const Duration(seconds: 18));
+        } catch (_) {
+          break;
+        } finally {
+          if (identical(_historyBackfillCompleter, completer)) {
+            _historyBackfillCompleter = null;
+            _historyBackfillTarget = null;
+            _historyBackfillBefore = null;
+          }
+        }
+
+        if (page['cancelled'] == true) break;
+        pages++;
+        savedCount += (page['saved'] as int?) ?? 0;
+        final next = page['nextBefore']?.toString();
+        if (page['hasMore'] != true ||
+            next == null ||
+            next.isEmpty ||
+            next == cursor) {
+          await HybridDbService.saveHistoryBackfillState(
+            peerUsername,
+            const {'complete': true, 'cursor': ''},
+            isGroup: isGroup,
+          );
+          break;
+        }
+        cursor = next;
+        await HybridDbService.saveHistoryBackfillState(
+          peerUsername,
+          {'complete': false, 'cursor': cursor},
+          isGroup: isGroup,
+        );
+
+        // Stay comfortably below the server's per-socket history rate limit.
+        await Future<void>.delayed(const Duration(milliseconds: 750));
+      }
+    } finally {
+      _historyBackfillCompleter = null;
+      _historyBackfillTarget = null;
+      _historyBackfillBefore = null;
+      if (_historyBackfillRunningTarget == target) {
+        _historyBackfillRunningTarget = null;
+      }
+    }
+    return savedCount;
   }
 
   /// Merge server history with the locally cached timeline without dropping

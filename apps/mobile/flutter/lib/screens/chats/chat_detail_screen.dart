@@ -788,6 +788,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         _jumpToLatestImmediately();
       }
 
+      // Backfill older retained pages into local Hive/Drift in the
+      // background. The visible timeline stays bounded to its current pages.
+      unawaited(socket.backfillChatHistory(
+        _chatId!,
+        isGroup: widget.isGroup,
+      ));
+
       socket.clearChatUnreadCount(widget.peer.username);
       final settings = context.read<SettingsService>();
       if (settings.readReceipts && !widget.isGroup) {
