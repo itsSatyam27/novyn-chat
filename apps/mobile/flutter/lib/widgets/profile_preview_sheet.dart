@@ -3,6 +3,7 @@ import 'package:novyn/widgets/novyn_alert.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/user_model.dart';
+import '../services/api_service.dart';
 import '../services/socket_service.dart';
 import '../widgets/user_avatar.dart';
 import 'package:novyn/services/haptic_service.dart';
@@ -39,6 +40,15 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
   bool _muted = false;
   bool _requestSending = false;
   bool _requestSent = false;
+  Future<Map<String, dynamic>?>? _discoverProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.discoverStyle) {
+      _discoverProfile = ApiService.getPublicProfile(widget.user.username);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +319,85 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
     });
   }
 
+
+  String _mutualInitials(String name) {
+    final parts = name.trim().split(RegExp(r'\\s+')).where((part) => part.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return parts.length > 1
+        ? '${parts.first[0]}${parts[1][0]}'.toUpperCase()
+        : parts.first[0].toUpperCase();
+  }
+
+  Widget _buildDiscoverMutualFriends(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: _discoverProfile,
+      builder: (context, snapshot) {
+        final profile = snapshot.data;
+        final count = (profile?['mutualFriends'] as num?)?.toInt() ?? 0;
+        final names = profile?['mutualFriendNames'] is List
+            ? (profile!['mutualFriendNames'] as List)
+                .map((item) => item.toString())
+                .take(2)
+                .toList()
+            : <String>[];
+        if (count <= 0) return const SizedBox.shrink();
+
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: .08),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: names.isEmpty ? 0 : 42,
+                  height: 27,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (var index = 0; index < names.length; index++)
+                        Positioned(
+                          left: index * 18,
+                          child: CircleAvatar(
+                            radius: 13,
+                            backgroundColor: index.isEven
+                                ? const Color(0xFFD8EBFF)
+                                : const Color(0xFFD9F5E6),
+                            child: Text(
+                              _mutualInitials(names[index]),
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF28638E),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (names.isNotEmpty) const SizedBox(width: 7),
+                Text(
+                  '$count mutual friends',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   String _joinedDate(DateTime date) {
     const months = <String>[
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -458,7 +547,9 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 13),
+              _buildDiscoverMutualFriends(context),
+              const SizedBox(height: 6),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
