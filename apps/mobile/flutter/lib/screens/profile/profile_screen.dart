@@ -783,70 +783,45 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: NovynTheme.cardBg(context),
-      barrierColor: Colors.black.withValues(alpha: 0.52),
+      showDragHandle: false,
+      backgroundColor: dark ? const Color(0xFF17192B) : Colors.white,
+      barrierColor: Colors.black.withValues(alpha: .52),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
       ),
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
-        final colors = theme.colorScheme;
-        final ink = colors.onSurface;
-        final muted = colors.onSurfaceVariant;
+        final ink = dark ? const Color(0xFFF5F4FF) : const Color(0xFF1D1D3B);
+        final muted = dark ? const Color(0xFFB8B8D2) : const Color(0xFF626282);
+        const removed = Color(0xFFD0440B);
+        const safe = Color(0xFF087F75);
+        final panel = dark ? const Color(0xFF24243B) : const Color(0xFFF5F3FC);
+        final warningBg = dark ? const Color(0xFF3B3021) : const Color(0xFFFFF3D6);
 
-        Widget sectionTitle(String title) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              color: colors.primary,
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1,
-            ),
-          ),
-        );
-
-        Widget impactRow({
-          required IconData icon,
-          required String title,
-          required String detail,
-          required Color tint,
-        }) {
+        Widget impactRow(IconData icon, String title, Color tone) {
           return Padding(
-            padding: const EdgeInsets.only(bottom: 13),
+            padding: const EdgeInsets.only(bottom: 9),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: tint.withValues(alpha: .13),
-                    borderRadius: BorderRadius.circular(13),
+                    color: tone.withValues(alpha: dark ? .18 : .10),
+                    borderRadius: BorderRadius.circular(15),
                   ),
-                  child: Icon(icon, color: tint, size: 19),
+                  child: Icon(icon, color: tone, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        detail,
-                        style: TextStyle(color: muted, fontSize: 12.5, height: 1.4),
-                      ),
-                    ],
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 15.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -854,156 +829,171 @@ class ProfileScreen extends StatelessWidget {
           );
         }
 
-        return SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              22,
-              8,
-              22,
-              18 + MediaQuery.of(sheetContext).viewInsets.bottom,
+        Widget sectionCard(String title, Color tone, List<Widget> rows) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 5),
+            decoration: BoxDecoration(
+              color: panel,
+              borderRadius: BorderRadius.circular(26),
             ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(17),
-                      ),
-                      child: Icon(Icons.logout_rounded, color: colors.primary, size: 25),
+                Padding(
+                  padding: const EdgeInsets.only(left: 1, bottom: 11),
+                  child: Text(
+                    title.toUpperCase(),
+                    style: TextStyle(
+                      color: tone,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1,
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Log out?',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: ink,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -.5,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            username.isEmpty
-                                ? 'You are signing out of this device'
-                                : '${displayName.isEmpty ? username : displayName} · @$username',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                sectionTitle('Removed from this device'),
-                impactRow(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: 'Local chats and offline history',
-                  detail: 'Novyn’s local chat database, cached conversations, contacts cache and pending media-download queue will be cleared.',
-                  tint: const Color(0xFFE09A43),
-                ),
-                impactRow(
-                  icon: Icons.photo_library_outlined,
-                  title: 'Private downloads and restored media',
-                  detail: 'Files inside Novyn Downloads, its attachment cache and this account’s restored backup-media folder will be removed.',
-                  tint: const Color(0xFFCE6F75),
-                ),
-                impactRow(
-                  icon: Icons.key_off_outlined,
-                  title: 'This device’s sign-in session',
-                  detail: 'Your Novyn session and local sign-in identity will be removed.',
-                  tint: const Color(0xFF8F80D8),
-                ),
-                const SizedBox(height: 2),
-                Divider(color: colors.outlineVariant),
-                const SizedBox(height: 14),
-                sectionTitle('Not deleted by logging out'),
-                impactRow(
-                  icon: Icons.cloud_done_outlined,
-                  title: 'Your Novyn account',
-                  detail: 'Your account, profile and friends remain on Novyn. Logging out does not delete your account.',
-                  tint: const Color(0xFF369C7A),
-                ),
-                impactRow(
-                  icon: Icons.backup_outlined,
-                  title: 'Existing backups and exported media',
-                  detail: 'Encrypted backups in Google Drive or separately saved files, and media already exported to Gallery or Files, remain there.',
-                  tint: const Color(0xFF4C91C6),
-                ),
-                impactRow(
-                  icon: Icons.sync_rounded,
-                  title: 'Server-retained conversations',
-                  detail: 'Messages still retained by Novyn’s server may sync again after you sign in. This action only clears this device’s local copy.',
-                  tint: const Color(0xFF369C7A),
-                ),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: dark ? const Color(0xFF3B3021) : const Color(0xFFFFF0D8),
-                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                ...rows,
+              ],
+            ),
+          );
+        }
+
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * .84,
+            ),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                10,
+                18,
+                18 + MediaQuery.of(sheetContext).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: dark ? const Color(0xFF55516F) : const Color(0xFFCDC9EA),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
                     children: [
-                      const Icon(Icons.info_outline_rounded, color: Color(0xFFB87920), size: 19),
-                      const SizedBox(width: 9),
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFE9DD),
+                          borderRadius: BorderRadius.circular(19),
+                        ),
+                        child: const Icon(Icons.logout_rounded, color: removed, size: 27),
+                      ),
+                      const SizedBox(width: 13),
                       Expanded(
-                        child: Text(
-                          'Make a backup first if you need an offline copy. Unsent messages that have not reached the server may not be recoverable.',
-                          style: TextStyle(
-                            color: dark ? const Color(0xFFFFDCA5) : const Color(0xFF81551B),
-                            fontSize: 12.5,
-                            height: 1.4,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Log out?',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: ink,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -.7,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              username.isEmpty
+                                  ? 'You are signing out of this device'
+                                  : '${displayName.isEmpty ? username : displayName} · @$username',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: muted, fontSize: 13.5, fontWeight: FontWeight.w500),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(sheetContext, false),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: ink,
-                          side: BorderSide(color: colors.outline),
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: const StadiumBorder(),
-                        ),
-                        child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w800)),
-                      ),
+                  const SizedBox(height: 20),
+                  sectionCard('Removed from this device', removed, [
+                    impactRow(Icons.chat_bubble_outline_rounded, 'Local chats and offline history', removed),
+                    impactRow(Icons.photo_library_outlined, 'Downloads and restored media', removed),
+                    impactRow(Icons.key_rounded, 'This device’s sign-in session', removed),
+                  ]),
+                  const SizedBox(height: 14),
+                  sectionCard('Stays safe', safe, [
+                    impactRow(Icons.person_add_alt_1_rounded, 'Your account, profile and friends', safe),
+                    impactRow(Icons.cloud_done_outlined, 'Backups and exported media', safe),
+                    impactRow(Icons.sync_rounded, 'Server messages, synced on sign-in', safe),
+                  ]),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                    decoration: BoxDecoration(
+                      color: warningBg,
+                      borderRadius: BorderRadius.circular(22),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => Navigator.pop(sheetContext, true),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFE05252),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: const StadiumBorder(),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline_rounded, color: Color(0xFF895400), size: 21),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Back up first for an offline copy. Unsent messages can’t be recovered.',
+                            style: TextStyle(
+                              color: dark ? const Color(0xFFFFDCA5) : const Color(0xFF805000),
+                              fontSize: 13.5,
+                              height: 1.35,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                        child: const Text('Log out', style: TextStyle(fontWeight: FontWeight.w800)),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(sheetContext, false),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: ink,
+                            side: BorderSide(color: dark ? const Color(0xFF77719F) : const Color(0xFFC9C5E9), width: 1.5),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text('Cancel', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(sheetContext, true),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFC92F2F),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text('Log out', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
