@@ -592,6 +592,173 @@ class SocketService extends ChangeNotifier {
     _pendingOutboxRetryTimer = null;
   }
 
+  Future<bool> _trySendLocalFirstMessage(
+    PendingMessage pending,
+    String account,
+    io.Socket connection,
+  ) async {
+    // This first protocol revision covers ordinary direct text only. Media,
+    // group messages, replies and interactive payloads stay on the compatible
+    // legacy route until their own local-first delivery contracts are ready.
+    if (pending.isGroup ||
+        pending.attachment != null ||
+        pending.replyToId != null ||
+        pending.text.trim().isEmpty) {
+      return false;
+    }
+
+    final capabilityReply = Completer<Map<String, dynamic>>();
+    connection.emitWithAck(
+      'get_message_capabilities',
+      {'to': pending.receiverId},
+      ack: (dynamic result) {
+        if (capabilityReply.isCompleted) return;
+        capabilityReply.complete(result is Map
+            ? Map<String, dynamic>.from(result)
+            : <String, dynamic>{});
+      },
+    );
+    final capability = await capabilityReply.future.timeout(
+      const Duration(seconds: 8),
+      onTimeout: () => <String, dynamic>{},
+    );
+    if (capability['ok'] != true ||
+        capability['localFirstMessagingV1'] != true) {
+      return false;
+    }
+    if (_socket != connection || _myUsername != account) {
+      throw StateError('Your account or connection changed before delivery.');
+    }
+
+    await _registerEncryptionIdentity();
+    if (_registeredIdentityAccount != account.toLowerCase()) {
+      throw const PendingMessageDeferredException(
+        'Secure identity registration is not ready yet.',
+      );
+    }
+
+    final keyReply = Completer<Map<String, dynamic>>();
+    connection.emitWithAck(
+      'get_public_key',
+      {'username': pending.receiverId},
+      ack: (dynamic result) {
+        if (keyReply.isCompleted) return;
+        keyReply.complete(result is Map
+            ? Map<String, dynamic>.from(result)
+            : <String, dynamic>{});
+      },
+    );
+    final keyResult = await keyReply.future.timeout(
+      const Duration(seconds: 8),
+      onTimeout: () => <String, dynamic>{},
+    );
+    final peerPublicKey = keyResult['publicKey']?.toString() ?? '';
+    if (peerPublicKey.isEmpty) {
+      throw const PendingMessageDeferredException(
+        'Your contact’s secure messaging key is not available yet.',
+      );
+    }
+    _peerKeys[pending.receiverId.toLowerCase()] = peerPublicKey;
+
+    final encrypted = await encryption.encrypt(
+      pending.text,
+      account,
+      pending.receiverId,
+      peerPublicKey,
+    );
+    if (encrypted == null ||
+        encrypted['ciphertext']?.toString().isEmpty == true ||
+        encrypted['iv']?.toString().isEmpty == true ||
+        encrypted['senderPublicKey']?.toString().isEmpty == true) {
+      throw const PendingMessageDeferredException(
+        'This message could not be encrypted. It remains safely on this device.',
+      );
+    }
+
+    final acknowledgement = Completer<Map<String, dynamic>>();
+    connection.emitWithAck(
+      'local_first_message',
+      {
+        'to': pending.receiverId,
+        'clientTempId': pending.tempId,
+        'ciphertext': encrypted['ciphertext'],
+        'iv': encrypted['iv'],
+        'senderPublicKey': encrypted['senderPublicKey'],
+      },
+      ack: (dynamic result) {
+        if (acknowledgement.isCompleted) return;
+        acknowledgement.complete(result is Map
+            ? Map<String, dynamic>.from(result)
+            : <String, dynamic>{});
+      },
+    );
+    final result = await acknowledgement.future.timeout(
+      const Duration(seconds: 15),
+      onTimeout: () => throw TimeoutException(
+        'Temporary delivery was not confirmed. The encrypted message remains queued locally.',
+      ),
+    );
+    if (result['ok'] != true) {
+      if (result['code'] == 'legacy') return false;
+      throw StateError(
+        result['message']?.toString() ??
+            'The encrypted message could not be queued. It remains on this device.',
+      );
+    }
+
+    final messageId = result['id']?.toString() ?? '';
+    if (messageId.isEmpty) {
+      throw StateError('The temporary queue did not return a message ID.');
+    }
+    if (_socket != connection || _myUsername != account) {
+      throw StateError('Your account or connection changed after queue acknowledgement.');
+    }
+
+    final acknowledged = Message(
+      id: messageId,
+      chatId: pending.chatId,
+      text: pending.text,
+      senderId: account,
+      isFromMe: true,
+      createdAt: pending.createdAt,
+      isEncrypted: true,
+      ciphertext: encrypted['ciphertext']?.toString(),
+      iv: encrypted['iv']?.toString(),
+      senderPublicKey: encrypted['senderPublicKey']?.toString(),
+      reactions: const {},
+    );
+
+    if (_currentChatWith?.toLowerCase() == pending.chatId.toLowerCase()) {
+      final optimisticIndex = _messages.indexWhere(
+        (message) => message.id == pending.tempId,
+      );
+      if (optimisticIndex >= 0) {
+        final updated = List<Message>.from(_messages);
+        updated[optimisticIndex] = acknowledged;
+        _messages = updated;
+      } else if (!_messages.any((message) => message.id == messageId)) {
+        _messages = [..._messages, acknowledged]
+          ..sort(compareMessagesChronologically);
+      }
+    }
+    await HybridDbService.deleteMessage(pending.tempId);
+    await HybridDbService.saveMessage(acknowledged);
+    _messageStatuses.remove(pending.tempId);
+    _messageStatuses[messageId] = 'sent';
+    _messageStatusRevision++;
+    unawaited(_persistMessageStatus(messageId));
+    _updateConversationPreview(
+      pending.chatId,
+      pending.text,
+      account,
+      pending.createdAt,
+      isCurrentChat:
+          _currentChatWith?.toLowerCase() == pending.chatId.toLowerCase(),
+    );
+    notifyListeners();
+    return true;
+  }
+
   Future<void> _sendPendingMessage(PendingMessage pending) async {
     final account = _myUsername;
     if (account == null || pending.accountId != account.trim().toLowerCase()) {
@@ -605,6 +772,10 @@ class SocketService extends ChangeNotifier {
     final connection = _socket;
     if (connection == null || !_isConnected || !_isAuthenticated) {
       throw StateError('Novyn is reconnecting. The message remains queued.');
+    }
+
+    if (await _trySendLocalFirstMessage(pending, account, connection)) {
+      return;
     }
 
     final payload = <String, dynamic>{
@@ -805,7 +976,9 @@ class SocketService extends ChangeNotifier {
 
       // novyn-chat requires resume_session after connect to authenticate
       // the socket and receive the initial friend_list + requests.
-      _socket!.emit('resume_session');
+      _socket!.emit('resume_session', {
+        'capabilities': {'localFirstMessageV1': true},
+      });
       _socket!.emit('app_visibility', {'foreground': _appForeground});
       // Some backend restarts leave the transport open without returning
       // init/register_success or auth_failed. Bound that handshake and run
@@ -1304,8 +1477,33 @@ class SocketService extends ChangeNotifier {
         }
         await HybridDbService.deleteMessage(clientTempId);
       }
-      // Save to local DB
-      await HybridDbService.saveMessage(msg);
+      // Save to local DB. A local-first delivery is never acknowledged if
+      // the durable Hive write fails; ask the server to replay it instead.
+      try {
+        await HybridDbService.saveMessage(msg);
+      } catch (error) {
+        debugPrint('[NovynLocalFirst] Could not persist received message locally: $error');
+        if (!isOwn && data['localFirst'] == true) {
+          _socket?.emit('request_pending_local_messages');
+        }
+        return;
+      }
+      // A local-first acknowledgement is sent only after the message is durably
+      // written to the recipient's account-scoped Hive database.
+      if (!isOwn && data['localFirst'] == true) {
+        final receivingSocket = _socket;
+        if (receivingSocket != null && _isAuthenticated) {
+          receivingSocket.emitWithAck(
+            'ack_local_message',
+            {'messageId': msgId},
+            ack: (dynamic result) {
+              if (result is! Map || result['ok'] != true) {
+                debugPrint('[NovynLocalFirst] Delivery acknowledgement will be retried on reconnect.');
+              }
+            },
+          );
+        }
+      }
       if (isOwn) unawaited(_persistMessageStatus(msgId));
       if (!isOwn && msg.attachment != null) {
         unawaited(MediaStorageService.handleIncomingAttachment(
@@ -1524,6 +1722,34 @@ class SocketService extends ChangeNotifier {
     });
 
     // ── Message status (delivered / seen) ──────────────────────────────────
+    _socket!.on('local_message_receipts', (data) {
+      if (data is! List) return;
+      final grouped = <String, Map<String, Map<String, dynamic>>>{};
+      for (final raw in data) {
+        if (raw is! Map) continue;
+        final id = raw['id']?.toString() ?? '';
+        final withUser = raw['with']?.toString() ?? '';
+        if (id.isEmpty || withUser.isEmpty) continue;
+        final seenAt = DateTime.tryParse(raw['seenAt']?.toString() ?? '');
+        final deliveredAt = DateTime.tryParse(raw['deliveredAt']?.toString() ?? '');
+        _captureMessageStatusTimes(id, raw);
+        _messageStatuses[id] = seenAt != null ? 'seen' : 'delivered';
+        grouped.putIfAbsent(withUser, () => <String, Map<String, dynamic>>{})[id] = {
+          'status': seenAt != null ? 'seen' : 'delivered',
+          'deliveredAt': deliveredAt?.toIso8601String(),
+          'seenAt': seenAt?.toIso8601String(),
+          'updatedAt': DateTime.now().toIso8601String(),
+        };
+      }
+      for (final entry in grouped.entries) {
+        unawaited(HybridDbService.saveMessageStatuses(entry.key, entry.value));
+      }
+      if (grouped.isNotEmpty) {
+        _messageStatusRevision++;
+        notifyListeners();
+      }
+    });
+
     _socket!.on('message_status', (data) {
       if (data is! Map) return;
       final msgId =

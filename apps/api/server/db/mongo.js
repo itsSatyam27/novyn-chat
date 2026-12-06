@@ -9,6 +9,7 @@ function createMongoStorage(options = {}) {
   const usersCollectionName = String(options.usersCollectionName || "users").trim() || "users";
   const conversationsCollectionName = String(options.conversationsCollectionName || "conversations").trim() || "conversations";
   const messagesCollectionName = String(options.messagesCollectionName || "messages").trim() || "messages";
+  const pendingMessagesCollectionName = String(options.pendingMessagesCollectionName || "pending_messages").trim() || "pending_messages";
   const gameHistoryCollectionName = String(options.gameHistoryCollectionName || "game_history").trim() || "game_history";
   const MongoClientClass = options.MongoClientClass || MongoClient;
 
@@ -22,6 +23,7 @@ function createMongoStorage(options = {}) {
       collections?.users &&
       collections?.conversations &&
       collections?.messages &&
+      collections?.pending_messages &&
       collections?.auth_sessions &&
       collections?.media &&
       collections?.game_history
@@ -38,6 +40,18 @@ function createMongoStorage(options = {}) {
         { name: "conversation_time_idx" }
       ),
       collections.messages.createIndex({ messageId: 1 }, { name: "message_id_idx" }),
+      collections.pending_messages.createIndex(
+        { expiresAt: 1 },
+        { name: "pending_message_ttl", expireAfterSeconds: 0 }
+      ),
+      collections.pending_messages.createIndex(
+        { recipientKey: 1, createdAt: 1, messageId: 1 },
+        { name: "pending_message_recipient_created" }
+      ),
+      collections.pending_messages.createIndex(
+        { recipientKey: 1, senderKey: 1, clientTempId: 1 },
+        { name: "pending_message_idempotency", unique: true }
+      ),
       collections.media.createIndex({ ownerKey: 1 }, { name: "media_owner_idx" }),
     ]);
   }
@@ -63,6 +77,7 @@ function createMongoStorage(options = {}) {
         users: db.collection(usersCollectionName),
         conversations: db.collection(conversationsCollectionName),
         messages: db.collection(messagesCollectionName),
+        pending_messages: db.collection(pendingMessagesCollectionName),
         auth_sessions: db.collection(options.authSessionsCollectionName || "auth_sessions"),
         feedback: db.collection("feedback"),
         media: db.collection(options.mediaCollectionName || "media_metadata"),
