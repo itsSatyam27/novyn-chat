@@ -5782,6 +5782,11 @@ function buildDiscoverOnlineList(forUser, limit = 100) {
       online: true,
       presence,
       canMessage: user.messagePrivacy === "everyone",
+      messageUnavailableReason: user.messagePrivacy === "nobody"
+        ? "This person is not accepting messages right now."
+        : user.messagePrivacy === "everyone"
+          ? ""
+          : "Only friends can message this person.",
     });
   }
 
