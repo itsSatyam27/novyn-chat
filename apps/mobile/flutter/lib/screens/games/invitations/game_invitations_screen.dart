@@ -285,7 +285,6 @@ class _GameInvitationsScreenState extends State<GameInvitationsScreen> {
                                       name: name,
                                       photoUrl: invite['avatarId']?.toString() ?? '',
                                       radius: 24,
-                                      fallbackColor: accent,
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
