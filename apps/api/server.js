@@ -5668,6 +5668,7 @@ function buildFriendList(forUser) {
       avatarId: photoAllowed ? (friend?.avatarId || "") : "",
       displayName: friend?.displayName || "",
       bio: friend?.bio || "",
+      createdAt: toDisplayName(friend?.createdAt),
       lastSeenAt: blocked || !presenceAllowed ? null : getVisibleLastSeen(friend),
       publicKey: friend?.publicKey || "",
       muted: isMutedBy(user, friendKey),
