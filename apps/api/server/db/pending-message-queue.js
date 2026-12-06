@@ -54,6 +54,7 @@ function createPendingMessageQueue(options = {}) {
         id: String(prior.messageId || id),
         expiresAt: new Date(prior.expiresAt).toISOString(),
         message: prior.message || null,
+        acknowledged: prior.acknowledged === true,
       };
     }
 
@@ -96,6 +97,7 @@ function createPendingMessageQueue(options = {}) {
             id: String(existing.messageId || existing._id || id),
             expiresAt: new Date(existing.expiresAt).toISOString(),
             message: existing.message || null,
+            acknowledged: existing.acknowledged === true,
           };
         }
       }
@@ -120,6 +122,18 @@ function createPendingMessageQueue(options = {}) {
       .sort({ createdAt: 1, messageId: 1 })
       .limit(limit)
       .toArray();
+  }
+
+  async function getForRecipient(recipientKey, messageId) {
+    const recipient = normalizeKey(recipientKey);
+    const id = String(messageId || "").trim();
+    if (!collection || !recipient || !id) return null;
+    return collection.findOne({
+      _id: `${recipient}::${id}`,
+      recipientKey: recipient,
+      acknowledged: { $ne: true },
+      expiresAt: { $gt: now() },
+    });
   }
 
   async function acknowledge(recipientKey, messageId, options = {}) {
@@ -186,6 +200,7 @@ function createPendingMessageQueue(options = {}) {
     enqueue,
     listForRecipient,
     acknowledge,
+    getForRecipient,
     listReceiptsForSender,
     removeForRecipient,
     retentionMs,
