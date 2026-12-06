@@ -1615,7 +1615,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                         showOnlineIndicator: !widget.isGroup,
                         isOnline: widget.peer.isOnline,
                         presence: widget.peer.status,
-                        fallbackColor: const Color(0xFF5E44F3),
                       ),
                     ),
                   ),
