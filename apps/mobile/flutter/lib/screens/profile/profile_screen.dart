@@ -2447,7 +2447,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = _editing ? (isDark ? const Color(0xFF191824) : Colors.white) : (isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF));
+    final surface = isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF);
     final border = isDark ? const Color(0xFF484356) : const Color(0xFFE7E1FF);
     final borderWidth = 1.0;
     final cardRadius = 28.0;
@@ -2487,7 +2487,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                   child: SlideTransition(position: slide, child: child),
                 );
               },
-              child: _editing ? _buildEditor(Theme.of(context)) : _buildSummary(Theme.of(context)),
+              child: _buildSummary(Theme.of(context)),
             ),
           ),
         ),
