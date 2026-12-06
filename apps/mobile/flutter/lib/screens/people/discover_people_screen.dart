@@ -357,6 +357,8 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
             user: result.user,
             requestStatus: 'sent',
             canRequest: false,
+            canMessage: result.canMessage,
+            messageUnavailableReason: result.messageUnavailableReason,
           );
         }).toList();
       });
@@ -391,6 +393,8 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
             user: result.user,
             requestStatus: 'none',
             canRequest: true,
+            canMessage: result.canMessage,
+            messageUnavailableReason: result.messageUnavailableReason,
           );
         }).toList();
       });
