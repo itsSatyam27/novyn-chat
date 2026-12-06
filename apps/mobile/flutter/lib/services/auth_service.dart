@@ -337,6 +337,11 @@ class AuthService extends ChangeNotifier {
         debugPrint('[NovynAuth] Previous account cleanup was incomplete: $error');
       }
     }
+    try {
+      await MediaStorageService.setActiveAccount(username);
+    } catch (error) {
+      debugPrint('[NovynAuth] Could not set media-retention account: $error');
+    }
     await HybridDbService.activateAccount(username)
         .timeout(const Duration(seconds: 8));
   }
@@ -354,6 +359,11 @@ class AuthService extends ChangeNotifier {
   }) async {
     if (cachedIdentity == null) return;
     try {
+      try {
+        await MediaStorageService.setActiveAccount(cachedIdentity.username);
+      } catch (error) {
+        debugPrint('[NovynAuth] Could not restore media-retention account: $error');
+      }
       await HybridDbService.activateAccount(cachedIdentity.username)
           .timeout(const Duration(seconds: 8));
     } catch (error) {
