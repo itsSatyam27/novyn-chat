@@ -2998,11 +2998,9 @@ class SocketService extends ChangeNotifier {
 
   Future<bool> loadOlderHistory(String peerUsername, String beforeMessageId,
       {bool isGroup = false}) async {
-    if (beforeMessageId.isEmpty || !_isConnected || !_isAuthenticated)
-      return false;
+    if (beforeMessageId.isEmpty) return false;
 
-    // Prefer a previously backfilled local page. This keeps older history
-    // available offline and avoids another server request once cached.
+    // Prefer a previously backfilled local page, including while offline.
     final boundary = _messages.where((message) => message.id == beforeMessageId);
     if (boundary.isNotEmpty) {
       final localOlder = await HybridDbService.getOlderMessages(
@@ -3011,12 +3009,24 @@ class SocketService extends ChangeNotifier {
         beforeId: beforeMessageId,
         limit: 30,
       );
-      if (localOlder.isNotEmpty) {
-        prependOlderMessages(localOlder);
+      final now = DateTime.now();
+      final validOlder = localOlder.where((message) =>
+          message.expiresAt == null || message.expiresAt!.isAfter(now)).toList();
+      final expiredIds = localOlder
+          .where((message) =>
+              message.expiresAt != null && !message.expiresAt!.isAfter(now))
+          .map((message) => message.id)
+          .where((id) => id.isNotEmpty);
+      for (final id in expiredIds) {
+        unawaited(HybridDbService.deleteMessage(id));
+      }
+      if (validOlder.isNotEmpty) {
+        prependOlderMessages(validOlder);
         return true;
       }
     }
 
+    if (!_isConnected || !_isAuthenticated) return false;
     _olderHistoryCompleter?.complete(false);
     final completer = Completer<bool>();
     _olderHistoryCompleter = completer;
@@ -3039,7 +3049,6 @@ class SocketService extends ChangeNotifier {
       }
     }
   }
-
   /// Download retained server history in small pages into Hive/Drift without
   /// expanding the active in-memory timeline. Existing local rows are upserted
   /// by message ID; no local or server history is cleared.
