@@ -1176,6 +1176,11 @@ class SocketService extends ChangeNotifier {
     _socket!.on('friend_list', (data) => _handleFriendList(data));
     _socket!.on('friend_list_updated', (data) => _handleFriendList(data));
     _socket!.on('message_requests_updated', _applyMessageRequestSnapshot);
+    // The sender gets this event when their request is accepted. Refresh an
+    // authoritative Chats snapshot so the non-friend conversation appears too.
+    _socket!.on('message_request_accepted', (_) {
+      unawaited(_refreshChatListSnapshot());
+    });
     _socket!.on('hidden_chats_updated', (data) {
       if (data is! Map || data['hiddenChats'] is! List) return;
       _hiddenChatUsernames
@@ -4476,6 +4481,34 @@ class SocketService extends ChangeNotifier {
     await completer.future.timeout(const Duration(seconds: 12));
   }
 
+  Future<void> _refreshChatListSnapshot() async {
+    final connection = _socket;
+    if (connection == null || !_isConnected || !_isAuthenticated) return;
+    final completer = Completer<void>();
+    connection.emitWithAck('refresh_chat_list', <String, dynamic>{},
+        ack: (dynamic data) {
+      if (completer.isCompleted) return;
+      if (data is Map && data['ok'] == true && data['friends'] is List) {
+        _handleFriendList(<String, dynamic>{
+          'friends': data['friends'],
+          'hiddenChats': data['hiddenChats'] is List
+              ? data['hiddenChats']
+              : <dynamic>[],
+        });
+        completer.complete();
+      } else {
+        completer.completeError(StateError(data is Map
+            ? data['message']?.toString() ?? 'Could not refresh chats.'
+            : 'Could not refresh chats.'));
+      }
+    });
+    try {
+      await completer.future.timeout(const Duration(seconds: 10));
+    } catch (error) {
+      debugPrint('[NovynSocket] Accepted-message chat refresh failed: $error');
+    }
+  }
+
   Future<void> _runMessageRequestAction(String event, String username) async {
     _requireConnection();
     final completer = Completer<void>();
@@ -4490,6 +4523,10 @@ class SocketService extends ChangeNotifier {
       }
     });
     await completer.future.timeout(const Duration(seconds: 12));
+    if (event == 'accept_message_request') {
+      // The recipient should see the newly accepted non-friend chat immediately.
+      await _refreshChatListSnapshot();
+    }
   }
 
   Future<void> acceptMessageRequest(String username) =>
