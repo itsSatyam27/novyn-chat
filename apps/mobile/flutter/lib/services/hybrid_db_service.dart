@@ -395,6 +395,27 @@ class HybridDbService {
     );
   }
 
+  static Future<Map<String, dynamic>> getHistoryBackfillState(
+    String chatId, {
+    required bool isGroup,
+  }) async {
+    await _ensureLocalInit();
+    return LocalDbService.getHistoryBackfillState(chatId, isGroup: isGroup);
+  }
+
+  static Future<void> saveHistoryBackfillState(
+    String chatId,
+    Map<String, dynamic> state, {
+    required bool isGroup,
+  }) async {
+    await _ensureLocalInit();
+    await LocalDbService.saveHistoryBackfillState(
+      chatId,
+      state,
+      isGroup: isGroup,
+    );
+  }
+
   /// Set last sync time for a chat (Hive)
   static Future<void> setLastSync(String chatId, DateTime time) async {
     await _ensureInit();
