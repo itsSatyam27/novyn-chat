@@ -6,11 +6,102 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_service.dart';
 import 'backup_progress.dart';
 import 'local_db_service.dart';
 import 'message_encryption_service.dart';
+
+
+class ChatBackupSelection {
+  const ChatBackupSelection({
+    this.contacts = true,
+    this.callHistory = true,
+    this.photos = true,
+    this.videos = true,
+    this.audio = true,
+    this.documents = true,
+  });
+
+  final bool contacts;
+  final bool callHistory;
+  final bool photos;
+  final bool videos;
+  final bool audio;
+  final bool documents;
+
+  ChatBackupSelection copyWith({
+    bool? contacts,
+    bool? callHistory,
+    bool? photos,
+    bool? videos,
+    bool? audio,
+    bool? documents,
+  }) {
+    return ChatBackupSelection(
+      contacts: contacts ?? this.contacts,
+      callHistory: callHistory ?? this.callHistory,
+      photos: photos ?? this.photos,
+      videos: videos ?? this.videos,
+      audio: audio ?? this.audio,
+      documents: documents ?? this.documents,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'contacts': contacts,
+        'callHistory': callHistory,
+        'photos': photos,
+        'videos': videos,
+        'audio': audio,
+        'documents': documents,
+      };
+
+  factory ChatBackupSelection.fromJson(dynamic value) {
+    if (value is! Map) return const ChatBackupSelection();
+    return ChatBackupSelection(
+      contacts: value['contacts'] != false,
+      callHistory: value['callHistory'] != false,
+      photos: value['photos'] != false,
+      videos: value['videos'] != false,
+      audio: value['audio'] != false,
+      documents: value['documents'] != false,
+    );
+  }
+
+  bool includesAttachment(Map<String, dynamic> attachment) {
+    final kind = (attachment['kind'] ?? attachment['type'] ?? '')
+        .toString()
+        .toLowerCase();
+    final mime = (attachment['mime'] ?? attachment['mimeType'] ?? '')
+        .toString()
+        .toLowerCase();
+    final name = (attachment['name'] ?? '').toString().toLowerCase();
+    final hint = '$kind $mime $name';
+    final extension = name.contains('.')
+        ? name.substring(name.lastIndexOf('.') + 1)
+        : '';
+
+    if (hint.contains('image/') || kind.contains('image') ||
+        const {'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'bmp'}
+            .contains(extension)) {
+      return photos;
+    }
+    if (hint.contains('video/') || kind.contains('video') ||
+        const {'mp4', 'mov', 'm4v', 'mkv', 'webm', 'avi'}
+            .contains(extension)) {
+      return videos;
+    }
+    if (hint.contains('audio/') || kind.contains('audio') ||
+        kind.contains('voice') ||
+        const {'mp3', 'm4a', 'wav', 'aac', 'ogg', 'opus', 'flac'}
+            .contains(extension)) {
+      return audio;
+    }
+    return documents;
+  }
+}
 
 class ChatBackupService {
   static const _iterations = 210000;
@@ -19,6 +110,7 @@ class ChatBackupService {
   // base64-encoded too. Keep raw media below 45 MB to stay under the 100 MB
   // Drive/file envelope limit after both expansions and metadata.
   static const _maxMediaBytes = 45 * 1024 * 1024;
+  static const _selectionPrefix = 'novyn_chat_backup_selection_v1_';
   static final _pbkdf2 = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
     iterations: _iterations,
@@ -29,6 +121,7 @@ class ChatBackupService {
     required String username,
     required String password,
     required MessageEncryptionService encryption,
+    ChatBackupSelection? selection,
   }) async {
     if (password.length < 8) {
       throw const FormatException('Use a backup password with at least 8 characters.');
@@ -37,6 +130,7 @@ class ChatBackupService {
       username: username,
       password: password,
       encryption: encryption,
+      selection: selection,
     );
     final result = await FilePicker.platform.saveFile(
       dialogTitle: 'Save encrypted Novyn chat backup',
@@ -50,6 +144,7 @@ class ChatBackupService {
     required String username,
     required String password,
     required MessageEncryptionService encryption,
+    ChatBackupSelection? selection,
     BackupProgressCallback? onProgress,
     BackupCancellationCheck? checkCancelled,
   }) async {
@@ -63,8 +158,13 @@ class ChatBackupService {
     if (data['username']?.toString().toLowerCase() != username.trim().toLowerCase()) {
       throw const FormatException('The active local chat account does not match the signed-in account.');
     }
+    final selected = selection ?? await loadSelection(username);
+    data['backupOptions'] = selected.toJson();
+    if (!selected.contacts) data['users'] = <dynamic>[];
+    if (!selected.callHistory) data['callLogs'] = <dynamic>[];
     await _includeMedia(
       data,
+      selection: selected,
       onProgress: onProgress,
       checkCancelled: checkCancelled,
     );
@@ -106,6 +206,7 @@ class ChatBackupService {
 
   static Future<void> _includeMedia(
     Map<String, dynamic> data, {
+    required ChatBackupSelection selection,
     BackupProgressCallback? onProgress,
     BackupCancellationCheck? checkCancelled,
   }) async {
@@ -126,6 +227,7 @@ class ChatBackupService {
       if (raw is! Map || raw['attachment'] is! Map) continue;
       final message = Map<String, dynamic>.from(raw);
       final attachment = Map<String, dynamic>.from(message['attachment'] as Map);
+      if (!selection.includesAttachment(attachment)) continue;
       final messageId = message['id']?.toString() ?? '';
       if (messageId.isEmpty) continue;
       final filename = attachment['name']?.toString() ?? 'attachment';
@@ -154,6 +256,35 @@ class ChatBackupService {
     data['mediaFiles'] = mediaFiles;
     onProgress?.call('Attachments prepared', 56);
     checkCancelled?.call();
+  }
+
+
+  static String _selectionKey(String username) =>
+      '$_selectionPrefix${_safeName(username.trim().toLowerCase())}';
+
+  static Future<ChatBackupSelection> loadSelection(String username) async {
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) return const ChatBackupSelection();
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_selectionKey(owner));
+    if (raw == null || raw.isEmpty) return const ChatBackupSelection();
+    try {
+      return ChatBackupSelection.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return const ChatBackupSelection();
+    }
+  }
+
+  static Future<void> saveSelection(
+    String username,
+    ChatBackupSelection selection,
+  ) async {
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) {
+      throw ArgumentError.value(username, 'username', 'Account is required.');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_selectionKey(owner), jsonEncode(selection.toJson()));
   }
 
   static Future<Uint8List?> pickBackupFileBytes() async {
