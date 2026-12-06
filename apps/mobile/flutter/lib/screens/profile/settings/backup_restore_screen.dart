@@ -29,6 +29,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   String? _activeAction;
   BackupProgress? _backupProgress;
   ChatBackupSelection _selection = const ChatBackupSelection();
+  bool _selectionLoaded = false;
 
   @override
   void initState() {
@@ -63,6 +64,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       _lastAutomaticBackup = last;
       _networkPreference = network;
       _selection = selection;
+      _selectionLoaded = true;
     });
   }
 
@@ -483,7 +485,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     }) {
       return SwitchListTile.adaptive(
         value: value,
-        onChanged: _working ? null : onChanged,
+        onChanged: _working || !_selectionLoaded ? null : onChanged,
         dense: true,
         contentPadding: EdgeInsets.zero,
         activeTrackColor: colors.primary,
@@ -623,6 +625,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           const SizedBox(height: 4),
           Text(
             'These choices apply to manual and automatic backups. Excluded media is not embedded in the backup file.',
+            style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Current backup limit: 100 MB total, with up to 45 MB of raw media. Excluding large videos can help keep backups within the limit.',
             style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
           ),
         ],
