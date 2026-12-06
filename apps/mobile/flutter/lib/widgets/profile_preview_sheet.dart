@@ -321,7 +321,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
 
 
   String _mutualInitials(String name) {
-    final parts = name.trim().split(RegExp(r'\\s+')).where((part) => part.isNotEmpty).toList();
+    final parts = name.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
     return parts.length > 1
         ? '${parts.first[0]}${parts[1][0]}'.toUpperCase()
