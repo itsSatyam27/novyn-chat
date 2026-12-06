@@ -242,12 +242,39 @@ test('localhost discovery, requests, reconnect state, and private media', { time
     'message_request_accepted',
     (payload) => payload?.by === 'alice',
   );
+  const aliceAcceptedChatRow = event(
+    alice.socket,
+    'friend_list_updated',
+    (snapshot) => snapshot?.friends?.some((entry) =>
+      entry.username === 'eve' &&
+      entry.isFriend === false &&
+      entry.lastMessageData?.text === 'Hi Alice, please accept my request',
+    ),
+  );
+  const eveAcceptedChatRow = event(
+    eve.socket,
+    'friend_list_updated',
+    (snapshot) => snapshot?.friends?.some((entry) =>
+      entry.username === 'alice' &&
+      entry.isFriend === false &&
+      entry.lastMessageData?.text === 'Hi Alice, please accept my request',
+    ),
+  );
   const acceptedEveRequest = await alice.socket.timeout(3000).emitWithAck(
     'accept_message_request', { username: 'eve' },
   );
   assert.equal(acceptedEveRequest.ok, true);
   assert.equal(acceptedEveRequest.messageCount, 1);
   await eveAcceptedNotice;
+
+  // Accepting a message request creates a normal Chats row for both accounts.
+  // It must not silently create a Buddy/Friends relationship.
+  const [aliceChatSnapshot, eveChatSnapshot] = await Promise.all([
+    aliceAcceptedChatRow,
+    eveAcceptedChatRow,
+  ]);
+  assert.equal(aliceChatSnapshot.friends.find((entry) => entry.username === 'eve').isFriend, false);
+  assert.equal(eveChatSnapshot.friends.find((entry) => entry.username === 'alice').isFriend, false);
 
   const acceptedEveHistory = event(
     alice.socket,
