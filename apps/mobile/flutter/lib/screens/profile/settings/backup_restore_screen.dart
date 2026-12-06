@@ -461,7 +461,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     try {
       await ChatBackupService.saveSelection(username, next);
     } catch (error) {
-      if (mounted) _show('Could not save backup choices: $error');
+      final persisted = await ChatBackupService.loadSelection(username);
+      if (mounted) {
+        setState(() => _selection = persisted);
+        _show('Could not save backup choices: $error');
+      }
     }
   }
 
