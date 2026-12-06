@@ -8,7 +8,6 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:gal/gal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
-import 'local_db_service.dart';
 
 import 'api_service.dart';
 
@@ -44,6 +43,7 @@ class MediaStorageService {
   static const _queueKey = 'novyn_pending_media_downloads_v1';
   static const _downloadedAttachmentsKey = 'novyn_downloaded_attachments_v1';
   static const _expiryPreferencePrefix = 'novyn_media_expiry_days_v1_';
+  static const _activeAccountKey = 'novyn_media_active_account_v1';
   static final Map<String, Future<bool>> _downloadStateCache = {};
   static final ValueNotifier<int> downloadStateRevision = ValueNotifier<int>(0);
   static final Set<String> _inFlight = <String>{};
@@ -327,6 +327,13 @@ class MediaStorageService {
     return deletedBytes;
   }
 
+  static Future<void> setActiveAccount(String username) async {
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_activeAccountKey, owner);
+  }
+
   static String _expiryKey(String username) =>
       '$_expiryPreferencePrefix${username.trim().toLowerCase()}';
 
@@ -354,7 +361,8 @@ class MediaStorageService {
   /// Enforce expiry independently on each device using each local file's
   /// modification/download time. It never removes public Gallery/Files copies.
   static Future<int> cleanupExpiredMedia({String? username}) async {
-    final owner = (username ?? await LocalDbService.getAccountScope() ?? '')
+    final prefs = await SharedPreferences.getInstance();
+    final owner = (username ?? prefs.getString(_activeAccountKey) ?? '')
         .trim().toLowerCase();
     if (owner.isEmpty) return 0;
     final days = await getMediaExpiryDays(owner);
@@ -392,7 +400,6 @@ class MediaStorageService {
     }
 
     if (deletedPaths.isNotEmpty) {
-      final prefs = await SharedPreferences.getInstance();
       final records = _readDownloadedAttachments(prefs);
       records.removeWhere((_, value) {
         if (value is! Map) return true;
@@ -415,6 +422,7 @@ class MediaStorageService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_queueKey);
     await prefs.remove(_downloadedAttachmentsKey);
+    await prefs.remove(_activeAccountKey);
     downloadStateRevision.value++;
 
     final owner = username.trim().toLowerCase();
