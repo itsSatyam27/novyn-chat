@@ -763,7 +763,7 @@ class _PrivacyPreferenceRow extends StatelessWidget {
   final String title; final IconData icon; final Color tint; final Widget trailing; final VoidCallback? onTap;
   @override Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark; final ink = Theme.of(context).colorScheme.onSurface;
-    return Material(color: Colors.transparent, child: InkWell(onTap: onTap, child: SizedBox(minHeight: 82, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12), child: Row(children: [
+    return Material(color: Colors.transparent, child: InkWell(onTap: onTap, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 82), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12), child: Row(children: [
       Container(width: 48, height: 48, decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(15)), child: Icon(icon, size: 23, color: const Color(0xFF29243F))),
       const SizedBox(width: 14), Expanded(child: Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: ink))), const SizedBox(width: 8), trailing
     ])))));
@@ -1103,7 +1103,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
     Widget group(List<Widget> children) => SecurityPrivacyScreen._groupedCard(context, children: children);
     Widget row(String title, IconData icon, Color tint, Widget trailing) => _PrivacyPreferenceRow(title: title, icon: icon, tint: tint, trailing: trailing);
     Widget dropdown(String value, VoidCallback onTap) => SecurityPrivacyScreen._pillDropdown(text: _label(value), onTap: onTap, context: context);
-    Widget toggle(bool value, ValueChanged<bool> onChanged) => SecurityPrivacyScreen._privacySwitch(value, (next) { if (!disabled) onChanged(next); });
+    Widget toggle(bool value, ValueChanged<bool> onChanged) => _privacySwitch(value, (next) { if (!disabled) onChanged(next); });
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SecurityPrivacyScreen._sectionHeader('CHAT PROTECTION'), group([row('Stealth mode', LucideIcons.hatGlasses, const Color(0xFFFFE49A), toggle(widget.settings.stealthModeEnabled, widget.onStealthModeChanged))]),
       const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('NOTIFICATION PRIVACY'), group([row('Do not disturb', Icons.do_not_disturb_on_outlined, const Color(0xFFE2D9FF), toggle(widget.settings.doNotDisturbEnabled, widget.onDndChanged))]),
