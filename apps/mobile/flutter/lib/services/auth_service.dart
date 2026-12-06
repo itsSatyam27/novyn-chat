@@ -12,6 +12,7 @@ import 'api_service.dart';
 import 'firebase_configuration.dart';
 import 'hybrid_db_service.dart';
 import 'local_db_service.dart';
+import 'media_storage_service.dart';
 import 'session_restore_coordinator.dart';
 
 /// Novyn Auth Service — bridges Firebase Auth with novyn-chat's backend.
@@ -1229,6 +1230,22 @@ class AuthService extends ChangeNotifier {
       await onAccountReset?.call().timeout(const Duration(seconds: 4));
     } catch (error) {
       debugPrint('[NovynAuth] Socket cleanup skipped during logout: $error');
+    }
+
+    // Sign-out removes this account's private offline cache from this device.
+    // Cloud account data, remote chat retention and external exports are not
+    // deleted by this local cleanup.
+    if (username != null && username.trim().isNotEmpty) {
+      try {
+        await HybridDbService.clearAll();
+      } catch (error) {
+        debugPrint('[NovynAuth] Local chat database cleanup failed: $error');
+      }
+      try {
+        await MediaStorageService.clearOnLogout(username: username);
+      } catch (error) {
+        debugPrint('[NovynAuth] Private media cleanup failed: $error');
+      }
     }
 
     // Firebase is only an identity broker for Google sign-in.
