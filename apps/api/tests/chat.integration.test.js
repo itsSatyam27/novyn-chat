@@ -167,6 +167,33 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   await bobDeclinedNotice;
   await bobRequestRemoved;
 
+  // An Everyone recipient can open the non-friend chat from Discover. When
+  // privacy is reduced to Friends, the same empty/pending-only conversation
+  // must no longer be opened through chat history authorization.
+  const bobHistoryAllowed = event(
+    bob.socket,
+    'history',
+    (payload) => payload?.with === 'alice',
+  );
+  bob.socket.emit('get_history', { to: 'alice', kind: 'friend' });
+  assert.equal((await bobHistoryAllowed).kind, 'friend');
+
+  const aliceFriendsOnly = await alice.socket.timeout(3000).emitWithAck(
+    'update_profile', { messagePrivacy: 'friends' },
+  );
+  assert.equal(aliceFriendsOnly.ok, true);
+  const bobHistoryDenied = event(
+    bob.socket,
+    'error_message',
+    (payload) => /only accepts messages from friends/i.test(payload?.message || ''),
+  );
+  bob.socket.emit('get_history', { to: 'alice', kind: 'friend' });
+  await bobHistoryDenied;
+  const aliceEveryoneAgain = await alice.socket.timeout(3000).emitWithAck(
+    'update_profile', { messagePrivacy: 'everyone' },
+  );
+  assert.equal(aliceEveryoneAgain.ok, true);
+
   // Accepting makes the held messages available in a normal conversation.
   const eveIncomingRequest = event(
     alice.socket,
