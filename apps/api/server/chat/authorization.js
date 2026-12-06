@@ -98,8 +98,8 @@ function createChatAuthorization(deps) {
     const isFriend = me.friends instanceof Set && me.friends.has(resolvedFriendKey);
     const canMessage = !hasIncomingMessageRequest && (
       hasConversation ||
-      messagePrivacy === "everyone" ||
-      (messagePrivacy === "friends" && isFriend)
+      (messagePrivacy === "friends" && isFriend) ||
+      (options.allowMessageRequests === true && messagePrivacy === "everyone")
     );
     if (!canMessage) {
       return {
