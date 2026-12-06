@@ -28,6 +28,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   DateTime? _lastAutomaticBackup;
   String? _activeAction;
   BackupProgress? _backupProgress;
+  ChatBackupSelection _selection = const ChatBackupSelection();
 
   @override
   void initState() {
@@ -49,15 +50,19 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }
 
   Future<void> _loadAutomaticBackupStatus() async {
-    final username = context.read<AuthService>().user?.username;
+    final username = context.read<AuthService>().user?.username ?? '';
     final enabled = await BackupAutomationService.isEnabled(username: username);
     final last = await BackupAutomationService.lastSuccessfulBackup(username: username);
     final network = await BackupAutomationService.networkPreference();
+    final selection = username.isEmpty
+        ? const ChatBackupSelection()
+        : await ChatBackupService.loadSelection(username);
     if (!mounted) return;
     setState(() {
       _dailyEnabled = enabled;
       _lastAutomaticBackup = last;
       _networkPreference = network;
+      _selection = selection;
     });
   }
 
@@ -67,6 +72,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     final dark = theme.brightness == Brightness.dark;
     final ink = dark ? Colors.white : const Color(0xFF1D1933);
     final muted = dark ? Colors.white70 : const Color(0xFF625D85);
+    final account = context.watch<AuthService>().user;
     final lastBackupLabel = _lastAutomaticBackup == null
         ? 'No successful backup yet'
         : 'Last backup · ${DateFormat('dd MMM yyyy, HH:mm').format(_lastAutomaticBackup!.toLocal())}';
@@ -130,6 +136,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+            _backupContentsCard(
+              context,
+              username: account?.username ?? '',
+              displayName: account?.displayName ?? '',
             ),
             const SizedBox(height: 22),
             _heading(context, 'Automatic backup'),
@@ -432,6 +444,188 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+
+  Future<void> _saveBackupSelection(ChatBackupSelection next) async {
+    final username = context.read<AuthService>().user?.username.trim() ?? '';
+    if (username.isEmpty) {
+      _show('Sign in to choose backup contents.');
+      return;
+    }
+    setState(() => _selection = next);
+    try {
+      await ChatBackupService.saveSelection(username, next);
+    } catch (error) {
+      if (mounted) _show('Could not save backup choices: $error');
+    }
+  }
+
+  Widget _backupContentsCard(
+    BuildContext context, {
+    required String username,
+    required String displayName,
+  }) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final ink = dark ? Colors.white : const Color(0xFF211728);
+    final muted = dark ? Colors.white70 : const Color(0xFF625D68);
+    final colors = theme.colorScheme;
+
+    Widget option({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required bool value,
+      required ValueChanged<bool>? onChanged,
+    }) {
+      return SwitchListTile.adaptive(
+        value: value,
+        onChanged: _working ? null : onChanged,
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        activeTrackColor: colors.primary,
+        secondary: Icon(icon, color: colors.primary),
+        title: Text(
+          title,
+          style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 14),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(color: muted, fontSize: 12, height: 1.3),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF22202D) : const Color(0xFFFFFDFB),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(Icons.account_circle_outlined, color: colors.primary, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Backup account',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      username.isEmpty
+                          ? 'No account signed in'
+                          : '${displayName.isEmpty ? username : displayName} · @$username',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'A backup can only be restored after signing in to this same Novyn account.',
+            style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          Divider(color: colors.outlineVariant, height: 1),
+          const SizedBox(height: 10),
+          Text(
+            'WHAT TO INCLUDE',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 4),
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.chat_bubble_outline_rounded, color: colors.primary),
+            title: Text('Messages & chats', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+            subtitle: Text('Always included with the conversation keys', style: TextStyle(color: muted, fontSize: 12)),
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text('Included', style: TextStyle(color: colors.primary, fontSize: 11, fontWeight: FontWeight.w800)),
+            ),
+          ),
+          option(
+            icon: Icons.people_outline_rounded,
+            title: 'Contacts & profile cache',
+            subtitle: 'Locally saved contact details',
+            value: _selection.contacts,
+            onChanged: (value) => _saveBackupSelection(_selection.copyWith(contacts: value)),
+          ),
+          option(
+            icon: Icons.call_outlined,
+            title: 'Call history',
+            subtitle: 'Recent call log entries',
+            value: _selection.callHistory,
+            onChanged: (value) => _saveBackupSelection(_selection.copyWith(callHistory: value)),
+          ),
+          option(
+            icon: Icons.photo_outlined,
+            title: 'Photos',
+            subtitle: 'Image attachments included in the backup',
+            value: _selection.photos,
+            onChanged: (value) => _saveBackupSelection(_selection.copyWith(photos: value)),
+          ),
+          option(
+            icon: Icons.videocam_outlined,
+            title: 'Videos',
+            subtitle: 'Video attachments included in the backup',
+            value: _selection.videos,
+            onChanged: (value) => _saveBackupSelection(_selection.copyWith(videos: value)),
+          ),
+          option(
+            icon: Icons.graphic_eq_rounded,
+            title: 'Audio & voice notes',
+            subtitle: 'Audio attachments and voice messages',
+            value: _selection.audio,
+            onChanged: (value) => _saveBackupSelection(_selection.copyWith(audio: value)),
+          ),
+          option(
+            icon: Icons.description_outlined,
+            title: 'Documents & files',
+            subtitle: 'PDFs and other file attachments',
+            value: _selection.documents,
+            onChanged: (value) => _saveBackupSelection(_selection.copyWith(documents: value)),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'These choices apply to manual and automatic backups. Excluded media is not embedded in the backup file.',
+            style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
+          ),
+        ],
       ),
     );
   }
