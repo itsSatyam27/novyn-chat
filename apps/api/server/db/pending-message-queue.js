@@ -95,7 +95,11 @@ function createPendingMessageQueue(options = {}) {
     );
     const currentTime = now();
     return collection
-      .find({ recipientKey: recipient, expiresAt: { $gt: currentTime } })
+      .find({
+        recipientKey: recipient,
+        acknowledged: { $ne: true },
+        expiresAt: { $gt: currentTime },
+      })
       .sort({ createdAt: 1, messageId: 1 })
       .limit(limit)
       .toArray();
@@ -104,12 +108,45 @@ function createPendingMessageQueue(options = {}) {
   async function acknowledge(recipientKey, messageId) {
     const recipient = normalizeKey(recipientKey);
     const id = String(messageId || "").trim();
-    if (!collection || !recipient || !id) return false;
-    const result = await collection.deleteOne({
+    if (!collection || !recipient || !id) return null;
+    const filter = {
       _id: `${recipient}::${id}`,
       recipientKey: recipient,
-    });
-    return (result?.deletedCount || 0) === 1;
+      acknowledged: { $ne: true },
+    };
+    const existing = await collection.findOne(filter);
+    if (!existing) return null;
+    const deliveredAt = now();
+    const result = await collection.updateOne(
+      filter,
+      {
+        $set: { acknowledged: true, deliveredAt },
+        // Keep only receipt metadata after the recipient has safely saved the
+        // message locally; the server-side ciphertext/envelope is removed.
+        $unset: { message: "" },
+      },
+    );
+    if ((result?.modifiedCount || 0) !== 1) return null;
+    return {
+      recipientKey: recipient,
+      senderKey: existing.senderKey,
+      messageId: id,
+      deliveredAt: deliveredAt.toISOString(),
+    };
+  }
+
+  async function listReceiptsForSender(senderKey, options = {}) {
+    const sender = normalizeKey(senderKey);
+    if (!collection || !sender) return [];
+    const limit = Math.min(
+      MAX_RECIPIENT_BATCH,
+      Math.max(1, Math.floor(Number(options.limit) || MAX_RECIPIENT_BATCH)),
+    );
+    return collection
+      .find({ senderKey: sender, acknowledged: true, expiresAt: { $gt: now() } })
+      .sort({ deliveredAt: -1, messageId: 1 })
+      .limit(limit)
+      .toArray();
   }
 
   async function removeForRecipient(recipientKey, messageIds) {
@@ -130,6 +167,7 @@ function createPendingMessageQueue(options = {}) {
     enqueue,
     listForRecipient,
     acknowledge,
+    listReceiptsForSender,
     removeForRecipient,
     retentionMs,
   };
