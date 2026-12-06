@@ -893,7 +893,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                   fontSize: 15.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -.25,
-                  color: theme.colorScheme.onSurface,
+                  color: cardInk,
                 ),
               ),
               const Spacer(),
@@ -915,7 +915,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(width: 2),
               Material(
-                color: accent.withValues(alpha: .10),
+                color: cardInk.withValues(alpha: .14),
                 shape: const CircleBorder(),
                 child: IconButton(
                   tooltip: 'Edit quick call contacts',
