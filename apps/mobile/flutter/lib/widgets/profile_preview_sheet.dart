@@ -328,6 +328,8 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
         : parts.first[0].toUpperCase();
   }
 
+  /// Mutual friends chip. Returns the chip itself (no Align wrapper) so it can
+  /// sit inside a Wrap next to the "On Novyn since" chip.
   Widget _buildDiscoverMutualFriends(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return FutureBuilder<Map<String, dynamic>?>(
@@ -343,55 +345,52 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
             : <String>[];
         if (count <= 0) return const SizedBox.shrink();
 
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: .08),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: names.isEmpty ? 0 : 42,
-                  height: 27,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      for (var index = 0; index < names.length; index++)
-                        Positioned(
-                          left: index * 18,
-                          child: CircleAvatar(
-                            radius: 13,
-                            backgroundColor: index.isEven
-                                ? const Color(0xFFD8EBFF)
-                                : const Color(0xFFD9F5E6),
-                            child: Text(
-                              _mutualInitials(names[index]),
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF28638E),
-                              ),
+        return Container(
+          padding: EdgeInsets.fromLTRB(names.isEmpty ? 12 : 6, 5, 12, 5),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: names.isEmpty ? 0 : 42,
+                height: 27,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var index = 0; index < names.length; index++)
+                      Positioned(
+                        left: index * 18,
+                        child: CircleAvatar(
+                          radius: 13,
+                          backgroundColor: index.isEven
+                              ? const Color(0xFFD8EBFF)
+                              : const Color(0xFFD9F5E6),
+                          child: Text(
+                            _mutualInitials(names[index]),
+                            style: const TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF28638E),
                             ),
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-                if (names.isNotEmpty) const SizedBox(width: 7),
-                Text(
-                  '$count mutual friends',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant,
-                  ),
+              ),
+              if (names.isNotEmpty) const SizedBox(width: 7),
+              Text(
+                '$count mutual friends',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
@@ -406,6 +405,9 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
     return '${date.day} ${months[date.month - 1]}';
   }
 
+  /// Compact half-height profile sheet used from Discover.
+  /// Layout: header row (avatar, name, @handle, close) -> bio -> info chips
+  /// -> buddy-bond strip -> friend request button + privacy note.
   Widget _buildDiscoverPreview(
     BuildContext context,
     UserModel user,
@@ -417,6 +419,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
     final isFriend = status == 'friends';
     final isPending = status == 'pending' || status == 'requested' || _requestSent;
     final canSend = !isFriend && !isPending && widget.onSendFriendRequest != null;
+    final firstName = user.name.trim().split(' ').first;
     final buttonLabel = _requestSending
         ? 'Sending request...'
         : isFriend
@@ -427,33 +430,33 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
 
     return Container(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .88,
+        maxHeight: MediaQuery.sizeOf(context).height * .64,
       ),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Center(
                 child: Container(
-                  width: 42,
-                  height: 4,
+                  width: 44,
+                  height: 5,
                   decoration: BoxDecoration(
                     color: scheme.outlineVariant,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(3),
@@ -464,7 +467,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                     child: UserAvatar(
                       name: user.name,
                       photoUrl: user.photoUrl,
-                      radius: 43,
+                      radius: 34,
                       showOnlineIndicator: true,
                       isOnline: user.isOnline,
                       presence: user.status,
@@ -472,49 +475,53 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                   ),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.35,
-                            color: scheme.onSurface,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.35,
+                              height: 1.15,
+                              color: scheme.onSurface,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 7),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.alternate_email_rounded, size: 15, color: accent),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  user.username,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: accent,
+                          const SizedBox(height: 7),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: .12),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.alternate_email_rounded, size: 14, color: accent),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    user.username,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: accent,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -532,13 +539,15 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   user.bio.trim().isEmpty
                       ? 'This person has not added a bio yet.'
                       : user.bio.trim(),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13.5,
                     height: 1.4,
@@ -547,95 +556,103 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 13),
-              _buildDiscoverMutualFriends(context),
-              const SizedBox(height: 6),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(Icons.calendar_month_outlined, size: 17, color: scheme.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Text(
-                      'On Novyn since ${_joinedDate(user.createdAt)}',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurfaceVariant,
+                    _buildDiscoverMutualFriends(context),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.calendar_month_outlined,
+                              size: 16, color: scheme.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Text(
+                            'On Novyn since ${_joinedDate(user.createdAt)}',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+                padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: .10),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: accent.withValues(alpha: .12)),
                 ),
-                child: Column(
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: scheme.surface.withValues(alpha: .8),
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: Icon(Icons.favorite_border_rounded, color: accent, size: 23),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isFriend ? 'Your buddy bond' : 'Start your buddy bond',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                isFriend
-                                    ? 'You are connected on Novyn'
-                                    : isPending
-                                        ? 'Your bond unlocks after the request is accepted'
-                                        : 'Unlocks once ${user.name.split(' ').first} accepts',
-                                style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: scheme.surface.withValues(alpha: .8),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(Icons.favorite_border_rounded, color: accent, size: 21),
                     ),
-                    const SizedBox(height: 13),
-                    Row(
-                      children: [
-                        _ProfileBuddyMilestone(icon: Icons.local_fire_department_outlined, label: 'Streaks'),
-                        _ProfileBuddyMilestone(icon: Icons.star_outline_rounded, label: 'Milestones'),
-                        _ProfileBuddyMilestone(icon: Icons.favorite_border_rounded, label: 'Buddy level'),
-                      ],
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isFriend ? 'Your buddy bond' : 'Start your buddy bond',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            isFriend
+                                ? 'You are connected on Novyn'
+                                : isPending
+                                    ? 'Unlocks after the request is accepted'
+                                    : 'Unlocks once $firstName accepts',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    const _ProfileBuddyMini(icon: Icons.local_fire_department_outlined),
+                    const SizedBox(width: 6),
+                    const _ProfileBuddyMini(icon: Icons.star_outline_rounded),
+                    const SizedBox(width: 6),
+                    const _ProfileBuddyMini(icon: Icons.favorite_border_rounded),
                   ],
                 ),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
-                height: 54,
+                height: 52,
                 child: FilledButton.icon(
                   onPressed: canSend && !_requestSending ? _sendDiscoverRequest : null,
                   style: FilledButton.styleFrom(
@@ -671,7 +688,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                           ? 'You are connected on Novyn'
                           : isPending
                               ? 'Your friend request is waiting for a response'
-                              : '${user.name.split(' ').first} only sees your name and @handle until you connect',
+                              : '$firstName only sees your name and @handle until you connect',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
                     ),
@@ -865,42 +882,27 @@ class _InfoTile extends StatelessWidget {
   }
 }
 
-class _ProfileBuddyMilestone extends StatelessWidget {
-  const _ProfileBuddyMilestone({
-    required this.icon,
-    required this.label,
-  });
+/// Small locked milestone marker shown inside the buddy-bond strip.
+class _ProfileBuddyMini extends StatelessWidget {
+  const _ProfileBuddyMini({required this.icon});
 
   final IconData icon;
-  final String label;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Column(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: .07),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: scheme.onSurfaceVariant.withValues(alpha: .35),
-                width: 1.5,
-              ),
-            ),
-            child: Icon(icon, color: scheme.onSurfaceVariant, size: 21),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-          ),
-        ],
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        color: scheme.surface.withValues(alpha: .6),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: scheme.onSurfaceVariant.withValues(alpha: .35),
+          width: 1.4,
+        ),
       ),
+      child: Icon(icon, color: scheme.onSurfaceVariant, size: 15),
     );
   }
 }
