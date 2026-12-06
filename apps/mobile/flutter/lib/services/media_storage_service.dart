@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:gal/gal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'api_service.dart';
 
@@ -45,6 +46,7 @@ class MediaStorageService {
   static final ValueNotifier<int> downloadStateRevision = ValueNotifier<int>(0);
   static final Set<String> _inFlight = <String>{};
   static bool _isDraining = false;
+  static int _logoutGeneration = 0;
   static StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   /// Resume queued downloads on connectivity changes and socket reconnects.
@@ -61,12 +63,14 @@ class MediaStorageService {
     String messageId,
   ) async {
     if (attachment == null || messageId.isEmpty) return;
+    final generation = _logoutGeneration;
     final url = attachment['url']?.toString() ?? '';
     final name = attachment['name']?.toString() ?? 'Novyn media';
     final kind = attachment['kind']?.toString().toLowerCase() ?? '';
     if (url.isEmpty || !['image', 'video', 'audio', 'file'].contains(kind)) return;
 
     final prefs = await SharedPreferences.getInstance();
+    if (generation != _logoutGeneration) return;
     final queue = _readQueue(prefs);
     if (queue.any((item) => item['id'] == messageId) ||
         _inFlight.contains(messageId)) return;
@@ -77,6 +81,7 @@ class MediaStorageService {
       'kind': kind,
       'encrypted': attachment['encrypted'] == true,
     });
+    if (generation != _logoutGeneration) return;
     await prefs.setString(_queueKey, jsonEncode(queue));
     await drainPendingDownloads();
   }
@@ -194,7 +199,9 @@ class MediaStorageService {
     if (_isDraining) return;
     _isDraining = true;
     try {
+      final generation = _logoutGeneration;
       final prefs = await SharedPreferences.getInstance();
+      if (generation != _logoutGeneration) return;
       final connections = await Connectivity().checkConnectivity();
       final onWifi = connections.contains(ConnectivityResult.wifi) ||
           connections.contains(ConnectivityResult.ethernet);
@@ -220,6 +227,10 @@ class MediaStorageService {
             item['url']?.toString() ?? '',
             item['name']?.toString() ?? 'Novyn media',
           );
+          if (generation != _logoutGeneration) {
+            try { await file.delete(); } catch (_) {}
+            break;
+          }
           if (kind == 'image') {
             if (!await Gal.hasAccess()) await Gal.requestAccess(toAlbum: true);
             await Gal.putImage(file.path, album: 'Novyn');
@@ -246,6 +257,7 @@ class MediaStorageService {
       }
       // Attachments can arrive while this batch is downloading. Merge against
       // the latest persisted queue so those new items are not overwritten.
+      if (generation != _logoutGeneration) return;
       final latest = _readQueue(prefs);
       final merged = mergePendingMediaQueue(
         batch: queue,
@@ -255,6 +267,37 @@ class MediaStorageService {
       await prefs.setString(_queueKey, jsonEncode(merged));
     } finally {
       _isDraining = false;
+    }
+  }
+
+
+  /// Remove only Novyn-owned private media and download bookkeeping on logout.
+  /// Files explicitly exported to Gallery/Files and Drive backups are untouched.
+  static Future<void> clearOnLogout({required String username}) async {
+    _logoutGeneration++;
+    _downloadStateCache.clear();
+    _inFlight.clear();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_queueKey);
+    await prefs.remove(_downloadedAttachmentsKey);
+    downloadStateRevision.value++;
+
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) return;
+    final documents = await getApplicationDocumentsDirectory();
+
+    final downloads = Directory('${documents.path}/Novyn Downloads');
+    if (await downloads.exists()) {
+      await downloads.delete(recursive: true);
+    }
+
+    final safeOwner = owner.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_')
+        .trim().replaceAll(RegExp(r'\\s+'), '_');
+    final accountBackup = Directory(
+      '${documents.path}/Novyn Backups/$safeOwner',
+    );
+    if (await accountBackup.exists()) {
+      await accountBackup.delete(recursive: true);
     }
   }
 
