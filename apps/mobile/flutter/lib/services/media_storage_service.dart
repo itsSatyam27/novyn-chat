@@ -50,6 +50,7 @@ class MediaStorageService {
   static bool _isDraining = false;
   static int _logoutGeneration = 0;
   static StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  static Timer? _mediaExpiryTimer;
 
   /// Resume queued downloads on connectivity changes and socket reconnects.
   /// This is a durable app-level queue, not an OS-scheduled background worker.
@@ -60,6 +61,10 @@ class MediaStorageService {
     });
     unawaited(drainPendingDownloads());
     unawaited(cleanupExpiredMedia());
+    _mediaExpiryTimer ??= Timer.periodic(
+      const Duration(minutes: 30),
+      (_) => unawaited(cleanupExpiredMedia()),
+    );
   }
 
   static Future<void> handleIncomingAttachment(
