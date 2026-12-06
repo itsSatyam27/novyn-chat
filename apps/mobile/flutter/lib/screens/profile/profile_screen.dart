@@ -2612,6 +2612,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                 Row(
                   children: [
                     Expanded(
+                      flex: 1,
                       child: PopupMenuButton<String>(
                         enabled: !widget.busy,
                         tooltip: 'Change status',
@@ -2707,19 +2708,21 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
+                      flex: 2,
                       child: Material(
                         color: qrSurface,
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(24),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(24),
                           onTap: widget.onQr,
                           child: Container(
                             height: 48,
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(24),
                               border: Border.all(
-                                color: isDark ? const Color(0xFF8B80FF) : const Color(0xFF29234F),
+                                color: Colors.white.withValues(alpha: .32),
+                                width: 1.1,
                               ),
                             ),
                             child: Row(
@@ -2780,7 +2783,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
-                  height: 208,
+                  height: 164,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -2809,7 +2812,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                       ),
                       Positioned(
                         left: 20,
-                        top: 66,
+                        top: 54,
                         child: Text(
                           'Edit profile',
                           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.45, color: ink),
@@ -2817,7 +2820,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                       ),
                       Positioned(
                         right: 20,
-                        top: 56,
+                        top: 44,
                         child: Material(
                           color: Colors.white,
                           shape: const CircleBorder(),
@@ -2976,9 +2979,35 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final border = isBio
         ? (isDark ? const Color(0xFF49445A) : const Color(0xFFDAD5F0))
         : const Color(0xFF8A7DFF);
+    final field = TextField(
+      controller: controller,
+      enabled: !_saving,
+      maxLines: isBio ? 3 : 1,
+      maxLength: isBio ? 120 : 50,
+      textCapitalization: isBio ? TextCapitalization.sentences : TextCapitalization.words,
+      textAlignVertical: isBio ? TextAlignVertical.top : TextAlignVertical.center,
+      onChanged: (_) => _refreshEditor(),
+      style: TextStyle(
+        fontSize: isBio ? 15 : 16,
+        height: 1.2,
+        fontWeight: FontWeight.w400,
+        color: ink,
+      ),
+      decoration: InputDecoration(
+        hintText: isBio ? 'Tell people a little about yourself...' : 'Your full name',
+        hintStyle: TextStyle(color: muted, fontWeight: FontWeight.w400),
+        filled: false,
+        isDense: true,
+        counterText: '',
+        contentPadding: EdgeInsets.zero,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+      ),
+    );
 
     return Container(
-      height: isBio ? 132 : 60,
+      height: isBio ? 132 : 72,
       padding: const EdgeInsets.fromLTRB(15, 9, 15, 7),
       decoration: BoxDecoration(
         color: fill,
@@ -2990,34 +3019,25 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
         children: [
           Text(
             isBio ? 'BIO' : 'FULL NAME',
-            style: TextStyle(color: isBio ? muted : const Color(0xFF5143CF), fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: .6),
-          ),
-          const SizedBox(height: 1),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              enabled: !_saving,
-              maxLines: isBio ? 3 : 1,
-              maxLength: isBio ? 120 : 50,
-              textCapitalization: isBio ? TextCapitalization.sentences : TextCapitalization.words,
-              onChanged: (_) => _refreshEditor(),
-              style: TextStyle(fontSize: isBio ? 15 : 16, fontWeight: FontWeight.w400, color: ink),
-              decoration: InputDecoration(
-                hintText: isBio ? 'Tell people a little about yourself...' : 'Your full name',
-                hintStyle: TextStyle(color: muted, fontWeight: FontWeight.w400),
-                filled: false,
-                counterText: '',
-                contentPadding: EdgeInsets.zero,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-              ),
+            style: TextStyle(
+              color: isBio ? muted : const Color(0xFF5143CF),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: .6,
             ),
           ),
+          SizedBox(height: isBio ? 1 : 2),
+          if (isBio)
+            Expanded(child: field)
+          else
+            SizedBox(height: 38, child: field),
           if (isBio)
             Align(
               alignment: Alignment.centerRight,
-              child: Text('${controller.text.length} / 120', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: muted)),
+              child: Text(
+                '${controller.text.length} / 120',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: muted),
+              ),
             ),
         ],
       ),
