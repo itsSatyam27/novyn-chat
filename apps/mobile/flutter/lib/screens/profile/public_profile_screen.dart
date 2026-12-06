@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/friend_service.dart';
+import '../../widgets/user_avatar.dart';
 
 class PublicProfileScreen extends StatefulWidget {
   const PublicProfileScreen({
@@ -219,14 +220,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                               border: Border.all(color: scheme.surface.withValues(alpha: .95), width: 2),
                               boxShadow: [BoxShadow(color: scheme.shadow.withValues(alpha: .15), blurRadius: 17, offset: const Offset(0, 6))],
                             ),
-                            child: CircleAvatar(
+                            child: UserAvatar(
+                              name: name,
+                              photoUrl: avatarUrl,
                               radius: 44,
-                              backgroundColor: scheme.primaryContainer,
-                              backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
-                              child: avatarUrl.isEmpty ? Text(
-                                _initials(name),
-                                style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 30, fontWeight: FontWeight.w800, color: scheme.onPrimaryContainer),
-                              ) : null,
                             ),
                           ),
                         ),
