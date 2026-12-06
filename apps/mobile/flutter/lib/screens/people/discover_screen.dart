@@ -19,6 +19,7 @@ import '../../widgets/profile_preview_sheet.dart';
 import '../../widgets/user_avatar.dart';
 import 'discover_people_screen.dart';
 import '../profile/public_profile_screen.dart';
+import '../chats/chat_detail_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 class DiscoverScreen extends StatefulWidget {
@@ -118,6 +119,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         showActions: false,
         discoverStyle: true,
         requestStatus: entry.status,
+        canMessage: entry.canMessage,
+        messageUnavailableReason: entry.messageUnavailableReason,
+        onOpenMessage: entry.canMessage
+            ? () {
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                navigator.push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ChatDetailScreen(peer: entry.user),
+                  ),
+                );
+              }
+            : null,
         onSendFriendRequest: myUid == null || !entry.canRequest
             ? null
             : () => _sendDiscoveredRequest(myUid, entry.user),
@@ -344,6 +358,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                             ? 'Online'
                                             : 'Available',
                             canRequest: result.canRequest && !_pendingUids.contains(result.user.uid),
+                            canMessage: result.canMessage,
+                            messageUnavailableReason: result.messageUnavailableReason,
                             isSending: _sendingRequests.contains(result.user.uid),
                           ))
                       .toList(),
@@ -457,6 +473,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         canRequest: !_pendingUids.contains(user.uid) &&
                             !(pendingSnap.data ?? <String>{}).contains(user.uid) &&
                             !(pendingSnap.data ?? <String>{}).contains(user.username),
+                        canMessage: user.canMessage,
+                        messageUnavailableReason: user.messageUnavailableReason,
                         isSending: _sendingRequests.contains(user.uid),
                       )).toList(),
                       onAdd: (entry) => _sendDiscoveredRequest(myUid, entry.user),
@@ -978,12 +996,16 @@ class _DiscoverEntry {
     required this.user,
     required this.status,
     required this.canRequest,
+    required this.canMessage,
+    required this.messageUnavailableReason,
     required this.isSending,
   });
 
   final UserModel user;
   final String status;
   final bool canRequest;
+  final bool canMessage;
+  final String messageUnavailableReason;
   final bool isSending;
 }
 
