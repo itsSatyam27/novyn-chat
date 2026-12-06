@@ -519,7 +519,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
         _usageRefreshKey++;
       });
       context.showNovynAlert(
-        const SnackBar(
+        SnackBar(
           content: Text(attachmentCacheBytes > 0
               ? 'Temporary and attachment cache cleared (${_sizeLabel(attachmentCacheBytes)}). Your chats are safe.'
               : 'Temporary cache cleared. Your chats are safe.'),
