@@ -9,41 +9,68 @@ const {
 
 function fakeCollection() {
   const records = new Map();
+  const matches = (entry, filter) => Object.entries(filter).every(([key, expected]) => {
+    if (expected && typeof expected === "object" && !(expected instanceof Date)) {
+      if (Object.prototype.hasOwnProperty.call(expected, "$gt")) return entry[key] > expected.$gt;
+      if (Object.prototype.hasOwnProperty.call(expected, "$ne")) return entry[key] !== expected.$ne;
+      if (Object.prototype.hasOwnProperty.call(expected, "$in")) return expected.$in.includes(entry[key]);
+    }
+    return entry[key] === expected;
+  });
   return {
     records,
-    async updateOne(filter, update, options) {
+    async updateOne(filter, update, options = {}) {
       const id = filter._id;
-      if (records.has(id)) return { matchedCount: 1, upsertedCount: 0 };
-      const value = update.$setOnInsert;
-      const duplicate = Array.from(records.values()).find((entry) =>
-        entry.recipientKey === value.recipientKey &&
-        entry.senderKey === value.senderKey &&
-        entry.clientTempId === value.clientTempId
-      );
-      if (duplicate) {
-        const error = new Error("Duplicate key");
-        error.code = 11000;
-        throw error;
+      const existing = records.get(id);
+      if (existing && matches(existing, filter)) {
+        let modified = false;
+        for (const [key, value] of Object.entries(update.$set || {})) {
+          if (existing[key] !== value) {
+            existing[key] = value;
+            modified = true;
+          }
+        }
+        for (const key of Object.keys(update.$unset || {})) {
+          if (Object.prototype.hasOwnProperty.call(existing, key)) {
+            delete existing[key];
+            modified = true;
+          }
+        }
+        return { matchedCount: 1, modifiedCount: modified ? 1 : 0, upsertedCount: 0 };
       }
-      records.set(id, structuredClone(value));
-      return { matchedCount: 0, upsertedCount: options.upsert ? 1 : 0, upsertedId: id };
+      if (existing) return { matchedCount: 1, modifiedCount: 0, upsertedCount: 0 };
+      if (options.upsert) {
+        const value = structuredClone(update.$setOnInsert || {});
+        const duplicate = Array.from(records.values()).find((entry) =>
+          entry.recipientKey === value.recipientKey &&
+          entry.senderKey === value.senderKey &&
+          entry.clientTempId === value.clientTempId
+        );
+        if (duplicate) {
+          const error = new Error("Duplicate key");
+          error.code = 11000;
+          throw error;
+        }
+        records.set(id, value);
+        return { matchedCount: 0, upsertedCount: 1, upsertedId: id };
+      }
+      return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };
     },
     async findOne(filter) {
-      return Array.from(records.values()).find((entry) =>
-        Object.entries(filter).every(([key, value]) => entry[key] === value)
-      ) || null;
+      return Array.from(records.values()).find((entry) => matches(entry, filter)) || null;
     },
     find(filter) {
-      let values = Array.from(records.values()).filter((entry) =>
-        entry.recipientKey === filter.recipientKey &&
-        entry.expiresAt > filter.expiresAt.$gt
-      );
+      let values = Array.from(records.values()).filter((entry) => matches(entry, filter));
       return {
         sort(spec) {
           values.sort((a, b) => {
-            const time = a.createdAt - b.createdAt;
-            if (time !== 0) return time * (spec.createdAt || 1);
-            return String(a.messageId).localeCompare(String(b.messageId)) * (spec.messageId || 1);
+            const sortKey = Object.keys(spec)[0];
+            const direction = spec[sortKey] || 1;
+            const left = a[sortKey] instanceof Date ? a[sortKey].getTime() : a[sortKey];
+            const right = b[sortKey] instanceof Date ? b[sortKey].getTime() : b[sortKey];
+            if (left < right) return -1 * direction;
+            if (left > right) return 1 * direction;
+            return 0;
           });
           return this;
         },
@@ -56,19 +83,10 @@ function fakeCollection() {
         },
       };
     },
-    async deleteOne(filter) {
-      const existing = records.get(filter._id);
-      if (!existing || existing.recipientKey !== filter.recipientKey) {
-        return { deletedCount: 0 };
-      }
-      records.delete(filter._id);
-      return { deletedCount: 1 };
-    },
     async deleteMany(filter) {
       let deletedCount = 0;
       for (const [id, entry] of records.entries()) {
-        if (entry.recipientKey === filter.recipientKey &&
-            filter.messageId.$in.includes(entry.messageId)) {
+        if (matches(entry, filter)) {
           records.delete(id);
           deletedCount++;
         }
@@ -165,10 +183,17 @@ test("recipient fetch is ordered and acknowledgement cannot delete another user'
 
   const pending = await queue.listForRecipient("BOB");
   assert.deepEqual(pending.map((entry) => entry.messageId), ["msg-1", "msg-2"]);
-  assert.equal(await queue.acknowledge("carol", "msg-1"), false);
-  assert.equal(await queue.acknowledge("bob", "msg-1"), true);
-  assert.equal(await queue.acknowledge("bob", "msg-1"), false);
+  assert.equal(await queue.acknowledge("carol", "msg-1"), null);
+  const receipt = await queue.acknowledge("bob", "msg-1");
+  assert.equal(receipt.senderKey, "alice");
+  assert.equal(receipt.messageId, "msg-1");
+  assert.ok(receipt.deliveredAt);
+  assert.equal(await queue.acknowledge("bob", "msg-1"), null);
+  assert.equal(collection.records.get("bob::msg-1").message, undefined);
+  assert.equal(collection.records.get("bob::msg-1").acknowledged, true);
   assert.equal(collection.records.has("carol::msg-3"), true);
+  const receipts = await queue.listReceiptsForSender("alice");
+  assert.deepEqual(receipts.map((entry) => entry.messageId), ["msg-1"]);
 });
 
 test("expired messages cannot be queued or returned", async () => {
