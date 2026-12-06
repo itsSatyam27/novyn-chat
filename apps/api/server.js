@@ -11825,23 +11825,23 @@ io.on("connection", (socket) => {
       respond({ ok: false });
       return;
     }
-    const peerSocket = io.sockets.sockets.get(onlineUsers.get(userKey));
-    const activeSender = normalizeName(socket.data.activeChatWith || "");
-    const senderKey = normalizeName(payload?.senderKey || "");
-    // The server derives the sender from the queue record; the client-supplied
-    // value is only a hint and is never used to authorize deletion.
-    const viewingSender = Boolean(
-      socket.data.appForeground !== false &&
-      socket.data.activeChatKind === "friend"
-    );
-    let seenAt = null;
-    if (viewingSender) {
-      const candidate = peerSocket ? users.get(normalizeName(peerSocket.data?.userKey)) : null;
-      const senderUser = users.get(activeSender);
-      if (senderUser && senderUser.readReceiptsEnabled !== false) seenAt = nowIso();
-    }
 
     try {
+      const pending = await pendingMessageQueue.getForRecipient(userKey, messageId);
+      if (!pending) {
+        respond({ ok: true, alreadyAcknowledged: true });
+        return;
+      }
+      const activeSender = normalizeName(socket.data.activeChatWith || "");
+      const senderUser = users.get(pending.senderKey);
+      const isViewingSender = Boolean(
+        socket.data.appForeground !== false &&
+        socket.data.activeChatKind === "friend" &&
+        activeSender === pending.senderKey
+      );
+      const seenAt = isViewingSender && senderUser?.readReceiptsEnabled !== false
+        ? nowIso()
+        : null;
       const receipt = await pendingMessageQueue.acknowledge(userKey, messageId, { seenAt });
       if (!receipt) {
         respond({ ok: true, alreadyAcknowledged: true });
