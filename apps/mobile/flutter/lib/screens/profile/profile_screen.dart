@@ -3387,36 +3387,21 @@ class _NovynLogoutTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final red = dark ? const Color(0xFFFF746A) : const Color(0xFFC92F24);
-    final background = dark ? const Color(0xFF191824) : Colors.white;
-    final outline = dark ? const Color(0xFF754440) : const Color(0xFFF4BBB7);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(30),
-        child: Container(
-          height: 55,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: outline, width: 1.35),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.logout_rounded, color: red, size: 20),
-              const SizedBox(width: 10),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: red,
-                ),
-              ),
-            ],
+    return Center(
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          foregroundColor: red,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Text(
+          title,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: red,
           ),
         ),
       ),
