@@ -218,7 +218,6 @@ class ProfileScreen extends StatelessWidget {
                   title: 'Data & storage',
                   icon: Icons.storage_rounded,
                   tint: const Color(0xFFFFE39A),
-                  showDivider: false,
                   onTap: () => Navigator.push(
                     context,
                     NovynPageRoute<void>(
@@ -289,7 +288,6 @@ class ProfileScreen extends StatelessWidget {
                   title: 'Accessibility',
                   icon: Icons.accessibility_new_rounded,
                   tint: const Color(0xFFFFE39A),
-                  showDivider: false,
                   onTap: () => Navigator.push(
                     context,
                     NovynPageRoute<void>(
@@ -339,7 +337,6 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.info_outline_rounded,
                     tint: const Color(0xFFE5D9FF),
                     showDot: AppUpdateService.instance.hasAvailableUpdate,
-                    showDivider: false,
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -2417,10 +2414,10 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF191824) : Colors.white;
-    final border = isDark ? const Color(0xFF484356) : const Color(0xFF2B2637);
-    final borderWidth = isDark ? 1.0 : 1.35;
-    final cardRadius = 30.0;
+    final surface = isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF);
+    final border = isDark ? const Color(0xFF484356) : const Color(0xFFE7E1FF);
+    final borderWidth = 1.0;
+    final cardRadius = 28.0;
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -3193,7 +3190,6 @@ class _SettingsListTile extends StatelessWidget {
     required this.icon,
     required this.tint,
     required this.onTap,
-    this.showDivider = true,
     this.showDot = false,
   });
 
@@ -3201,7 +3197,6 @@ class _SettingsListTile extends StatelessWidget {
   final IconData icon;
   final Color tint;
   final VoidCallback onTap;
-  final bool showDivider;
   final bool showDot;
 
   @override
@@ -3209,9 +3204,6 @@ class _SettingsListTile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     final muted = dark ? const Color(0xFFAAA8C6) : const Color(0xFF746D8D);
-    final divider = dark
-        ? const Color(0xFF39345F).withValues(alpha: .75)
-        : const Color(0xFFECE7F8);
 
     return Material(
       color: Colors.transparent,
@@ -3294,7 +3286,6 @@ class _SettingsSupportTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
-    this.showDivider = true,
     this.showDot = false,
   });
 
