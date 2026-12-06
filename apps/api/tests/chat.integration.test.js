@@ -189,6 +189,19 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   );
   bob.socket.emit('get_history', { to: 'alice', kind: 'friend' });
   await bobHistoryDenied;
+
+  const aliceNobody = await alice.socket.timeout(3000).emitWithAck(
+    'update_profile', { messagePrivacy: 'nobody' },
+  );
+  assert.equal(aliceNobody.ok, true);
+  const bobNobodyHistoryDenied = event(
+    bob.socket,
+    'error_message',
+    (payload) => /not accepting messages right now/i.test(payload?.message || ''),
+  );
+  bob.socket.emit('get_history', { to: 'alice', kind: 'friend' });
+  await bobNobodyHistoryDenied;
+
   const aliceEveryoneAgain = await alice.socket.timeout(3000).emitWithAck(
     'update_profile', { messagePrivacy: 'everyone' },
   );
