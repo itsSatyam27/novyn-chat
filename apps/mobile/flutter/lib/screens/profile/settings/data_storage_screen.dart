@@ -10,6 +10,8 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../services/settings_service.dart';
+import '../../../services/auth_service.dart';
+import '../../../services/media_storage_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/settings_feature_tile.dart';
 import '../../../widgets/novyn_page_route.dart';
@@ -24,6 +26,147 @@ class DataStorageScreen extends StatefulWidget {
 class _DataStorageScreenState extends State<DataStorageScreen> {
   int _usageRefreshKey = 0;
   bool _clearingCache = false;
+  int _mediaExpiryDays = 0;
+  bool _savingMediaExpiry = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMediaExpiry();
+  }
+
+  Future<void> _loadMediaExpiry() async {
+    final username = context.read<AuthService>().user?.username.trim() ?? '';
+    if (username.isEmpty) return;
+    final days = await MediaStorageService.getMediaExpiryDays(username);
+    if (mounted) setState(() => _mediaExpiryDays = days);
+  }
+
+  String _mediaExpiryLabel(int days) => switch (days) {
+        1 => '24 hours',
+        7 => '7 days',
+        30 => '30 days',
+        90 => '90 days',
+        _ => 'Never',
+      };
+
+  String _sizeLabel(int bytes) {
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  }
+
+  Future<void> _showMediaExpiryChoice() async {
+    if (_savingMediaExpiry) return;
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colors = theme.colorScheme;
+        final current = _mediaExpiryDays;
+        const options = [
+          {'days': 0, 'title': 'Never', 'detail': 'Keep Novyn’s private local media until you delete it or log out.'},
+          {'days': 1, 'title': '24 hours', 'detail': 'Remove local copies older than 24 hours.'},
+          {'days': 7, 'title': '7 days', 'detail': 'Remove local copies older than 7 days.'},
+          {'days': 30, 'title': '30 days', 'detail': 'Remove local copies older than 30 days.'},
+          {'days': 90, 'title': '90 days', 'detail': 'Remove local copies older than 90 days.'},
+        ];
+        return Container(
+          decoration: BoxDecoration(
+            color: NovynTheme.cardBg(sheetContext),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: colors.outlineVariant,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Media auto-delete',
+                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Choose how long Novyn keeps private media copies on this device.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final option in options)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        (option['days'] as int) == current
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: (option['days'] as int) == current
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                      title: Text(option['title'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(option['detail'] as String),
+                      onTap: () => Navigator.pop(sheetContext, option['days'] as int),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Only Novyn’s private copies are affected. Gallery/Files exports and Google Drive backups are never auto-deleted.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selected == null || !mounted || selected == _mediaExpiryDays) return;
+    final username = context.read<AuthService>().user?.username.trim() ?? '';
+    if (username.isEmpty) {
+      context.showNovynAlert(const SnackBar(content: Text('Sign in to change media retention.')));
+      return;
+    }
+
+    setState(() => _savingMediaExpiry = true);
+    try {
+      final deletedBytes = await MediaStorageService.setMediaExpiryDays(username, selected);
+      if (!mounted) return;
+      setState(() {
+        _mediaExpiryDays = selected;
+        _usageRefreshKey++;
+      });
+      final message = selected == 0
+          ? 'Media auto-delete turned off.'
+          : 'Media retention set to ${_mediaExpiryLabel(selected)}. '
+              '${deletedBytes > 0 ? 'Removed ${_sizeLabel(deletedBytes)} of expired private media.' : 'No expired media needed removal.'}';
+      context.showNovynAlert(SnackBar(content: Text(message)));
+    } catch (error) {
+      if (mounted) {
+        context.showNovynAlert(
+          SnackBar(content: Text('Could not update media retention: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingMediaExpiry = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +238,28 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               height: 132,
               trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
               onTap: () => _showQualityChoice(settings),
+            ),
+            const SizedBox(height: 24),
+
+            _sectionHeader('MEDIA RETENTION'),
+            SettingsFeatureTile(
+              title: 'Media auto-delete',
+              icon: Icons.auto_delete_outlined,
+              tint: const Color(0xFFFFD5B8),
+              height: 124,
+              trailing: _whiteValuePill(
+                _savingMediaExpiry ? 'Updating…' : _mediaExpiryLabel(_mediaExpiryDays),
+                context,
+              ),
+              onTap: _showMediaExpiryChoice,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Expiry applies separately on each device to Novyn’s private media copies. Exported Gallery/Files items and cloud backups stay untouched.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
             ),
             const SizedBox(height: 24),
 
