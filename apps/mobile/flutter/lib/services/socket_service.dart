@@ -1477,8 +1477,17 @@ class SocketService extends ChangeNotifier {
         }
         await HybridDbService.deleteMessage(clientTempId);
       }
-      // Save to local DB
-      await HybridDbService.saveMessage(msg);
+      // Save to local DB. A local-first delivery is never acknowledged if
+      // the durable Hive write fails; ask the server to replay it instead.
+      try {
+        await HybridDbService.saveMessage(msg);
+      } catch (error) {
+        debugPrint('[NovynLocalFirst] Could not persist received message locally: $error');
+        if (!isOwn && data['localFirst'] == true) {
+          _socket?.emit('request_pending_local_messages');
+        }
+        return;
+      }
       // A local-first acknowledgement is sent only after the message is durably
       // written to the recipient's account-scoped Hive database.
       if (!isOwn && data['localFirst'] == true) {
