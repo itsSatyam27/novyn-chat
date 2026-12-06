@@ -6,6 +6,7 @@ const http = require("http");
 const express = require("express");
 const multer = require("multer");
 const { createMongoStorage } = require("./server/db/mongo");
+const { createPendingMessageQueue } = require("./server/db/pending-message-queue");
 const {
   buildMongoLegacyStateFields,
   buildMongoUserPolicyFields,
@@ -2136,6 +2137,8 @@ let mongoLegacyCollection = null;
 let mongoUsersCollection = null;
 let mongoConversationsCollection = null;
 let mongoMessagesCollection = null;
+let mongoPendingMessagesCollection = null;
+let pendingMessageQueue = null;
 let mongoAuthSessionsCollection = null;
 let mongoMediaCollection = null;
 let mongoGameHistoryCollection = null;
@@ -2574,6 +2577,7 @@ function createUserRecord(username) {
     fcmToken: "",
     isRegistered: false,
     isSuspended: false,
+    localFirstMessagingV1: false,
     passwordSalt: "",
     passwordHash: "",
     stealthModeEnabled: false,
@@ -2678,6 +2682,7 @@ function serializeState() {
       notificationVibrationEnabled: user.notificationVibrationEnabled !== false,
       isRegistered: Boolean(user.isRegistered),
       isSuspended: user.isSuspended === true,
+      localFirstMessagingV1: user.localFirstMessagingV1 === true,
       passwordSalt: toDisplayName(user.passwordSalt),
       passwordHash: toDisplayName(user.passwordHash),
       stealthModeEnabled: user.stealthModeEnabled === true,
@@ -2823,7 +2828,12 @@ async function persistAuthStateNow() {
 }
 
 function hasMongoStorage() {
-  return Boolean(mongoUsersCollection && mongoConversationsCollection && mongoMessagesCollection);
+  return Boolean(
+    mongoUsersCollection &&
+    mongoConversationsCollection &&
+    mongoMessagesCollection &&
+    mongoPendingMessagesCollection
+  );
 }
 
 async function bulkWriteInChunks(collection, operations, session = null, chunkSize = 500) {
@@ -2911,6 +2921,7 @@ async function persistMongoNow() {
               groupNotificationsEnabled: entry.groupNotificationsEnabled !== false,
               isRegistered: Boolean(entry.isRegistered),
               isSuspended: entry.isSuspended === true,
+              localFirstMessagingV1: entry.localFirstMessagingV1 === true,
               passwordSalt: toDisplayName(entry.passwordSalt),
               passwordHash: toDisplayName(entry.passwordHash),
               stealthModeEnabled: entry.stealthModeEnabled === true,
@@ -3648,6 +3659,7 @@ function applyLoadedState(parsed) {
     user.hiddenChats = new Set((entry.hiddenChats || []).map(normalizeName).filter(Boolean));
     user.isRegistered = Boolean(entry.isRegistered);
     user.isSuspended = entry.isSuspended === true;
+    user.localFirstMessagingV1 = entry.localFirstMessagingV1 === true;
     user.passwordSalt = toDisplayName(entry.passwordSalt);
     user.passwordHash = toDisplayName(entry.passwordHash);
     user.stealthModeEnabled = entry.stealthModeEnabled === true;
@@ -3938,6 +3950,7 @@ function toSerializedUserEntry(doc) {
     notificationVibrationEnabled: doc?.notificationVibrationEnabled !== false,
     isRegistered: Boolean(doc?.isRegistered),
     isSuspended: doc?.isSuspended === true,
+    localFirstMessagingV1: doc?.localFirstMessagingV1 === true,
     passwordSalt: toDisplayName(doc?.passwordSalt),
     passwordHash: toDisplayName(doc?.passwordHash),
     stealthModeEnabled: doc?.stealthModeEnabled === true,
@@ -4131,6 +4144,10 @@ async function initializeMongo() {
     mongoUsersCollection = mongoStorage.getCollection("users");
     mongoConversationsCollection = mongoStorage.getCollection("conversations");
     mongoMessagesCollection = mongoStorage.getCollection("messages");
+    mongoPendingMessagesCollection = mongoStorage.getCollection("pending_messages");
+    pendingMessageQueue = createPendingMessageQueue({
+      collection: mongoPendingMessagesCollection,
+    });
     mongoAuthSessionsCollection = mongoStorage.getCollection("auth_sessions");
     mongoMediaCollection = mongoStorage.getCollection("media");
     mongoGameHistoryCollection = mongoStorage.getCollection("game_history");
@@ -4188,6 +4205,8 @@ async function initializeMongo() {
     mongoUsersCollection = null;
     mongoConversationsCollection = null;
     mongoMessagesCollection = null;
+    mongoPendingMessagesCollection = null;
+    pendingMessageQueue = null;
     mongoAuthSessionsCollection = null;
     mongoMediaCollection = null;
     mongoGameHistoryCollection = null;
