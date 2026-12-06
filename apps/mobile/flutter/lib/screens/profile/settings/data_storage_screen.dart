@@ -508,6 +508,8 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
         }
       }
 
+      final attachmentCacheBytes =
+          await MediaStorageService.clearAttachmentCache();
       PaintingBinding.instance.imageCache.clear();
       PaintingBinding.instance.imageCache.clearLiveImages();
 
@@ -518,7 +520,9 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
       });
       context.showNovynAlert(
         const SnackBar(
-          content: Text('Temporary cache cleared. Your chats are safe.'),
+          content: Text(attachmentCacheBytes > 0
+              ? 'Temporary and attachment cache cleared (${_sizeLabel(attachmentCacheBytes)}). Your chats are safe.'
+              : 'Temporary cache cleared. Your chats are safe.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
