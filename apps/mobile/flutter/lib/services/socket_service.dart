@@ -3071,7 +3071,13 @@ class SocketService extends ChangeNotifier {
       return 0;
     }
 
-    var cursor = _lastHistoryNextBefore;
+    final savedState = await HybridDbService.getHistoryBackfillState(
+      peerUsername,
+      isGroup: isGroup,
+    );
+    if (savedState['complete'] == true) return 0;
+    var cursor = savedState['cursor']?.toString();
+    if (cursor == null || cursor.isEmpty) cursor = _lastHistoryNextBefore;
     if (cursor == null || cursor.isEmpty) return 0;
     _historyBackfillRunningTarget = target;
     var savedCount = 0;
@@ -3118,9 +3124,19 @@ class SocketService extends ChangeNotifier {
             next == null ||
             next.isEmpty ||
             next == cursor) {
+          await HybridDbService.saveHistoryBackfillState(
+            peerUsername,
+            const {'complete': true, 'cursor': ''},
+            isGroup: isGroup,
+          );
           break;
         }
         cursor = next;
+        await HybridDbService.saveHistoryBackfillState(
+          peerUsername,
+          {'complete': false, 'cursor': cursor},
+          isGroup: isGroup,
+        );
 
         // Stay comfortably below the server's per-socket history rate limit.
         await Future<void>.delayed(const Duration(milliseconds: 750));
