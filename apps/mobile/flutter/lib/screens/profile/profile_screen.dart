@@ -62,7 +62,7 @@ class ProfileScreen extends StatelessWidget {
         bottom: false,
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 120),
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 5, bottom: 16),
@@ -85,13 +85,13 @@ class ProfileScreen extends StatelessWidget {
                       customBorder: const CircleBorder(),
                       onTap: () => _showSettingsSearch(context, settings),
                       child: Container(
-                        width: 48,
-                        height: 48,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(color: groupOutline),
                         ),
-                        child: Icon(Icons.search_rounded, color: ink, size: 22),
+                        child: Icon(Icons.search_rounded, color: ink, size: 21),
                       ),
                     ),
                   ),
@@ -218,7 +218,6 @@ class ProfileScreen extends StatelessWidget {
                   title: 'Data & storage',
                   icon: Icons.storage_rounded,
                   tint: const Color(0xFFFFE39A),
-                  showDivider: false,
                   onTap: () => Navigator.push(
                     context,
                     NovynPageRoute<void>(
@@ -289,7 +288,6 @@ class ProfileScreen extends StatelessWidget {
                   title: 'Accessibility',
                   icon: Icons.accessibility_new_rounded,
                   tint: const Color(0xFFFFE39A),
-                  showDivider: false,
                   onTap: () => Navigator.push(
                     context,
                     NovynPageRoute<void>(
@@ -339,7 +337,6 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.info_outline_rounded,
                     tint: const Color(0xFFE5D9FF),
                     showDot: AppUpdateService.instance.hasAvailableUpdate,
-                    showDivider: false,
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -2297,6 +2294,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
   bool _editing = false;
   bool _saving = false;
   File? _pendingPhoto;
+  StateSetter? _sheetSetState;
 
   bool get _hasChanges =>
       _nameController.text.trim() != widget.displayName.trim() ||
@@ -2326,22 +2324,47 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     super.dispose();
   }
 
-  void _beginEdit() {
+  Future<void> _beginEdit() async {
+    if (_editing || !mounted) return;
     _nameController.text = widget.displayName;
     _bioController.text = widget.bio;
     setState(() {
       _pendingPhoto = null;
       _editing = true;
     });
-  }
-
-  void _cancelEdit() {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .48),
+      enableDrag: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          _sheetSetState = setSheetState;
+          return _buildEditor(Theme.of(context));
+        },
+      ),
+    );
+    if (!mounted) return;
+    _sheetSetState = null;
     setState(() {
-      _pendingPhoto = null;
       _editing = false;
+      _saving = false;
+      _pendingPhoto = null;
       _nameController.text = widget.displayName;
       _bioController.text = widget.bio;
     });
+  }
+
+  void _refreshEditor() {
+    if (mounted) setState(() {});
+    _sheetSetState?.call(() {});
+  }
+
+  void _cancelEdit() {
+    if (_saving) return;
+    Navigator.of(context).maybePop();
   }
 
   Future<void> _choosePhoto() async {
@@ -2364,6 +2387,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
         return;
       }
       setState(() => _pendingPhoto = file);
+      _sheetSetState?.call(() {});
     } catch (_) {
       _showMessage('Could not open your gallery. Please try again.');
     }
@@ -2374,11 +2398,13 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final auth = context.read<AuthService>();
     final settings = context.read<SettingsService>();
     setState(() => _saving = true);
+    _sheetSetState?.call(() {});
     try {
       if (_pendingPhoto != null) {
         final photoError = await auth.uploadProfilePicture(_pendingPhoto!);
         if (photoError != null) {
           if (mounted) setState(() => _saving = false);
+          _sheetSetState?.call(() {});
           _showMessage(photoError);
           return;
         }
@@ -2389,6 +2415,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
       );
       if (error != null) {
         if (mounted) setState(() => _saving = false);
+        _sheetSetState?.call(() {});
         _showMessage(error);
         return;
       }
@@ -2402,9 +2429,12 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
         _editing = false;
         _pendingPhoto = null;
       });
+      _sheetSetState?.call(() {});
+      if (mounted) Navigator.of(context).pop();
       _showMessage('Profile updated successfully');
     } catch (_) {
       if (mounted) setState(() => _saving = false);
+      _sheetSetState?.call(() {});
       _showMessage('Could not save your profile. Please try again.');
     }
   }
@@ -2417,10 +2447,10 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF191824) : Colors.white;
-    final border = isDark ? const Color(0xFF484356) : const Color(0xFF2B2637);
-    final borderWidth = isDark ? 1.0 : 1.35;
-    final cardRadius = 30.0;
+    final surface = isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF);
+    final border = isDark ? const Color(0xFF484356) : const Color(0xFFE7E1FF);
+    final borderWidth = 1.0;
+    final cardRadius = 28.0;
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -2457,7 +2487,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                   child: SlideTransition(position: slide, child: child),
                 );
               },
-              child: _editing ? _buildEditor(Theme.of(context)) : _buildSummary(Theme.of(context)),
+              child: _buildSummary(Theme.of(context)),
             ),
           ),
         ),
@@ -2486,7 +2516,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Stack(
         children: [
@@ -2507,15 +2537,15 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             child: Column(
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     SizedBox(
-                      width: 88,
-                      height: 88,
+                      width: 64,
+                      height: 64,
                       child: FittedBox(
                         fit: BoxFit.contain,
                         child: ProfileAvatarWithOrbit(
@@ -2525,7 +2555,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2578,7 +2608,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
@@ -2631,11 +2661,11 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                             ),
                         ],
                         child: Container(
-                          height: 68,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
                             color: statusSurface,
-                            borderRadius: BorderRadius.circular(22),
+                            borderRadius: BorderRadius.circular(18),
                             border: Border.all(
                               color: isDark ? const Color(0xFF49435F) : const Color(0xFFD5D0E8),
                             ),
@@ -2658,31 +2688,15 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'STATUS',
-                                      style: TextStyle(
-                                        color: muted,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 1.1,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      statusLabel,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: statusColor,
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
+                                child: Text(
+                                  statusLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: ink,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                               Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: ink),
@@ -2700,10 +2714,10 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                           borderRadius: BorderRadius.circular(22),
                           onTap: widget.onQr,
                           child: Container(
-                            height: 68,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(22),
+                              borderRadius: BorderRadius.circular(18),
                               border: Border.all(
                                 color: isDark ? const Color(0xFF8B80FF) : const Color(0xFF29234F),
                               ),
@@ -2711,7 +2725,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.qr_code_2_rounded, size: 22, color: Colors.white),
+                                const Icon(Icons.qr_code_2_rounded, size: 19, color: Colors.white),
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
@@ -2719,7 +2733,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 13.5,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
                                     ),
@@ -2743,191 +2757,211 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
 
   Widget _buildEditor(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
-    final panel = isDark ? const Color(0xFF201E2C) : Colors.white;
+    final panel = isDark ? const Color(0xFF191824) : Colors.white;
     final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF807786);
-    final banner = isDark ? const Color(0xFF302B50) : const Color(0xFFD9D4FF);
+    final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF716B8E);
+    final banner = isDark ? const Color(0xFF302B50) : const Color(0xFFDCD6FF);
     final hasChanges = _hasChanges;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(29),
-      child: Stack(
-        children: [
-          Column(
-            children: [
-              Container(
-                height: 76,
-                color: banner,
-                padding: const EdgeInsets.only(right: 14),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Material(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(28),
-                      child: InkWell(
-                        onTap: _saving ? null : _choosePhoto,
-                        borderRadius: BorderRadius.circular(28),
-                        child: Container(
-                          height: 42,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(color: const Color(0xFF282337), width: 1.2),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.camera_alt_outlined, size: 17, color: Color(0xFF282337)),
-                              SizedBox(width: 8),
-                              Text('Change photo', style: TextStyle(color: Color(0xFF282337), fontSize: 13.5, fontWeight: FontWeight.w600)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Material(
-                      color: Colors.white,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: _saving ? null : _cancelEdit,
-                        customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF282337), width: 1.1)),
-                          child: const Icon(Icons.close_rounded, size: 22, color: Color(0xFF282337)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                color: panel,
-                padding: const EdgeInsets.fromLTRB(18, 104, 18, 22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'PROFILE DETAILS',
-                      style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 1.35),
-                    ),
-                    const SizedBox(height: 16),
-                    _inlineField(theme, 'Full name', _nameController, maxLines: 1),
-                    const SizedBox(height: 14),
-                    _inlineField(theme, 'Bio', _bioController, maxLines: 4),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: _saving ? null : _cancelEdit,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: ink,
-                              backgroundColor: panel,
-                              side: BorderSide(color: ink, width: 1.35),
-                              minimumSize: const Size.fromHeight(52),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                            ),
-                            child: const Text('Cancel', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: (!hasChanges || _saving) ? null : _save,
-                            style: FilledButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              backgroundColor: const Color(0xFF6D5DFC),
-                              disabledBackgroundColor: isDark ? const Color(0xFF3C3546) : const Color(0xFFF1E7DD),
-                              disabledForegroundColor: muted,
-                              minimumSize: const Size.fromHeight(52),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                            ),
-                            child: _saving
-                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : Text('Save changes', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: hasChanges ? Colors.white : muted)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Positioned(
-            top: 28,
-            left: 14,
-            child: SizedBox(
-              width: 96,
-              height: 96,
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: ProfileAvatarWithOrbit(
-                  photoUrl: widget.photoUrl,
-                  localFile: _pendingPhoto,
-                  displayName: _nameController.text.trim().isEmpty ? widget.displayName : _nameController.text.trim(),
-                  status: widget.status,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 91,
-            left: 116,
-            right: 16,
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .92),
+        child: Material(
+          color: panel,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'Edit profile',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.45, color: ink),
-                ),
-                const SizedBox(height: 3),
-                Text('Update your profile details', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: muted)),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text('@${widget.username}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF5143CF))),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: hasChanges ? const Color(0xFFE7E3FF) : const Color(0xFFDDF7EC),
-                        borderRadius: BorderRadius.circular(20),
+                SizedBox(
+                  height: 208,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: banner,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+                          ),
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
+                      Positioned(
+                        top: 16,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            width: 52,
+                            height: 5,
                             decoration: BoxDecoration(
-                              color: hasChanges ? const Color(0xFF6D5DFC) : const Color(0xFF22A477),
-                              shape: BoxShape.circle,
+                              color: isDark ? const Color(0xFF8F83D8) : const Color(0xFF9C91E6),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            hasChanges ? 'Unsaved' : 'Saved',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: hasChanges ? const Color(0xFF5143CF) : const Color(0xFF16834A)),
+                        ),
+                      ),
+                      Positioned(
+                        left: 20,
+                        top: 66,
+                        child: Text(
+                          'Edit profile',
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.45, color: ink),
+                        ),
+                      ),
+                      Positioned(
+                        right: 20,
+                        top: 56,
+                        child: Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            onTap: _saving ? null : _cancelEdit,
+                            customBorder: const CircleBorder(),
+                            child: const SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Icon(Icons.close_rounded, size: 24, color: Color(0xFF211D2B)),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 20,
+                        bottom: -54,
+                        child: SizedBox(
+                          width: 112,
+                          height: 112,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: panel, width: 6),
+                            ),
+                            child: ClipOval(
+                              child: ProfileAvatarWithOrbit(
+                                photoUrl: widget.photoUrl,
+                                localFile: _pendingPhoto,
+                                displayName: _nameController.text.trim().isEmpty ? widget.displayName : _nameController.text.trim(),
+                                status: widget.status,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 126),
+                          child: OutlinedButton.icon(
+                            onPressed: _saving ? null : _choosePhoto,
+                            icon: const Icon(Icons.camera_alt_outlined, size: 18, color: Color(0xFFD04A16)),
+                            label: const Text('Change photo', style: TextStyle(color: Color(0xFF211D2B), fontSize: 14, fontWeight: FontWeight.w600)),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: panel,
+                              side: BorderSide(color: isDark ? const Color(0xFF514B70) : const Color(0xFFD9D2F2), width: 1.4),
+                              shape: const StadiumBorder(),
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF292537) : const Color(0xFFF5F1FF),
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.alternate_email_rounded, size: 26, color: muted),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('USERNAME', style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+                                  const SizedBox(height: 2),
+                                  Text('@${widget.username}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF5143CF), fontSize: 16, fontWeight: FontWeight.w700)),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                              decoration: BoxDecoration(color: const Color(0xFFDDF4EB), borderRadius: BorderRadius.circular(24)),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.circle, size: 8, color: Color(0xFF159B70)),
+                                  SizedBox(width: 7),
+                                  Text('Saved', style: TextStyle(color: Color(0xFF08764F), fontSize: 13, fontWeight: FontWeight.w700)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _inlineField(theme, 'Full name', _nameController, maxLines: 1),
+                      const SizedBox(height: 14),
+                      _inlineField(theme, 'Bio', _bioController, maxLines: 4),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _saving ? null : _cancelEdit,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: ink,
+                                backgroundColor: panel,
+                                side: BorderSide(color: isDark ? const Color(0xFF514B70) : const Color(0xFFD9D2F2), width: 1.4),
+                                minimumSize: const Size.fromHeight(52),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                              ),
+                              child: const Text('Cancel', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: (!hasChanges || _saving) ? null : _save,
+                              style: FilledButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor: const Color(0xFF211D2B),
+                                disabledBackgroundColor: isDark ? const Color(0xFF3C3546) : const Color(0xFFEAE6F2),
+                                disabledForegroundColor: muted,
+                                minimumSize: const Size.fromHeight(52),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                              ),
+                              child: _saving
+                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  : const Text('Save changes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -2966,7 +3000,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
               maxLines: isBio ? 3 : 1,
               maxLength: isBio ? 120 : 50,
               textCapitalization: isBio ? TextCapitalization.sentences : TextCapitalization.words,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => _refreshEditor(),
               style: TextStyle(fontSize: isBio ? 15 : 16, fontWeight: FontWeight.w400, color: ink),
               decoration: InputDecoration(
                 hintText: isBio ? 'Tell people a little about yourself...' : 'Your full name',
@@ -3082,9 +3116,9 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 190),
               curve: Curves.easeOutCubic,
-              width: 76,
-              height: 76,
-              padding: const EdgeInsets.all(5),
+              width: 64,
+              height: 64,
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: widget.value
                     ? accent.withValues(alpha: .17)
@@ -3104,7 +3138,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                     child: Icon(
                       widget.value ? widget.activeIcon : widget.inactiveIcon,
                       key: ValueKey(widget.value),
-                      size: 25,
+                      size: 22,
                       color: widget.value ? Colors.white : ink,
                     ),
                   ),
@@ -3209,7 +3243,6 @@ class _SettingsListTile extends StatelessWidget {
     required this.icon,
     required this.tint,
     required this.onTap,
-    this.showDivider = true,
     this.showDot = false,
   });
 
@@ -3217,7 +3250,6 @@ class _SettingsListTile extends StatelessWidget {
   final IconData icon;
   final Color tint;
   final VoidCallback onTap;
-  final bool showDivider;
   final bool showDot;
 
   @override
@@ -3225,9 +3257,6 @@ class _SettingsListTile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
     final muted = dark ? const Color(0xFFAAA8C6) : const Color(0xFF746D8D);
-    final divider = dark
-        ? const Color(0xFF39345F).withValues(alpha: .75)
-        : const Color(0xFFECE7F8);
 
     return Material(
       color: Colors.transparent,
@@ -3237,24 +3266,24 @@ class _SettingsListTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 65,
+              height: 56,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Row(
                   children: [
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
                         Container(
-                          width: 42,
-                          height: 42,
+                          width: 38,
+                          height: 38,
                           decoration: BoxDecoration(
                             color: tint,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(13),
                           ),
                           child: Icon(
                             icon,
-                            size: 21,
+                            size: 20,
                             color: const Color(0xFF282337),
                           ),
                         ),
@@ -3297,78 +3326,7 @@ class _SettingsListTile extends StatelessWidget {
                 ),
               ),
             ),
-            if (showDivider)
-              Padding(
-                padding: const EdgeInsets.only(left: 72, right: 17),
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: divider,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
-class _SettingsSupportTile extends StatelessWidget {
-  const _SettingsSupportTile({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.showDivider = true,
-    this.showDot = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  final bool showDivider;
-  final bool showDot;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final divider = dark ? const Color(0xFF39345F) : const Color(0xFFEADFD5);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          children: [
-            SizedBox(
-              height: 55,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Row(
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Icon(icon, size: 19, color: ink),
-                        if (showDot)
-                          Positioned(
-                            right: -4,
-                            top: -4,
-                            child: Container(
-                              key: const ValueKey('about-update-badge'),
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(color: Color(0xFFE34D73), shape: BoxShape.circle),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(width: 16),
-                    Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: ink)),
-                  ],
-                ),
-              ),
-            ),
-            if (showDivider) Divider(height: 1, thickness: 1, color: divider.withValues(alpha: .7)),
           ],
         ),
       ),
