@@ -3115,7 +3115,6 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
             Text(
               widget.title,
               maxLines: 2,
-              minLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
