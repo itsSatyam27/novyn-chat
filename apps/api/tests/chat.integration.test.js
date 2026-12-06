@@ -276,6 +276,17 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   assert.equal(aliceChatSnapshot.friends.find((entry) => entry.username === 'eve').isFriend, false);
   assert.equal(eveChatSnapshot.friends.find((entry) => entry.username === 'alice').isFriend, false);
 
+  // An explicit refresh used by the mobile client returns the same independent
+  // direct-chat rows to both accounts without changing either friend list.
+  const [aliceRefreshedChats, eveRefreshedChats] = await Promise.all([
+    alice.socket.timeout(3000).emitWithAck('refresh_chat_list', {}),
+    eve.socket.timeout(3000).emitWithAck('refresh_chat_list', {}),
+  ]);
+  assert.equal(aliceRefreshedChats.ok, true);
+  assert.equal(eveRefreshedChats.ok, true);
+  assert.equal(aliceRefreshedChats.friends.find((entry) => entry.username === 'eve').isFriend, false);
+  assert.equal(eveRefreshedChats.friends.find((entry) => entry.username === 'alice').isFriend, false);
+
   const acceptedEveHistory = event(
     alice.socket,
     'history',
