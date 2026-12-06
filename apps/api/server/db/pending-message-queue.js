@@ -42,6 +42,21 @@ function createPendingMessageQueue(options = {}) {
       return { ok: false, reason: "expired" };
     }
 
+    const prior = await collection.findOne({
+      recipientKey: recipient,
+      senderKey: sender,
+      clientTempId,
+    });
+    if (prior) {
+      return {
+        ok: true,
+        inserted: false,
+        id: String(prior.messageId || id),
+        expiresAt: new Date(prior.expiresAt).toISOString(),
+        message: prior.message || null,
+      };
+    }
+
     const document = {
       _id: `${recipient}::${id}`,
       recipientKey: recipient,
@@ -51,6 +66,7 @@ function createPendingMessageQueue(options = {}) {
       message,
       createdAt,
       expiresAt,
+      acknowledged: false,
     };
 
     try {
@@ -79,6 +95,7 @@ function createPendingMessageQueue(options = {}) {
             inserted: false,
             id: String(existing.messageId || existing._id || id),
             expiresAt: new Date(existing.expiresAt).toISOString(),
+            message: existing.message || null,
           };
         }
       }
@@ -105,7 +122,7 @@ function createPendingMessageQueue(options = {}) {
       .toArray();
   }
 
-  async function acknowledge(recipientKey, messageId) {
+  async function acknowledge(recipientKey, messageId, options = {}) {
     const recipient = normalizeKey(recipientKey);
     const id = String(messageId || "").trim();
     if (!collection || !recipient || !id) return null;
@@ -117,10 +134,11 @@ function createPendingMessageQueue(options = {}) {
     const existing = await collection.findOne(filter);
     if (!existing) return null;
     const deliveredAt = now();
+    const seenAt = options.seenAt ? new Date(options.seenAt) : null;
     const result = await collection.updateOne(
       filter,
       {
-        $set: { acknowledged: true, deliveredAt },
+        $set: { acknowledged: true, deliveredAt, ...(seenAt ? { seenAt } : {}) },
         // Keep only receipt metadata after the recipient has safely saved the
         // message locally; the server-side ciphertext/envelope is removed.
         $unset: { message: "" },
@@ -132,6 +150,7 @@ function createPendingMessageQueue(options = {}) {
       senderKey: existing.senderKey,
       messageId: id,
       deliveredAt: deliveredAt.toISOString(),
+      seenAt: seenAt ? seenAt.toISOString() : null,
     };
   }
 
