@@ -296,14 +296,6 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _backupContentsCard(
-              context,
-              username: account?.username ?? '',
-              displayName: account?.displayName ?? '',
-              driveEmail: _driveAccountEmail,
-              driveAccountLoading: _driveAccountLoading,
-            ),
-            const SizedBox(height: 22),
             _heading(context, 'Automatic backup'),
             const SizedBox(height: 12),
             Container(
@@ -504,6 +496,14 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               ),
             ),
             const SizedBox(height: 20),
+            _backupContentsCard(
+              context,
+              username: account?.username ?? '',
+              displayName: account?.displayName ?? '',
+              driveEmail: _driveAccountEmail,
+              driveAccountLoading: _driveAccountLoading,
+            ),
+            const SizedBox(height: 22),
             _heading(context, 'Back up'),
             const SizedBox(height: 12),
             Row(
