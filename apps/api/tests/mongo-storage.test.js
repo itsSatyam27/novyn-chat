@@ -11,6 +11,7 @@ const {
 
 function createFakeMongoClient() {
   const collections = new Map();
+  const indexes = new Map();
   class FakeMongoClient {
     constructor(uri) {
       this.uri = uri;
@@ -25,8 +26,11 @@ function createFakeMongoClient() {
           if (!collections.has(collectionName)) {
             collections.set(collectionName, {
               collectionName,
-              async createIndex() {
-                return "index";
+              async createIndex(keys, options) {
+                const current = indexes.get(collectionName) || [];
+                current.push({ keys, options });
+                indexes.set(collectionName, current);
+                return options?.name || "index";
               },
             });
           }
@@ -43,7 +47,7 @@ function createFakeMongoClient() {
     }
   }
 
-  return { FakeMongoClient, collections };
+  return { FakeMongoClient, collections, indexes };
 }
 
 test("Mongo storage exposes game_history for leaderboard queries", async () => {
@@ -63,6 +67,30 @@ test("Mongo storage exposes game_history for leaderboard queries", async () => {
   await storage.close();
   assert.equal(storage.isConnected(), false);
   assert.equal(storage.getCollection("game_history"), null);
+});
+
+test("Mongo storage exposes the temporary pending message queue with TTL and idempotency indexes", async () => {
+  const { FakeMongoClient, collections, indexes } = createFakeMongoClient();
+  const storage = createMongoStorage({
+    uri: "mongodb://example.test/novyn",
+    MongoClientClass: FakeMongoClient,
+  });
+
+  assert.equal(await storage.connect(), true);
+  const pending = storage.getCollection("pending_messages");
+  assert.ok(pending);
+  assert.equal(pending, collections.get("pending_messages"));
+  const created = indexes.get("pending_messages") || [];
+  assert.ok(created.some((entry) =>
+    entry.options?.name === "pending_message_ttl" &&
+    entry.options?.expireAfterSeconds === 0
+  ));
+  assert.ok(created.some((entry) =>
+    entry.options?.name === "pending_message_idempotency" &&
+    entry.options?.unique === true
+  ));
+
+  await storage.close();
 });
 
 test("Mongo storage supports a configured game history collection name", async () => {
