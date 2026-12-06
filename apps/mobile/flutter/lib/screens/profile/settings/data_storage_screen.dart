@@ -464,7 +464,7 @@ class _DeviceStorageCard extends StatelessWidget {
     final resolved = <String>[];
     for (final directory in candidates) {
       try {
-        resolved.add((await directory.resolveSymbolicLinks()).replaceAll('\\\\', '/'));
+        resolved.add((await directory.resolveSymbolicLinks()).replaceAll('\\', '/'));
       } catch (_) {
         resolved.add(directory.path.replaceAll('\\\\', '/'));
       }
@@ -475,11 +475,13 @@ class _DeviceStorageCard extends StatelessWidget {
     final roots = <Directory>[];
     for (var i = 0; i < candidates.length; i++) {
       final path = resolved[i];
-      final isNested = resolved.asMap().entries.any(
-        (entry) => entry.key != i &&
-            path != entry.value &&
-            path.startsWith('${entry.value.endsWith('/') ? entry.value : '${entry.value}/'}'),
-      );
+      final isNested = resolved.asMap().entries.any((entry) {
+        if (entry.key == i || path == entry.value) return false;
+        final parent = entry.value.endsWith('/')
+            ? entry.value
+            : '${entry.value}/';
+        return path.startsWith(parent);
+      });
       if (!isNested && !roots.any((root) => root.path == candidates[i].path)) {
         roots.add(candidates[i]);
       }
@@ -647,18 +649,6 @@ class _DeviceStorageCard extends StatelessWidget {
 
     // Keep the same accent hue while assigning distinct shades to each
     // storage category, so the bar and its legend always match.
-    final installedColor = accentHsl
-        .withSaturation(accentSaturation)
-        .withLightness((accentHsl.lightness + 0.18).clamp(0.42, 0.84).toDouble())
-        .toColor();
-    final appDataColor = accentHsl
-        .withSaturation(accentSaturation)
-        .withLightness(accentHsl.lightness.clamp(0.34, 0.72).toDouble())
-        .toColor();
-    final temporaryColor = accentHsl
-        .withSaturation(accentSaturation)
-        .withLightness((accentHsl.lightness - 0.18).clamp(0.20, 0.54).toDouble())
-        .toColor();
     final accentBorder = accentHsl
         .withSaturation(accentSaturation)
         .withLightness((accentHsl.lightness + (dark ? 0.16 : -0.10)).clamp(0.12, 0.90).toDouble())
