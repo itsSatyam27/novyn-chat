@@ -105,30 +105,42 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     }
   }
 
-  void _openProfilePreview(UserModel user) {
+  void _openProfilePreview(_DiscoverEntry entry) {
     HapticService.vibrate(NovynHapticType.light,
         category: HapticCategory.navigation);
+    final myUid = context.read<AuthService>().user?.username;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => ProfilePreviewSheet(user: user, showActions: false),
+      builder: (_) => ProfilePreviewSheet(
+        user: entry.user,
+        showActions: false,
+        discoverStyle: true,
+        requestStatus: entry.status,
+        onSendFriendRequest: myUid == null || !entry.canRequest
+            ? null
+            : () => _sendDiscoveredRequest(myUid, entry.user),
+      ),
     );
   }
 
-  Future<void> _sendDiscoveredRequest(String myUid, UserModel user) async {
-    if (_sendingRequests.contains(user.uid)) return;
+  Future<bool> _sendDiscoveredRequest(String myUid, UserModel user) async {
+    if (_sendingRequests.contains(user.uid)) return false;
     setState(() => _sendingRequests.add(user.uid));
     try {
       await context.read<FriendService>().sendRequest(myUid, user.uid);
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _pendingUids.add(user.uid));
       NovynAlert.showEvent(
           context, NovynAlertEvent.requestSent('@${user.username}'));
+      return true;
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         NovynAlert.show(context, 'Could not send request to @${user.username}.',
             isError: true);
+      }
+      return false;
     } finally {
       if (mounted) setState(() => _sendingRequests.remove(user.uid));
     }
@@ -142,132 +154,167 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     if (myUid == null) return const Center(child: Text('Not logged in'));
 
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final accent = const Color(0xFF6547F5);
-    final foreground = dark ? Colors.white : const Color(0xFF211D36);
-    final muted = dark ? Colors.white60 : const Color(0xFF716B89);
-    final surface = dark ? const Color(0xFF201B36) : Colors.white;
+    final accent = scheme.primary;
+    final foreground = scheme.onSurface;
+    final muted = scheme.onSurfaceVariant;
     final query = _searchController.text.trim().replaceFirst(RegExp(r'^@'), '');
+    final panelColor = Color.alphaBlend(
+      accent.withValues(alpha: dark ? .24 : .13),
+      scheme.surfaceContainerHigh,
+    );
 
     return Scaffold(
-      backgroundColor: dark ? const Color(0xFF141026) : const Color(0xFFF5F1FC),
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 36),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
-            Row(children: [
-              if (Navigator.of(context).canPop()) ...[
+            Row(
+              children: [
                 IconButton(
                   tooltip: 'Back',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: Icon(Icons.arrow_back_rounded,
-                      color: foreground, size: 27),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  style: IconButton.styleFrom(
+                    backgroundColor: scheme.surface,
+                    foregroundColor: foreground,
+                    side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .7)),
+                    minimumSize: const Size(46, 46),
+                  ),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 22),
                 ),
-                const SizedBox(width: 6),
-              ],
-              Expanded(
-                child: Text('Discover',
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Discover',
                     style: TextStyle(
-                      fontSize: 34,
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 27,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -1.1,
+                      letterSpacing: -.8,
                       color: foreground,
-                    )),
-              ),
-              _DiscoverHeaderButton(
-                tooltip: 'Refresh people',
-                icon: Icons.refresh_rounded,
-                onTap: () {
-                  context.read<SocketService>().requestDiscover();
-                  if (query.length >= 2) _onSearchChanged(query);
-                },
-              ),
-              const SizedBox(width: 10),
-              _DiscoverHeaderButton(
-                tooltip: 'Scan QR code',
-                icon: Icons.qr_code_2_rounded,
-                onTap: () => _showScanPlaceholder(context),
-              ),
-            ]),
-            const SizedBox(height: 34),
-            Text('ADD A FRIEND',
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.15,
-                )),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: Container(
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(21),
-                    border: Border.all(
-                      color:
-                          query.isNotEmpty ? accent : const Color(0xFFDCD4F7),
-                      width: query.isNotEmpty ? 1.8 : 1.2,
                     ),
                   ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: _onSearchChanged,
-                    onSubmitted: _onSearchChanged,
-                    textInputAction: TextInputAction.search,
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              decoration: BoxDecoration(
+                color: panelColor,
+                borderRadius: BorderRadius.circular(27),
+                border: Border.all(color: accent.withValues(alpha: .24)),
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: dark ? .10 : .07),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ADD A FRIEND',
                     style: TextStyle(
-                        color: foreground,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 17),
-                      prefixIcon: Icon(Icons.alternate_email_rounded,
-                          color: muted, size: 24),
-                      hintText: 'Enter username',
-                      hintStyle: TextStyle(
-                          color: muted,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500),
-                      suffixIcon: query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: () {
-                                _searchController.clear();
-                                _onSearchChanged('');
-                              },
-                              icon: Icon(Icons.close_rounded, color: muted),
-                            ),
+                      color: accent,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.15,
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 58,
-                height: 58,
-                child: FilledButton(
-                  onPressed:
-                      query.length < 2 ? null : () => _onSearchChanged(query),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    disabledBackgroundColor: accent.withValues(alpha: .28),
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: scheme.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: query.isNotEmpty ? accent : scheme.outlineVariant,
+                              width: query.isNotEmpty ? 1.7 : 1.1,
+                            ),
+                          ),
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: _onSearchChanged,
+                            onSubmitted: _onSearchChanged,
+                            textInputAction: TextInputAction.search,
+                            style: TextStyle(
+                              color: foreground,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                              prefixIcon: Icon(Icons.alternate_email_rounded, color: muted, size: 22),
+                              hintText: 'Enter username',
+                              hintStyle: TextStyle(color: muted, fontSize: 15),
+                              suffixIcon: query.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Clear search',
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        _onSearchChanged('');
+                                      },
+                                      icon: Icon(Icons.close_rounded, color: muted),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: FilledButton(
+                          onPressed: query.length < 2 ? null : () => _onSearchChanged(query),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: accent,
+                            disabledBackgroundColor: accent.withValues(alpha: .28),
+                            foregroundColor: scheme.onPrimary,
+                            padding: EdgeInsets.zero,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19)),
+                          ),
+                          child: const Icon(Icons.send_rounded, size: 22),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: const Icon(Icons.send_rounded, size: 23),
-                ),
+                  const SizedBox(height: 11),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showScanPlaceholder(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: foreground,
+                        side: BorderSide(color: accent.withValues(alpha: .55), width: 1.25),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: Icon(Icons.qr_code_scanner_rounded, size: 19, color: accent),
+                      label: const Text(
+                        'Scan QR code',
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ]),
-            const SizedBox(height: 28),
+            ),
+            const SizedBox(height: 22),
             if (query.isNotEmpty) ...[
               if (query.length < 2)
                 const _DiscoverMessageCard(
-                    message: 'Enter at least 2 characters to search.')
+                  message: 'Enter at least 2 characters to search.',
+                )
               else if (_searching)
                 const Padding(
                   padding: EdgeInsets.only(top: 32),
@@ -275,12 +322,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 )
               else if (_searchError != null)
                 _DiscoverMessageCard(
-                    message: _searchError!,
-                    onRetry: () => _onSearchChanged(query))
+                  message: _searchError!,
+                  onRetry: () => _onSearchChanged(query),
+                )
               else if (_searchResults.isEmpty)
                 const _DiscoverMessageCard(
-                    message:
-                        'No Novyn users found. Check the username and try again.')
+                  message: 'No Novyn users found. Check the username and try again.',
+                )
               else
                 _buildPeopleCard(
                   _searchResults
@@ -290,48 +338,24 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                 ? 'Pending'
                                 : result.requestStatus == 'friend'
                                     ? 'Friends'
-                                    : (result.requestStatus == 'sent' ||
-                                            result.requestStatus == 'incoming')
+                                    : (result.requestStatus == 'sent' || result.requestStatus == 'incoming')
                                         ? 'Pending'
                                         : result.user.isOnline
                                             ? 'Online'
                                             : 'Available',
-                            canRequest: result.canRequest &&
-                                !_pendingUids.contains(result.user.uid),
-                            isSending:
-                                _sendingRequests.contains(result.user.uid),
+                            canRequest: result.canRequest && !_pendingUids.contains(result.user.uid),
+                            isSending: _sendingRequests.contains(result.user.uid),
                           ))
                       .toList(),
-                  heading:
-                      '${_searchResults.length} MATCH${_searchResults.length == 1 ? '' : 'ES'}',
+                  heading: '${_searchResults.length} MATCH${_searchResults.length == 1 ? '' : 'ES'}',
                   query: query,
                   onAdd: (entry) {
-                    final result = _searchResults
-                        .firstWhere((item) => item.user.uid == entry.user.uid);
+                    final result = _searchResults.firstWhere((item) => item.user.uid == entry.user.uid);
                     _sendSearchRequest(myUid, result);
                   },
                 ),
-            ] else ...[
-              Row(children: [
-                Expanded(
-                    child: Text('ONLINE NOW',
-                        style: TextStyle(
-                          color: accent,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.15,
-                        ))),
-                Container(
-                    width: 9,
-                    height: 9,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF12A85A),
-                      shape: BoxShape.circle,
-                    )),
-              ]),
-              const SizedBox(height: 14),
+            ] else
               _buildOnlinePeople(friends, myUid),
-            ],
           ],
         ),
       ),
@@ -344,66 +368,101 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       builder: (context, friendSnap) {
         if (friendSnap.hasError) {
           return _buildLoadError(
-              'Could not load your connections',
-              'Try refreshing Discover.',
-              () => context.read<SocketService>().requestDiscover());
+            'Could not load your connections',
+            'Try refreshing Discover.',
+            () => context.read<SocketService>().requestDiscover(),
+          );
         }
         return StreamBuilder<List<UserModel>>(
-          stream:
-              friends.discoverUsersStream(myUid, friendSnap.data ?? <String>[]),
+          stream: friends.discoverUsersStream(myUid, friendSnap.data ?? <String>[]),
           builder: (context, userSnap) {
-            if (userSnap.hasError) {
-              return _buildLoadError(
-                  'Could not load people',
-                  'Check your connection and try again.',
-                  () => context.read<SocketService>().requestDiscover());
-            }
-            if (userSnap.connectionState == ConnectionState.waiting &&
-                !userSnap.hasData) {
-              return Column(
-                  children: List.generate(
-                      3,
-                      (_) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: NovynShimmer.discoverItem(),
-                          )));
-            }
+            final theme = Theme.of(context);
+            final scheme = theme.colorScheme;
             final online = (userSnap.data ?? <UserModel>[])
                 .where((user) =>
                     user.isOnline &&
-                    !{'invisible', 'offline'}
-                        .contains(user.status.trim().toLowerCase()))
+                    !{'invisible', 'offline'}.contains(user.status.trim().toLowerCase()))
                 .toList()
-              ..sort((a, b) =>
-                  a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-            if (online.isEmpty) {
-              return const _DiscoverMessageCard(
-                  message:
-                      'No one is online right now. Try searching by username.');
-            }
-            return StreamBuilder<Set<String>>(
-              stream: friends.sentPendingUidsStream(myUid),
-              builder: (context, pendingSnap) => _buildPeopleCard(
-                online
-                    .map((user) => _DiscoverEntry(
-                          user: user,
-                          status: _pendingUids.contains(user.uid) ||
-                                  (pendingSnap.data ?? <String>{})
-                                      .contains(user.uid) ||
-                                  (pendingSnap.data ?? <String>{})
-                                      .contains(user.username)
-                              ? 'Pending'
-                              : 'Online',
-                          canRequest: !_pendingUids.contains(user.uid) &&
-                              !(pendingSnap.data ?? <String>{})
-                                  .contains(user.uid) &&
-                              !(pendingSnap.data ?? <String>{})
-                                  .contains(user.username),
-                          isSending: _sendingRequests.contains(user.uid),
-                        ))
-                    .toList(),
-                onAdd: (entry) => _sendDiscoveredRequest(myUid, entry.user),
-              ),
+              ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+            final loading = userSnap.connectionState == ConnectionState.waiting && !userSnap.hasData;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'ONLINE NOW',
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${online.length} online',
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF12A85A),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 13),
+                if (userSnap.hasError)
+                  _buildLoadError(
+                    'Could not load people',
+                    'Check your connection and try again.',
+                    () => context.read<SocketService>().requestDiscover(),
+                  )
+                else if (loading)
+                  Column(
+                    children: List.generate(
+                      3,
+                      (_) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: NovynShimmer.discoverItem(),
+                      ),
+                    ),
+                  )
+                else if (online.isEmpty)
+                  _DiscoverMessageCard(
+                    message: 'No one is online right now. Try searching by username.',
+                    onRetry: () => context.read<SocketService>().requestDiscover(),
+                  )
+                else
+                  StreamBuilder<Set<String>>(
+                    stream: friends.sentPendingUidsStream(myUid),
+                    builder: (context, pendingSnap) => _buildPeopleCard(
+                      online.map((user) => _DiscoverEntry(
+                        user: user,
+                        status: _pendingUids.contains(user.uid) ||
+                                (pendingSnap.data ?? <String>{}).contains(user.uid) ||
+                                (pendingSnap.data ?? <String>{}).contains(user.username)
+                            ? 'Pending'
+                            : 'Online',
+                        canRequest: !_pendingUids.contains(user.uid) &&
+                            !(pendingSnap.data ?? <String>{}).contains(user.uid) &&
+                            !(pendingSnap.data ?? <String>{}).contains(user.username),
+                        isSending: _sendingRequests.contains(user.uid),
+                      )).toList(),
+                      onAdd: (entry) => _sendDiscoveredRequest(myUid, entry.user),
+                    ),
+                  ),
+              ],
             );
           },
         );
@@ -424,11 +483,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF201B36) : Colors.white,
         borderRadius: BorderRadius.circular(27),
-        border:
-            Border.all(color: const Color(0xFFDCD4F7).withValues(alpha: .9)),
+        border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: .72)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6547F5).withValues(alpha: dark ? .06 : .08),
+            color: theme.colorScheme.primary.withValues(alpha: dark ? .08 : .06),
             blurRadius: 24,
             offset: const Offset(0, 9),
           )
@@ -454,12 +512,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   height: 1,
                   indent: 4,
                   endIndent: 4,
-                  color: const Color(0xFFEAE5F5).withValues(alpha: .9)),
+                  color: theme.colorScheme.outlineVariant.withValues(alpha: .55)),
             _DiscoverResultRow(
               entry: entry,
               query: query,
               onAdd: () => onAdd(entry),
-              onOpen: () => _openProfilePreview(entry.user),
+              onOpen: () => _openProfilePreview(entry),
             ),
           ]);
         }),
@@ -950,8 +1008,8 @@ class _DiscoverHeaderButton extends StatelessWidget {
         onPressed: onTap,
         style: IconButton.styleFrom(
           backgroundColor: Theme.of(context).colorScheme.surface,
-          foregroundColor: const Color(0xFF6547F5),
-          side: const BorderSide(color: Color(0xFFDCD4F7)),
+          foregroundColor: Theme.of(context).colorScheme.primary,
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         icon: Icon(icon, size: 24),
       ),
@@ -967,27 +1025,45 @@ class _DiscoverMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF201B36) : Colors.white,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFDCD4F7)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .7)),
       ),
       child: Row(children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: const Color(0xFF16A36A).withValues(alpha: .12),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.people_alt_outlined, color: Color(0xFF13865B), size: 22),
+        ),
+        const SizedBox(width: 12),
         Expanded(
-            child: Text(message,
-                style: TextStyle(
-                  color: dark ? Colors.white70 : const Color(0xFF716B89),
-                  fontSize: 14,
-                  height: 1.4,
-                ))),
+          child: Text(message,
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontSize: 13.5,
+              height: 1.35,
+            ),
+          ),
+        ),
         if (onRetry != null)
           IconButton(
             tooltip: 'Try again',
             onPressed: onRetry,
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF6547F5)),
+            style: IconButton.styleFrom(
+              backgroundColor: scheme.surfaceContainerHighest,
+              foregroundColor: scheme.onSurfaceVariant,
+              shape: const CircleBorder(),
+            ),
+            icon: const Icon(Icons.refresh_rounded, size: 19),
           ),
       ]),
     );
@@ -1030,10 +1106,11 @@ class _DiscoverResultRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final normal = dark ? Colors.white : const Color(0xFF211D36);
-    final muted = dark ? Colors.white60 : const Color(0xFF716B89);
-    final accent = const Color(0xFF6547F5);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final normal = scheme.onSurface;
+    final muted = scheme.onSurfaceVariant;
+    final accent = scheme.primary;
     final alreadyConnected = entry.status == 'Friends';
     final pending = entry.status == 'Pending';
     final online = entry.status == 'Online';
@@ -1101,8 +1178,8 @@ class _DiscoverResultRow extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: accent.withValues(alpha: .11),
                 foregroundColor: accent,
-                disabledBackgroundColor: const Color(0xFFF0EDF6),
-                disabledForegroundColor: const Color(0xFF716B89),
+                disabledBackgroundColor: scheme.surfaceContainerHighest,
+                disabledForegroundColor: scheme.onSurfaceVariant,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 17),
                 shape: const StadiumBorder(),

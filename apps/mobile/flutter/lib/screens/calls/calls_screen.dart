@@ -757,6 +757,11 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   Widget _buildQuickCall() {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
+    final cardInk = theme.colorScheme.onPrimary;
+    final cardBackground = Color.alphaBlend(
+      Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? .15 : .18),
+      accent,
+    );
     final socketFriends = context.watch<SocketService>().contacts.friends;
     final byUsername = <String, UserModel>{};
     for (final entry in _calls) {
@@ -794,7 +799,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: accent, width: 2),
+                  border: Border.all(color: cardInk.withValues(alpha: .88), width: 2),
                 ),
                 child: UserAvatar(
                   name: peer.name,
@@ -815,7 +820,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface,
+                    color: cardInk,
                   ),
                 ),
               ),
@@ -837,9 +842,9 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
             children: [
               CustomPaint(
                 size: const Size(52, 52),
-                painter: _QuickCallDashedCirclePainter(accent),
+                painter: _QuickCallDashedCirclePainter(cardInk),
                 child: Center(
-                  child: Icon(Icons.add_rounded, size: 26, color: accent),
+                  child: Icon(Icons.add_rounded, size: 26, color: cardInk),
                 ),
               ),
               const SizedBox(height: 5),
@@ -849,7 +854,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                   fontFamily: 'PlusJakartaSans',
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
-                  color: accent,
+                  color: cardInk,
                 ),
               ),
             ],
@@ -862,8 +867,16 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       margin: const EdgeInsets.fromLTRB(20, 8, 20, 10),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
+        color: cardBackground,
         borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: cardInk.withValues(alpha: .17)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? .18 : .12),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -871,7 +884,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         children: [
           Row(
             children: [
-              Icon(Icons.star_rounded, color: accent, size: 19),
+              Icon(Icons.star_rounded, color: cardInk, size: 19),
               const SizedBox(width: 8),
               Text(
                 'Quick call',
@@ -880,14 +893,14 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                   fontSize: 15.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -.25,
-                  color: theme.colorScheme.onSurface,
+                  color: cardInk,
                 ),
               ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: .10),
+                  color: cardInk.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
@@ -896,13 +909,13 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: accent,
+                    color: cardInk,
                   ),
                 ),
               ),
               const SizedBox(width: 2),
               Material(
-                color: accent.withValues(alpha: .10),
+                color: cardInk.withValues(alpha: .14),
                 shape: const CircleBorder(),
                 child: IconButton(
                   tooltip: 'Edit quick call contacts',
@@ -910,7 +923,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                   constraints: const BoxConstraints.tightFor(width: 34, height: 34),
                   padding: EdgeInsets.zero,
                   onPressed: _showQuickCallPicker,
-                  icon: Icon(Icons.edit_outlined, size: 18, color: accent),
+                  icon: Icon(Icons.edit_outlined, size: 18, color: cardInk),
                 ),
               ),
             ],
@@ -1179,7 +1192,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                 color: colors.primary.withValues(alpha: .13),
                 borderRadius: BorderRadius.circular(30),
               ),
-              child: Icon(Icons.call_rounded, size: 52, color: colors.primary),
+              child: Icon(Icons.call_outlined, size: 52, color: colors.primary),
             ),
             const SizedBox(height: 28),
             Text(
@@ -1383,11 +1396,9 @@ class _CallCard extends StatelessWidget {
         : isIncoming
             ? const Color(0xFF15803D)
             : accent;
-    final statusIcon = isMissed
-        ? Icons.call_missed_rounded
-        : isIncoming
-            ? Icons.call_received_rounded
-            : Icons.call_made_rounded;
+    final statusIcon = isMissed || isIncoming
+        ? Icons.south_west_rounded
+        : Icons.north_east_rounded;
 
     final name = _displayName(entry.peer.name);
     final subtitle =
@@ -1542,7 +1553,7 @@ class _CallCard extends StatelessWidget {
                         width: 52,
                         height: 52,
                         child: Icon(
-                          isVideo ? Icons.videocam_rounded : Icons.call_rounded,
+                          isVideo ? Icons.videocam_outlined : Icons.call_outlined,
                           color: accent,
                           size: 22,
                         ),
@@ -1753,7 +1764,7 @@ class _CallHistorySheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: callAction(
-                      icon: Icons.call_rounded,
+                      icon: Icons.call_outlined,
                       label: 'Voice call',
                       onTap: () => onCall('voice'),
                       primary: true,
@@ -1762,7 +1773,7 @@ class _CallHistorySheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: callAction(
-                      icon: Icons.videocam_rounded,
+                      icon: Icons.videocam_outlined,
                       label: 'Video call',
                       onTap: () => onCall('video'),
                       primary: false,
@@ -1833,11 +1844,9 @@ class _CallHistorySheet extends StatelessWidget {
         : isIncoming
             ? accent
             : accent;
-    final icon = isMissed
-        ? Icons.call_missed_rounded
-        : isIncoming
-            ? Icons.call_received_rounded
-            : Icons.call_made_rounded;
+    final icon = isMissed || isIncoming
+        ? Icons.south_west_rounded
+        : Icons.north_east_rounded;
     final mediaLabel = type == 'video' ? 'video' : 'voice';
     final statusLabel = status.isEmpty
         ? 'Call'

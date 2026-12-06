@@ -129,25 +129,23 @@ class _ReceivedFriendRequestsScreenState
     required bool selected,
     required VoidCallback onTap,
   }) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Expanded(
       child: Material(
-        color: selected ? theme.colorScheme.surface : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        color: selected ? scheme.primary : Colors.transparent,
+        borderRadius: BorderRadius.circular(30),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(30),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: 13),
             child: Center(
               child: Text(
                 label,
                 style: NovynText.body(
                   13,
-                  weight: FontWeight.w700,
-                  color: selected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
+                  weight: FontWeight.w800,
+                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -164,256 +162,180 @@ class _ReceivedFriendRequestsScreenState
     Color muted,
   ) {
     return StreamBuilder<List<FriendRequest>>(
-        stream: service.pendingRequestsStream(widget.myUid),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return const NovynEmptyState(
-              icon: Icons.cloud_off_rounded,
-              title: 'Could not load requests',
-              description: 'Check your connection and try again.',
-            );
-          }
+      stream: service.pendingRequestsStream(widget.myUid),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return const NovynEmptyState(
+            icon: Icons.cloud_off_rounded,
+            title: 'Could not load requests',
+            description: 'Check your connection and try again.',
+          );
+        }
 
-          final requests = snapshot.data ?? <FriendRequest>[];
-          final visibleRequests =
-              requests.where((request) => request.fromUser != null).toList();
+        final requests = snapshot.data ?? <FriendRequest>[];
+        final visibleRequests = requests.where((request) => request.fromUser != null).toList();
+        final scheme = theme.colorScheme;
+        final bannerColor = Color.alphaBlend(
+          scheme.primary.withValues(alpha: isDark ? .24 : .14),
+          scheme.surface,
+        );
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(17),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? theme.colorScheme.surfaceContainerHighest
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant
-                          .withValues(alpha: .42),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+                decoration: BoxDecoration(
+                  color: bannerColor,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: scheme.primary.withValues(alpha: .16)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: scheme.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.person_add_alt_1_rounded, color: scheme.primary, size: 22),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary
-                              .withValues(alpha: .12),
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        child: Icon(
-                          Icons.person_add_alt_1_rounded,
-                          color: theme.colorScheme.primary,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 13),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Received requests',
-                              style: NovynText.body(
-                                14,
-                                weight: FontWeight.w800,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Review and manage people who want to connect.',
-                              style: NovynText.body(11.5, color: muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 30,
-                          minHeight: 30,
-                        ),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary
-                              .withValues(alpha: .12),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '${visibleRequests.length}',
-                          style: NovynText.body(
-                            12,
-                            weight: FontWeight.w800,
-                            color: theme.colorScheme.primary,
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Received requests',
+                            style: NovynText.body(14.5, weight: FontWeight.w800, color: scheme.onSurface),
                           ),
-                        ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Review and manage people who want to connect.',
+                            style: NovynText.body(11.5, color: muted),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
+                      child: Text(
+                        '${visibleRequests.length}',
+                        style: NovynText.body(13, weight: FontWeight.w800, color: scheme.onSurface),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Expanded(
-                child: visibleRequests.isEmpty
-                    ? const NovynEmptyState(
-                        icon: Icons.mark_email_read_outlined,
-                        title: 'No received requests',
-                        description:
-                            'When someone sends you a friend request, it will appear here.',
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+            ),
+            Expanded(
+              child: visibleRequests.isEmpty
+                  ? const _RequestsEmptyState(
+                      icon: Icons.mail_outline_rounded,
+                      title: 'No received requests',
+                      description: 'When someone sends you a friend request, it will appear here.',
+                    )
+                  : Container(
+                      margin: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                      decoration: BoxDecoration(
+                        color: scheme.surface,
+                        borderRadius: BorderRadius.circular(27),
+                        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .65)),
+                      ),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                         itemCount: visibleRequests.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: 11),
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          indent: 62,
+                          color: scheme.outlineVariant.withValues(alpha: .55),
+                        ),
                         itemBuilder: (context, index) {
                           final request = visibleRequests[index];
                           final user = request.fromUser!;
                           final busy = _processing.contains(request.id);
 
-                          return Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF171622)
-                                  : Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: theme.colorScheme.outlineVariant
-                                    .withValues(alpha: .42),
-                              ),
-                            ),
-                            child: Column(
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Row(
                               children: [
-                                Row(
-                                  children: [
-                                    UserAvatar(
-                                      name: user.name,
-                                      photoUrl: user.photoUrl,
-                                      radius: 25,
-                                      showOnlineIndicator: true,
-                                      isOnline: user.isOnline,
-                                      presence: user.status,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            user.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: NovynText.body(
-                                              14,
-                                              weight: FontWeight.w800,
-                                              color:
-                                                  theme.colorScheme.onSurface,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            '@${user.username}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: NovynText.body(
-                                              12,
-                                              color: muted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (busy)
-                                      const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    else
-                                      Icon(
-                                        Icons.person_add_alt_1_rounded,
-                                        color: theme.colorScheme.primary,
-                                        size: 19,
-                                      ),
-                                  ],
+                                UserAvatar(
+                                  name: user.name,
+                                  photoUrl: user.photoUrl,
+                                  radius: 25,
+                                  showOnlineIndicator: true,
+                                  isOnline: user.isOnline,
+                                  presence: user.status,
                                 ),
-                                const SizedBox(height: 13),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: busy
-                                            ? null
-                                            : () => _decline(service, request),
-                                        icon: const Icon(
-                                          Icons.close_rounded,
-                                          size: 17,
-                                        ),
-                                        label: const Text('Decline'),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor:
-                                              theme.colorScheme.error,
-                                          side: BorderSide(
-                                            color: theme.colorScheme.error
-                                                .withValues(alpha: .45),
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 11,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(13),
-                                          ),
-                                        ),
+                                const SizedBox(width: 11),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        user.name,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: NovynText.body(14, weight: FontWeight.w800, color: scheme.onSurface),
                                       ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: FilledButton.icon(
-                                        onPressed: busy
-                                            ? null
-                                            : () => _accept(service, request),
-                                        icon: const Icon(
-                                          Icons.check_rounded,
-                                          size: 17,
-                                        ),
-                                        label: const Text('Accept'),
-                                        style: FilledButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 11,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(13),
-                                          ),
-                                        ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        '@${user.username}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: NovynText.body(11.5, color: muted),
                                       ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                IconButton(
+                                  tooltip: 'Decline request',
+                                  onPressed: busy ? null : () => _decline(service, request),
+                                  style: IconButton.styleFrom(
+                                    minimumSize: const Size(43, 43),
+                                    maximumSize: const Size(43, 43),
+                                    shape: const CircleBorder(),
+                                    foregroundColor: scheme.onSurface,
+                                    side: BorderSide(color: scheme.onSurface.withValues(alpha: .55), width: 1.2),
+                                  ),
+                                  icon: busy
+                                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                      : const Icon(Icons.close_rounded, size: 20),
+                                ),
+                                const SizedBox(width: 7),
+                                SizedBox(
+                                  height: 43,
+                                  child: FilledButton(
+                                    onPressed: busy ? null : () => _accept(service, request),
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                                      shape: const StadiumBorder(),
                                     ),
-                                  ],
+                                    child: const Text('Accept', style: TextStyle(fontWeight: FontWeight.w700)),
+                                  ),
                                 ),
                               ],
                             ),
                           );
                         },
                       ),
-              ),
-            ],
-          );
-        },
-      );
+                    ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _sentRequests(
@@ -425,8 +347,7 @@ class _ReceivedFriendRequestsScreenState
     return StreamBuilder<Set<String>>(
       stream: service.sentPendingUidsStream(widget.myUid),
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
@@ -439,76 +360,50 @@ class _ReceivedFriendRequestsScreenState
 
         final names = (snapshot.data ?? <String>{}).toList()
           ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+        final scheme = theme.colorScheme;
+        final bannerColor = Color.alphaBlend(
+          scheme.primary.withValues(alpha: isDark ? .24 : .14),
+          scheme.surface,
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(17),
+                padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? theme.colorScheme.surfaceContainerHighest
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(alpha: .42),
-                  ),
+                  color: bannerColor,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: scheme.primary.withValues(alpha: .16)),
                 ),
                 child: Row(
                   children: [
                     Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Icon(
-                        Icons.send_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 21,
-                      ),
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
+                      child: Icon(Icons.send_rounded, color: scheme.primary, size: 21),
                     ),
                     const SizedBox(width: 13),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Sent requests',
-                            style: NovynText.body(
-                              14,
-                              weight: FontWeight.w800,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
+                          Text('Sent requests', style: NovynText.body(14.5, weight: FontWeight.w800, color: scheme.onSurface)),
                           const SizedBox(height: 3),
-                          Text(
-                            'People you have invited to connect.',
-                            style: NovynText.body(11.5, color: muted),
-                          ),
+                          Text('People you have invited to connect.', style: NovynText.body(11.5, color: muted)),
                         ],
                       ),
                     ),
                     Container(
-                      constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                      width: 38,
+                      height: 38,
                       alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '${names.length}',
-                        style: NovynText.body(
-                          12,
-                          weight: FontWeight.w800,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
+                      decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
+                      child: Text('${names.length}', style: NovynText.body(13, weight: FontWeight.w800, color: scheme.onSurface)),
                     ),
                   ],
                 ),
@@ -516,105 +411,99 @@ class _ReceivedFriendRequestsScreenState
             ),
             Expanded(
               child: names.isEmpty
-                  ? const NovynEmptyState(
+                  ? const _RequestsEmptyState(
                       icon: Icons.send_outlined,
                       title: 'No sent requests',
                       description: 'Friend requests you send will appear here until they accept.',
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                      itemCount: names.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 11),
-                      itemBuilder: (context, index) {
-                        final username = names[index];
-                        final processingKey = 'sent:${username.toLowerCase()}';
-                        final busy = _processing.contains(processingKey);
-                        return FutureBuilder<UserModel?>(
-                          future: service.getUser(username),
-                          builder: (context, userSnapshot) {
-                            final user = userSnapshot.data ??
-                                UserModel(
-                                  uid: username,
-                                  username: username,
-                                  name: username,
-                                  email: '',
-                                  bio: '',
-                                  createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-                                );
-
-                            return Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF171622) : Colors.white,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: theme.colorScheme.outlineVariant.withValues(alpha: .42),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  UserAvatar(
-                                    name: user.name,
-                                    photoUrl: user.photoUrl,
-                                    radius: 25,
-                                    showOnlineIndicator: true,
-                                    isOnline: user.isOnline,
-                                    presence: user.status,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          user.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: NovynText.body(
-                                            14,
-                                            weight: FontWeight.w800,
-                                            color: theme.colorScheme.onSurface,
+                  : Container(
+                      margin: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                      decoration: BoxDecoration(
+                        color: scheme.surface,
+                        borderRadius: BorderRadius.circular(27),
+                        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .65)),
+                      ),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                        itemCount: names.length,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          indent: 62,
+                          color: scheme.outlineVariant.withValues(alpha: .55),
+                        ),
+                        itemBuilder: (context, index) {
+                          final username = names[index];
+                          final processingKey = 'sent:${username.toLowerCase()}';
+                          final busy = _processing.contains(processingKey);
+                          return FutureBuilder<UserModel?>(
+                            future: service.getUser(username),
+                            builder: (context, userSnapshot) {
+                              final user = userSnapshot.data ??
+                                  UserModel(
+                                    uid: username,
+                                    username: username,
+                                    name: username,
+                                    email: '',
+                                    bio: '',
+                                    createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+                                  );
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                child: Row(
+                                  children: [
+                                    UserAvatar(
+                                      name: user.name,
+                                      photoUrl: user.photoUrl,
+                                      radius: 25,
+                                      showOnlineIndicator: true,
+                                      isOnline: user.isOnline,
+                                      presence: user.status,
+                                    ),
+                                    const SizedBox(width: 11),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            user.name,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: NovynText.body(14, weight: FontWeight.w800, color: scheme.onSurface),
                                           ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          '@${user.username} · Pending response',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: NovynText.body(12, color: muted),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  OutlinedButton(
-                                    onPressed: busy || userSnapshot.connectionState == ConnectionState.waiting
-                                        ? null
-                                        : () => _cancelSentRequest(service, username),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: theme.colorScheme.error,
-                                      side: BorderSide(
-                                        color: theme.colorScheme.error.withValues(alpha: .45),
-                                      ),
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '@${user.username} · Pending response',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: NovynText.body(11.5, color: muted),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    child: busy
-                                        ? const SizedBox(
-                                            width: 15,
-                                            height: 15,
-                                            child: CircularProgressIndicator(strokeWidth: 2),
-                                          )
-                                        : const Text('Cancel'),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        );
-                      },
+                                    const SizedBox(width: 7),
+                                    IconButton(
+                                      tooltip: 'Cancel request',
+                                      onPressed: busy || userSnapshot.connectionState == ConnectionState.waiting
+                                          ? null
+                                          : () => _cancelSentRequest(service, username),
+                                      style: IconButton.styleFrom(
+                                        minimumSize: const Size(43, 43),
+                                        maximumSize: const Size(43, 43),
+                                        shape: const CircleBorder(),
+                                        foregroundColor: scheme.onSurface,
+                                        side: BorderSide(color: scheme.onSurface.withValues(alpha: .55), width: 1.2),
+                                      ),
+                                      icon: busy || userSnapshot.connectionState == ConnectionState.waiting
+                                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                          : const Icon(Icons.close_rounded, size: 20),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
                     ),
             ),
           ],
@@ -638,3 +527,56 @@ class _ReceivedFriendRequestsScreenState
   }
 
 }
+
+class _RequestsEmptyState extends StatelessWidget {
+  const _RequestsEmptyState({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 22, 28, 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 126,
+              height: 126,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: .12),
+                shape: BoxShape.circle,
+                border: Border.all(color: scheme.primary.withValues(alpha: .10), width: 9),
+              ),
+              child: Icon(icon, size: 42, color: scheme.primary),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: NovynText.display(22, weight: FontWeight.w800, color: scheme.onSurface),
+            ),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 290),
+              child: Text(
+                description,
+                textAlign: TextAlign.center,
+                style: NovynText.body(13, color: scheme.onSurfaceVariant).copyWith(height: 1.45),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
