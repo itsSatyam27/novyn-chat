@@ -2487,7 +2487,28 @@ class _ChatCard extends StatelessWidget {
   });
 
   // Person avatars use the shared A–Z initial palette from UserAvatar.
+  // Group tiles keep their own group-colour identity; person initials use
+  // the shared A–Z palette inside UserAvatar.
+  static const List<Color> _groupAvatarPalette = [
+    Color(0xFF6D4CF5),
+    Color(0xFFC03F72),
+    Color(0xFF287A70),
+    Color(0xFFB85A0A),
+    Color(0xFF2865E8),
+    Color(0xFF8054C9),
+  ];
+
+  Color _groupAvatarColor() {
+    final value = preview.peer.username.isNotEmpty
+        ? preview.peer.username
+        : preview.peer.name;
+    final index = value.codeUnits.fold<int>(0, (sum, unit) => sum + unit) %
+        _groupAvatarPalette.length;
+    return _groupAvatarPalette[index];
+  }
+
   Widget _buildAvatar(BuildContext context) {
+    final color = _groupAvatarColor();
     if (!preview.isGroup || preview.peer.photoUrl.isNotEmpty) {
       final displayName = preview.peer.name.trim().isNotEmpty
           ? preview.peer.name.trim()
