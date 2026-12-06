@@ -2964,7 +2964,6 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
               controller: controller,
               enabled: !_saving,
               maxLines: isBio ? 3 : 1,
-              minLines: 1,
               maxLength: isBio ? 120 : 50,
               textCapitalization: isBio ? TextCapitalization.sentences : TextCapitalization.words,
               onChanged: (_) => setState(() {}),
