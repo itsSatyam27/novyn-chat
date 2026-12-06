@@ -2712,7 +2712,8 @@ function serializeState() {
     })),
     conversations: Array.from(conversations.entries()).map(([key, messages]) => ({
       key,
-      messages,
+      messages: (Array.isArray(messages) ? messages : [])
+        .filter((message) => message?.localFirst !== true),
     })),
     groups: Array.from(groups.values()).map((group) => ({
       id: group.id,
@@ -6365,6 +6366,17 @@ function buildRegisterSuccessPayload(userKey, user) {
   };
 }
 
+function rememberLocalFirstMessage(message) {
+  const fromKey = normalizeName(message?.fromKey);
+  const toKey = normalizeName(message?.toKey);
+  if (!fromKey || !toKey) return;
+  const key = getConversationKey(fromKey, toKey);
+  const existing = conversations.get(key) || [];
+  if (existing.some((item) => item?.id === message.id)) return;
+  existing.push({ ...message, localFirst: true });
+  conversations.set(key, existing);
+}
+
 async function replayLocalFirstMessages(userKey, socket) {
   if (!pendingMessageQueue?.isReady() || socket?.data?.localFirstMessagingV1 !== true) return;
   try {
@@ -6372,6 +6384,7 @@ async function replayLocalFirstMessages(userKey, socket) {
     if (!socket.connected || socket.data?.userKey !== userKey) return;
     for (const entry of pending) {
       if (!entry?.message || entry.acknowledged === true) continue;
+      rememberLocalFirstMessage(entry.message);
       socket.emit("private_message", { ...entry.message, localFirst: true });
     }
 
@@ -10903,7 +10916,10 @@ io.on("connection", (socket) => {
     socket.data.activeChatKind = resolved.type;
     markConversationAsSeen(userKey, resolved.targetKey, resolved.type);
 
-    const allMessages = conversations.get(resolved.conversationKey) || [];
+    // Local-first message bodies are never returned as server history.
+    // The recipient has its own durable local copy after acknowledging delivery.
+    const allMessages = (conversations.get(resolved.conversationKey) || [])
+      .filter((message) => message?.localFirst !== true);
     const requestedLimit = rawTarget && typeof rawTarget === "object"
       ? Number(rawTarget.limit)
       : NaN;
