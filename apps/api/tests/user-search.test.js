@@ -13,6 +13,8 @@ function makeUser(username, overrides = {}) {
     friends: new Set(),
     requests: new Set(),
     friendRequestPrivacy: 'everyone',
+    messagePrivacy: 'friends',
+    messageRequests: [],
     ...overrides,
   };
 }
@@ -33,6 +35,8 @@ function searchFixture(users, options = {}) {
       if (audience === 'friends') return user.friends?.has(viewer) === true;
       return true;
     },
+    conversations: options.conversations || new Map(),
+    getConversationKey: (left, right) => [left, right].sort().join(':'),
     getEffectivePresence: (key) => options.presence?.get(key) || 'offline',
     getVisibleLastSeen: (user) => user.lastSeenAt || null,
     limit: options.limit || 8,
@@ -99,6 +103,41 @@ test('username search limits profile data and honors avatar and presence privacy
   assert.equal(result.createdAt, '2026-01-12T10:30:00.000Z');
   assert.equal(Object.hasOwn(result, 'email'), false);
   assert.equal(Object.hasOwn(result, 'age'), false);
+});
+
+test('Discover message availability follows the target message privacy', () => {
+  const me = makeUser('me');
+  me.friends.add('alifriend');
+  const everyone = makeUser('alice', { messagePrivacy: 'everyone' });
+  const friendOnly = makeUser('alifriend', { messagePrivacy: 'friends' });
+  const nobody = makeUser('alinoone', { messagePrivacy: 'nobody' });
+
+  const results = searchFixture([me, everyone, friendOnly, nobody]);
+  assert.equal(results.find((user) => user.username === 'alice').canMessage, true);
+  assert.equal(results.find((user) => user.username === 'alifriend').canMessage, true);
+  assert.equal(results.find((user) => user.username === 'alinoone').canMessage, false);
+  assert.equal(
+    results.find((user) => user.username === 'alinoone').messageUnavailableReason,
+    'This person is not accepting messages right now.',
+  );
+});
+
+test('Discover message availability preserves accepted chats and blocks pending requests', () => {
+  const me = makeUser('me', {
+    messageRequests: [{ fromKey: 'alipast' }],
+  });
+  const past = makeUser('alipast', { messagePrivacy: 'nobody' });
+  const previouslyConnected = makeUser('aliexisting', { messagePrivacy: 'nobody' });
+  const pendingSender = makeUser('alipending', { messagePrivacy: 'everyone' });
+  const conversations = new Map([
+    ['aliexisting:me', [{ id: 'accepted-1', messageRequestStatus: undefined }]],
+    ['alipast:me', [{ id: 'pending-1', messageRequestStatus: 'pending' }]],
+  ]);
+
+  const results = searchFixture([me, past, previouslyConnected, pendingSender], { conversations });
+  assert.equal(results.find((user) => user.username === 'aliexisting').canMessage, true);
+  assert.equal(results.find((user) => user.username === 'alipast').canMessage, false);
+  assert.equal(results.find((user) => user.username === 'alipending').canMessage, true);
 });
 
 test('Discover privacy excludes profiles hidden from search', () => {
