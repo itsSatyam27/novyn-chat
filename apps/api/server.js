@@ -1455,6 +1455,8 @@ app.get(
       query,
       usersAreBlocked,
       privacyAllows,
+      conversations,
+      getConversationKey,
       getEffectivePresence,
       getVisibleLastSeen,
       limit: 8,
@@ -4609,6 +4611,7 @@ const resolveChatTargetForUser = createChatAuthorization({
   getConversationKey,
   conversations,
   getGroupConversationKey,
+  usersAreBlocked,
 });
 
 function createStoredMessage(params = {}) {
