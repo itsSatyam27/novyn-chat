@@ -533,9 +533,9 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                     const SizedBox(height: 13),
                     Row(
                       children: [
-                        _LockedBuddyMilestone(icon: Icons.local_fire_department_outlined, label: 'Streaks'),
-                        _LockedBuddyMilestone(icon: Icons.star_outline_rounded, label: 'Milestones'),
-                        _LockedBuddyMilestone(icon: Icons.favorite_border_rounded, label: 'Buddy level'),
+                        _ProfileBuddyMilestone(icon: Icons.local_fire_department_outlined, label: 'Streaks'),
+                        _ProfileBuddyMilestone(icon: Icons.star_outline_rounded, label: 'Milestones'),
+                        _ProfileBuddyMilestone(icon: Icons.favorite_border_rounded, label: 'Buddy level'),
                       ],
                     ),
                   ],
@@ -769,6 +769,46 @@ class _InfoTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileBuddyMilestone extends StatelessWidget {
+  const _ProfileBuddyMilestone({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: .07),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: scheme.onSurfaceVariant.withValues(alpha: .35),
+                width: 1.5,
+              ),
+            ),
+            child: Icon(icon, color: scheme.onSurfaceVariant, size: 21),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
   }
