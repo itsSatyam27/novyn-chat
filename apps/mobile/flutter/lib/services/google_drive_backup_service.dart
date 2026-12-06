@@ -21,6 +21,17 @@ class GoogleDriveBackupService {
     serverClientId: FirebaseConfiguration.googleWebClientId,
   );
 
+  static Future<String?> accountEmail() async {
+    final account = await _googleSignIn.signInSilently();
+    return account?.email;
+  }
+
+  static Future<String?> switchAccount() async {
+    await _googleSignIn.signOut();
+    final account = await _googleSignIn.signIn();
+    return account?.email;
+  }
+
   static Future<String> _accessToken({bool interactive = true}) async {
     final account = interactive
         ? await _googleSignIn.signIn()
