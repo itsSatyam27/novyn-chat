@@ -6377,14 +6377,34 @@ function rememberLocalFirstMessage(message) {
   conversations.set(key, existing);
 }
 
-async function replayLocalFirstMessages(userKey, socket) {
+function forgetLocalFirstMessage(senderKey, recipientKey, messageId) {
+  const fromKey = normalizeName(senderKey);
+  const toKey = normalizeName(recipientKey);
+  const id = toDisplayName(messageId);
+  if (!fromKey || !toKey || !id) return;
+  const key = getConversationKey(fromKey, toKey);
+  const messages = conversations.get(key);
+  if (!Array.isArray(messages)) return;
+  const next = messages.filter((message) =>
+    !(message?.localFirst === true && String(message.id || "") === id)
+  );
+  if (next.length) conversations.set(key, next);
+  else conversations.delete(key);
+}
+
+async function replayLocalFirstMessages(userKey, socket, options = {}) {
   if (!pendingMessageQueue?.isReady() || socket?.data?.localFirstMessagingV1 !== true) return;
   try {
+    if (!(socket.data.localFirstSent instanceof Set)) socket.data.localFirstSent = new Set();
+    const sent = socket.data.localFirstSent;
     const pending = await pendingMessageQueue.listForRecipient(userKey, { limit: 100 });
     if (!socket.connected || socket.data?.userKey !== userKey) return;
     for (const entry of pending) {
-      if (!entry?.message || entry.acknowledged === true) continue;
+      const id = toDisplayName(entry?.messageId || entry?.message?.id);
+      if (!entry?.message || entry.acknowledged === true || !id) continue;
+      if (!options.force && sent.has(id)) continue;
       rememberLocalFirstMessage(entry.message);
+      sent.add(id);
       socket.emit("private_message", { ...entry.message, localFirst: true });
     }
 
@@ -11793,6 +11813,10 @@ io.on("connection", (socket) => {
       recipientSocket.data?.localFirstMessagingV1 === true
     );
     if (canDeliverNow) {
+      if (!(recipientSocket.data.localFirstSent instanceof Set)) {
+        recipientSocket.data.localFirstSent = new Set();
+      }
+      recipientSocket.data.localFirstSent.add(acceptedId);
       io.to(recipientSocketId).emit("private_message", {
         ...queuedMessage,
         localFirst: true,
@@ -11834,6 +11858,13 @@ io.on("connection", (socket) => {
     });
   });
 
+  socket.on("request_pending_local_messages", () => {
+    const userKey = normalizeName(socket.data.userKey || "");
+    if (userKey && socket.data.localFirstMessagingV1 === true) {
+      void replayLocalFirstMessages(userKey, socket, { force: true });
+    }
+  });
+
   socket.on("ack_local_message", async (payload, callback) => {
     const respond = typeof callback === "function" ? callback : () => {};
     const userKey = normalizeName(socket.data.userKey || "");
@@ -11865,6 +11896,9 @@ io.on("connection", (socket) => {
         respond({ ok: true, alreadyAcknowledged: true });
         return;
       }
+      forgetLocalFirstMessage(receipt.senderKey, userKey, messageId);
+      socket.data.localFirstSent?.delete(messageId);
+      void replayLocalFirstMessages(userKey, socket);
       const senderSocketId = onlineUsers.get(receipt.senderKey);
       if (senderSocketId) {
         io.to(senderSocketId).emit("message_status", {
