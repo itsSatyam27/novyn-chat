@@ -11782,17 +11782,19 @@ io.on("connection", (socket) => {
     }
 
     const acceptedId = queued.id || message.id;
+    const queuedMessage = queued.message || (!queued.acknowledged ? message : null);
+    if (queuedMessage) rememberLocalFirstMessage(queuedMessage);
     const recipientSocketId = onlineUsers.get(toKey);
     const recipientSocket = recipientSocketId ? io.sockets.sockets.get(recipientSocketId) : null;
     const canDeliverNow = Boolean(
       !queued.acknowledged &&
-      queued.message !== null &&
+      queuedMessage &&
       recipientSocket?.connected &&
       recipientSocket.data?.localFirstMessagingV1 === true
     );
     if (canDeliverNow) {
       io.to(recipientSocketId).emit("private_message", {
-        ...(queued.message || message),
+        ...queuedMessage,
         localFirst: true,
       });
     }
