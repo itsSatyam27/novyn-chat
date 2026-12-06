@@ -6365,6 +6365,30 @@ function buildRegisterSuccessPayload(userKey, user) {
   };
 }
 
+async function replayLocalFirstMessages(userKey, socket) {
+  if (!pendingMessageQueue?.isReady() || socket?.data?.localFirstMessagingV1 !== true) return;
+  try {
+    const pending = await pendingMessageQueue.listForRecipient(userKey, { limit: 100 });
+    if (!socket.connected || socket.data?.userKey !== userKey) return;
+    for (const entry of pending) {
+      if (!entry?.message || entry.acknowledged === true) continue;
+      socket.emit("private_message", { ...entry.message, localFirst: true });
+    }
+
+    const receipts = await pendingMessageQueue.listReceiptsForSender(userKey, { limit: 100 });
+    if (receipts.length && socket.connected && socket.data?.userKey === userKey) {
+      socket.emit("local_message_receipts", receipts.map((entry) => ({
+        id: toDisplayName(entry.messageId),
+        with: users.get(normalizeName(entry.recipientKey))?.username || entry.recipientKey,
+        deliveredAt: entry.deliveredAt ? new Date(entry.deliveredAt).toISOString() : null,
+        seenAt: entry.seenAt ? new Date(entry.seenAt).toISOString() : null,
+      })));
+    }
+  } catch (error) {
+    console.warn("[NovynLocalFirst] Pending delivery replay deferred:", error?.message || error);
+  }
+}
+
 function finalizeSocketAuthentication(socket, user) {
   if (!socket || !user?.username) return false;
   const presenceMode = normalizePresenceMode(user.presenceMode);
@@ -9300,7 +9324,7 @@ io.on("connection", (socket) => {
     });
   });
 
-  socket.on("resume_session", () => {
+  socket.on("resume_session", (payload = {}) => {
     const userKey = resolveCurrentUserKey(socket.data.userKey);
     if (!userKey) {
       socket.emit("auth_failed", { message: "Session expired. Please sign in again." });
@@ -9311,7 +9335,17 @@ io.on("connection", (socket) => {
       socket.emit("auth_failed", { message: "Session expired. Please sign in again." });
       return;
     }
+
+    // Older web/app clients send no capability and stay on the legacy message path.
+    const capabilities = payload && typeof payload === "object" ? payload.capabilities : null;
+    const supportsLocalFirst = capabilities?.localFirstMessageV1 === true;
+    socket.data.localFirstMessagingV1 = supportsLocalFirst;
+    if (user.localFirstMessagingV1 !== supportsLocalFirst) {
+      user.localFirstMessagingV1 = supportsLocalFirst;
+      schedulePersist();
+    }
     finalizeSocketAuthentication(socket, user);
+    if (supportsLocalFirst) void replayLocalFirstMessages(userKey, socket);
   });
   socket.on("register", async (payload) => {
     if (!allowSocketAction(socket, "register", 10, 15 * 60 * 1000)) {
@@ -11625,6 +11659,209 @@ io.on("connection", (socket) => {
     usersAreBlocked,
     sendPushToUser,
     allowSocketAction,
+  });
+
+  socket.on("get_message_capabilities", (payload, callback) => {
+    const respond = typeof callback === "function" ? callback : () => {};
+    const userKey = normalizeName(socket.data.userKey || "");
+    const targetKey = normalizeName(payload?.to || payload?.username || "");
+    const me = users.get(userKey);
+    const peer = users.get(targetKey);
+    if (!userKey || !me || !targetKey || !peer || targetKey === userKey) {
+      respond({ ok: false, localFirstMessagingV1: false });
+      return;
+    }
+    const isAcceptedFriend = me.friends?.has(targetKey) && peer.friends?.has(userKey);
+    const canUseLocalFirst = Boolean(
+      isAcceptedFriend &&
+      !usersAreBlocked(userKey, targetKey) &&
+      me.localFirstMessagingV1 === true &&
+      peer.localFirstMessagingV1 === true &&
+      pendingMessageQueue?.isReady()
+    );
+    respond({ ok: true, localFirstMessagingV1: canUseLocalFirst });
+  });
+
+  socket.on("local_first_message", async (payload, callback) => {
+    const respond = typeof callback === "function" ? callback : () => {};
+    const userKey = normalizeName(socket.data.userKey || "");
+    const me = users.get(userKey);
+    if (!userKey || !me || !socket.data.localFirstMessagingV1 ||
+        me.localFirstMessagingV1 !== true || !pendingMessageQueue?.isReady()) {
+      respond({ ok: false, code: "capability", message: "Local-first delivery is not available on this session." });
+      return;
+    }
+    if (!allowSocketAction(socket, "local_first_message", 40, 60 * 1000)) {
+      respond({ ok: false, message: "Message rate limit reached. Slow down a bit." });
+      return;
+    }
+
+    const toKey = normalizeName(payload?.to);
+    const peer = users.get(toKey);
+    const clientTempId = toDisplayName(payload?.clientTempId).slice(0, 64);
+    const ciphertext = toDisplayName(payload?.ciphertext);
+    const iv = toDisplayName(payload?.iv);
+    const senderPublicKey = normalizePushPublicKey(payload?.senderPublicKey);
+    const encryptedBytes = Buffer.from(ciphertext, "base64");
+    const nonceBytes = Buffer.from(iv, "base64");
+    if (!toKey || !peer || toKey === userKey || !clientTempId ||
+        !ciphertext || encryptedBytes.length < 16 || encryptedBytes.length > 64 * 1024 ||
+        nonceBytes.length !== 12 || !senderPublicKey ||
+        senderPublicKey !== normalizePushPublicKey(me.publicKey)) {
+      respond({ ok: false, message: "Invalid encrypted message payload." });
+      return;
+    }
+
+    const isAcceptedFriend = me.friends?.has(toKey) && peer.friends?.has(userKey);
+    if (!isAcceptedFriend || usersAreBlocked(userKey, toKey)) {
+      respond({ ok: false, message: "Local-first delivery is available only for accepted, unblocked friends." });
+      return;
+    }
+    if (peer.localFirstMessagingV1 !== true) {
+      respond({ ok: false, code: "legacy", message: "This contact is using the legacy message delivery path." });
+      return;
+    }
+
+    const retentionDays = Math.min(...[me.retentionDays, peer.retentionDays]
+      .map((value) => [7, 15, 30].includes(Number(value)) ? Number(value) : 7));
+    const disappearing = Number(me.disappearingMessages?.[toKey]) === 1 ||
+      Number(peer.disappearingMessages?.[userKey]) === 1;
+    const effectiveRetentionDays = disappearing ? Math.min(1, retentionDays) : retentionDays;
+    const timestamp = nowIso();
+    const expiresAt = new Date(Date.now() + effectiveRetentionDays * 24 * 60 * 60 * 1000).toISOString();
+    const message = createStoredMessage({
+      from: me.username,
+      to: peer.username,
+      fromKey: userKey,
+      toKey,
+      toType: "friend",
+      text: ENCRYPTED_MESSAGE_PLACEHOLDER,
+      timestamp,
+      expiresAt,
+      deliveredAt: null,
+      seenAt: null,
+      ciphertext,
+      iv,
+      isEncrypted: true,
+      senderPublicKey,
+      clientTempId,
+    });
+    message.localFirst = true;
+
+    let queued;
+    try {
+      queued = await pendingMessageQueue.enqueue({
+        recipientKey: toKey,
+        senderKey: userKey,
+        message,
+      });
+    } catch (error) {
+      console.warn("[NovynLocalFirst] Could not enqueue encrypted message:", error?.message || error);
+      respond({ ok: false, message: "Temporary message delivery is unavailable. Your message remains on this device." });
+      return;
+    }
+    if (!queued?.ok) {
+      respond({ ok: false, message: "The encrypted message could not be queued. It remains on this device." });
+      return;
+    }
+
+    const acceptedId = queued.id || message.id;
+    const recipientSocketId = onlineUsers.get(toKey);
+    const recipientSocket = recipientSocketId ? io.sockets.sockets.get(recipientSocketId) : null;
+    const canDeliverNow = Boolean(
+      !queued.acknowledged &&
+      queued.message !== null &&
+      recipientSocket?.connected &&
+      recipientSocket.data?.localFirstMessagingV1 === true
+    );
+    if (canDeliverNow) {
+      io.to(recipientSocketId).emit("private_message", {
+        ...(queued.message || message),
+        localFirst: true,
+      });
+    }
+
+    if (queued.inserted) {
+      recordBuddyActivity(userKey, toKey, message);
+      const recipientViewing = Boolean(
+        recipientSocket &&
+        recipientSocket.data?.appForeground !== false &&
+        recipientSocket.data?.activeChatKind === "friend" &&
+        normalizeName(recipientSocket.data?.activeChatWith) === userKey
+      );
+      recipientViewing ? setUnreadCount(peer, userKey, 0) : incrementUnread(peer, userKey);
+      if (!recipientViewing && !isMutedBy(peer, userKey)) {
+        void sendPushToUser(toKey, {
+          type: "message",
+          title: me.displayName || me.username,
+          body: "You have a new encrypted message",
+          tag: `msg-${userKey}`,
+          eventId: acceptedId,
+          url: `/?source=push&chat=${encodeURIComponent(me.username)}`,
+          icon: "/icons/icon-192.png",
+          badge: "/icons/novyn-badge.svg",
+        });
+      }
+      emitFriendList(userKey);
+      emitFriendList(toKey);
+      schedulePersist();
+    }
+
+    respond({
+      ok: true,
+      id: acceptedId,
+      localFirst: true,
+      queued: !queued.acknowledged,
+      alreadyDelivered: queued.acknowledged === true,
+    });
+  });
+
+  socket.on("ack_local_message", async (payload, callback) => {
+    const respond = typeof callback === "function" ? callback : () => {};
+    const userKey = normalizeName(socket.data.userKey || "");
+    const messageId = toDisplayName(payload?.messageId || payload?.id);
+    if (!userKey || !messageId || !socket.data.localFirstMessagingV1 ||
+        !pendingMessageQueue?.isReady()) {
+      respond({ ok: false });
+      return;
+    }
+    const peerSocket = io.sockets.sockets.get(onlineUsers.get(userKey));
+    const activeSender = normalizeName(socket.data.activeChatWith || "");
+    const senderKey = normalizeName(payload?.senderKey || "");
+    // The server derives the sender from the queue record; the client-supplied
+    // value is only a hint and is never used to authorize deletion.
+    const viewingSender = Boolean(
+      socket.data.appForeground !== false &&
+      socket.data.activeChatKind === "friend"
+    );
+    let seenAt = null;
+    if (viewingSender) {
+      const candidate = peerSocket ? users.get(normalizeName(peerSocket.data?.userKey)) : null;
+      const senderUser = users.get(activeSender);
+      if (senderUser && senderUser.readReceiptsEnabled !== false) seenAt = nowIso();
+    }
+
+    try {
+      const receipt = await pendingMessageQueue.acknowledge(userKey, messageId, { seenAt });
+      if (!receipt) {
+        respond({ ok: true, alreadyAcknowledged: true });
+        return;
+      }
+      const senderSocketId = onlineUsers.get(receipt.senderKey);
+      if (senderSocketId) {
+        io.to(senderSocketId).emit("message_status", {
+          id: receipt.messageId,
+          with: users.get(userKey)?.username || userKey,
+          deliveredAt: receipt.deliveredAt,
+          seenAt: receipt.seenAt,
+          localFirst: true,
+        });
+      }
+      respond({ ok: true, deliveredAt: receipt.deliveredAt });
+    } catch (error) {
+      console.warn("[NovynLocalFirst] Recipient acknowledgement failed:", error?.message || error);
+      respond({ ok: false });
+    }
   });
 
   socket.on("private_message", (payload, callback) => {
