@@ -10,6 +10,8 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../services/settings_service.dart';
+import '../../../services/auth_service.dart';
+import '../../../services/media_storage_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/settings_feature_tile.dart';
 import '../../../widgets/novyn_page_route.dart';
@@ -24,6 +26,147 @@ class DataStorageScreen extends StatefulWidget {
 class _DataStorageScreenState extends State<DataStorageScreen> {
   int _usageRefreshKey = 0;
   bool _clearingCache = false;
+  int _mediaExpiryDays = 0;
+  bool _savingMediaExpiry = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMediaExpiry();
+  }
+
+  Future<void> _loadMediaExpiry() async {
+    final username = context.read<AuthService>().user?.username.trim() ?? '';
+    if (username.isEmpty) return;
+    final days = await MediaStorageService.getMediaExpiryDays(username);
+    if (mounted) setState(() => _mediaExpiryDays = days);
+  }
+
+  String _mediaExpiryLabel(int days) => switch (days) {
+        1 => '24 hours',
+        7 => '7 days',
+        30 => '30 days',
+        90 => '90 days',
+        _ => 'Never',
+      };
+
+  String _sizeLabel(int bytes) {
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  }
+
+  Future<void> _showMediaExpiryChoice() async {
+    if (_savingMediaExpiry) return;
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colors = theme.colorScheme;
+        final current = _mediaExpiryDays;
+        const options = [
+          {'days': 0, 'title': 'Never', 'detail': 'Keep Novyn’s private local media until you delete it or log out.'},
+          {'days': 1, 'title': '24 hours', 'detail': 'Remove local copies older than 24 hours.'},
+          {'days': 7, 'title': '7 days', 'detail': 'Remove local copies older than 7 days.'},
+          {'days': 30, 'title': '30 days', 'detail': 'Remove local copies older than 30 days.'},
+          {'days': 90, 'title': '90 days', 'detail': 'Remove local copies older than 90 days.'},
+        ];
+        return Container(
+          decoration: BoxDecoration(
+            color: NovynTheme.cardBg(sheetContext),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: colors.outlineVariant,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Media auto-delete',
+                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Choose how long Novyn keeps private media copies on this device.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final option in options)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        (option['days'] as int) == current
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: (option['days'] as int) == current
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                      title: Text(option['title'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(option['detail'] as String),
+                      onTap: () => Navigator.pop(sheetContext, option['days'] as int),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Only Novyn’s private copies are affected. Gallery/Files exports and Google Drive backups are never auto-deleted.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selected == null || !mounted || selected == _mediaExpiryDays) return;
+    final username = context.read<AuthService>().user?.username.trim() ?? '';
+    if (username.isEmpty) {
+      context.showNovynAlert(const SnackBar(content: Text('Sign in to change media retention.')));
+      return;
+    }
+
+    setState(() => _savingMediaExpiry = true);
+    try {
+      final deletedBytes = await MediaStorageService.setMediaExpiryDays(username, selected);
+      if (!mounted) return;
+      setState(() {
+        _mediaExpiryDays = selected;
+        _usageRefreshKey++;
+      });
+      final message = selected == 0
+          ? 'Media auto-delete turned off.'
+          : 'Media retention set to ${_mediaExpiryLabel(selected)}. '
+              '${deletedBytes > 0 ? 'Removed ${_sizeLabel(deletedBytes)} of expired private media.' : 'No expired media needed removal.'}';
+      context.showNovynAlert(SnackBar(content: Text(message)));
+    } catch (error) {
+      if (mounted) {
+        context.showNovynAlert(
+          SnackBar(content: Text('Could not update media retention: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingMediaExpiry = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +238,28 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               height: 132,
               trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
               onTap: () => _showQualityChoice(settings),
+            ),
+            const SizedBox(height: 24),
+
+            _sectionHeader('MEDIA RETENTION'),
+            SettingsFeatureTile(
+              title: 'Media auto-delete',
+              icon: Icons.auto_delete_outlined,
+              tint: const Color(0xFFFFD5B8),
+              height: 124,
+              trailing: _whiteValuePill(
+                _savingMediaExpiry ? 'Updating…' : _mediaExpiryLabel(_mediaExpiryDays),
+                context,
+              ),
+              onTap: _showMediaExpiryChoice,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Expiry applies separately on each device to Novyn’s private media copies. Exported Gallery/Files items and cloud backups stay untouched.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
             ),
             const SizedBox(height: 24),
 
@@ -343,6 +508,8 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
         }
       }
 
+      final attachmentCacheBytes =
+          await MediaStorageService.clearAttachmentCache();
       PaintingBinding.instance.imageCache.clear();
       PaintingBinding.instance.imageCache.clearLiveImages();
 
@@ -352,8 +519,10 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
         _usageRefreshKey++;
       });
       context.showNovynAlert(
-        const SnackBar(
-          content: Text('Temporary cache cleared. Your chats are safe.'),
+        SnackBar(
+          content: Text(attachmentCacheBytes > 0
+              ? 'Temporary and attachment cache cleared (${_sizeLabel(attachmentCacheBytes)}). Your chats are safe.'
+              : 'Temporary cache cleared. Your chats are safe.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -457,31 +626,143 @@ class _DeviceStorageCard extends StatelessWidget {
     return total;
   }
 
+  Future<Map<String, int>> _scanPersistentUsage() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final support = await getApplicationSupportDirectory();
+    final candidates = [documents, support];
+    final resolved = <String>[];
+    for (final directory in candidates) {
+      try {
+        resolved.add((await directory.resolveSymbolicLinks()).replaceAll('\\', '/'));
+      } catch (_) {
+        resolved.add(directory.path.replaceAll('\\', '/'));
+      }
+    }
+
+    // Scan the wider root only once when one provider directory is nested in
+    // the other, preventing the same SQLite/Hive/media files being counted twice.
+    final roots = <Directory>[];
+    for (var i = 0; i < candidates.length; i++) {
+      final path = resolved[i];
+      final isNested = resolved.asMap().entries.any((entry) {
+        if (entry.key == i || path == entry.value) return false;
+        final parent = entry.value.endsWith('/')
+            ? entry.value
+            : '${entry.value}/';
+        return path.startsWith(parent);
+      });
+      if (!isNested && !roots.any((root) => root.path == candidates[i].path)) {
+        roots.add(candidates[i]);
+      }
+    }
+
+    final usage = <String, int>{
+      'chats': 0,
+      'photos': 0,
+      'videos': 0,
+      'audio': 0,
+      'documents': 0,
+      'backups': 0,
+      'mediaCache': 0,
+      'other': 0,
+    };
+    const photoExtensions = {
+      'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'bmp', 'avif',
+    };
+    const videoExtensions = {
+      'mp4', 'mov', 'm4v', 'mkv', 'webm', 'avi', '3gp', 'mpeg', 'mpg',
+    };
+    const audioExtensions = {
+      'mp3', 'm4a', 'wav', 'aac', 'ogg', 'opus', 'flac', 'amr', '3gp',
+    };
+    const databaseExtensions = {
+      'db', 'sqlite', 'sqlite3', 'hive', 'lock', 'db-wal', 'db-shm',
+    };
+
+    for (final root in roots) {
+      if (!await root.exists()) continue;
+      await for (final entity in root.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        try {
+          final bytes = await entity.length();
+          if (bytes <= 0) continue;
+          final normalized = entity.path.replaceAll('\\', '/').toLowerCase();
+          final name = normalized.split('/').last;
+          final extension = name.contains('.') ? name.split('.').last : '';
+
+          if (normalized.contains('/novyn downloads/.attachment_cache/') ||
+              normalized.contains('/.attachment_cache/')) {
+            usage['mediaCache'] = usage['mediaCache']! + bytes;
+          } else if (normalized.contains('/novyn backups/')) {
+            usage['backups'] = usage['backups']! + bytes;
+          } else if (normalized.contains('/novyn downloads/')) {
+            final bucket = photoExtensions.contains(extension)
+                ? 'photos'
+                : videoExtensions.contains(extension)
+                    ? 'videos'
+                    : audioExtensions.contains(extension)
+                        ? 'audio'
+                        : 'documents';
+            usage[bucket] = usage[bucket]! + bytes;
+          } else if (databaseExtensions.contains(extension) ||
+              name.startsWith('novyn_fast') ||
+              (name.startsWith('messages_') ||
+                  name.startsWith('chats_') ||
+                  name.startsWith('users_') ||
+                  name.startsWith('metadata_')) &&
+                  (name.endsWith('.hive') || name.endsWith('.lock'))) {
+            usage['chats'] = usage['chats']! + bytes;
+          } else {
+            usage['other'] = usage['other']! + bytes;
+          }
+        } on FileSystemException {
+          // A file can disappear while the user clears cache or downloads.
+        }
+      }
+    }
+    usage['scannedTotal'] = usage.values.fold<int>(0, (sum, value) => sum + value);
+    return usage;
+  }
+
   Future<Map<String, int>> _loadUsage() async {
+    var installed = 0;
+    int? nativeAppData;
+    int? nativeCache;
     if (Platform.isAndroid) {
       try {
         final nativeUsage = await _storageChannel.invokeMapMethod<String, dynamic>('getStorageUsage');
         if (nativeUsage != null) {
-          return {
-            'installed': (nativeUsage['installed'] as num?)?.toInt() ?? 0,
-            'app': (nativeUsage['appData'] as num?)?.toInt() ?? 0,
-            'temporary': (nativeUsage['cache'] as num?)?.toInt() ?? 0,
-          };
+          installed = (nativeUsage['installed'] as num?)?.toInt() ?? 0;
+          nativeAppData = (nativeUsage['appData'] as num?)?.toInt();
+          nativeCache = (nativeUsage['cache'] as num?)?.toInt();
         }
       } on PlatformException {
-        // Keep the screen usable if native storage inspection is unavailable.
+        // Fall back to files accessible through path_provider.
       } on MissingPluginException {
         // Older or non-standard builds use the accessible-directory fallback.
       }
     }
 
-    // Non-Android fallback: count the app's accessible persistent and temporary files.
-    final documents = await getApplicationDocumentsDirectory();
-    final temporary = await getTemporaryDirectory();
+    final usage = await _scanPersistentUsage();
+    final scannedTotal = usage['scannedTotal'] ?? 0;
+    final appData = nativeAppData != null && nativeAppData > scannedTotal
+        ? nativeAppData
+        : scannedTotal;
+    usage['other'] = (usage['other'] ?? 0) + (appData - scannedTotal);
+
+    final temporary = nativeCache ?? await _directoryBytes(await getTemporaryDirectory());
     return {
-      'installed': 0,
-      'app': await _directoryBytes(documents),
-      'temporary': await _directoryBytes(temporary),
+      'installed': installed,
+      'app': appData,
+      'chats': usage['chats'] ?? 0,
+      'photos': usage['photos'] ?? 0,
+      'videos': usage['videos'] ?? 0,
+      'audio': usage['audio'] ?? 0,
+      'documents': usage['documents'] ?? 0,
+      'backups': usage['backups'] ?? 0,
+      'mediaCache': usage['mediaCache'] ?? 0,
+      'other': usage['other'] ?? 0,
+      'temporary': temporary,
     };
   }
 
@@ -537,18 +818,6 @@ class _DeviceStorageCard extends StatelessWidget {
 
     // Keep the same accent hue while assigning distinct shades to each
     // storage category, so the bar and its legend always match.
-    final installedColor = accentHsl
-        .withSaturation(accentSaturation)
-        .withLightness((accentHsl.lightness + 0.18).clamp(0.42, 0.84).toDouble())
-        .toColor();
-    final appDataColor = accentHsl
-        .withSaturation(accentSaturation)
-        .withLightness(accentHsl.lightness.clamp(0.34, 0.72).toDouble())
-        .toColor();
-    final temporaryColor = accentHsl
-        .withSaturation(accentSaturation)
-        .withLightness((accentHsl.lightness - 0.18).clamp(0.20, 0.54).toDouble())
-        .toColor();
     final accentBorder = accentHsl
         .withSaturation(accentSaturation)
         .withLightness((accentHsl.lightness + (dark ? 0.16 : -0.10)).clamp(0.12, 0.90).toDouble())
@@ -560,9 +829,23 @@ class _DeviceStorageCard extends StatelessWidget {
       key: ValueKey(usageKey),
       future: _loadUsage(),
       builder: (context, snapshot) {
-        final installedBytes = snapshot.data?['installed'] ?? 0;
-        final appBytes = snapshot.data?['app'] ?? 0;
-        final temporaryBytes = snapshot.data?['temporary'] ?? 0;
+        final values = snapshot.data ?? const <String, int>{};
+        final installedBytes = values['installed'] ?? 0;
+        final temporaryBytes = values['temporary'] ?? 0;
+        final categoryEntries = <Map<String, dynamic>>[
+          {'key': 'chats', 'label': 'Chats & local database', 'bytes': values['chats'] ?? 0},
+          {'key': 'photos', 'label': 'Photos', 'bytes': values['photos'] ?? 0},
+          {'key': 'videos', 'label': 'Videos', 'bytes': values['videos'] ?? 0},
+          {'key': 'audio', 'label': 'Audio & voice notes', 'bytes': values['audio'] ?? 0},
+          {'key': 'documents', 'label': 'Documents & downloads', 'bytes': values['documents'] ?? 0},
+          {'key': 'backups', 'label': 'Backups & restored media', 'bytes': values['backups'] ?? 0},
+          {'key': 'mediaCache', 'label': 'Attachment cache', 'bytes': values['mediaCache'] ?? 0},
+          {'key': 'other', 'label': 'Other app data', 'bytes': values['other'] ?? 0},
+        ];
+        final appBytes = categoryEntries.fold<int>(
+          0,
+          (sum, entry) => sum + (entry['bytes'] as int),
+        );
         final total = installedBytes + appBytes + temporaryBytes;
 
         final isReady = snapshot.connectionState == ConnectionState.done && snapshot.hasData;
@@ -571,9 +854,30 @@ class _DeviceStorageCard extends StatelessWidget {
         final numberText = totalParts.first;
         final unitText = totalParts.length > 1 ? totalParts.last : '';
 
-        final installedFlex = total == 0 ? 1 : (installedBytes / total * 1000).round().clamp(1, 1000).toInt();
-        final appFlex = total == 0 ? 1 : (appBytes / total * 1000).round().clamp(1, 1000).toInt();
-        final tempFlex = total == 0 ? 1 : (temporaryBytes / total * 1000).round().clamp(1, 1000).toInt();
+        final colors = <Color>[
+          accentHsl.withHue(accentHsl.hue).withLightness(dark ? 0.72 : 0.58).toColor(),
+          accentHsl.withHue((accentHsl.hue + 38) % 360).withLightness(dark ? 0.68 : 0.54).toColor(),
+          accentHsl.withHue((accentHsl.hue + 76) % 360).withLightness(dark ? 0.64 : 0.50).toColor(),
+          accentHsl.withHue((accentHsl.hue + 114) % 360).withLightness(dark ? 0.70 : 0.56).toColor(),
+          accentHsl.withHue((accentHsl.hue + 152) % 360).withLightness(dark ? 0.66 : 0.52).toColor(),
+          accentHsl.withHue((accentHsl.hue + 190) % 360).withLightness(dark ? 0.72 : 0.58).toColor(),
+          accentHsl.withHue((accentHsl.hue + 228) % 360).withLightness(dark ? 0.64 : 0.50).toColor(),
+          accentHsl.withHue((accentHsl.hue + 266) % 360).withLightness(dark ? 0.68 : 0.54).toColor(),
+          accentHsl.withHue((accentHsl.hue + 304) % 360).withLightness(dark ? 0.62 : 0.48).toColor(),
+          accentHsl.withHue((accentHsl.hue + 332) % 360).withLightness(dark ? 0.74 : 0.60).toColor(),
+        ];
+        final legendEntries = <Map<String, dynamic>>[
+          {'label': 'Installed app (APK)', 'bytes': installedBytes, 'color': colors[0]},
+          ...categoryEntries.asMap().entries.map((entry) => {
+                'label': entry.value['label'],
+                'bytes': entry.value['bytes'],
+                'color': colors[entry.key + 1],
+              }),
+          {'label': 'Temporary files & cache', 'bytes': temporaryBytes, 'color': colors[9]},
+        ];
+        final segments = legendEntries
+            .where((entry) => (entry['bytes'] as int) > 0)
+            .toList();
 
         return Container(
           padding: const EdgeInsets.all(20),
@@ -659,53 +963,35 @@ class _DeviceStorageCard extends StatelessWidget {
               ),
               const SizedBox(height: 18),
 
-              // Segmented bar
+              // Segmented bar uses the same categories as the detailed legend.
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: SizedBox(
-                  height: 7,
+                  height: 8,
                   child: Row(
                     children: [
-                      Expanded(
-                        flex: installedFlex,
-                        child: Container(color: installedColor),
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        flex: appFlex,
-                        child: Container(color: appDataColor),
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        flex: tempFlex,
-                        child: Container(color: temporaryColor),
-                      ),
+                      for (var index = 0; index < segments.length; index++) ...[
+                        if (index > 0) const SizedBox(width: 2),
+                        Expanded(
+                          flex: ((segments[index]['bytes'] as int) / (total == 0 ? 1 : total) * 1000)
+                              .round().clamp(1, 1000).toInt(),
+                          child: ColoredBox(color: segments[index]['color'] as Color),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 18),
-
-              _storageLegendRow(
-                color: installedColor,
-                label: 'Installed app (APK)',
-                value: isReady ? _formatBytes(installedBytes) : '—',
-                ink: ink,
-              ),
-              const SizedBox(height: 10),
-              _storageLegendRow(
-                color: appDataColor,
-                label: 'App data & local database',
-                value: isReady ? _formatBytes(appBytes) : '—',
-                ink: ink,
-              ),
-              const SizedBox(height: 10),
-              _storageLegendRow(
-                color: temporaryColor,
-                label: 'Temporary files & cache',
-                value: isReady ? _formatBytes(temporaryBytes) : '—',
-                ink: ink,
-              ),
+              for (var index = 0; index < legendEntries.length; index++) ...[
+                _storageLegendRow(
+                  color: legendEntries[index]['color'] as Color,
+                  label: legendEntries[index]['label'] as String,
+                  value: isReady ? _formatBytes(legendEntries[index]['bytes'] as int) : '—',
+                  ink: ink,
+                ),
+                if (index != legendEntries.length - 1) const SizedBox(height: 10),
+              ],
               const SizedBox(height: 18),
 
               // Clear Cache Button

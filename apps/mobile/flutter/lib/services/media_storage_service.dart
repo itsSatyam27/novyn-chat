@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:gal/gal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'api_service.dart';
 
@@ -41,19 +42,29 @@ class MediaStorageService {
   static const _mobileKey = 'auto_download_mobile';
   static const _queueKey = 'novyn_pending_media_downloads_v1';
   static const _downloadedAttachmentsKey = 'novyn_downloaded_attachments_v1';
+  static const _expiryPreferencePrefix = 'novyn_media_expiry_days_v1_';
+  static const _activeAccountKey = 'novyn_media_active_account_v1';
   static final Map<String, Future<bool>> _downloadStateCache = {};
   static final ValueNotifier<int> downloadStateRevision = ValueNotifier<int>(0);
   static final Set<String> _inFlight = <String>{};
   static bool _isDraining = false;
+  static int _logoutGeneration = 0;
   static StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  static Timer? _mediaExpiryTimer;
 
   /// Resume queued downloads on connectivity changes and socket reconnects.
   /// This is a durable app-level queue, not an OS-scheduled background worker.
   static void watchConnectivity() {
     _connectivitySubscription ??= Connectivity().onConnectivityChanged.listen((_) {
       unawaited(drainPendingDownloads());
+      unawaited(cleanupExpiredMedia());
     });
     unawaited(drainPendingDownloads());
+    unawaited(cleanupExpiredMedia());
+    _mediaExpiryTimer ??= Timer.periodic(
+      const Duration(minutes: 30),
+      (_) => unawaited(cleanupExpiredMedia()),
+    );
   }
 
   static Future<void> handleIncomingAttachment(
@@ -61,12 +72,14 @@ class MediaStorageService {
     String messageId,
   ) async {
     if (attachment == null || messageId.isEmpty) return;
+    final generation = _logoutGeneration;
     final url = attachment['url']?.toString() ?? '';
     final name = attachment['name']?.toString() ?? 'Novyn media';
     final kind = attachment['kind']?.toString().toLowerCase() ?? '';
     if (url.isEmpty || !['image', 'video', 'audio', 'file'].contains(kind)) return;
 
     final prefs = await SharedPreferences.getInstance();
+    if (generation != _logoutGeneration) return;
     final queue = _readQueue(prefs);
     if (queue.any((item) => item['id'] == messageId) ||
         _inFlight.contains(messageId)) return;
@@ -77,7 +90,12 @@ class MediaStorageService {
       'kind': kind,
       'encrypted': attachment['encrypted'] == true,
     });
+    if (generation != _logoutGeneration) return;
     await prefs.setString(_queueKey, jsonEncode(queue));
+    if (generation != _logoutGeneration) {
+      await prefs.remove(_queueKey);
+      return;
+    }
     await drainPendingDownloads();
   }
 
@@ -194,7 +212,9 @@ class MediaStorageService {
     if (_isDraining) return;
     _isDraining = true;
     try {
+      final generation = _logoutGeneration;
       final prefs = await SharedPreferences.getInstance();
+      if (generation != _logoutGeneration) return;
       final connections = await Connectivity().checkConnectivity();
       final onWifi = connections.contains(ConnectivityResult.wifi) ||
           connections.contains(ConnectivityResult.ethernet);
@@ -220,6 +240,10 @@ class MediaStorageService {
             item['url']?.toString() ?? '',
             item['name']?.toString() ?? 'Novyn media',
           );
+          if (generation != _logoutGeneration) {
+            try { await file.delete(); } catch (_) {}
+            break;
+          }
           if (kind == 'image') {
             if (!await Gal.hasAccess()) await Gal.requestAccess(toAlbum: true);
             await Gal.putImage(file.path, album: 'Novyn');
@@ -236,6 +260,11 @@ class MediaStorageService {
               localPath: file.path,
             );
           }
+          if (generation != _logoutGeneration) {
+            await prefs.remove(_downloadedAttachmentsKey);
+            try { await file.delete(); } catch (_) {}
+            break;
+          }
           // Audio and documents remain in the app's Novyn Downloads folder.
         } catch (_) {
           // Retain failed work for the next network/app reconnect.
@@ -246,6 +275,7 @@ class MediaStorageService {
       }
       // Attachments can arrive while this batch is downloading. Merge against
       // the latest persisted queue so those new items are not overwritten.
+      if (generation != _logoutGeneration) return;
       final latest = _readQueue(prefs);
       final merged = mergePendingMediaQueue(
         batch: queue,
@@ -255,6 +285,162 @@ class MediaStorageService {
       await prefs.setString(_queueKey, jsonEncode(merged));
     } finally {
       _isDraining = false;
+    }
+  }
+
+
+
+
+  /// Clears only the regenerable in-app attachment cache, never saved downloads
+  /// or files the user exported to Gallery/Files.
+  static Future<int> clearAttachmentCache() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final cache = Directory(
+      '${documents.path}/Novyn Downloads/.attachment_cache',
+    );
+    var deletedBytes = 0;
+    if (await cache.exists()) {
+      await for (final entity in cache.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        try {
+          deletedBytes += await entity.length();
+        } on FileSystemException {
+          // Continue clearing files that are accessible.
+        }
+      }
+      await cache.delete(recursive: true);
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final records = _readDownloadedAttachments(prefs);
+    final cachePrefix = cache.path.endsWith('/')
+        ? cache.path
+        : '${cache.path}/';
+    records.removeWhere((_, value) {
+      if (value is! Map) return true;
+      final path = value['path']?.toString() ?? '';
+      return path.startsWith(cachePrefix);
+    });
+    await prefs.setString(_downloadedAttachmentsKey, jsonEncode(records));
+    _downloadStateCache.clear();
+    downloadStateRevision.value++;
+    return deletedBytes;
+  }
+
+  static Future<void> setActiveAccount(String username) async {
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_activeAccountKey, owner);
+  }
+
+  static String _expiryKey(String username) =>
+      '$_expiryPreferencePrefix${username.trim().toLowerCase()}';
+
+  /// Zero means keep local media until the user deletes it or signs out.
+  static Future<int> getMediaExpiryDays(String username) async {
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) return 0;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_expiryKey(owner)) ?? 0;
+  }
+
+  /// Save this device's media retention policy and immediately apply it.
+  /// Gallery/Files exports and cloud backups are outside these private folders.
+  static Future<int> setMediaExpiryDays(String username, int days) async {
+    if (![0, 1, 7, 30, 90].contains(days)) {
+      throw ArgumentError.value(days, 'days', 'Unsupported media expiry period.');
+    }
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) throw ArgumentError('A Novyn account is required.');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_expiryKey(owner), days);
+    return cleanupExpiredMedia(username: owner);
+  }
+
+  /// Enforce expiry independently on each device using each local file's
+  /// modification/download time. It never removes public Gallery/Files copies.
+  static Future<int> cleanupExpiredMedia({String? username}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final owner = (username ?? prefs.getString(_activeAccountKey) ?? '')
+        .trim().toLowerCase();
+    if (owner.isEmpty) return 0;
+    final days = await getMediaExpiryDays(owner);
+    if (days <= 0) return 0;
+
+    final documents = await getApplicationDocumentsDirectory();
+    final safeOwner = owner
+        .replaceAll(RegExp(r'[/\\:*?"<>|]'), '_')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_')
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '_');
+    final roots = <Directory>[
+      Directory('${documents.path}/Novyn Downloads'),
+      Directory('${documents.path}/Novyn Backups/$safeOwner'),
+    ];
+    final cutoff = DateTime.now().subtract(Duration(days: days));
+    final deletedPaths = <String>{};
+    var deletedBytes = 0;
+
+    for (final root in roots) {
+      if (!await root.exists()) continue;
+      await for (final entity in root.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        try {
+          final modified = await entity.lastModified();
+          if (modified.isBefore(cutoff)) {
+            deletedBytes += await entity.length();
+            deletedPaths.add(entity.path);
+            await entity.delete();
+          }
+        } on FileSystemException {
+          // A media item may be in use or removed by the user already.
+        }
+      }
+    }
+
+    if (deletedPaths.isNotEmpty) {
+      final records = _readDownloadedAttachments(prefs);
+      records.removeWhere((_, value) {
+        if (value is! Map) return true;
+        final path = value['path']?.toString() ?? '';
+        return path.isNotEmpty && deletedPaths.contains(path);
+      });
+      await prefs.setString(_downloadedAttachmentsKey, jsonEncode(records));
+      _downloadStateCache.clear();
+      downloadStateRevision.value++;
+    }
+    return deletedBytes;
+  }
+
+  /// Remove only Novyn-owned private media and download bookkeeping on logout.
+  /// Files explicitly exported to Gallery/Files and Drive backups are untouched.
+  static Future<void> clearOnLogout({required String username}) async {
+    _logoutGeneration++;
+    _downloadStateCache.clear();
+    _inFlight.clear();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_queueKey);
+    await prefs.remove(_downloadedAttachmentsKey);
+    await prefs.remove(_activeAccountKey);
+    downloadStateRevision.value++;
+
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) return;
+    final documents = await getApplicationDocumentsDirectory();
+
+    final downloads = Directory('${documents.path}/Novyn Downloads');
+    if (await downloads.exists()) {
+      await downloads.delete(recursive: true);
+    }
+
+    final safeOwner = owner.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_')
+        .trim().replaceAll(RegExp(r'\s+'), '_');
+    final accountBackup = Directory(
+      '${documents.path}/Novyn Backups/$safeOwner',
+    );
+    if (await accountBackup.exists()) {
+      await accountBackup.delete(recursive: true);
     }
   }
 

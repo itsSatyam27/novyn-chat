@@ -773,100 +773,294 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  void _confirmLogout(BuildContext context, AuthService auth) {
-    showDialog<void>(
+  Future<void> _confirmLogout(BuildContext context, AuthService auth) async {
+    final user = auth.user;
+    final username = user?.username.trim() ?? '';
+    final displayName = user?.displayName.trim() ?? '';
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Log out?', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text('Are you sure you want to log out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: NovynTheme.cardBg(context),
+      barrierColor: Colors.black.withValues(alpha: 0.52),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colors = theme.colorScheme;
+        final ink = colors.onSurface;
+        final muted = colors.onSurfaceVariant;
+
+        Widget sectionTitle(String title) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            title.toUpperCase(),
+            style: TextStyle(
+              color: colors.primary,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
           ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              // Keep the user informed while the server session and local
-              // authentication providers are being cleared.
-              showDialog<void>(
-                context: context,
-                barrierDismissible: false,
-                builder: (_) => PopScope(
-                  canPop: false,
-                  child: Dialog(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 26,
+        );
+
+        Widget impactRow({
+          required IconData icon,
+          required String title,
+          required String detail,
+          required Color tint,
+        }) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 13),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: tint.withValues(alpha: .13),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icon, color: tint, size: 19),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
+                      const SizedBox(height: 3),
+                      Text(
+                        detail,
+                        style: TextStyle(color: muted, fontSize: 12.5, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              22,
+              8,
+              22,
+              18 + MediaQuery.of(sheetContext).viewInsets.bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: .13),
+                        borderRadius: BorderRadius.circular(17),
+                      ),
+                      child: Icon(Icons.logout_rounded, color: colors.primary, size: 25),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(
-                            width: 34,
-                            height: 34,
-                            child: CircularProgressIndicator(strokeWidth: 3),
-                          ),
-                          const SizedBox(height: 20),
-                          const Text(
-                            'Logging out…',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 7),
                           Text(
-                            'Securing your account and signing you out',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.color
-                                  ?.withValues(alpha: 0.7),
+                            'Log out?',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: ink,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.5,
                             ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            username.isEmpty
+                                ? 'You are signing out of this device'
+                                : '${displayName.isEmpty ? username : displayName} · @$username',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(color: muted),
                           ),
                         ],
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                sectionTitle('Removed from this device'),
+                impactRow(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: 'Local chats and offline history',
+                  detail: 'Novyn’s local chat database, cached conversations, contacts cache and pending media-download queue will be cleared.',
+                  tint: const Color(0xFFE09A43),
+                ),
+                impactRow(
+                  icon: Icons.photo_library_outlined,
+                  title: 'Private downloads and restored media',
+                  detail: 'Files inside Novyn Downloads, its attachment cache and this account’s restored backup-media folder will be removed.',
+                  tint: const Color(0xFFCE6F75),
+                ),
+                impactRow(
+                  icon: Icons.key_off_outlined,
+                  title: 'This device’s sign-in session',
+                  detail: 'Your Novyn session and local sign-in identity will be removed.',
+                  tint: const Color(0xFF8F80D8),
+                ),
+                const SizedBox(height: 2),
+                Divider(color: colors.outlineVariant),
+                const SizedBox(height: 14),
+                sectionTitle('Not deleted by logging out'),
+                impactRow(
+                  icon: Icons.cloud_done_outlined,
+                  title: 'Your Novyn account',
+                  detail: 'Your account, profile and friends remain on Novyn. Logging out does not delete your account.',
+                  tint: const Color(0xFF369C7A),
+                ),
+                impactRow(
+                  icon: Icons.backup_outlined,
+                  title: 'Existing backups and exported media',
+                  detail: 'Encrypted backups in Google Drive or separately saved files, and media already exported to Gallery or Files, remain there.',
+                  tint: const Color(0xFF4C91C6),
+                ),
+                impactRow(
+                  icon: Icons.sync_rounded,
+                  title: 'Server-retained conversations',
+                  detail: 'Messages still retained by Novyn’s server may sync again after you sign in. This action only clears this device’s local copy.',
+                  tint: const Color(0xFF369C7A),
+                ),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: dark ? const Color(0xFF3B3021) : const Color(0xFFFFF0D8),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.info_outline_rounded, color: Color(0xFFB87920), size: 19),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          'Make a backup first if you need an offline copy. Unsent messages that have not reached the server may not be recoverable.',
+                          style: TextStyle(
+                            color: dark ? const Color(0xFFFFDCA5) : const Color(0xFF81551B),
+                            fontSize: 12.5,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              );
-
-              try {
-                await auth.logout();
-              } finally {
-                if (context.mounted) {
-                  Navigator.of(context, rootNavigator: true).pop();
-                }
-              }
-
-              if (context.mounted) {
-                Navigator.of(context).pushAndRemoveUntil(
-                  NovynPageRoute<void>(child: const OnboardingScreen()),
-                  (_) => false,
-                );
-              }
-            },
-            child: const Text(
-              'Log out',
-              style: TextStyle(
-                color: Color(0xFFEF4444),
-                fontWeight: FontWeight.bold,
-              ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext, false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: ink,
+                          side: BorderSide(color: colors.outline),
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFE05252),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: const Text('Log out', style: TextStyle(fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                ),
+                const SizedBox(height: 20),
+                const Text('Logging out…', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 7),
+                Text(
+                  'Clearing local chats and securing your account',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
+
+    try {
+      await auth.logout();
+    } finally {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+
+    if (context.mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        NovynPageRoute<void>(child: const OnboardingScreen()),
+        (_) => false,
+      );
+    }
   }
 
   void _showQRCode(BuildContext context) {
