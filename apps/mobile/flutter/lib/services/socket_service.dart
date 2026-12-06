@@ -2401,7 +2401,8 @@ class SocketService extends ChangeNotifier {
           username: username,
           email: '',
           bio: '',
-          createdAt: DateTime.now(),
+          createdAt: DateTime.tryParse(item['createdAt']?.toString() ?? '') ??
+              DateTime.fromMillisecondsSinceEpoch(0),
           isOnline: item['online'] == true,
           status: item['presence']?.toString() ?? 'Online',
           lastSeen: DateTime.tryParse(item['lastSeenAt']?.toString() ?? ''),

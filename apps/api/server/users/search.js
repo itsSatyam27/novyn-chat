@@ -62,6 +62,7 @@ function buildUserSearchResults({
         ? String(candidate.avatarId || '')
         : '',
       bio: String(candidate.bio || '').slice(0, 160),
+      createdAt: String(candidate.createdAt || ''),
       online: canSeePresence && presence !== 'offline',
       presence,
       lastSeenAt: canSeePresence ? getVisibleLastSeen(candidate) : null,

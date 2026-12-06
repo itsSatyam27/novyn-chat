@@ -9,6 +9,7 @@ function makeUser(username, overrides = {}) {
     displayName: username.toUpperCase(),
     avatarId: `avatar-${username}`,
     bio: 'hello',
+    createdAt: '2026-01-12T10:30:00.000Z',
     friends: new Set(),
     requests: new Set(),
     friendRequestPrivacy: 'everyone',
@@ -95,6 +96,7 @@ test('username search limits profile data and honors avatar and presence privacy
 
   assert.equal(result.avatarId, '');
   assert.equal(result.online, true);
+  assert.equal(result.createdAt, '2026-01-12T10:30:00.000Z');
   assert.equal(Object.hasOwn(result, 'email'), false);
   assert.equal(Object.hasOwn(result, 'age'), false);
 });
