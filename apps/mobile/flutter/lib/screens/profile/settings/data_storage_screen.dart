@@ -457,31 +457,141 @@ class _DeviceStorageCard extends StatelessWidget {
     return total;
   }
 
+  Future<Map<String, int>> _scanPersistentUsage() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final support = await getApplicationSupportDirectory();
+    final candidates = [documents, support];
+    final resolved = <String>[];
+    for (final directory in candidates) {
+      try {
+        resolved.add((await directory.resolveSymbolicLinks()).replaceAll('\\\\', '/'));
+      } catch (_) {
+        resolved.add(directory.path.replaceAll('\\\\', '/'));
+      }
+    }
+
+    // Scan the wider root only once when one provider directory is nested in
+    // the other, preventing the same SQLite/Hive/media files being counted twice.
+    final roots = <Directory>[];
+    for (var i = 0; i < candidates.length; i++) {
+      final path = resolved[i];
+      final isNested = resolved.asMap().entries.any(
+        (entry) => entry.key != i &&
+            path != entry.value &&
+            path.startsWith('${entry.value.endsWith('/') ? entry.value : '${entry.value}/'}'),
+      );
+      if (!isNested && !roots.any((root) => root.path == candidates[i].path)) {
+        roots.add(candidates[i]);
+      }
+    }
+
+    final usage = <String, int>{
+      'chats': 0,
+      'photos': 0,
+      'videos': 0,
+      'audio': 0,
+      'documents': 0,
+      'backups': 0,
+      'mediaCache': 0,
+      'other': 0,
+    };
+    const photoExtensions = {
+      'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'bmp', 'avif',
+    };
+    const videoExtensions = {
+      'mp4', 'mov', 'm4v', 'mkv', 'webm', 'avi', '3gp', 'mpeg', 'mpg',
+    };
+    const audioExtensions = {
+      'mp3', 'm4a', 'wav', 'aac', 'ogg', 'opus', 'flac', 'amr', '3gp',
+    };
+    const databaseExtensions = {
+      'db', 'sqlite', 'sqlite3', 'hive', 'lock', 'db-wal', 'db-shm',
+    };
+
+    for (final root in roots) {
+      if (!await root.exists()) continue;
+      await for (final entity in root.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        try {
+          final bytes = await entity.length();
+          if (bytes <= 0) continue;
+          final normalized = entity.path.replaceAll('\\\\', '/').toLowerCase();
+          final name = normalized.split('/').last;
+          final extension = name.contains('.') ? name.split('.').last : '';
+
+          if (normalized.contains('/novyn downloads/.attachment_cache/') ||
+              normalized.contains('/.attachment_cache/')) {
+            usage['mediaCache'] = usage['mediaCache']! + bytes;
+          } else if (normalized.contains('/novyn backups/')) {
+            usage['backups'] = usage['backups']! + bytes;
+          } else if (normalized.contains('/novyn downloads/')) {
+            final bucket = photoExtensions.contains(extension)
+                ? 'photos'
+                : videoExtensions.contains(extension)
+                    ? 'videos'
+                    : audioExtensions.contains(extension)
+                        ? 'audio'
+                        : 'documents';
+            usage[bucket] = usage[bucket]! + bytes;
+          } else if (databaseExtensions.contains(extension) ||
+              name.startsWith('novyn_fast') ||
+              (name.startsWith('messages_') ||
+                  name.startsWith('chats_') ||
+                  name.startsWith('users_') ||
+                  name.startsWith('metadata_')) &&
+                  (name.endsWith('.hive') || name.endsWith('.lock'))) {
+            usage['chats'] = usage['chats']! + bytes;
+          } else {
+            usage['other'] = usage['other']! + bytes;
+          }
+        } on FileSystemException {
+          // A file can disappear while the user clears cache or downloads.
+        }
+      }
+    }
+    usage['scannedTotal'] = usage.values.fold<int>(0, (sum, value) => sum + value);
+    return usage;
+  }
+
   Future<Map<String, int>> _loadUsage() async {
+    var installed = 0;
+    int? nativeAppData;
+    int? nativeCache;
     if (Platform.isAndroid) {
       try {
         final nativeUsage = await _storageChannel.invokeMapMethod<String, dynamic>('getStorageUsage');
         if (nativeUsage != null) {
-          return {
-            'installed': (nativeUsage['installed'] as num?)?.toInt() ?? 0,
-            'app': (nativeUsage['appData'] as num?)?.toInt() ?? 0,
-            'temporary': (nativeUsage['cache'] as num?)?.toInt() ?? 0,
-          };
+          installed = (nativeUsage['installed'] as num?)?.toInt() ?? 0;
+          nativeAppData = (nativeUsage['appData'] as num?)?.toInt();
+          nativeCache = (nativeUsage['cache'] as num?)?.toInt();
         }
       } on PlatformException {
-        // Keep the screen usable if native storage inspection is unavailable.
+        // Fall back to files accessible through path_provider.
       } on MissingPluginException {
         // Older or non-standard builds use the accessible-directory fallback.
       }
     }
 
-    // Non-Android fallback: count the app's accessible persistent and temporary files.
-    final documents = await getApplicationDocumentsDirectory();
-    final temporary = await getTemporaryDirectory();
+    final usage = await _scanPersistentUsage();
+    final scannedTotal = usage['scannedTotal'] ?? 0;
+    final appData = nativeAppData != null && nativeAppData > scannedTotal
+        ? nativeAppData
+        : scannedTotal;
+    usage['other'] = (usage['other'] ?? 0) + (appData - scannedTotal);
+
+    final temporary = nativeCache ?? await _directoryBytes(await getTemporaryDirectory());
     return {
-      'installed': 0,
-      'app': await _directoryBytes(documents),
-      'temporary': await _directoryBytes(temporary),
+      'installed': installed,
+      'app': appData,
+      'chats': usage['chats'] ?? 0,
+      'photos': usage['photos'] ?? 0,
+      'videos': usage['videos'] ?? 0,
+      'audio': usage['audio'] ?? 0,
+      'documents': usage['documents'] ?? 0,
+      'backups': usage['backups'] ?? 0,
+      'mediaCache': usage['mediaCache'] ?? 0,
+      'other': usage['other'] ?? 0,
+      'temporary': temporary,
     };
   }
 
@@ -560,9 +670,23 @@ class _DeviceStorageCard extends StatelessWidget {
       key: ValueKey(usageKey),
       future: _loadUsage(),
       builder: (context, snapshot) {
-        final installedBytes = snapshot.data?['installed'] ?? 0;
-        final appBytes = snapshot.data?['app'] ?? 0;
-        final temporaryBytes = snapshot.data?['temporary'] ?? 0;
+        final values = snapshot.data ?? const <String, int>{};
+        final installedBytes = values['installed'] ?? 0;
+        final temporaryBytes = values['temporary'] ?? 0;
+        final categoryEntries = <Map<String, dynamic>>[
+          {'key': 'chats', 'label': 'Chats & local database', 'bytes': values['chats'] ?? 0},
+          {'key': 'photos', 'label': 'Photos', 'bytes': values['photos'] ?? 0},
+          {'key': 'videos', 'label': 'Videos', 'bytes': values['videos'] ?? 0},
+          {'key': 'audio', 'label': 'Audio & voice notes', 'bytes': values['audio'] ?? 0},
+          {'key': 'documents', 'label': 'Documents & downloads', 'bytes': values['documents'] ?? 0},
+          {'key': 'backups', 'label': 'Backups & restored media', 'bytes': values['backups'] ?? 0},
+          {'key': 'mediaCache', 'label': 'Attachment cache', 'bytes': values['mediaCache'] ?? 0},
+          {'key': 'other', 'label': 'Other app data', 'bytes': values['other'] ?? 0},
+        ];
+        final appBytes = categoryEntries.fold<int>(
+          0,
+          (sum, entry) => sum + (entry['bytes'] as int),
+        );
         final total = installedBytes + appBytes + temporaryBytes;
 
         final isReady = snapshot.connectionState == ConnectionState.done && snapshot.hasData;
@@ -571,9 +695,27 @@ class _DeviceStorageCard extends StatelessWidget {
         final numberText = totalParts.first;
         final unitText = totalParts.length > 1 ? totalParts.last : '';
 
-        final installedFlex = total == 0 ? 1 : (installedBytes / total * 1000).round().clamp(1, 1000).toInt();
-        final appFlex = total == 0 ? 1 : (appBytes / total * 1000).round().clamp(1, 1000).toInt();
-        final tempFlex = total == 0 ? 1 : (temporaryBytes / total * 1000).round().clamp(1, 1000).toInt();
+        final colors = <Color>[
+          accentHsl.withHue(accentHsl.hue).withLightness(dark ? 0.72 : 0.58).toColor(),
+          accentHsl.withHue((accentHsl.hue + 38) % 360).withLightness(dark ? 0.68 : 0.54).toColor(),
+          accentHsl.withHue((accentHsl.hue + 76) % 360).withLightness(dark ? 0.64 : 0.50).toColor(),
+          accentHsl.withHue((accentHsl.hue + 114) % 360).withLightness(dark ? 0.70 : 0.56).toColor(),
+          accentHsl.withHue((accentHsl.hue + 152) % 360).withLightness(dark ? 0.66 : 0.52).toColor(),
+          accentHsl.withHue((accentHsl.hue + 190) % 360).withLightness(dark ? 0.72 : 0.58).toColor(),
+          accentHsl.withHue((accentHsl.hue + 228) % 360).withLightness(dark ? 0.64 : 0.50).toColor(),
+          accentHsl.withHue((accentHsl.hue + 266) % 360).withLightness(dark ? 0.68 : 0.54).toColor(),
+          accentHsl.withHue((accentHsl.hue + 304) % 360).withLightness(dark ? 0.62 : 0.48).toColor(),
+          accentHsl.withHue((accentHsl.hue + 332) % 360).withLightness(dark ? 0.74 : 0.60).toColor(),
+        ];
+        final segments = <Map<String, dynamic>>[
+          {'label': 'Installed app (APK)', 'bytes': installedBytes, 'color': colors[0]},
+          ...categoryEntries.asMap().entries.map((entry) => {
+                'label': entry.value['label'],
+                'bytes': entry.value['bytes'],
+                'color': colors[entry.key + 1],
+              }),
+          {'label': 'Temporary files & cache', 'bytes': temporaryBytes, 'color': colors[9]},
+        ].where((entry) => (entry['bytes'] as int) > 0).toList();
 
         return Container(
           padding: const EdgeInsets.all(20),
@@ -659,53 +801,35 @@ class _DeviceStorageCard extends StatelessWidget {
               ),
               const SizedBox(height: 18),
 
-              // Segmented bar
+              // Segmented bar uses the same categories as the detailed legend.
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: SizedBox(
-                  height: 7,
+                  height: 8,
                   child: Row(
                     children: [
-                      Expanded(
-                        flex: installedFlex,
-                        child: Container(color: installedColor),
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        flex: appFlex,
-                        child: Container(color: appDataColor),
-                      ),
-                      const SizedBox(width: 3),
-                      Expanded(
-                        flex: tempFlex,
-                        child: Container(color: temporaryColor),
-                      ),
+                      for (var index = 0; index < segments.length; index++) ...[
+                        if (index > 0) const SizedBox(width: 2),
+                        Expanded(
+                          flex: ((segments[index]['bytes'] as int) / (total == 0 ? 1 : total) * 1000)
+                              .round().clamp(1, 1000).toInt(),
+                          child: ColoredBox(color: segments[index]['color'] as Color),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 18),
-
-              _storageLegendRow(
-                color: installedColor,
-                label: 'Installed app (APK)',
-                value: isReady ? _formatBytes(installedBytes) : '—',
-                ink: ink,
-              ),
-              const SizedBox(height: 10),
-              _storageLegendRow(
-                color: appDataColor,
-                label: 'App data & local database',
-                value: isReady ? _formatBytes(appBytes) : '—',
-                ink: ink,
-              ),
-              const SizedBox(height: 10),
-              _storageLegendRow(
-                color: temporaryColor,
-                label: 'Temporary files & cache',
-                value: isReady ? _formatBytes(temporaryBytes) : '—',
-                ink: ink,
-              ),
+              for (var index = 0; index < segments.length; index++) ...[
+                _storageLegendRow(
+                  color: segments[index]['color'] as Color,
+                  label: segments[index]['label'] as String,
+                  value: isReady ? _formatBytes(segments[index]['bytes'] as int) : '—',
+                  ink: ink,
+                ),
+                if (index != segments.length - 1) const SizedBox(height: 10),
+              ],
               const SizedBox(height: 18),
 
               // Clear Cache Button
