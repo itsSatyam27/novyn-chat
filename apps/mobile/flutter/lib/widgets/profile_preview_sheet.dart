@@ -17,6 +17,9 @@ class ProfilePreviewSheet extends StatefulWidget {
   final bool showActions;
   final bool discoverStyle;
   final String requestStatus;
+  final bool canMessage;
+  final String messageUnavailableReason;
+  final VoidCallback? onOpenMessage;
   final Future<bool> Function()? onSendFriendRequest;
 
   const ProfilePreviewSheet({
@@ -29,6 +32,9 @@ class ProfilePreviewSheet extends StatefulWidget {
     this.showActions = true,
     this.discoverStyle = false,
     this.requestStatus = 'Available',
+    this.canMessage = false,
+    this.messageUnavailableReason = '',
+    this.onOpenMessage,
     this.onSendFriendRequest,
   });
 
@@ -633,31 +639,60 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                 ),
               ),
               const SizedBox(height: 15),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: FilledButton.icon(
-                  onPressed: canSend && !_requestSending ? _sendDiscoverRequest : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: scheme.onPrimary,
-                    disabledBackgroundColor: accent.withValues(alpha: .18),
-                    disabledForegroundColor: scheme.onSurfaceVariant,
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
-                  ),
-                  icon: _requestSending
-                      ? SizedBox(
-                          width: 17,
-                          height: 17,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
-                        )
-                      : Icon(
-                          isFriend || isPending ? Icons.check_rounded : Icons.person_add_alt_1_rounded,
-                          size: 19,
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: widget.canMessage && widget.onOpenMessage != null
+                          ? () {
+                              HapticService.vibrate(NovynHapticType.light);
+                              widget.onOpenMessage!.call();
+                            }
+                          : null,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: widget.canMessage ? accent : scheme.onSurfaceVariant,
+                        disabledForegroundColor: scheme.onSurfaceVariant,
+                        backgroundColor: scheme.surface,
+                        side: BorderSide(
+                          color: widget.canMessage
+                              ? accent.withValues(alpha: .48)
+                              : scheme.outlineVariant,
                         ),
-                  label: Text(buttonLabel),
-                ),
+                        minimumSize: const Size.fromHeight(54),
+                        shape: const StadiumBorder(),
+                        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
+                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                      label: const Text('Message'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: canSend && !_requestSending ? _sendDiscoverRequest : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: scheme.onPrimary,
+                        disabledBackgroundColor: accent.withValues(alpha: .18),
+                        disabledForegroundColor: scheme.onSurfaceVariant,
+                        minimumSize: const Size.fromHeight(54),
+                        shape: const StadiumBorder(),
+                        textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                      ),
+                      icon: _requestSending
+                          ? SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
+                            )
+                          : Icon(
+                              isFriend || isPending ? Icons.check_rounded : Icons.person_add_alt_1_rounded,
+                              size: 19,
+                            ),
+                      label: Text(buttonLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               Row(
@@ -669,9 +704,11 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                     child: Text(
                       isFriend
                           ? 'You are connected on Novyn'
-                          : isPending
-                              ? 'Your friend request is waiting for a response'
-                              : '${user.name.split(' ').first} only sees your name and @handle until you connect',
+                          : widget.canMessage
+                              ? 'Your first message will arrive as a message request'
+                              : widget.messageUnavailableReason.isNotEmpty
+                                  ? widget.messageUnavailableReason
+                                  : 'Only friends can message this person',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
                     ),
