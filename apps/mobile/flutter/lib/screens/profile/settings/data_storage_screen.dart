@@ -466,7 +466,7 @@ class _DeviceStorageCard extends StatelessWidget {
       try {
         resolved.add((await directory.resolveSymbolicLinks()).replaceAll('\\', '/'));
       } catch (_) {
-        resolved.add(directory.path.replaceAll('\\\\', '/'));
+        resolved.add(directory.path.replaceAll('\\', '/'));
       }
     }
 
@@ -517,7 +517,7 @@ class _DeviceStorageCard extends StatelessWidget {
         try {
           final bytes = await entity.length();
           if (bytes <= 0) continue;
-          final normalized = entity.path.replaceAll('\\\\', '/').toLowerCase();
+          final normalized = entity.path.replaceAll('\\', '/').toLowerCase();
           final name = normalized.split('/').last;
           final extension = name.contains('.') ? name.split('.').last : '';
 
