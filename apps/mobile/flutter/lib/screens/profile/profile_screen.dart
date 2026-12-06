@@ -2414,7 +2414,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF);
+    final surface = _editing ? (isDark ? const Color(0xFF191824) : Colors.white) : (isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF));
     final border = isDark ? const Color(0xFF484356) : const Color(0xFFE7E1FF);
     final borderWidth = 1.0;
     final cardRadius = 28.0;
@@ -2821,7 +2821,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                             onPressed: (!hasChanges || _saving) ? null : _save,
                             style: FilledButton.styleFrom(
                               foregroundColor: Colors.white,
-                              backgroundColor: const Color(0xFF6D5DFC),
+                              backgroundColor: const Color(0xFF211D2B),
                               disabledBackgroundColor: isDark ? const Color(0xFF3C3546) : const Color(0xFFF1E7DD),
                               disabledForegroundColor: muted,
                               minimumSize: const Size.fromHeight(52),
