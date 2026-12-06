@@ -26,154 +26,31 @@ class SecurityPrivacyScreen extends StatelessWidget {
     final settings = context.watch<SettingsService>();
     final socket = context.read<SocketService>();
     final dark = Theme.of(context).brightness == Brightness.dark;
-
-    Widget appLockSwitch() => Transform.scale(
-          scale: .82,
-          alignment: Alignment.topRight,
-          child: _purpleSwitch(
-            value: settings.appLockEnabled,
-            onChanged: (value) => _handleAppLockToggle(context, settings, value),
-            context: context,
-          ),
-        );
-
-    return Scaffold(
-      backgroundColor: NovynTheme.pageBg(context),
-      body: SafeArea(
-        child: ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
-          children: [
-            _ScreenHeader(
-              title: category == 'privacy'
-                  ? 'Privacy Controls'
-                  : category == 'security'
-                      ? 'Account Security'
-                      : category == 'device'
-                          ? 'Device & Account'
-                          : category == 'danger'
-                              ? 'Danger Zone'
-                              : 'Security & Privacy',
-              onBack: () => Navigator.maybePop(context),
-            ),
-            const SizedBox(height: 10),
-            if (category == 'privacy') ...[
-              _PrivacyDashboard(
-                lastSeen: settings.lastSeenVisibility,
-                profilePhoto: settings.profilePhotoVisibility,
-                readReceipts: settings.readReceipts,
-                socket: socket,
-                settings: settings,
-                onStealthModeChanged: (enabled) =>
-                    _setStealthMode(context, settings, enabled),
-                onDndChanged: settings.setDoNotDisturbEnabled,
-              ),
-            ] else ...[
-              if (category == null) ...[
-                _sectionHeader('MANAGE'),
-                _wideFeatureTile(
-                  context,
-                  title: 'Privacy Controls',
-                  icon: Icons.visibility_outlined,
-                  tint: const Color(0xFFBDEEDC),
-                  height: 82,
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const SecurityPrivacyScreen(category: 'privacy'),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),              ],
-
-              if (category == null || category == 'security') ...[
-                _sectionHeader('SIGN-IN & DEVICE PROTECTION'),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          SettingsFeatureTile(
-                            title: 'Account Info',
-                            icon: Icons.alternate_email_rounded,
-                            tint: const Color(0xFFC9DEFF),
-                            height: 104,
-                            onTap: () => Navigator.push(
-                              context,
-                              NovynPageRoute<void>(child: const AccountInfoScreen(), settingsPage: true),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SettingsFeatureTile(
-                            title: 'Active Sessions',
-                            icon: Icons.devices_rounded,
-                            tint: const Color(0xFFF9C9DD),
-                            height: 104,
-                            onTap: () => Navigator.push(
-                              context,
-                              NovynPageRoute<void>(child: const ActiveSessionsScreen(), settingsPage: true),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _appLockTile(
-                        context,
-                        settings,
-                        switchWidget: appLockSwitch(),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                _wideFeatureTile(
-                  context,
-                  title: 'Two-Factor Authentication',
-                  icon: Icons.verified_user_outlined,
-                  tint: const Color(0xFFE2D9FF),
-                  height: 82,
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(child: const TwoFactorScreen(), settingsPage: true),
-                  ),
-                ),
-                const SizedBox(height: 22),
-              ],
-
-              if (category == null || category == 'device' || category == 'danger') ...[
-                _sectionHeader('CHAT PRIVACY & ACCOUNT ACTIONS'),
-                _wideFeatureTile(
-                  context,
-                  title: 'Blocked users',
-                  icon: Icons.block_outlined,
-                  tint: const Color(0xFFBDEEDC),
-                  height: 82,
-                  onTap: () => _showBlockedUsers(context),
-                ),
-                const SizedBox(height: 10),
-                _wideFeatureTile(
-                  context,
-                  title: 'Delete Account',
-                  icon: Icons.delete_outline_rounded,
-                  tint: const Color(0xFFFFDAD4),
-                  iconColor: const Color(0xFFB42318),
-                  titleColor: dark ? const Color(0xFFF0EFFF) : const Color(0xFF9F241B),
-                  height: 94,
-                  border: dark ? Border.all(color: const Color(0xFF8D4540)) : Border.all(color: const Color(0xFFE98D80), width: 1.4),
-                  onTap: () => _showDeleteAccount(context),
-                ),
-              ],
-            ],
-          ],
-        ),
-      ),
-    );
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final outline = dark ? const Color(0xFF39345F) : const Color(0xFFE8E1F6);
+    final card = dark ? NovynTheme.cardBg(context) : Colors.white;
+    Widget iconBox(IconData icon, Color tint, {Color? iconColor}) => Container(width: 52, height: 52, decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(17)), child: Icon(icon, size: 25, color: iconColor ?? const Color(0xFF29243F)));
+    Widget row(String title, IconData icon, Color tint, VoidCallback onTap) => _SettingsRow(leading: iconBox(icon, tint), title: title, trailing: Icon(Icons.chevron_right_rounded, color: muted, size: 25), onTap: onTap);
+    Widget group(List<Widget> children) => _groupedCard(context, children: children, bg: card, border: Border.all(color: outline));
+    return Scaffold(backgroundColor: NovynTheme.pageBg(context), body: SafeArea(child: ListView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 10, 20, 36), children: [
+      _ScreenHeader(title: 'Security & privacy', onBack: () => Navigator.maybePop(context)),
+      const SizedBox(height: 10),
+      Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(28), border: Border.all(color: outline)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [iconBox(Icons.lock_outline_rounded, const Color(0xFFFFE7DA), iconColor: const Color(0xFFC43B08)), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('App lock', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: ink)), Text(settings.appLockEnabled ? 'On · Protected with your PIN' : 'Off · Add a PIN to protect Novyn', style: TextStyle(fontSize: 13.5, color: muted))])), Transform.scale(scale: .92, child: _purpleSwitch(value: settings.appLockEnabled, onChanged: (value) => _handleAppLockToggle(context, settings, value), context: context))]),
+        const SizedBox(height: 18),
+        _appLockAction(context, icon: Icons.timer_outlined, title: 'Auto-lock', subtitle: _lockTimeoutLabel(settings.appLockTimeout), enabled: settings.appLockEnabled, onTap: settings.appLockEnabled ? () => _showAutoLockChoice(context, settings) : null),
+        const SizedBox(height: 10),
+        _appLockAction(context, icon: Icons.password_rounded, title: 'Change PIN', enabled: settings.appLockEnabled, onTap: settings.appLockEnabled ? () => Navigator.push(context, NovynPageRoute<bool>(child: const SetupPinScreen(isChanging: true), settingsPage: true)) : null),
+      ])),
+      const SizedBox(height: 26), _sectionHeader('SIGN-IN & DEVICES'),
+      group([row('Account info', Icons.alternate_email_rounded, const Color(0xFFC9DEFF), () => Navigator.push(context, NovynPageRoute<void>(child: const AccountInfoScreen(), settingsPage: true))), row('Active sessions', Icons.devices_rounded, const Color(0xFFF9C9DD), () => Navigator.push(context, NovynPageRoute<void>(child: const ActiveSessionsScreen(), settingsPage: true))), row('Two-factor authentication', Icons.verified_user_outlined, const Color(0xFFE2D9FF), () => Navigator.push(context, NovynPageRoute<void>(child: const TwoFactorScreen(), settingsPage: true)))]),
+      const SizedBox(height: 26), _sectionHeader('PRIVACY'),
+      group([row('Privacy controls', Icons.visibility_outlined, const Color(0xFFBDEEDC), () => Navigator.push(context, NovynPageRoute<void>(child: const SecurityPrivacyScreen(category: 'privacy'), settingsPage: true))), row('Blocked users', Icons.block_outlined, const Color(0xFFF8D1C4), () => _showBlockedUsers(context))]),
+      const SizedBox(height: 20),
+      Material(color: dark ? const Color(0xFF351F25) : const Color(0xFFFFF0EF), borderRadius: BorderRadius.circular(26), child: InkWell(onTap: () => _showDeleteAccount(context), borderRadius: BorderRadius.circular(26), child: Container(height: 96, padding: const EdgeInsets.symmetric(horizontal: 17), decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: dark ? const Color(0xFF8D4540) : const Color(0xFFF3BDBD), width: 1.4)), child: Row(children: [iconBox(Icons.delete_outline_rounded, Colors.white, iconColor: const Color(0xFFB42318)), const SizedBox(width: 14), Expanded(child: Text('Delete account', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: dark ? const Color(0xFFFFAAA3) : const Color(0xFFB42318)))), const Icon(Icons.chevron_right_rounded, color: Color(0xFFB42318), size: 26)])))),
+    ])));
   }
-
   static Widget _sectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 9),
@@ -881,6 +758,17 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
+class _PrivacyPreferenceRow extends StatelessWidget {
+  const _PrivacyPreferenceRow({required this.title, required this.icon, required this.tint, required this.trailing, this.onTap});
+  final String title; final IconData icon; final Color tint; final Widget trailing; final VoidCallback? onTap;
+  @override Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark; final ink = Theme.of(context).colorScheme.onSurface;
+    return Material(color: Colors.transparent, child: InkWell(onTap: onTap, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 82), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12), child: Row(children: [
+      Container(width: 48, height: 48, decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(15)), child: Icon(icon, size: 23, color: const Color(0xFF29243F))),
+      const SizedBox(width: 14), Expanded(child: Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: ink))), const SizedBox(width: 8), trailing
+    ])))));
+  }
+}
 class _PrivacyDashboard extends StatefulWidget {
   const _PrivacyDashboard({
     required this.lastSeen,
@@ -1212,201 +1100,29 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
     final messages = _values['messagePrivacy'] ?? 'friends';
     final groups = _values['groupInvitePrivacy'] ?? 'friends';
     final friendRequests = _values['friendRequestPrivacy'] ?? 'mutuals';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SecurityPrivacyScreen._sectionHeader('CHAT PROTECTION'),
-        _privacyTile(
-          title: 'Stealth Mode',
-          icon: LucideIcons.hatGlasses,
-          tint: const Color(0xFFFFE49A),
-          height: 92,
-          trailing: _privacySwitch(
-            widget.settings.stealthModeEnabled,
-            (value) {
-              if (!disabled) widget.onStealthModeChanged(value);
-            },
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        SecurityPrivacyScreen._sectionHeader('NOTIFICATION PRIVACY'),
-        _privacyTile(
-          title: 'Do Not Disturb',
-          icon: Icons.do_not_disturb_on_outlined,
-          tint: const Color(0xFFE2D9FF),
-          height: 92,
-          trailing: _privacySwitch(
-            widget.settings.doNotDisturbEnabled,
-            (value) {
-              if (!disabled) widget.onDndChanged(value);
-            },
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        SecurityPrivacyScreen._sectionHeader('PROFILE VISIBILITY'),
-        Row(
-          children: [
-            Expanded(
-              child: _privacyTile(
-                title: 'Profile photo',
-                icon: Icons.account_circle_outlined,
-                tint: const Color(0xFFF9C9DD),
-                height: 128,
-                footer: _privacyPill(
-                  _label(profilePhoto),
-                  () => _choose(
-                    'profilePhotoPrivacy',
-                    profilePhoto,
-                    const ['everyone', 'friends', 'nobody'],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _privacyTile(
-                title: 'Online & last seen',
-                icon: Icons.visibility_outlined,
-                tint: const Color(0xFFBDEEDC),
-                height: 128,
-                footer: _privacyPill(
-                  _label(presence),
-                  () => _choose(
-                    'presencePrivacy',
-                    presence,
-                    const ['everyone', 'friends', 'nobody'],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        SecurityPrivacyScreen._sectionHeader('WHO CAN REACH YOU'),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _privacyTile(
-                title: 'Who can call me',
-                icon: Icons.call_outlined,
-                tint: const Color(0xFFBDEEDC),
-                height: 128,
-                footer: _privacyPill(
-                  _label(calls),
-                  () => _choose(
-                    'callPrivacy', calls,
-                    const ['everyone', 'friends', 'nobody'],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _privacyTile(
-                title: 'Who can message me',
-                icon: Icons.chat_bubble_outline_rounded,
-                tint: const Color(0xFFC9DEFF),
-                height: 128,
-                footer: _privacyPill(
-                  _label(messages),
-                  () => _choose(
-                    'messagePrivacy', messages,
-                    const ['everyone', 'friends', 'nobody'],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _privacyTile(
-                title: 'Who can add me to groups',
-                icon: Icons.group_outlined,
-                tint: const Color(0xFFFFE49A),
-                height: 128,
-                footer: _privacyPill(
-                  _label(groups),
-                  () => _choose(
-                    'groupInvitePrivacy', groups,
-                    const ['everyone', 'friends', 'nobody'],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _privacyTile(
-                title: 'Friend requests',
-                icon: Icons.person_add_alt_1_rounded,
-                tint: const Color(0xFFE2D9FF),
-                height: 128,
-                footer: _privacyPill(
-                  _label(friendRequests),
-                  () => _choose(
-                    'friendRequestPrivacy', friendRequests,
-                    const ['everyone', 'mutuals', 'nobody'],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        SecurityPrivacyScreen._sectionHeader('ACTIVITY & READ STATUS'),
-        Row(
-          children: [
-            Expanded(
-              child: _privacyTile(
-                title: 'Read receipts',
-                icon: Icons.done_all_rounded,
-                tint: const Color(0xFFE2D9FF),
-                height: 128,
-                trailing: _privacySwitch(
-                  widget.readReceipts,
-                  (value) => _saveToggle('readReceiptsEnabled', value),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _privacyTile(
-                title: 'Typing status',
-                icon: Icons.keyboard_outlined,
-                tint: const Color(0xFFC9DEFF),
-                height: 128,
-                trailing: _privacySwitch(
-                  _typing,
-                  (value) => _saveToggle('typingIndicatorsEnabled', value),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        const SizedBox(height: 26),        const Center(
-          child: Text(
-            'NOVYN · YOUR SPACE. YOUR PEOPLE.',
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.5,
-              color: Color(0xFFA19DB5),
-            ),
-          ),
-        ),
-      ],
-    );
+    Widget group(List<Widget> children) => SecurityPrivacyScreen._groupedCard(context, children: children);
+    Widget row(String title, IconData icon, Color tint, Widget trailing) => _PrivacyPreferenceRow(title: title, icon: icon, tint: tint, trailing: trailing);
+    Widget dropdown(String value, VoidCallback onTap) => SecurityPrivacyScreen._pillDropdown(text: _label(value), onTap: onTap, context: context);
+    Widget toggle(bool value, ValueChanged<bool> onChanged) => _privacySwitch(value, (next) { if (!disabled) onChanged(next); });
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SecurityPrivacyScreen._sectionHeader('CHAT PROTECTION'), group([row('Stealth mode', LucideIcons.hatGlasses, const Color(0xFFFFE49A), toggle(widget.settings.stealthModeEnabled, widget.onStealthModeChanged))]),
+      const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('NOTIFICATION PRIVACY'), group([row('Do not disturb', Icons.do_not_disturb_on_outlined, const Color(0xFFE2D9FF), toggle(widget.settings.doNotDisturbEnabled, widget.onDndChanged))]),
+      const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('PROFILE VISIBILITY'), group([
+        row('Profile photo', Icons.account_circle_outlined, const Color(0xFFF9C9DD), dropdown(profilePhoto, () => _choose('profilePhotoPrivacy', profilePhoto, const ['everyone', 'friends', 'nobody']))),
+        row('Online & last seen', Icons.visibility_outlined, const Color(0xFFBDEEDC), dropdown(presence, () => _choose('presencePrivacy', presence, const ['everyone', 'friends', 'nobody']))),
+      ]),
+      const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('WHO CAN REACH YOU'), group([
+        row('Who can call me', Icons.call_outlined, const Color(0xFFBDEEDC), dropdown(calls, () => _choose('callPrivacy', calls, const ['everyone', 'friends', 'nobody']))),
+        row('Who can message me', Icons.chat_bubble_outline_rounded, const Color(0xFFC9DEFF), dropdown(messages, () => _choose('messagePrivacy', messages, const ['everyone', 'friends', 'nobody']))),
+        row('Who can add me to groups', Icons.group_outlined, const Color(0xFFFFE49A), dropdown(groups, () => _choose('groupInvitePrivacy', groups, const ['everyone', 'friends', 'nobody']))),
+        row('Friend requests', Icons.person_add_alt_1_rounded, const Color(0xFFE2D9FF), dropdown(friendRequests, () => _choose('friendRequestPrivacy', friendRequests, const ['everyone', 'mutuals', 'nobody']))),
+      ]),
+      const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('ACTIVITY & READ STATUS'), group([
+        row('Read receipts', Icons.done_all_rounded, const Color(0xFFE2D9FF), toggle(widget.readReceipts, (value) => _saveToggle('readReceiptsEnabled', value))),
+        row('Typing status', Icons.keyboard_outlined, const Color(0xFFC9DEFF), toggle(_typing, (value) => _saveToggle('typingIndicatorsEnabled', value))),
+      ]),
+      const SizedBox(height: 28), const Center(child: Text('NOVYN · YOUR SPACE, YOUR PEOPLE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.5, color: Color(0xFFA19DB5)))),
+    ]);
   }
 
   Future<void> _choose(String key, String current, List<String> options) async {
