@@ -862,7 +862,7 @@ class _DeviceStorageCard extends StatelessWidget {
           accentHsl.withHue((accentHsl.hue + 304) % 360).withLightness(dark ? 0.62 : 0.48).toColor(),
           accentHsl.withHue((accentHsl.hue + 332) % 360).withLightness(dark ? 0.74 : 0.60).toColor(),
         ];
-        final segments = <Map<String, dynamic>>[
+        final legendEntries = <Map<String, dynamic>>[
           {'label': 'Installed app (APK)', 'bytes': installedBytes, 'color': colors[0]},
           ...categoryEntries.asMap().entries.map((entry) => {
                 'label': entry.value['label'],
@@ -870,7 +870,10 @@ class _DeviceStorageCard extends StatelessWidget {
                 'color': colors[entry.key + 1],
               }),
           {'label': 'Temporary files & cache', 'bytes': temporaryBytes, 'color': colors[9]},
-        ].where((entry) => (entry['bytes'] as int) > 0).toList();
+        ];
+        final segments = legendEntries
+            .where((entry) => (entry['bytes'] as int) > 0)
+            .toList();
 
         return Container(
           padding: const EdgeInsets.all(20),
@@ -976,14 +979,14 @@ class _DeviceStorageCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              for (var index = 0; index < segments.length; index++) ...[
+              for (var index = 0; index < legendEntries.length; index++) ...[
                 _storageLegendRow(
-                  color: segments[index]['color'] as Color,
-                  label: segments[index]['label'] as String,
-                  value: isReady ? _formatBytes(segments[index]['bytes'] as int) : '—',
+                  color: legendEntries[index]['color'] as Color,
+                  label: legendEntries[index]['label'] as String,
+                  value: isReady ? _formatBytes(legendEntries[index]['bytes'] as int) : '—',
                   ink: ink,
                 ),
-                if (index != segments.length - 1) const SizedBox(height: 10),
+                if (index != legendEntries.length - 1) const SizedBox(height: 10),
               ],
               const SizedBox(height: 18),
 
