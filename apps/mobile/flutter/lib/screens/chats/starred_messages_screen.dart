@@ -158,7 +158,6 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
                                   name: item.chat.peer.name,
                                   photoUrl: item.chat.peer.photoUrl,
                                   radius: 22,
-                                  fallbackColor: item.chat.peer.avatarColor,
                                   isOnline: item.chat.peer.isOnline,
                                   presence: item.chat.peer.status,
                                 ),
