@@ -730,27 +730,17 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
                             bio: '',
                             createdAt: DateTime.fromMillisecondsSinceEpoch(0),
                           );
-                          final palette = <Color>[
-                            const Color(0xFF6D4CF5),
-                            const Color(0xFF117D73),
-                            const Color(0xFF0876A8),
-                            const Color(0xFFB85A0A),
-                          ];
-                          final avatarColor = palette[i % palette.length];
+
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             child: Row(
                               children: [
-                                CircleAvatar(
+                                UserAvatar(
+                                  name: user.name.trim().isNotEmpty
+                                      ? user.name.trim()
+                                      : username,
+                                  photoUrl: user.photoUrl.trim(),
                                   radius: 26,
-                                  backgroundColor: avatarColor,
-                                  backgroundImage: user.photoUrl.trim().isNotEmpty ? NetworkImage(user.photoUrl) : null,
-                                  child: user.photoUrl.trim().isEmpty
-                                      ? Text(
-                                          user.name.trim().isNotEmpty ? user.name.trim()[0].toUpperCase() : username[0].toUpperCase(),
-                                          style: NovynText.display(18, color: Colors.white),
-                                        )
-                                      : null,
                                 ),
                                 const SizedBox(width: 14),
                                 Expanded(
