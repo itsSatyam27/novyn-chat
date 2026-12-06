@@ -241,8 +241,12 @@ class ProfileInfoScreen extends StatelessWidget {
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.calendar_today_outlined, size: 15, color: scheme.onSurfaceVariant),
                       const SizedBox(width: 6),
-                      Text('Joined Novyn ${_date(user.createdAt)}',
-                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w500)),
+                      Text(
+                        user.createdAt.isAfter(DateTime(2000))
+                            ? 'Joined Novyn ${_date(user.createdAt)}'
+                            : 'Novyn member · joining date unavailable',
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w500),
+                      ),
                     ]),
                   ],
                 ),
