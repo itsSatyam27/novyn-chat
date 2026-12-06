@@ -5,6 +5,25 @@ import 'package:novyn/services/backend_contacts.dart';
 import 'package:novyn/utils/presence_utils.dart';
 
 void main() {
+  testWidgets('avatar initials use distinct stable pastel colours',
+      (tester) async {
+    final initials = ['Sara', 'Pikachu', 'Abhiyansi', 'Miyouna'];
+    final colors = <Color>[];
+
+    for (final name in initials) {
+      await tester.pumpWidget(MaterialApp(
+        home: Center(child: UserAvatar(name: name, photoUrl: '', radius: 24)),
+      ));
+      final initialText = find.text(name[0].toUpperCase());
+      final avatar = tester.widget<Container>(
+        find.ancestor(of: initialText, matching: find.byType(Container)).first,
+      );
+      colors.add((avatar.decoration as BoxDecoration).color!);
+    }
+
+    expect(colors.toSet().length, initials.length);
+  });
+
   testWidgets('avatar dot follows each status and disconnection',
       (tester) async {
     for (final entry in {

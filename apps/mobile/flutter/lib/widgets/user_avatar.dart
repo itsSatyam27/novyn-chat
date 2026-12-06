@@ -50,6 +50,23 @@ class _UserAvatarState extends State<UserAvatar> {
   static Box? _avatarCache;
   int _loadGeneration = 0;
 
+  /// Gives every A-Z initial its own stable pastel colour, shared by all
+  /// screens through UserAvatar. Explicit fallbackColor still takes priority.
+  ({Color background, Color foreground}) _initialColors(String initial) {
+    final code = initial.isEmpty ? 0 : initial.toUpperCase().codeUnitAt(0);
+    if (code < 65 || code > 90) {
+      return (
+        background: const Color(0xFFE9E7F2),
+        foreground: const Color(0xFF625B7A),
+      );
+    }
+    final hue = ((code - 65) * 360 / 26) % 360;
+    return (
+      background: HSVColor.fromAHSV(1, hue, 0.20, 0.98).toColor(),
+      foreground: HSVColor.fromAHSV(1, hue, 0.82, 0.56).toColor(),
+    );
+  }
+
   // Initialize cache box (call once in app startup)
   static Future<void> initCache() async {
     if (_avatarCache == null || !_avatarCache!.isOpen) {
@@ -230,7 +247,11 @@ class _UserAvatarState extends State<UserAvatar> {
     final initial = widget.name.isNotEmpty
         ? widget.name.substring(0, 1).toUpperCase()
         : '?';
-    final color = widget.fallbackColor ?? Theme.of(context).colorScheme.primary;
+    final initialColors = _initialColors(initial);
+    final color = widget.fallbackColor ?? initialColors.foreground;
+    final backgroundColor = widget.fallbackColor != null
+        ? color.withValues(alpha: 0.12)
+        : initialColors.background;
     final hasPhoto = _cachedImage != null && _cachedImage!.isNotEmpty;
 
     Widget avatar = Container(
@@ -238,7 +259,7 @@ class _UserAvatarState extends State<UserAvatar> {
       height: widget.radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: hasPhoto ? Colors.transparent : color.withValues(alpha: 0.12),
+        color: hasPhoto ? Colors.transparent : backgroundColor,
         border: widget.borderWidth > 0
             ? Border.all(
                 color: widget.borderColor ?? Colors.white,
