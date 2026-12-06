@@ -128,7 +128,6 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
                     name: widget.displayName,
                     photoUrl: _resolvedPhotoSource(),
                     radius: 35,
-                    fallbackColor: theme.colorScheme.primary,
                   ),
           ),
         ],
