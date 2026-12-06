@@ -972,7 +972,6 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                     name: player.name,
                     photoUrl: player.photoUrl,
                     radius: avatarRadius,
-                    fallbackColor: player.color,
                   ),
                   const Spacer(),
                   Column(

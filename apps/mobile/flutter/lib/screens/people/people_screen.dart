@@ -36,15 +36,6 @@ class PeopleScreen extends StatefulWidget {
 }
 
 class _PeopleScreenState extends State<PeopleScreen> {
-  static const _avatarPalette = <Color>[
-    Color(0xFF6D4CF5),
-    Color(0xFFC03F72),
-    Color(0xFF287A70),
-    Color(0xFFB85A0A),
-    Color(0xFF2865E8),
-    Color(0xFF8054C9),
-  ];
-
   String _search = '';
   bool _isSearchVisible = false;
   final TextEditingController _searchController = TextEditingController();
@@ -560,12 +551,6 @@ class _PeopleScreenState extends State<PeopleScreen> {
     );
   }
 
-  Color _avatarColorFor(UserModel user) {
-    final value = user.username.isNotEmpty ? user.username : user.name;
-    final seed = value.codeUnits.fold<int>(0, (sum, unit) => sum + unit);
-    return _avatarPalette[seed % _avatarPalette.length];
-  }
-
   Widget _buildOnlineBuddiesStrip(List<UserModel> buddies) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -597,7 +582,6 @@ class _PeopleScreenState extends State<PeopleScreen> {
             name: displayName.isNotEmpty ? displayName : '?',
             photoUrl: user.photoUrl.trim(),
             radius: radius,
-            fallbackColor: _avatarColorFor(user),
             showOnlineIndicator: false,
           ),
           Positioned(
@@ -1107,21 +1091,6 @@ class _ContactRow extends StatelessWidget {
   final VoidCallback onFavourite;
   final VoidCallback onOpenChat;
 
-  static const _palette = <Color>[
-    Color(0xFF6D4CF5),
-    Color(0xFFC03F72),
-    Color(0xFF287A70),
-    Color(0xFFB85A0A),
-    Color(0xFF2865E8),
-    Color(0xFF8054C9),
-  ];
-
-  Color get _avatarColor {
-    final value = user.username.isNotEmpty ? user.username : user.name;
-    final seed = value.codeUnits.fold<int>(0, (sum, unit) => sum + unit);
-    return _palette[seed % _palette.length];
-  }
-
   String get _displayName => user.name.trim().isNotEmpty ? user.name.trim() : user.username.trim();
 
   Widget _avatar() {
@@ -1129,7 +1098,6 @@ class _ContactRow extends StatelessWidget {
       name: _displayName.isNotEmpty ? _displayName : '?',
       photoUrl: user.photoUrl.trim(),
       radius: 26,
-      fallbackColor: _avatarColor,
       showOnlineIndicator: false,
       isOnline: user.isOnline,
       presence: user.status,

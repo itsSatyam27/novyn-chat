@@ -1135,7 +1135,6 @@ class _DiscoverResultRow extends StatelessWidget {
             showOnlineIndicator: true,
             isOnline: online || entry.user.isOnline,
             presence: entry.user.status,
-            fallbackColor: entry.user.avatarColor,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -1380,7 +1379,6 @@ class _DiscoverPersonRow extends StatelessWidget {
               showOnlineIndicator: true,
               isOnline: isOnline,
               presence: user.status,
-              fallbackColor: user.avatarColor,
             ),
             const SizedBox(width: 14),
             Expanded(

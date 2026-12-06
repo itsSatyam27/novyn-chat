@@ -784,7 +784,6 @@ class NotificationService {
                   name: name,
                   photoUrl: profile.photoUrl,
                   radius: 21,
-                  fallbackColor: Theme.of(context).colorScheme.primary,
                 )
               : _notificationIcon(
                   context,
@@ -1739,7 +1738,6 @@ class NotificationService {
                 name: title,
                 photoUrl: senderProfile?.photoUrl ?? '',
                 radius: 21,
-                fallbackColor: Theme.of(context).colorScheme.primary,
               ),
         actions: [
           InAppNotificationAction(

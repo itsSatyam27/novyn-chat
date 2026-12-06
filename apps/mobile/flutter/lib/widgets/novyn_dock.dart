@@ -142,7 +142,6 @@ class NovynDock extends StatelessWidget {
                   profileName,
                   profilePhotoUrl,
                   size: 22,
-                  avatarFallback: pill && active ? colors.onPrimary : accent,
                   avatarBorder: pill && active
                       ? colors.onPrimary.withValues(alpha: .9)
                       : inactive.withValues(alpha: .45),
@@ -255,7 +254,6 @@ class NovynDock extends StatelessWidget {
                                 profileName,
                                 profilePhotoUrl,
                                 size: 22,
-                                avatarFallback: accent,
                                 avatarBorder: inactive.withValues(alpha: .45),
                               ),
                             ),
@@ -381,7 +379,6 @@ class NovynDock extends StatelessWidget {
                                   profileName,
                                   profilePhotoUrl,
                                   size: 24,
-                                  avatarFallback: accent,
                                   avatarBorder: inactive.withValues(alpha: .45),
                                 ),
                               ),
@@ -476,7 +473,6 @@ class NovynDock extends StatelessWidget {
                                           profileName,
                                           profilePhotoUrl,
                                           size: 23,
-                                          avatarFallback: accent,
                                           avatarBorder: inactive.withValues(alpha: .45),
                                         ),
                                       ),
@@ -563,7 +559,6 @@ class NovynDock extends StatelessWidget {
                             profileName,
                             profilePhotoUrl,
                             size: 22,
-                            avatarFallback: accent,
                             avatarBorder: inactive.withValues(alpha: .45),
                           ),
                           back: Container(
@@ -587,7 +582,6 @@ class NovynDock extends StatelessWidget {
                               profileName,
                               profilePhotoUrl,
                               size: 22,
-                              avatarFallback: colors.onPrimary,
                               avatarBorder: colors.onPrimary,
                             ),
                           ),
@@ -654,7 +648,6 @@ class NovynDock extends StatelessWidget {
                                   profileName,
                                   profilePhotoUrl,
                                   size: 22,
-                                  avatarFallback: accent,
                                   avatarBorder: inactive.withValues(alpha: .45),
                                 ),
                               ),
@@ -713,7 +706,6 @@ class NovynDock extends StatelessWidget {
     String profileName,
     String profilePhotoUrl, {
     double size = 22,
-    required Color avatarFallback,
     required Color avatarBorder,
   }) {
     final Widget icon = index == 3
@@ -721,7 +713,6 @@ class NovynDock extends StatelessWidget {
             name: profileName,
             photoUrl: profilePhotoUrl,
             radius: 12,
-            fallbackColor: avatarFallback,
             borderWidth: 1.6,
             borderColor: avatarBorder,
           )

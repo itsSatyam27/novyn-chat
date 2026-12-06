@@ -822,7 +822,6 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                               : widget.username,
                           photoUrl: widget.photoUrl,
                           radius: 27,
-                          fallbackColor: accent,
                         ),
                       ),
                       Positioned(

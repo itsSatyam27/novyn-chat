@@ -1634,7 +1634,6 @@ class _CallScreenState extends State<CallScreen>
                                 name: widget.peer.name,
                                 photoUrl: widget.peer.photoUrl,
                                 radius: 112,
-                                fallbackColor: const Color(0xFF6D5DFC),
                               ),
                             ),
                           ),
