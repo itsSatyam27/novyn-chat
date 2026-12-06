@@ -2858,6 +2858,15 @@ class SocketService extends ChangeNotifier {
       previousRequest.complete(const <Message>[]);
     }
 
+    final runningBackfill = _historyBackfillCompleter;
+    if (runningBackfill != null && !runningBackfill.isCompleted) {
+      runningBackfill.complete({'saved': 0, 'hasMore': false, 'cancelled': true});
+    }
+    _historyBackfillCompleter = null;
+    _historyBackfillTarget = null;
+    _historyBackfillBefore = null;
+    _historyBackfillRunningTarget = null;
+
     final historyRequest = Completer<List<Message>>();
     _chatHistoryCompleter = historyRequest;
     _chatHistoryTarget = peerUsername.trim().toLowerCase();
@@ -2978,7 +2987,7 @@ class SocketService extends ChangeNotifier {
     _chatHistoryTarget = null;
     final backfill = _historyBackfillCompleter;
     if (backfill != null && !backfill.isCompleted) {
-      backfill.complete({'saved': 0, 'hasMore': false});
+      backfill.complete({'saved': 0, 'hasMore': false, 'cancelled': true});
     }
     _historyBackfillCompleter = null;
     _historyBackfillTarget = null;
@@ -3117,6 +3126,7 @@ class SocketService extends ChangeNotifier {
           }
         }
 
+        if (page['cancelled'] == true) break;
         pages++;
         savedCount += (page['saved'] as int?) ?? 0;
         final next = page['nextBefore']?.toString();
