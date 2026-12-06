@@ -8,6 +8,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:gal/gal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
+import 'local_db_service.dart';
 
 import 'api_service.dart';
 
@@ -42,6 +43,7 @@ class MediaStorageService {
   static const _mobileKey = 'auto_download_mobile';
   static const _queueKey = 'novyn_pending_media_downloads_v1';
   static const _downloadedAttachmentsKey = 'novyn_downloaded_attachments_v1';
+  static const _expiryPreferencePrefix = 'novyn_media_expiry_days_v1_';
   static final Map<String, Future<bool>> _downloadStateCache = {};
   static final ValueNotifier<int> downloadStateRevision = ValueNotifier<int>(0);
   static final Set<String> _inFlight = <String>{};
@@ -54,8 +56,10 @@ class MediaStorageService {
   static void watchConnectivity() {
     _connectivitySubscription ??= Connectivity().onConnectivityChanged.listen((_) {
       unawaited(drainPendingDownloads());
+      unawaited(cleanupExpiredMedia());
     });
     unawaited(drainPendingDownloads());
+    unawaited(cleanupExpiredMedia());
   }
 
   static Future<void> handleIncomingAttachment(
@@ -280,6 +284,86 @@ class MediaStorageService {
   }
 
 
+
+  static String _expiryKey(String username) =>
+      '$_expiryPreferencePrefix${username.trim().toLowerCase()}';
+
+  /// Zero means keep local media until the user deletes it or signs out.
+  static Future<int> getMediaExpiryDays(String username) async {
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) return 0;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_expiryKey(owner)) ?? 0;
+  }
+
+  /// Save this device's media retention policy and immediately apply it.
+  /// Gallery/Files exports and cloud backups are outside these private folders.
+  static Future<int> setMediaExpiryDays(String username, int days) async {
+    if (![0, 1, 7, 30, 90].contains(days)) {
+      throw ArgumentError.value(days, 'days', 'Unsupported media expiry period.');
+    }
+    final owner = username.trim().toLowerCase();
+    if (owner.isEmpty) throw ArgumentError('A Novyn account is required.');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_expiryKey(owner), days);
+    return cleanupExpiredMedia(username: owner);
+  }
+
+  /// Enforce expiry independently on each device using each local file's
+  /// modification/download time. It never removes public Gallery/Files copies.
+  static Future<int> cleanupExpiredMedia({String? username}) async {
+    final owner = (username ?? await LocalDbService.getAccountScope() ?? '')
+        .trim().toLowerCase();
+    if (owner.isEmpty) return 0;
+    final days = await getMediaExpiryDays(owner);
+    if (days <= 0) return 0;
+
+    final documents = await getApplicationDocumentsDirectory();
+    final safeOwner = owner
+        .replaceAll(RegExp(r'[/\\:*?"<>|]'), '_')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_')
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '_');
+    final roots = <Directory>[
+      Directory('${documents.path}/Novyn Downloads'),
+      Directory('${documents.path}/Novyn Backups/$safeOwner'),
+    ];
+    final cutoff = DateTime.now().subtract(Duration(days: days));
+    final deletedPaths = <String>{};
+    var deletedBytes = 0;
+
+    for (final root in roots) {
+      if (!await root.exists()) continue;
+      await for (final entity in root.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        try {
+          final modified = await entity.lastModified();
+          if (modified.isBefore(cutoff)) {
+            deletedBytes += await entity.length();
+            deletedPaths.add(entity.path);
+            await entity.delete();
+          }
+        } on FileSystemException {
+          // A media item may be in use or removed by the user already.
+        }
+      }
+    }
+
+    if (deletedPaths.isNotEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      final records = _readDownloadedAttachments(prefs);
+      records.removeWhere((_, value) {
+        if (value is! Map) return true;
+        final path = value['path']?.toString() ?? '';
+        return path.isNotEmpty && deletedPaths.contains(path);
+      });
+      await prefs.setString(_downloadedAttachmentsKey, jsonEncode(records));
+      _downloadStateCache.clear();
+      downloadStateRevision.value++;
+    }
+    return deletedBytes;
+  }
+
   /// Remove only Novyn-owned private media and download bookkeeping on logout.
   /// Files explicitly exported to Gallery/Files and Drive backups are untouched.
   static Future<void> clearOnLogout({required String username}) async {
@@ -301,7 +385,7 @@ class MediaStorageService {
     }
 
     final safeOwner = owner.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_')
-        .trim().replaceAll(RegExp(r'\\s+'), '_');
+        .trim().replaceAll(RegExp(r'\s+'), '_');
     final accountBackup = Directory(
       '${documents.path}/Novyn Backups/$safeOwner',
     );
