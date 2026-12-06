@@ -83,6 +83,10 @@ class MediaStorageService {
     });
     if (generation != _logoutGeneration) return;
     await prefs.setString(_queueKey, jsonEncode(queue));
+    if (generation != _logoutGeneration) {
+      await prefs.remove(_queueKey);
+      return;
+    }
     await drainPendingDownloads();
   }
 
@@ -246,6 +250,11 @@ class MediaStorageService {
               url: item['url']?.toString() ?? '',
               localPath: file.path,
             );
+          }
+          if (generation != _logoutGeneration) {
+            await prefs.remove(_downloadedAttachmentsKey);
+            try { await file.delete(); } catch (_) {}
+            break;
           }
           // Audio and documents remain in the app's Novyn Downloads folder.
         } catch (_) {
