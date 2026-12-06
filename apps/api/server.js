@@ -10648,7 +10648,7 @@ io.on("connection", (socket) => {
   // Clients can request an authoritative Chats snapshot after accepting a
   // message request. This makes the non-friend conversation visible without
   // waiting for a separate friend-list event or creating a friendship.
-  socket.on("refresh_chat_list", (callback) => {
+  socket.on("refresh_chat_list", (_payload, callback) => {
     const respond = typeof callback === "function" ? callback : () => {};
     const userKey = normalizeName(socket.data.userKey || "");
     const user = users.get(userKey);
