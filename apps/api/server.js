@@ -10909,7 +10909,10 @@ io.on("connection", (socket) => {
 
     const targetName = payload?.to || payload?.username || payload?.groupId || "";
     const targetType = payload?.kind || payload?.type || payload?.toType || "friend";
-    const resolved = resolveChatTargetForUser(userKey, targetName, targetType, { inferGroup: true });
+    const resolved = resolveChatTargetForUser(userKey, targetName, targetType, {
+      inferGroup: true,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok) {
       respond({ ok: false, message: resolved.message || "This conversation is unavailable." });
       return;
@@ -10933,7 +10936,10 @@ io.on("connection", (socket) => {
       targetName = rawTarget.to || rawTarget.username || rawTarget.groupId || "";
       targetType = rawTarget.kind || rawTarget.type || rawTarget.toType || "friend";
     }
-    const resolved = resolveChatTargetForUser(userKey, targetName, targetType, { inferGroup: true });
+    const resolved = resolveChatTargetForUser(userKey, targetName, targetType, {
+      inferGroup: true,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok) {
       socket.emit("error_message", { message: resolved.message || "Unable to open this chat." });
       return;
@@ -11075,7 +11081,10 @@ io.on("connection", (socket) => {
       return;
     }
 
-    const resolved = resolveChatTargetForUser(userKey, cleanTarget, targetType, { inferGroup: true });
+    const resolved = resolveChatTargetForUser(userKey, cleanTarget, targetType, {
+      inferGroup: true,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok) {
       socket.data.activeChatWith = null;
       socket.data.activeChatKind = "friend";
@@ -11091,7 +11100,10 @@ io.on("connection", (socket) => {
     const userKey = socket.data.userKey;
     if (!userKey) { respond({ ok: false, protected: false }); return; }
     const target = toDisplayName(payload?.to);
-    const resolved = resolveChatTargetForUser(userKey, target, "friend", { inferGroup: false });
+    const resolved = resolveChatTargetForUser(userKey, target, "friend", {
+      inferGroup: false,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok || resolved.type !== "friend") {
       respond({ ok: false, protected: false });
       return;
@@ -11651,7 +11663,10 @@ io.on("connection", (socket) => {
     const requestedType = payload?.toType || payload?.kind || "friend";
     if (!to) return;
 
-    const resolved = resolveChatTargetForUser(userKey, to, requestedType, { inferGroup: true });
+    const resolved = resolveChatTargetForUser(userKey, to, requestedType, {
+      inferGroup: true,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok) {
       socket.emit("error_message", { message: resolved.message || "You are not authorized for this chat." });
       return;
