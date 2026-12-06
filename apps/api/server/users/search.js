@@ -10,6 +10,8 @@ function buildUserSearchResults({
   query,
   usersAreBlocked,
   privacyAllows,
+  conversations,
+  getConversationKey,
   getEffectivePresence,
   getVisibleLastSeen,
   limit = 8,
@@ -50,6 +52,26 @@ function buildUserSearchResults({
       requestPrivacy !== 'nobody' &&
       (requestPrivacy !== 'mutuals' || hasMutualFriend);
 
+    const hasAcceptedConversation = Boolean(
+      conversations?.get(getConversationKey?.(userKey, candidateKey))
+        ?.some((message) => message?.messageRequestStatus !== 'pending'),
+    );
+    const hasIncomingMessageRequest = (Array.isArray(me.messageRequests) ? me.messageRequests : [])
+      .some((request) => String(request?.fromKey || '').trim().toLowerCase() === candidateKey);
+    const messagePrivacy = candidate.messagePrivacy || 'friends';
+    const canMessage = !hasIncomingMessageRequest && (
+      hasAcceptedConversation ||
+      messagePrivacy === 'everyone' ||
+      (messagePrivacy === 'friends' && isFriend)
+    );
+    const messageUnavailableReason = canMessage
+      ? ''
+      : hasIncomingMessageRequest
+        ? 'Accept or delete their message request before starting another chat.'
+        : messagePrivacy === 'nobody'
+          ? 'This person is not accepting messages right now.'
+          : 'Only friends can message this person.';
+
     const canSeePresence = privacyAllows(candidate, userKey, 'presencePrivacy');
     const presence = canSeePresence
       ? getEffectivePresence(candidateKey)
@@ -68,6 +90,8 @@ function buildUserSearchResults({
       lastSeenAt: canSeePresence ? getVisibleLastSeen(candidate) : null,
       requestStatus,
       canRequest,
+      canMessage,
+      messageUnavailableReason,
     });
   }
 

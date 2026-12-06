@@ -1455,6 +1455,8 @@ app.get(
       query,
       usersAreBlocked,
       privacyAllows,
+      conversations,
+      getConversationKey,
       getEffectivePresence,
       getVisibleLastSeen,
       limit: 8,
@@ -4609,6 +4611,7 @@ const resolveChatTargetForUser = createChatAuthorization({
   getConversationKey,
   conversations,
   getGroupConversationKey,
+  usersAreBlocked,
 });
 
 function createStoredMessage(params = {}) {
@@ -5770,6 +5773,16 @@ function buildDiscoverOnlineList(forUser, limit = 100) {
     if (!presenceAllowed) continue;
     const presence = getEffectivePresence(onlineKey);
     if (presence === "offline") continue;
+    const conversation = conversations.get(getConversationKey(userKey, onlineKey)) || [];
+    const hasAcceptedConversation = conversation.some((message) => message?.messageRequestStatus !== "pending");
+    const hasIncomingMessageRequest = (Array.isArray(me.messageRequests) ? me.messageRequests : [])
+      .some((request) => normalizeName(request?.fromKey) === onlineKey);
+    const messagePrivacy = ["everyone", "friends", "nobody"].includes(user.messagePrivacy)
+      ? user.messagePrivacy
+      : "friends";
+    const canMessage = !hasIncomingMessageRequest && (
+      hasAcceptedConversation || messagePrivacy === "everyone"
+    );
     list.push({
       username: user.username || onlineKey,
       displayName: user.displayName || "",
@@ -5778,7 +5791,14 @@ function buildDiscoverOnlineList(forUser, limit = 100) {
       lastSeenAt: getVisibleLastSeen(user),
       online: true,
       presence,
-      canMessage: user.messagePrivacy === "everyone",
+      canMessage,
+      messageUnavailableReason: canMessage
+        ? ""
+        : hasIncomingMessageRequest
+          ? "Accept or delete their message request before starting another chat."
+          : messagePrivacy === "nobody"
+            ? "This person is not accepting messages right now."
+            : "Only friends can message this person.",
     });
   }
 
@@ -10901,7 +10921,10 @@ io.on("connection", (socket) => {
 
     const targetName = payload?.to || payload?.username || payload?.groupId || "";
     const targetType = payload?.kind || payload?.type || payload?.toType || "friend";
-    const resolved = resolveChatTargetForUser(userKey, targetName, targetType, { inferGroup: true });
+    const resolved = resolveChatTargetForUser(userKey, targetName, targetType, {
+      inferGroup: true,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok) {
       respond({ ok: false, message: resolved.message || "This conversation is unavailable." });
       return;
@@ -10925,7 +10948,10 @@ io.on("connection", (socket) => {
       targetName = rawTarget.to || rawTarget.username || rawTarget.groupId || "";
       targetType = rawTarget.kind || rawTarget.type || rawTarget.toType || "friend";
     }
-    const resolved = resolveChatTargetForUser(userKey, targetName, targetType, { inferGroup: true });
+    const resolved = resolveChatTargetForUser(userKey, targetName, targetType, {
+      inferGroup: true,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok) {
       socket.emit("error_message", { message: resolved.message || "Unable to open this chat." });
       return;
@@ -11067,7 +11093,10 @@ io.on("connection", (socket) => {
       return;
     }
 
-    const resolved = resolveChatTargetForUser(userKey, cleanTarget, targetType, { inferGroup: true });
+    const resolved = resolveChatTargetForUser(userKey, cleanTarget, targetType, {
+      inferGroup: true,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok) {
       socket.data.activeChatWith = null;
       socket.data.activeChatKind = "friend";
@@ -11083,7 +11112,10 @@ io.on("connection", (socket) => {
     const userKey = socket.data.userKey;
     if (!userKey) { respond({ ok: false, protected: false }); return; }
     const target = toDisplayName(payload?.to);
-    const resolved = resolveChatTargetForUser(userKey, target, "friend", { inferGroup: false });
+    const resolved = resolveChatTargetForUser(userKey, target, "friend", {
+      inferGroup: false,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok || resolved.type !== "friend") {
       respond({ ok: false, protected: false });
       return;
@@ -11643,7 +11675,10 @@ io.on("connection", (socket) => {
     const requestedType = payload?.toType || payload?.kind || "friend";
     if (!to) return;
 
-    const resolved = resolveChatTargetForUser(userKey, to, requestedType, { inferGroup: true });
+    const resolved = resolveChatTargetForUser(userKey, to, requestedType, {
+      inferGroup: true,
+      allowMessageRequests: true,
+    });
     if (!resolved.ok) {
       socket.emit("error_message", { message: resolved.message || "You are not authorized for this chat." });
       return;

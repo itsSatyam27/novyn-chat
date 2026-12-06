@@ -37,6 +37,10 @@ class UserModel extends HiveObject {
   @HiveField(14)
   final bool readReceipts;
 
+  // Viewer-specific Discover capability; this is never serialized to Firestore.
+  final bool canMessage;
+  final String messageUnavailableReason;
+
   UserModel({
     required this.uid,
     required this.name,
@@ -53,6 +57,8 @@ class UserModel extends HiveObject {
     this.lastSeenVisibility = 'everyone',
     this.profilePhotoVisibility = 'everyone',
     this.readReceipts = true,
+    this.canMessage = false,
+    this.messageUnavailableReason = '',
   });
 
   factory UserModel.fromDoc(DocumentSnapshot doc) {
@@ -103,6 +109,8 @@ class UserModel extends HiveObject {
     bool? isOnline,
     DateTime? lastSeen,
     bool clearLastSeen = false,
+    bool? canMessage,
+    String? messageUnavailableReason,
   }) {
     return UserModel(
       uid: uid,
@@ -117,6 +125,8 @@ class UserModel extends HiveObject {
       isOnline: isOnline ?? this.isOnline,
       createdAt: createdAt,
       lastSeen: clearLastSeen ? null : (lastSeen ?? this.lastSeen),
+      canMessage: canMessage ?? this.canMessage,
+      messageUnavailableReason: messageUnavailableReason ?? this.messageUnavailableReason,
     );
   }
 

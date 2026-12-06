@@ -10,6 +10,7 @@ function createChatAuthorization(deps) {
     getConversationKey,
     conversations,
     getGroupConversationKey,
+    usersAreBlocked = () => false,
   } = deps;
 
   return function resolveChatTargetForUser(userKey, rawTo, rawType, options = {}) {
@@ -84,12 +85,31 @@ function createChatAuthorization(deps) {
     const hasConversation = Boolean(friend && conversations?.get(getConversationKey(userKey, resolvedFriendKey))?.some((message) => message?.messageRequestStatus !== "pending"));
     const hasIncomingMessageRequest = (Array.isArray(me.messageRequests) ? me.messageRequests : [])
       .some((request) => normalizeName(request?.fromKey) === resolvedFriendKey);
-    const canMessage = friend && !hasIncomingMessageRequest && (
-      hasConversation || (friend.messagePrivacy !== "nobody" &&
-        (me.friends.has(resolvedFriendKey) || friend.messagePrivacy === "everyone"))
+    if (!friend) {
+      return { ok: false, message: "This user could not be found." };
+    }
+    if (usersAreBlocked(userKey, resolvedFriendKey)) {
+      return { ok: false, message: "Messaging is blocked with this user." };
+    }
+
+    const messagePrivacy = ["everyone", "friends", "nobody"].includes(friend.messagePrivacy)
+      ? friend.messagePrivacy
+      : "friends";
+    const isFriend = me.friends instanceof Set && me.friends.has(resolvedFriendKey);
+    const canMessage = !hasIncomingMessageRequest && (
+      hasConversation ||
+      (isFriend && messagePrivacy !== "nobody") ||
+      (options.allowMessageRequests === true && messagePrivacy === "everyone")
     );
-    if (!friend || !canMessage) {
-      return { ok: false, message: "You can message only your friends." };
+    if (!canMessage) {
+      return {
+        ok: false,
+        message: hasIncomingMessageRequest
+          ? "Accept or delete this user's message request before opening a chat."
+          : messagePrivacy === "nobody"
+            ? "This user is not accepting messages right now."
+            : "This user only accepts messages from friends.",
+      };
     }
 
     return {

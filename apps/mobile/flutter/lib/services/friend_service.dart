@@ -32,11 +32,15 @@ class FriendSearchResult {
   final UserModel user;
   final String requestStatus;
   final bool canRequest;
+  final bool canMessage;
+  final String messageUnavailableReason;
 
   const FriendSearchResult({
     required this.user,
     required this.requestStatus,
     required this.canRequest,
+    required this.canMessage,
+    required this.messageUnavailableReason,
   });
 }
 
@@ -293,6 +297,8 @@ class FriendService {
               user: BackendContacts.userFromMap(result),
               requestStatus: result['requestStatus']?.toString() ?? 'none',
               canRequest: result['canRequest'] == true,
+              canMessage: result['canMessage'] == true,
+              messageUnavailableReason: result['messageUnavailableReason']?.toString() ?? '',
             ))
         .where((result) => result.user.username.isNotEmpty)
         .toList();

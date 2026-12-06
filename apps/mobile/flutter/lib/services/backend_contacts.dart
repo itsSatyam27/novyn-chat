@@ -25,6 +25,8 @@ class BackendContacts extends ChangeNotifier {
       status: data['presence']?.toString() ?? 'offline',
       lastSeen: DateTime.tryParse(data['lastSeenAt']?.toString() ?? ''),
       photoUrl: data['avatarId']?.toString() ?? '',
+      canMessage: data['canMessage'] == true,
+      messageUnavailableReason: data['messageUnavailableReason']?.toString() ?? '',
     );
   }
 
