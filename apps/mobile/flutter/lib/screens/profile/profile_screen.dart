@@ -3281,68 +3281,6 @@ class _SettingsListTile extends StatelessWidget {
   }
 }
 
-class _SettingsSupportTile extends StatelessWidget {
-  const _SettingsSupportTile({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.showDot = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  final bool showDivider;
-  final bool showDot;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final divider = dark ? const Color(0xFF39345F) : const Color(0xFFEADFD5);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          children: [
-            SizedBox(
-              height: 55,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Row(
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Icon(icon, size: 19, color: ink),
-                        if (showDot)
-                          Positioned(
-                            right: -4,
-                            top: -4,
-                            child: Container(
-                              key: const ValueKey('about-update-badge'),
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(color: Color(0xFFE34D73), shape: BoxShape.circle),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(width: 16),
-                    Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: ink)),
-                  ],
-                ),
-              ),
-            ),
-            if (showDivider) Divider(height: 1, thickness: 1, color: divider.withValues(alpha: .7)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _NovynLogoutTile extends StatelessWidget {
   const _NovynLogoutTile({required this.title, required this.onTap});
 
