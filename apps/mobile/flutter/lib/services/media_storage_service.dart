@@ -290,6 +290,43 @@ class MediaStorageService {
 
 
 
+
+  /// Clears only the regenerable in-app attachment cache, never saved downloads
+  /// or files the user exported to Gallery/Files.
+  static Future<int> clearAttachmentCache() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final cache = Directory(
+      '${documents.path}/Novyn Downloads/.attachment_cache',
+    );
+    var deletedBytes = 0;
+    if (await cache.exists()) {
+      await for (final entity in cache.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
+        try {
+          deletedBytes += await entity.length();
+        } on FileSystemException {
+          // Continue clearing files that are accessible.
+        }
+      }
+      await cache.delete(recursive: true);
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final records = _readDownloadedAttachments(prefs);
+    final cachePrefix = cache.path.endsWith('/')
+        ? cache.path
+        : '${cache.path}/';
+    records.removeWhere((_, value) {
+      if (value is! Map) return true;
+      final path = value['path']?.toString() ?? '';
+      return path.startsWith(cachePrefix);
+    });
+    await prefs.setString(_downloadedAttachmentsKey, jsonEncode(records));
+    _downloadStateCache.clear();
+    downloadStateRevision.value++;
+    return deletedBytes;
+  }
+
   static String _expiryKey(String username) =>
       '$_expiryPreferencePrefix${username.trim().toLowerCase()}';
 
