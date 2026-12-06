@@ -10973,6 +10973,7 @@ io.on("connection", (socket) => {
       hasMore,
       nextBefore,
       before: before || null,
+      backgroundBackfill: rawTarget?.backgroundBackfill === true,
       kind: resolved.type,
       toType: resolved.type,
       to: resolved.targetKey,
