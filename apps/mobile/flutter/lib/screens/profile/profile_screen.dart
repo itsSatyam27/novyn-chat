@@ -62,7 +62,7 @@ class ProfileScreen extends StatelessWidget {
         bottom: false,
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 120),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 120),
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 5, bottom: 16),
@@ -85,13 +85,13 @@ class ProfileScreen extends StatelessWidget {
                       customBorder: const CircleBorder(),
                       onTap: () => _showSettingsSearch(context, settings),
                       child: Container(
-                        width: 48,
-                        height: 48,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(color: groupOutline),
                         ),
-                        child: Icon(Icons.search_rounded, color: ink, size: 22),
+                        child: Icon(Icons.search_rounded, color: ink, size: 21),
                       ),
                     ),
                   ),
@@ -2486,7 +2486,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Stack(
         children: [
@@ -2507,15 +2507,15 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             child: Column(
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     SizedBox(
-                      width: 88,
-                      height: 88,
+                      width: 64,
+                      height: 64,
                       child: FittedBox(
                         fit: BoxFit.contain,
                         child: ProfileAvatarWithOrbit(
@@ -2525,7 +2525,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2578,7 +2578,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
@@ -2631,11 +2631,11 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                             ),
                         ],
                         child: Container(
-                          height: 68,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
                             color: statusSurface,
-                            borderRadius: BorderRadius.circular(22),
+                            borderRadius: BorderRadius.circular(18),
                             border: Border.all(
                               color: isDark ? const Color(0xFF49435F) : const Color(0xFFD5D0E8),
                             ),
@@ -2658,31 +2658,15 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'STATUS',
-                                      style: TextStyle(
-                                        color: muted,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 1.1,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      statusLabel,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: statusColor,
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
+                                child: Text(
+                                  statusLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: ink,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                               Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: ink),
@@ -2700,10 +2684,10 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                           borderRadius: BorderRadius.circular(22),
                           onTap: widget.onQr,
                           child: Container(
-                            height: 68,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(22),
+                              borderRadius: BorderRadius.circular(18),
                               border: Border.all(
                                 color: isDark ? const Color(0xFF8B80FF) : const Color(0xFF29234F),
                               ),
@@ -2711,7 +2695,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.qr_code_2_rounded, size: 22, color: Colors.white),
+                                const Icon(Icons.qr_code_2_rounded, size: 19, color: Colors.white),
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
@@ -2719,7 +2703,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 13.5,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
                                     ),
@@ -3082,9 +3066,9 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 190),
               curve: Curves.easeOutCubic,
-              width: 76,
-              height: 76,
-              padding: const EdgeInsets.all(5),
+              width: 64,
+              height: 64,
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: widget.value
                     ? accent.withValues(alpha: .17)
@@ -3104,7 +3088,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                     child: Icon(
                       widget.value ? widget.activeIcon : widget.inactiveIcon,
                       key: ValueKey(widget.value),
-                      size: 25,
+                      size: 22,
                       color: widget.value ? Colors.white : ink,
                     ),
                   ),
@@ -3237,24 +3221,24 @@ class _SettingsListTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 65,
+              height: 56,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Row(
                   children: [
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
                         Container(
-                          width: 42,
-                          height: 42,
+                          width: 38,
+                          height: 38,
                           decoration: BoxDecoration(
                             color: tint,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(13),
                           ),
                           child: Icon(
                             icon,
-                            size: 21,
+                            size: 20,
                             color: const Color(0xFF282337),
                           ),
                         ),
@@ -3297,15 +3281,7 @@ class _SettingsListTile extends StatelessWidget {
                 ),
               ),
             ),
-            if (showDivider)
-              Padding(
-                padding: const EdgeInsets.only(left: 72, right: 17),
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: divider,
-                ),
-              ),
+
           ],
         ),
       ),
