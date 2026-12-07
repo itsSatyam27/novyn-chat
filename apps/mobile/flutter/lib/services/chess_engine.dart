@@ -212,7 +212,7 @@ class ChessEngine {
     return null;
   }
 
-  static String positionKey(String fen) => fen.trim().split(RegExp(r'\\s+')).take(4).join(' ');
+  static String positionKey(String fen) => fen.trim().split(RegExp(r'\s+')).take(4).join(' ');
 
   static ChessEvaluation evaluate(String fen, {List<String> positionHistory = const <String>[]}) {
     final p = _parse(fen);
