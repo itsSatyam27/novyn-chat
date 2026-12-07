@@ -185,7 +185,9 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
   String _selectedRingtoneLabel(SettingsService settings) {
     if (settings.callRingtone == 'Custom') {
       final path = settings.customRingtonePath;
-      return path == null ? 'Custom ringtone' : p.basename(path);
+      return path == null || !File(path).existsSync()
+          ? 'Default'
+          : p.basename(path);
     }
     if (settings.callRingtone == 'Binary' ||
         settings.callRingtone == 'None' ||
@@ -319,6 +321,9 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                         if (confirm != true) return;
                         await _player.stop();
                         await settings.setCustomRingtonePath(null);
+                        if (settings.callRingtone == 'Custom') {
+                          await settings.setCallRingtone('Default');
+                        }
                         try {
                           if (path != null) {
                             final file = File(path);
