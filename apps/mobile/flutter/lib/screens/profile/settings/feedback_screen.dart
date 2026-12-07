@@ -163,7 +163,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: muted, fontSize: 14.5, height: 1.5),
+                style: TextStyle(color: muted, fontSize: 14, height: 1.5),
               ),
               const SizedBox(height: 24),
               SizedBox(
@@ -178,7 +178,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   ),
                   child: const Text(
                     'Done',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -293,7 +293,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               child: ListView(
                 physics: const BouncingScrollPhysics(),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -384,7 +384,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Text('$currentLength / 2000',
-                                  style: TextStyle(color: muted, fontSize: 12.5,
+                                  style: TextStyle(color: muted, fontSize: 12,
                                     fontWeight: FontWeight.w600)),
                               ),
                             ),
@@ -445,8 +445,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     shape: const StadiumBorder(),
                   ),
                   icon: _sending
-                      ? const SizedBox(width: 18, height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary))
+                      ? SizedBox(width: 18, height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2,
+                            color: Theme.of(context).colorScheme.onPrimary))
                       : const Icon(Icons.send_rounded, size: 20),
                   label: Text(_sending ? 'Sending...' : 'Send feedback',
                     style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
