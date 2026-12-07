@@ -350,7 +350,7 @@ class AppUpdateService extends ChangeNotifier {
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(
       const InitializationSettings(
-        android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
+        android: AndroidInitializationSettings('@drawable/novyn_heart_icon'),
         iOS: DarwinInitializationSettings(),
       ),
     );
@@ -377,7 +377,7 @@ class AppUpdateService extends ChangeNotifier {
           channelDescription: 'Notifications when a new Novyn version is available',
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@drawable/novyn_wings_icon',
+          icon: '@drawable/novyn_heart_icon',
           autoCancel: true,
         ),
         iOS: DarwinNotificationDetails(

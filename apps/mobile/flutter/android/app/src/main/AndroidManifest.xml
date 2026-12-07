@@ -94,7 +94,7 @@
         <!-- FCM default notification icon -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/novyn_wings_icon" />
+            android:resource="@drawable/novyn_heart_icon" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../services/app_update_service.dart';
+import '../../../widgets/novyn_brand_mark.dart';
 
 const _installerChannel = MethodChannel('com.example.novyn/apk_installer');
 
@@ -632,16 +633,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                       borderRadius: BorderRadius.circular(26),
                       border: Border.all(color: Colors.white.withValues(alpha: .35), width: 1.4),
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.asset(
-                        'assets/icons/app_icon.png',
-                        width: 68,
-                        height: 68,
-                        fit: BoxFit.cover,
-                        semanticLabel: 'Novyn',
-                      ),
-                    ),
+                    child: const NovynBrandMark(size: 68),
                   ),
                   const SizedBox(height: 12),
                   const Text('Novyn', style: TextStyle(color: Colors.white,

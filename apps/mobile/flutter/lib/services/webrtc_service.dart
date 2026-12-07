@@ -524,7 +524,7 @@ class WebRTCService extends ChangeNotifier {
           notificationText: 'Your screen is being shared during a call.',
           notificationImportance: AndroidNotificationImportance.normal,
           notificationIcon: AndroidResource(
-            name: 'novyn_wings_icon',
+            name: 'novyn_heart_icon',
             defType: 'drawable',
           ),
           shouldRequestBatteryOptimizationsOff: false,
