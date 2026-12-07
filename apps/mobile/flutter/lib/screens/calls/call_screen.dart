@@ -1083,6 +1083,23 @@ class _CallScreenState extends State<CallScreen>
                     active: _muted,
                     disabled: !_mediaStarted,
                   ),
+                  if (_isVideo)
+                    _CallDockButton(
+                      icon: _cameraOff ? Icons.videocam_off_rounded : Icons.videocam_rounded,
+                      onTap: () {
+                        HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
+                        setState(() => _cameraOff = !_cameraOff);
+                        _webrtc.toggleCamera(_cameraOff);
+                      },
+                      active: _cameraOff,
+                      disabled: !_mediaStarted,
+                    ),
+                  _CallDockButton(
+                    icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
+                    onTap: _toggleSpeaker,
+                    active: _speakerOn,
+                    disabled: _speakerRouteChanging,
+                  ),
                   _CallDockButton(icon: Icons.call_end_rounded, onTap: _endCall, danger: true),
                 ],
               ),
