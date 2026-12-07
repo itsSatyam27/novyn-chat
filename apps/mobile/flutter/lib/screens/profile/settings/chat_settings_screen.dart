@@ -329,7 +329,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               Text(
                 value,
                 style: TextStyle(
-                  color: isDark ? const Color(0xFFE2DCFF) : const Color(0xFF5143CF),
+                  color: Theme.of(context).colorScheme.primary,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -338,7 +338,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                 const SizedBox(width: 6),
                 Icon(Icons.keyboard_arrow_down_rounded,
                     size: 19,
-                    color: isDark ? const Color(0xFFE2DCFF) : const Color(0xFF5143CF)),
+                    color: Theme.of(context).colorScheme.primary),
               ],
             ],
           ),
@@ -495,7 +495,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: dark ? NovynTheme.cardBg(context) : Colors.white,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(23),
         border: Border.all(
           color: dark ? const Color(0xFF2E2D3A) : const Color(0xFFE6E1F2),
         ),
@@ -522,13 +522,13 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
 
   static Widget _iconBox(IconData icon, Color color, Color bg) {
     return Container(
-      width: 42,
-      height: 42,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(13),
       ),
-      child: Icon(icon, color: color, size: 21),
+      child: Icon(icon, color: color, size: 19),
     );
   }
 
@@ -541,7 +541,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
     return Switch.adaptive(
       value: value,
       activeColor: Colors.white,
-      activeTrackColor: const Color(0xFFF4510B),
+      activeTrackColor: Theme.of(context).colorScheme.primary,
       inactiveThumbColor: Colors.white,
       inactiveTrackColor: dark ? const Color(0xFF3B394E) : const Color(0xFFD8D0EF),
       trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
@@ -580,15 +580,15 @@ class _ScreenHeader extends StatelessWidget {
               },
               customBorder: const CircleBorder(),
               child: Container(
-                width: 56,
-                height: 56,
+                width: 50,
+                height: 50,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: dark ? const Color(0xFF49435F) : const Color(0xFFE5E0F0),
                   ),
                 ),
-                child: Icon(Icons.arrow_back_rounded, color: ink, size: 27),
+                child: Icon(Icons.arrow_back_rounded, color: ink, size: 24),
               ),
             ),
           ),
@@ -598,7 +598,7 @@ class _ScreenHeader extends StatelessWidget {
               title,
               style: TextStyle(
                 color: ink,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.45,
               ),
@@ -714,7 +714,7 @@ class _ChatTypographySliderRow extends StatelessWidget {
     final percent = '${(value * 100).round()}%';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Column(
         children: [
           Row(
@@ -751,7 +751,7 @@ class _ChatTypographySliderRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? const Color(0xFFE2DCFF) : const Color(0xFF5143CF),
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ),
@@ -773,10 +773,10 @@ class _ChatTypographySliderRow extends StatelessWidget {
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 5,
-                    activeTrackColor: const Color(0xFFF4510B),
+                    activeTrackColor: Theme.of(context).colorScheme.primary,
                     inactiveTrackColor: isDark ? const Color(0xFF2C2844) : const Color(0xFFE2DCF2),
-                    thumbColor: const Color(0xFFF4510B),
-                    overlayColor: const Color(0xFFF4510B).withValues(alpha: 0.15),
+                    thumbColor: Theme.of(context).colorScheme.primary,
+                    overlayColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                     thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
                   ),
                   child: Slider(

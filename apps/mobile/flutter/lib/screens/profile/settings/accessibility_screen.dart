@@ -93,7 +93,7 @@ class AccessibilityScreen extends StatelessWidget {
             const SizedBox(height: 8),
             _sectionHeader(context, 'DISPLAY'),
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 17),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
               decoration: BoxDecoration(
                 color: surface,
                 borderRadius: BorderRadius.circular(26),
@@ -107,7 +107,7 @@ class AccessibilityScreen extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text('Font size', style: TextStyle(
-                          fontSize: 15.5, fontWeight: FontWeight.w700, color: ink)),
+                          fontSize: 14.5, fontWeight: FontWeight.w700, color: ink)),
                       ),
                       _valuePill(context, '${(settings.fontSize * 100).round()}%'),
                     ],
@@ -116,7 +116,7 @@ class AccessibilityScreen extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
                       decoration: BoxDecoration(
                         color: dark ? const Color(0xFF292536) : const Color(0xFFF7F3FE),
                         borderRadius: BorderRadius.circular(18),
@@ -182,7 +182,7 @@ class AccessibilityScreen extends StatelessWidget {
                 },
                 borderRadius: BorderRadius.circular(26),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(26),
                     border: Border.all(color: border, width: 1.2),
@@ -265,23 +265,23 @@ class _FontSizeChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final foreground = colors.onSurface;
-    const selectedForeground = Colors.white;
+    final selectedForeground = colors.onPrimary;
     return Material(
       color: selected
-          ? const Color(0xFF211728)
+          ? colors.primary
           : NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFF7F3FE)),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 92),
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
+          constraints: const BoxConstraints(minHeight: 82),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected
-                  ? const Color(0xFF211728)
+                  ? colors.primary
                   : NovynTheme.settingsCardOutline(
                       context,
                       lightColor: const Color(0xFFE8DED5),
@@ -342,7 +342,7 @@ class _ToggleSurface extends StatelessWidget {
     final ink = theme.colorScheme.onSurface;
     final surface = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(26),
@@ -354,8 +354,8 @@ class _ToggleSurface extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
               color: fill,
               borderRadius: BorderRadius.circular(13),
@@ -370,7 +370,7 @@ class _ToggleSurface extends StatelessWidget {
           Switch.adaptive(
             value: value,
             activeColor: Colors.white,
-            activeTrackColor: const Color(0xFFF05A16),
+            activeTrackColor: theme.colorScheme.primary,
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: theme.brightness == Brightness.dark
                 ? const Color(0xFF454252)
@@ -422,7 +422,7 @@ class _ScreenHeader extends StatelessWidget {
               title,
               style: TextStyle(
                 color: theme.colorScheme.onSurface,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -.4,
               ),

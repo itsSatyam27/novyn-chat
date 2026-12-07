@@ -191,7 +191,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 children: [
                   Container(
                     width: 48,
-                    height: 48,
+                    height: 44,
                     decoration: BoxDecoration(
                       color: dark ? const Color(0xFF33324A) : const Color(0xFFDCE7FF),
                       borderRadius: BorderRadius.circular(16),
@@ -234,7 +234,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 entry.title,
                 style: TextStyle(
                   color: ink,
-                  fontSize: 23,
+                  fontSize: 21,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.5,
                 ),
@@ -251,8 +251,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 child: FilledButton(
                   onPressed: () => Navigator.pop(sheetContext),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF211728),
-                    foregroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: const StadiumBorder(),
                   ),
                   child: const Text('Got it', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -266,7 +266,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   Widget _header(Color ink, Color border) => Padding(
-    padding: const EdgeInsets.only(top: 6, bottom: 16),
+    padding: const EdgeInsets.only(top: 6, bottom: 13),
     child: Row(
       children: [
         Material(
@@ -290,7 +290,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         Text(
           'Help & Support',
           style: TextStyle(
-            fontSize: 22,
+            fontSize: 19,
             fontWeight: FontWeight.w800,
             color: ink,
             letterSpacing: -.45,
@@ -304,7 +304,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         height: 52,
         decoration: BoxDecoration(
           color: surface,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: border.withValues(alpha: 0.5)),
         ),
         child: TextField(
@@ -316,7 +316,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             hintText: 'Search help topics',
             hintStyle: TextStyle(color: muted, fontSize: 14.5),
             prefixIcon: const Icon(Icons.search_rounded,
-                color: Color(0xFF211728), size: 22),
+                color: Color(0xFF211728), size: 20),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
@@ -355,7 +355,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(22),
           child: SizedBox(
-            height: 82,
+            height: 74,
             child: Stack(
               children: [
                 if (external)
@@ -370,22 +370,22 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        width: 42,
-                        height: 34,
+                        width: 38,
+                        height: 32,
                         decoration: BoxDecoration(
                           color: dark ? cardColor.withValues(alpha: .2) : cardColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(icon, color: iconColor, size: 20),
+                        child: Icon(icon, color: iconColor, size: 18),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       Text(
                         title,
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         style: TextStyle(
                           color: ink,
-                          fontSize: 11.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                           height: 1.05,
                         ),
@@ -431,12 +431,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       child: InkWell(
         onTap: () => _showEntry(entry),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           child: Row(
             children: [
               Container(
-                width: 38,
-                height: 34,
+                width: 36,
+                height: 32,
                 decoration: BoxDecoration(
                   color: tile,
                   borderRadius: BorderRadius.circular(11),
@@ -481,13 +481,13 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 onTap: () => setState(() => _expandedFaq = expanded ? null : entry.title),
                 borderRadius: BorderRadius.circular(24),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           entry.title,
-                          style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w800),
+                          style: TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w700),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -495,12 +495,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: expanded ? const Color(0xFF211728) : const Color(0xFFF2EAE2),
+                          color: expanded ? Theme.of(context).colorScheme.primary : const Color(0xFFF2EAE2),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           expanded ? Icons.remove_rounded : Icons.add_rounded,
-                          color: expanded ? Colors.white : const Color(0xFF211728),
+                          color: expanded ? Theme.of(context).colorScheme.onPrimary : const Color(0xFF211728),
                           size: 19,
                         ),
                       ),
@@ -536,8 +536,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     ],
                   ),
                 ),
-              if (index != _faqs.length - 1)
-                Divider(height: 1, color: border.withValues(alpha: .45), indent: 16, endIndent: 16),
+              
             ],
           );
         }),
@@ -634,8 +633,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       subtitle: Text(entry.kind, style: TextStyle(color: muted, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_right_rounded, color: muted),
                     ),
-                    if (index != results.length - 1)
-                      Divider(height: 1, color: border.withValues(alpha: .5), indent: 68, endIndent: 16),
+                    
                   ],
                 );
               }),
@@ -705,9 +703,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   children: [
                     for (var i = 0; i < _topics.length; i++) ...[
                       _topicItem(_topics[i], ink),
-                      if (i != _topics.length - 1)
-                        Divider(height: 1, color: border.withValues(alpha: .42),
-                            indent: 66, endIndent: 16),
                     ],
                   ],
                 ),
@@ -722,10 +717,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   onPressed: () => _openIssues(),
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
                   label: const Text('Open support page',
-                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF211728),
-                    foregroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: const StadiumBorder(),
                   ),
                 ),
