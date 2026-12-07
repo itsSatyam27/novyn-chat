@@ -551,7 +551,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
             child: Row(
               children: [
                 Container(
@@ -584,7 +584,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
           children: [
             Row(
               children: [
@@ -609,7 +609,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
             ),
             const SizedBox(height: 18),
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -618,7 +618,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                       ? const [Color(0xFF5140A9), Color(0xFF30266F)]
                       : [primary, Color.lerp(primary, const Color(0xFF3923B4), .42)!],
                 ),
-                borderRadius: BorderRadius.circular(34),
+                borderRadius: BorderRadius.circular(30),
                 boxShadow: [BoxShadow(color: primary.withValues(alpha: .22),
                   blurRadius: 24, offset: const Offset(0, 10))],
               ),
@@ -709,13 +709,13 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                       onPressed: updateAction,
                       style: FilledButton.styleFrom(
                         backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF4535B3),
+                        foregroundColor: primary,
                         disabledBackgroundColor: Colors.white.withValues(alpha: .65),
                         shape: const StadiumBorder()),
                       icon: _checking
                           ? const SizedBox(width: 17, height: 17,
                               child: CircularProgressIndicator(strokeWidth: 2,
-                                color: Color(0xFF4535B3)))
+                                color: primary))
                           : Icon(updateIcon, size: 19),
                       label: Text(updateLabel, style: const TextStyle(
                         fontSize: 14.5, fontWeight: FontWeight.w800)),
@@ -745,7 +745,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                   
                   aboutLink(icon: Icons.auto_awesome_rounded, tint: const Color(0xFFFFEAA8),
                     title: "What's new", onTap: _showWhatsNewSheet),
-                  Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
+                  
                   aboutLink(icon: Icons.shield_outlined, tint: const Color(0xFFD4F1E5),
                     title: 'Privacy policy',
                     onTap: () => _openLegalLink('https://chat-novyn.web.app/privacy.html')),
@@ -767,17 +767,17 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                   Text.rich(
                     key: const ValueKey('about-credit-footer'),
                     TextSpan(children: [
-                      const TextSpan(text: 'Made with ', style: TextStyle(
+                      TextSpan(text: 'Made with ', style: TextStyle(
                         fontFamily: 'PlaywriteFRTrad', fontSize: 15,
-                        fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.primary)),
+                        fontWeight: FontWeight.w500, color: primary)),
                       const WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
                         child: Padding(padding: EdgeInsets.symmetric(horizontal: 3),
                           child: Text('💜', style: TextStyle(fontSize: 14))),
                       ),
-                      const TextSpan(text: ' by Team Novyn', style: TextStyle(
-                        fontFamily: 'PlaywriteFRTrad', fontSize: 17,
-                        fontWeight: FontWeight.w500, color: Color(0xFF5143CF))),
+                      TextSpan(text: ' by Team Novyn', style: TextStyle(
+                        fontFamily: 'PlaywriteFRTrad', fontSize: 15,
+                        fontWeight: FontWeight.w500, color: primary)),
                     ]),
                     textAlign: TextAlign.center,
                   ),
