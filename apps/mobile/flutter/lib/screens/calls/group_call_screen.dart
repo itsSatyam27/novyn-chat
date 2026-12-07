@@ -929,9 +929,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     if (_cleaned) return;
     _cleaned = true;
     _timer?.cancel();
-    // Stop capture before closing peer connections so the microphone privacy
-    // indicator does not linger while mesh connections are being torn down.
-    await _mediaOwner?.stopLocalMediaCapture();
     NotificationService.setActiveCallActionHandler(null);
     unawaited(NotificationService.clearActiveCallNotification());
     final screen = _groupScreenStream;
@@ -951,6 +948,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         try { await screen.dispose(); } catch (_) {}
       }
     }
+    // Restore/detach shared screen senders before stopping the owner's
+    // camera and microphone. Otherwise recovery may reopen a camera during
+    // teardown after the original track has already been stopped.
+    await _mediaOwner?.stopLocalMediaCapture();
     final peers = _peers.values.toList();
     for (final entry in _peers.entries) {
       final listener = _peerListeners[entry.key];
