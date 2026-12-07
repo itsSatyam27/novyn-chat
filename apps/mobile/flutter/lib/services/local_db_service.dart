@@ -470,6 +470,70 @@ class LocalDbService {
     await _metaBox?.put('account_scope', normalized);
   }
 
+  /// Move the active account cache to a renamed Novyn username without
+  /// discarding messages, chats, contacts, or pending outbox metadata.
+  static Future<void> renameAccountScope(String oldUsername, String newUsername) async {
+    final oldOwner = oldUsername.trim().toLowerCase();
+    final newOwner = newUsername.trim().toLowerCase();
+    if (oldOwner.isEmpty || newOwner.isEmpty || oldOwner == newOwner) return;
+    await _ensureInit();
+    final currentOwner = _metaBox?.get('account_scope')?.toString().trim().toLowerCase();
+    if (currentOwner != oldOwner) {
+      throw StateError('The active local cache does not belong to the old username.');
+    }
+
+    final oldMessages = _messagesBox?.toMap() ?? <dynamic, dynamic>{};
+    final oldChats = _chatsBox?.toMap() ?? <dynamic, dynamic>{};
+    final oldUsers = _usersBox?.toMap() ?? <dynamic, dynamic>{};
+    final oldMeta = _metaBox?.toMap() ?? <dynamic, dynamic>{};
+    await close();
+    _accountSuffix = base64Url.encode(utf8.encode(newOwner)).replaceAll('=', '');
+    await init();
+
+    final missingMessages = <dynamic, Message>{};
+    for (final entry in oldMessages.entries) {
+      if (!(_messagesBox?.containsKey(entry.key) ?? false) && entry.value is Message) {
+        missingMessages[entry.key] = entry.value as Message;
+      }
+    }
+    if (missingMessages.isNotEmpty) await _messagesBox?.putAll(missingMessages);
+
+    final missingChats = <dynamic, dynamic>{};
+    for (final entry in oldChats.entries) {
+      if (!(_chatsBox?.containsKey(entry.key) ?? false)) missingChats[entry.key] = entry.value;
+    }
+    if (missingChats.isNotEmpty) await _chatsBox?.putAll(missingChats);
+
+    final missingUsers = <dynamic, UserModel>{};
+    for (final entry in oldUsers.entries) {
+      if (!(_usersBox?.containsKey(entry.key) ?? false) && entry.value is UserModel) {
+        missingUsers[entry.key] = entry.value as UserModel;
+      }
+    }
+    if (missingUsers.isNotEmpty) await _usersBox?.putAll(missingUsers);
+
+    final missingMeta = <dynamic, dynamic>{};
+    for (final entry in oldMeta.entries) {
+      if (entry.key == 'account_scope') continue;
+      if (!(_metaBox?.containsKey(entry.key) ?? false)) missingMeta[entry.key] = entry.value;
+    }
+    if (missingMeta.isNotEmpty) await _metaBox?.putAll(missingMeta);
+    final pending = _metaBox?.get(_pendingMessagesKey);
+    if (pending is List) {
+      final migrated = pending.map((entry) {
+        if (entry is! Map) return entry;
+        final value = Map<String, dynamic>.from(entry);
+        if (value['accountId']?.toString().trim().toLowerCase() == oldOwner) {
+          value['accountId'] = newOwner;
+        }
+        return value;
+      }).toList(growable: false);
+      await _metaBox?.put(_pendingMessagesKey, migrated);
+    }
+    await _metaBox?.put('account_scope', newOwner);
+    _rebuildMessageIndex();
+  }
+
   /// Account owner for the active isolated local cache.
   static Future<String?> getAccountScope() async {
     await _ensureInit();
