@@ -412,7 +412,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                         label: const Text('Add from file',
                           style: TextStyle(fontWeight: FontWeight.w800)),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF5946C8),
+                          foregroundColor: Theme.of(sheetContext).colorScheme.primary,
                           side: BorderSide(
                             color: dark ? const Color(0xFF514B69) : const Color(0xFFCFC7E8)),
                           shape: RoundedRectangleBorder(
@@ -429,8 +429,8 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                             ? null
                             : () => Navigator.pop(sheetContext, selected),
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF211728),
-                          foregroundColor: Colors.white,
+                          backgroundColor: Theme.of(sheetContext).colorScheme.primary,
+                          foregroundColor: Theme.of(sheetContext).colorScheme.onPrimary,
                           shape: const StadiumBorder(),
                         ),
                         child: const Text('Done',
@@ -739,7 +739,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                                       'Haptic intensity',
                                       style: TextStyle(
                                         color: ink,
-                                        fontSize: 14.5,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -777,9 +777,9 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                                   const SizedBox(width: 8),
                                   Text(
                                     '${(current.hapticIntensity * 100).round()}%',
-                                    style: const TextStyle(
-                                      color: Color(0xFF5946C8),
-                                      fontSize: 13,
+                                    style: TextStyle(
+                                      color: Theme.of(sheetContext).colorScheme.primary,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -851,12 +851,11 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 128),
             child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: dark ? const Color(0xFFE3DCFF) :
-                const Color(0xFF5946C8), fontSize: 12, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 12, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 5),
           Icon(Icons.chevron_right_rounded,
-            color: dark ? const Color(0xFFE3DCFF) : const Color(0xFF5946C8),
+            color: Theme.of(context).colorScheme.primary,
             size: 18),
         ],
       ),
@@ -907,16 +906,16 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                       onTap: () => _showRingtonePicker(settings),
                       borderRadius: BorderRadius.circular(16),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         child: Row(
                           children: [
                             Icon(Icons.music_note_rounded,
-                              color: dark ? Colors.white70 : const Color(0xFF5946C8), size: 19),
+                              color: dark ? Colors.white70 : Theme.of(context).colorScheme.primary, size: 19),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(_selectedRingtoneLabel(settings),
                                 maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: ink, fontSize: 13.5,
+                                style: TextStyle(color: ink, fontSize: 13,
                                   fontWeight: FontWeight.w700)),
                             ),
                             Icon(Icons.chevron_right_rounded, color: ink, size: 20),
