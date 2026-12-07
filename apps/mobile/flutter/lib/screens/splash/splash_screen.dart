@@ -228,7 +228,8 @@ class _SplashPainter extends CustomPainter {
 
   void _drawBrandMark(Canvas canvas) {
     canvas.save();
-    canvas.translate(195 - 70 * logoScale, 350 - 68 * logoScale);
+    // Center the original SVG path geometry inside the medallion.
+    canvas.translate(70.5, 228.5);
     canvas.scale(.24 * logoScale);
     canvas.translate(176, 176);
     canvas.scale(1.3);
