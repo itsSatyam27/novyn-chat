@@ -3,6 +3,9 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:provider/provider.dart';
+
+import '../services/settings_service.dart';
 
 class InAppNotificationAction {
   const InAppNotificationAction({
@@ -127,9 +130,6 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
   static const double _height = 58;
   static const double _maxWidth = 360;
   static const double _collapsedWidth = 58;
-  static const Color _pillTop = Color(0xFF1A1930);
-  static const Color _pillBottom = Color(0xFF0F0E1B);
-  static const Color _bodyColor = Color(0xFFB9B5D6);
   static const Color _green = Color(0xFF22C55E);
   static const Color _red = Color(0xFFEF4444);
   static const Color _neutral = Color(0x2EFFFFFF);
@@ -349,7 +349,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                               height: _height,
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(_height / 2),
-                                gradient: const LinearGradient(
+                                gradient: LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                   colors: [pillTop, pillBottom],
@@ -416,7 +416,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                   widget.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: titleColor,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -429,7 +429,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                   widget.body,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: bodyColor,
                     fontSize: 11.5,
                     height: 1.2,
@@ -462,8 +462,8 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
             ],
             const SizedBox(width: 8),
           ] else if (widget.onTap != null)
-            const Padding(
-              padding: EdgeInsets.only(left: 4, right: 12),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, right: 12),
               child: Icon(
                 Icons.chevron_right_rounded,
                 color: bodyColor,
