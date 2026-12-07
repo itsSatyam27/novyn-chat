@@ -1845,7 +1845,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               ),
               Expanded(
                 child: Text(
-                  'Chess · 1v1 Online',
+                  _offlineBot ? 'Chess · Practice' : 'Chess · 1v1 Online',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
