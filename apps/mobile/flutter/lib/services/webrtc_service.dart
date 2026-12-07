@@ -710,6 +710,19 @@ class WebRTCService extends ChangeNotifier {
     final screen = _screenStream;
     final sender = _screenSender;
     final replacedCameraTrack = _screenReplacedVideoTrack;
+    if (screen == null && sender == null) return;
+
+    // Detach/restore the sender before clearing our handles. If replaceTrack
+    // fails, keep the screen stream and sender so the user can retry instead
+    // of leaving a live screen track with no way to recover the camera.
+    if (sender != null && _peerConnection != null) {
+      if (replacedCameraTrack) {
+        await sender.replaceTrack(_autoAudioOnly ? null : _videoTrack);
+      } else {
+        await _peerConnection!.removeTrack(sender);
+      }
+    }
+
     _screenStream = null;
     localScreenRenderer.srcObject = null;
     _screenSender = null;
@@ -722,13 +735,6 @@ class WebRTCService extends ChangeNotifier {
     }
 
     try {
-      if (sender != null && _peerConnection != null) {
-        if (replacedCameraTrack) {
-          await sender.replaceTrack(_autoAudioOnly ? null : _videoTrack);
-        } else {
-          try { await _peerConnection!.removeTrack(sender); } catch (_) {}
-        }
-      }
       for (final track in screen?.getTracks() ?? <MediaStreamTrack>[]) {
         track.onEnded = null;
         try { await track.stop(); } catch (_) {}
@@ -797,17 +803,23 @@ class WebRTCService extends ChangeNotifier {
     final callId = _activeCallId;
     final sender = _screenSender;
     final replacedCameraTrack = _screenReplacedVideoTrack;
-    _screenSender = null;
-    _screenStream = null;
-    _screenReplacedVideoTrack = false;
-    localScreenRenderer.srcObject = null;
+    if (sender == null && _screenStream == null) return;
+
+    // Preserve the sender/stream references until the camera has been
+    // restored (or the dedicated screen sender has been removed).
     if (sender != null && connection != null) {
       if (replacedCameraTrack) {
         await sender.replaceTrack(_autoAudioOnly ? null : _videoTrack);
       } else {
-        try { await connection.removeTrack(sender); } catch (_) {}
+        await connection.removeTrack(sender);
       }
     }
+
+    _screenSender = null;
+    _screenStream = null;
+    _screenReplacedVideoTrack = false;
+    _remoteScreenStreamId = null;
+    localScreenRenderer.srcObject = null;
     if (!replacedCameraTrack &&
         connection != null && socket != null && peerId != null && callId != null) {
       final offer = await connection.createOffer({
