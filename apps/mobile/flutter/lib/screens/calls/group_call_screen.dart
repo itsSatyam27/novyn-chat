@@ -650,6 +650,12 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       setState(() => _screenShareBusy = true);
       try {
         await _stopScreenShare();
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not stop screen sharing: ' + error.toString())),
+          );
+        }
       } finally {
         if (mounted) setState(() => _screenShareBusy = false);
       }
@@ -696,14 +702,27 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   Future<void> _stopScreenShare() async {
     if (!_sharingScreen && _groupScreenStream == null) return;
     final screen = _groupScreenStream;
-    _groupScreenStream = null;
-    _sharingScreen = false;
+
+    // Do not stop the shared capture until every peer has restored its camera
+    // sender. A failed peer keeps the capture alive so the stop action can be
+    // retried instead of leaving that participant with a dead video sender.
+    final failures = <Object>[];
     for (final peer in _peers.values) {
       try {
         await peer.removeSharedScreenStream();
-      } catch (_) {}
+      } catch (error) {
+        failures.add(error);
+      }
     }
+    if (failures.isNotEmpty) {
+      throw StateError(
+        'Could not restore video for ${failures.length} participant(s). Try stopping the share again.',
+      );
+    }
+
     _socket.updateGroupCallScreenShare(widget.groupCallId, null);
+    _groupScreenStream = null;
+    _sharingScreen = false;
     if (screen != null) {
       final owner = _mediaOwner;
       if (owner != null && identical(owner.localScreenStream, screen)) {
