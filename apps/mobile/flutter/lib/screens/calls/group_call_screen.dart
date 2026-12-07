@@ -359,6 +359,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     try {
       await peer.init();
       peer.attachSharedLocalStream(_localStream!);
+      peer.syncCameraFacing(_mediaOwner?.isUsingFrontCamera ?? true);
       final shouldOffer = _meKey.compareTo(key) < 0;
       await peer.createPeerConnection(
         _socket,
@@ -618,8 +619,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       return;
     } finally {
       _speakerRouteChanging = false;
+      if (mounted) setState(() {});
     }
-    if (mounted) setState(() {});
     _publishActiveCallNotification();
     _refreshMiniOverlay();
   }
