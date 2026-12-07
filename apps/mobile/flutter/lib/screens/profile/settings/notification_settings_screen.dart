@@ -790,7 +790,7 @@ class _NotificationToggleRow extends StatelessWidget {
             Switch.adaptive(
             value: value,
             activeColor: Colors.white,
-            activeTrackColor: const Color(0xFFE56B23),
+            activeTrackColor: Theme.of(context).colorScheme.primary,
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: dark ? const Color(0xFF3B394E) : const Color(0xFFE2E0EC),
             trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
