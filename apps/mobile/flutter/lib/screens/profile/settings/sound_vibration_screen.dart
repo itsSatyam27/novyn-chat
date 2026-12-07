@@ -182,11 +182,10 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
   }
 
   String _selectedRingtoneLabel(SettingsService settings) {
-    if (settings.callRingtone == 'Custom') {
+    if (settings.callRingtone == 'Custom' || settings.callRingtone == 'None') {
       final path = settings.customRingtonePath;
-      return path == null || !File(path).existsSync()
-          ? 'Default'
-          : p.basename(path);
+      if (path != null && File(path).existsSync()) return p.basename(path);
+      if (settings.callRingtone == 'Custom') return 'Default';
     }
     if (settings.callRingtone == 'Binary' ||
         settings.callRingtone == 'None' ||
@@ -197,10 +196,11 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
   Future<void> _showRingtonePicker(SettingsService settings) async {
     await _player.stop();
     if (mounted) setState(() => _playing = null);
-    var selected = settings.callRingtone == 'None' ||
-            settings.callRingtone == 'Binary'
-        ? 'Default'
-        : settings.callRingtone;
+    var selected = settings.callRingtone == 'None'
+        ? (settings.customRingtonePath != null ? 'Custom' : 'Default')
+        : settings.callRingtone == 'Binary'
+            ? 'Default'
+            : settings.callRingtone;
     if (selected == 'Custom' && settings.customRingtonePath == null) {
       selected = 'Default';
     }
