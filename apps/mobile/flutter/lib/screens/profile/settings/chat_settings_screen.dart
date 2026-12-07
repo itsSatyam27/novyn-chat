@@ -751,7 +751,7 @@ class _ChatTypographySliderRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? const Color(0xFFE2DCFF) : const Color(0xFF5143CF),
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ),
