@@ -490,7 +490,7 @@ class _CallScreenState extends State<CallScreen>
   }
 
   Future<void> _switchCamera() async {
-    if (_cameraSwitching || !_mediaStarted || !_isVideo ||
+    if (_cameraSwitching || _screenShareTransitioning || !_mediaStarted || !_isVideo ||
         _state != CallState.connected) return;
     setState(() => _cameraSwitching = true);
     try {
@@ -938,7 +938,7 @@ class _CallScreenState extends State<CallScreen>
   }
 
   Future<void> _toggleScreenShare() async {
-    if (_state != CallState.connected || _screenShareTransitioning) return;
+    if (_state != CallState.connected || _screenShareTransitioning || _cameraSwitching) return;
     setState(() => _screenShareTransitioning = true);
     final socket = context.read<SocketService>();
     try {
@@ -1572,7 +1572,7 @@ class _CallScreenState extends State<CallScreen>
                                   ? Icons.hourglass_top_rounded
                                   : Icons.flip_camera_android_rounded,
                               label: _cameraSwitching ? 'Switching…' : 'Flip camera',
-                              disabled: !_isVideo || !_mediaStarted || _cameraSwitching,
+                              disabled: !_isVideo || !_mediaStarted || _cameraSwitching || _screenShareTransitioning,
                               onTap: _switchCamera,
                             ),
                           ),
@@ -1588,7 +1588,7 @@ class _CallScreenState extends State<CallScreen>
                                   ? 'Please wait…'
                                   : (_isScreenSharingLocal ? 'Stop sharing' : 'Share screen'),
                               active: _isScreenSharingLocal,
-                              disabled: _screenShareTransitioning || !_mediaStarted,
+                              disabled: _screenShareTransitioning || _cameraSwitching || !_mediaStarted,
                               onTap: _toggleScreenShare,
                             ),
                           ),
@@ -1620,7 +1620,7 @@ class _CallScreenState extends State<CallScreen>
                   icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                   onTap: _toggleMute,
                   active: _muted,
-                  disabled: !_mediaStarted,
+                  disabled: !_mediaStarted || _screenShareTransitioning,
                 ),
                 if (_isVideo)
                   _CallDockButton(
