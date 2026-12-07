@@ -2739,6 +2739,72 @@ class SocketService extends ChangeNotifier {
         ));
       }
 
+      // A server friend_list can briefly omit last-message metadata for an
+      // otherwise valid conversation. Keep the last durable local preview for
+      // peers still present in this authoritative friend snapshot; hidden or
+      // removed peers are never resurrected from cache.
+      try {
+        final serverPeers = <String, Map<String, dynamic>>{};
+        for (final item in list) {
+          final direct = item['username']?.toString().trim() ?? '';
+          final groupId = item['groupId']?.toString().trim() ?? '';
+          final isGroup = item['kind']?.toString().toLowerCase() == 'group' ||
+              (direct.isEmpty && groupId.isNotEmpty);
+          final peer = (direct.isNotEmpty ? direct : groupId).toLowerCase();
+          if (peer.isNotEmpty) serverPeers[peer] = {...item, '_isGroup': isGroup};
+        }
+        final cachedRows = await HybridDbService.getChats();
+        final cachedPeerIds = cachedRows
+            .map((chat) => chat['peerUid']?.toString() ?? '')
+            .where((peer) => peer.isNotEmpty)
+            .toList(growable: false);
+        final cachedUsers = await HybridDbService.getUsers(cachedPeerIds);
+        for (final cached in cachedRows) {
+          final peerUid = cached['peerUid']?.toString().trim() ?? '';
+          final peerKey = peerUid.toLowerCase();
+          if (peerKey.isEmpty ||
+              previews.any((chat) => chat.peerUid.toLowerCase() == peerKey)) {
+            continue;
+          }
+          final serverPeer = serverPeers[peerKey];
+          if (serverPeer == null) continue;
+          final isGroup = serverPeer['_isGroup'] == true;
+          if (!isGroup && _hiddenChatUsernames.contains(peerKey)) continue;
+          final lastTime = DateTime.tryParse(cached['lastTime']?.toString() ?? '') ?? DateTime(2000);
+          final lastMessage = cached['lastMessage']?.toString() ?? '';
+          final lastMessageId = cached['lastMessageId']?.toString() ?? '';
+          if (lastTime.year <= 2000 && lastMessage.isEmpty && lastMessageId.isEmpty) continue;
+          final peerModel = cachedUsers[peerUid] ?? UserModel(
+            uid: peerUid,
+            name: (serverPeer['displayName'] ?? serverPeer['name'] ?? peerUid).toString(),
+            username: peerUid,
+            email: '',
+            bio: serverPeer['bio']?.toString() ?? '',
+            createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+            isOnline: serverPeer['online'] == true,
+            status: serverPeer['presence']?.toString() ?? 'Online',
+            photoUrl: serverPeer['avatarId']?.toString() ?? '',
+          );
+          previews.add(ChatPreview(
+            chatId: cached['chatId']?.toString() ?? peerKey,
+            peerUid: peerUid,
+            peer: peerModel,
+            isGroup: isGroup,
+            lastMessage: lastMessage,
+            lastMessageId: lastMessageId,
+            lastMessageFrom: cached['lastMessageFrom']?.toString() ?? '',
+            lastMessageDeliveredAt: DateTime.tryParse(cached['lastMessageDeliveredAt']?.toString() ?? ''),
+            lastMessageSeenAt: DateTime.tryParse(cached['lastMessageSeenAt']?.toString() ?? ''),
+            lastTime: lastTime,
+            unreadCount: (cached['unreadCount'] as num?)?.toInt() ?? 0,
+            isPinned: cached['isPinned'] == true,
+            isArchived: cached['isArchived'] == true,
+          ));
+        }
+      } catch (error) {
+        debugPrint('[NovynSocket] Local chat preview merge failed: $error');
+      }
+
       // Decrypt the latest encrypted previews before publishing the snapshot.
       // Publishing the placeholder first caused the Chats list to flash
       // "Encrypted message" while each preview was decrypted asynchronously.
