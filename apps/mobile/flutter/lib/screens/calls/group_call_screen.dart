@@ -1342,7 +1342,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                               label: _sharingScreen ? 'Stop sharing' : 'Share screen',
                               onTap: _toggleScreenShare,
                               active: _sharingScreen,
-                              disabled: !widget.isVideo || !canShare,
+                              disabled: !canShare,
                             ),
                           ),
                           const SizedBox(width: 10),
