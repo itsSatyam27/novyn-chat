@@ -684,14 +684,27 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         widget.isVideo ? (_localStream?.id ?? screen.id) : screen.id,
         replacesVideoTrack: widget.isVideo,
       );
-      screen.getVideoTracks().first.onEnded = () => unawaited(_stopScreenShare());
+      screen.getVideoTracks().first.onEnded = () {
+        unawaited(_stopScreenShare().catchError((Object error) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Could not restore call video: ' + error.toString())),
+            );
+          }
+        }));
+      };
       if (mounted) setState(() {});
       _refreshMiniOverlay();
     } catch (error) {
-      await _stopScreenShare();
+      var message = 'Could not share screen: ' + error.toString();
+      try {
+        await _stopScreenShare();
+      } catch (cleanupError) {
+        message += ' Cleanup is still pending: ' + cleanupError.toString();
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share screen: ' + error.toString())),
+          SnackBar(content: Text(message)),
         );
       }
     } finally {
