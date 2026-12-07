@@ -6,7 +6,7 @@ void main() {
   test('App Lock keeps its opaque light page background', () {
     expect(
       AppLockScreen.backgroundColorForBrightness(Brightness.light),
-      const Color(0xFFFFF7F1),
+      const Color(0xFFF7F5FF),
     );
   });
 

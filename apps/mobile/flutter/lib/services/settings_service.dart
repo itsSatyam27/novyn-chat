@@ -1630,7 +1630,12 @@ class SettingsService extends ChangeNotifier {
     if (alertStyles.contains(alertStyle)) _alertStyle = alertStyle;
 
     _notificationTone = stringValue('notificationTone', _notificationTone);
-    _callRingtone = stringValue('callRingtone', _callRingtone);
+    final restoredCallRingtone = stringValue('callRingtone', _callRingtone);
+    // Custom audio is local to the device and is never copied through account
+    // sync. A second device without that file uses the built-in default.
+    _callRingtone = restoredCallRingtone == 'Custom' && _customRingtonePath == null
+        ? 'Binary'
+        : restoredCallRingtone;
     _vibrationPattern = stringValue('vibrationPattern', _vibrationPattern);
     _hapticIntensity = doubleValue('hapticIntensity', _hapticIntensity, 0, 1);
     _hapticNavigation = boolValue('hapticNavigation', _hapticNavigation);

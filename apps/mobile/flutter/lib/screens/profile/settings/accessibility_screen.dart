@@ -70,48 +70,65 @@ class AccessibilityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final level = _fontLevel(settings.fontSize);
-    final fontCardFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFDEDBFF));
-    final highContrastFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFFFE79C));
-    final reduceMotionFill = NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFC6EFDE));
-    const iconFill = Colors.white;
-    final darkInk = Theme.of(context).colorScheme.onSurface;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final page = NovynTheme.pageBg(context);
+    final surface = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    final border = NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8E2F2));
+    final ink = Theme.of(context).colorScheme.onSurface;
+    const lavender = Color(0xFFE2D9FF);
+    const yellow = Color(0xFFFFEAA8);
+    const mint = Color(0xFFD4F1E7);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: page,
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
           children: [
             _ScreenHeader(
               title: 'Accessibility',
               onBack: () => Navigator.maybePop(context),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _sectionHeader(context, 'DISPLAY'),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 17),
-              decoration: _surfaceDecoration(context, fontCardFill),
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: border),
+              ),
               child: Column(
                 children: [
                   Row(
                     children: [
-                      _iconBox(context, Icons.text_fields_rounded, iconFill),
+                      _iconBox(context, Icons.text_fields_rounded, lavender),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          'Font size',
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF211829),
-                          ),
-                        ),
+                        child: Text('Font size', style: TextStyle(
+                          fontSize: 15.5, fontWeight: FontWeight.w700, color: ink)),
                       ),
                       _valuePill(context, '${(settings.fontSize * 100).round()}%'),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+                      decoration: BoxDecoration(
+                        color: dark ? const Color(0xFF292536) : const Color(0xFFF7F3FE),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(
+                        'Hey! Are we still on for today?',
+                        style: TextStyle(color: ink, fontSize: 15 * settings.fontSize,
+                          fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: List.generate(_fontLabels.length, (index) {
                       final selected = level == index;
@@ -143,8 +160,7 @@ class AccessibilityScreen extends StatelessWidget {
               title: 'High contrast',
               value: settings.highContrast,
               onChanged: settings.setHighContrast,
-              fill: highContrastFill,
-              iconFill: iconFill,
+              fill: yellow,
             ),
             const SizedBox(height: 22),
             _sectionHeader(context, 'MOTION'),
@@ -153,43 +169,31 @@ class AccessibilityScreen extends StatelessWidget {
               title: 'Reduce motion',
               value: settings.reduceMotion,
               onChanged: settings.setReduceMotion,
-              fill: reduceMotionFill,
-              iconFill: iconFill,
+              fill: mint,
             ),
             const SizedBox(height: 18),
             Material(
-              color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
-              borderRadius: BorderRadius.circular(24),
+              color: surface,
+              borderRadius: BorderRadius.circular(26),
               child: InkWell(
                 onTap: () {
                   HapticService.vibrate(NovynHapticType.selection);
                   _openAndroidAccessibility(context);
                 },
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(26),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFF211829)),
-                      width: settings.highContrast ? 2 : 1.2,
-                    ),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: border, width: 1.2),
                   ),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _iconBox(context, Icons.open_in_new_rounded, iconFill),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          'Open Android accessibility settings',
-                          style: TextStyle(
-                            color: darkInk,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurface),
+                      Text('Android accessibility settings', style: TextStyle(
+                        color: ink, fontSize: 15, fontWeight: FontWeight.w700)),
+                      const SizedBox(width: 9),
+                      Icon(Icons.open_in_new_rounded, color: ink, size: 18),
                     ],
                   ),
                 ),
@@ -198,14 +202,6 @@ class AccessibilityScreen extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  static BoxDecoration _surfaceDecoration(BuildContext context, Color fill) {
-    return BoxDecoration(
-      color: NovynTheme.settingsCardSurface(context, lightColor: fill),
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5))),
     );
   }
 
@@ -269,11 +265,11 @@ class _FontSizeChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final foreground = colors.onSurface;
-    final selectedForeground = colors.onPrimary;
+    const selectedForeground = Colors.white;
     return Material(
       color: selected
-          ? colors.primary
-          : NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
+          ? const Color(0xFF211728)
+          : NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFFF7F3FE)),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -285,7 +281,7 @@ class _FontSizeChoice extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected
-                  ? colors.primary
+                  ? const Color(0xFF211728)
                   : NovynTheme.settingsCardOutline(
                       context,
                       lightColor: const Color(0xFFE8DED5),
@@ -332,7 +328,6 @@ class _ToggleSurface extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.fill,
-    required this.iconFill,
   });
 
   final IconData icon;
@@ -340,58 +335,51 @@ class _ToggleSurface extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
   final Color fill;
-  final Color iconFill;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      padding: const EdgeInsets.fromLTRB(16, 14, 14, 15),
+    final ink = theme.colorScheme.onSurface;
+    final surface = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       decoration: BoxDecoration(
-        color: NovynTheme.settingsCardSurface(context, lightColor: fill),
+        color: surface,
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5))),
+        border: Border.all(
+          color: NovynTheme.settingsCardOutline(
+            context, lightColor: const Color(0xFFE8E2F2)),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: iconFill,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: const Color(0xFF211829), size: 21),
-              ),
-              const Spacer(),
-              Switch.adaptive(
-                value: value,
-                activeColor: Colors.white,
-                activeTrackColor: theme.colorScheme.primary,
-                inactiveThumbColor: Colors.white,
-                inactiveTrackColor: theme.brightness == Brightness.dark
-                    ? const Color(0xFF454252)
-                    : const Color(0xFFCFCBD4),
-                trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
-                onChanged: (next) {
-                  HapticService.vibrate(NovynHapticType.selection);
-                  onChanged(next);
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            style: TextStyle(
-              color: theme.colorScheme.onSurface,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(13),
             ),
+            child: Icon(icon, color: const Color(0xFF211829), size: 21),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(title, style: TextStyle(
+              color: ink, fontSize: 15.5, fontWeight: FontWeight.w700)),
+          ),
+          Switch.adaptive(
+            value: value,
+            activeColor: Colors.white,
+            activeTrackColor: const Color(0xFFF05A16),
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor: theme.brightness == Brightness.dark
+                ? const Color(0xFF454252)
+                : const Color(0xFFCFC8E6),
+            trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
+            onChanged: (next) {
+              HapticService.vibrate(NovynHapticType.selection);
+              onChanged(next);
+            },
           ),
         ],
       ),

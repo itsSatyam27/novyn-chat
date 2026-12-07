@@ -17,7 +17,7 @@ class AppLockScreen extends StatefulWidget {
   static Color backgroundColorForBrightness(Brightness brightness) =>
       brightness == Brightness.dark
           ? const Color(0xFF15131C)
-          : const Color(0xFFFFF7F1);
+          : const Color(0xFFF7F5FF);
 
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
@@ -305,7 +305,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
     final keySurface = isDark ? const Color(0xFF252231) : Colors.white;
     final keyBorder = isDark ? const Color(0xFF40394A) : const Color(0xFFE9E1DA);
     final backspaceSurface =
-        isDark ? const Color(0xFF342D36) : const Color(0xFFF0E8E0);
+        isDark ? const Color(0xFF342D36) : Colors.transparent;
     final error = theme.colorScheme.error;
 
     final message = pinUnavailable
@@ -329,11 +329,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
             final contentWidth = (constraints.maxWidth - 40)
                 .clamp(280.0, 440.0)
                 .toDouble();
-            final keyWidth = (contentWidth - (_keyGap * 2)) / 3;
-            final keyHeight =
-                (keyWidth * 0.64).clamp(62.0, 78.0).toDouble();
-            final slotWidth =
-                (constraints.maxWidth * 0.14).clamp(48.0, 60.0).toDouble();
+            final keyDiameter =
+                ((contentWidth - (_keyGap * 4)) / 3).clamp(64.0, 90.0).toDouble();
             final topSpacing =
                 (constraints.maxHeight * 0.055).clamp(18.0, 42.0).toDouble();
 
@@ -349,29 +346,32 @@ class _AppLockScreenState extends State<AppLockScreen> {
                         width: 88,
                         height: 88,
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: isDark ? 0.20 : 0.17),
-                          borderRadius: BorderRadius.circular(27),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.60),
-                            width: 1.5,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              accent,
+                              Color.lerp(accent, Colors.black, isDark ? .06 : .12)!,
+                            ],
                           ),
+                          borderRadius: BorderRadius.circular(27),
                           boxShadow: [
                             BoxShadow(
-                              color: accent.withValues(alpha: 0.10),
-                              blurRadius: 20,
-                              offset: const Offset(0, 7),
+                              color: accent.withValues(alpha: 0.22),
+                              blurRadius: 28,
+                              offset: const Offset(0, 10),
                             ),
                           ],
                         ),
-                        child: Icon(
+                        child: const Icon(
                           Icons.lock_outline_rounded,
-                          color: accent,
-                          size: 34,
+                          color: Colors.white,
+                          size: 36,
                         ),
                       ),
                       const SizedBox(height: 22),
                       Text(
-                        'Enter Secure PIN',
+                        'Enter secure PIN',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
@@ -381,13 +381,12 @@ class _AppLockScreenState extends State<AppLockScreen> {
                           color: ink,
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 22),
                       _buildPinSlots(
                         accent: accent,
                         error: error,
                         neutralBorder: keyBorder,
                         ink: ink,
-                        slotWidth: slotWidth,
                         isDark: isDark,
                       ),
                       if (message != null) ...[
@@ -404,8 +403,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
                       SizedBox(
                         width: contentWidth,
                         child: _buildNumPad(
-                          keyWidth: keyWidth,
-                          keyHeight: keyHeight,
+                          keyWidth: keyDiameter,
+                          keyHeight: keyDiameter,
                           disabled: disabled,
                           accent: accent,
                           keySurface: keySurface,
@@ -460,50 +459,43 @@ class _AppLockScreenState extends State<AppLockScreen> {
     required Color error,
     required Color neutralBorder,
     required Color ink,
-    required double slotWidth,
     required bool isDark,
   }) {
     final failed = _showFailedPin;
-    final spacing = 12.0;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(_pinLength, (index) {
         final filled = failed || index < _inputPin.length;
-        final active = !failed && index == _inputPin.length;
-        final borderColor = failed
-            ? error
-            : active
-                ? accent
-                : neutralBorder;
         return Padding(
-          padding: EdgeInsets.only(right: index == _pinLength - 1 ? 0 : spacing),
+          padding: EdgeInsets.only(
+            right: index == _pinLength - 1 ? 0 : 18,
+          ),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
-            width: slotWidth,
-            height: 58,
+            width: 15,
+            height: 15,
             decoration: BoxDecoration(
               color: filled
-                  ? (failed
-                      ? error.withValues(alpha: isDark ? 0.16 : 0.08)
-                      : accent.withValues(alpha: isDark ? 0.18 : 0.08))
-                  : (isDark ? const Color(0xFF211E2A) : Colors.white),
-              borderRadius: BorderRadius.circular(18),
+                  ? (failed ? error : ink)
+                  : Colors.transparent,
+              shape: BoxShape.circle,
               border: Border.all(
-                color: borderColor,
-                width: active || failed ? 1.8 : 1.4,
+                color: failed
+                    ? error
+                    : filled
+                        ? (isDark ? ink : const Color(0xFF211829))
+                        : neutralBorder,
+                width: filled ? 1 : 1.8,
               ),
-            ),
-            child: Center(
-              child: filled
-                  ? Container(
-                      width: 13,
-                      height: 13,
-                      decoration: BoxDecoration(
-                        color: failed ? ink : accent,
-                        shape: BoxShape.circle,
+              boxShadow: filled && !failed
+                  ? [
+                      BoxShadow(
+                        color: ink.withValues(alpha: .08),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
                       ),
-                    )
+                    ]
                   : null,
             ),
           ),
@@ -561,6 +553,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }) {
     Widget numberRow(List<String> values) {
       return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           for (var index = 0; index < values.length; index++) ...[
             if (index > 0) const SizedBox(width: _keyGap),
@@ -598,6 +591,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
     );
   }
 
+  bool isDarkBackground(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
   Widget _buildNumButton(
     String value, {
     required bool disabled,
@@ -611,28 +607,25 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }) {
     final isBiometric = value == 'biometric';
     final isBackspace = value == 'backspace';
-    final isNumber = !isBiometric && !isBackspace;
     final buttonDisabled = isBiometric
         ? !_biometricAvailable || _isAuthenticating || _recovering
         : disabled;
     final background = isBiometric
-        ? accent.withValues(alpha: 0.18)
+        ? accent.withValues(alpha: isDarkBackground(context) ? .22 : .16)
         : isBackspace
             ? backspaceSurface
             : keySurface;
-    final borderColor = isBiometric
-        ? accent.withValues(alpha: 0.20)
-        : isBackspace
-            ? Colors.transparent
-            : keyBorder;
+    final borderColor = isBiometric || isBackspace
+        ? Colors.transparent
+        : keyBorder;
 
     return Opacity(
       opacity: buttonDisabled ? 0.48 : 1,
       child: Material(
         color: background,
-        borderRadius: BorderRadius.circular(22),
+        shape: const CircleBorder(),
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
+          customBorder: const CircleBorder(),
           onTap: buttonDisabled
               ? null
               : () {
@@ -649,11 +642,20 @@ class _AppLockScreenState extends State<AppLockScreen> {
             height: keyHeight,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: borderColor, width: 1.4),
+              shape: BoxShape.circle,
+              border: Border.all(color: borderColor, width: 1.2),
+              boxShadow: !isBiometric && !isBackspace
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: .035),
+                        blurRadius: 9,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
             ),
             child: isBiometric
-                ? Icon(Icons.fingerprint_rounded, color: accent, size: 27)
+                ? Icon(Icons.fingerprint_rounded, color: accent, size: 28)
                 : isBackspace
                     ? Icon(Icons.backspace_outlined, color: ink, size: 21)
                     : Text(
