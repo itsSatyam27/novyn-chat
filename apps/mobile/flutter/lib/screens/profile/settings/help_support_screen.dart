@@ -266,7 +266,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   Widget _header(Color ink, Color border) => Padding(
-    padding: const EdgeInsets.only(top: 6, bottom: 16),
+    padding: const EdgeInsets.only(top: 6, bottom: 13),
     child: Row(
       children: [
         Material(
@@ -290,7 +290,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         Text(
           'Help & Support',
           style: TextStyle(
-            fontSize: 20,
+            fontSize: 19,
             fontWeight: FontWeight.w800,
             color: ink,
             letterSpacing: -.45,
@@ -717,10 +717,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   onPressed: () => _openIssues(),
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
                   label: const Text('Open support page',
-                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF211728),
-                    foregroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: const StadiumBorder(),
                   ),
                 ),
