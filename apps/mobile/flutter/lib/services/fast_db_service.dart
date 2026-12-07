@@ -326,6 +326,30 @@ class FastDbService {
     _databaseFileName = nextName;
   }
 
+  /// Copy the active account's indexed database when its username changes.
+  /// The source file is retained as a recovery copy; an existing destination is
+  /// never overwritten.
+  static Future<void> renameAccount(String oldUsername, String newUsername) async {
+    final oldOwner = oldUsername.trim().toLowerCase();
+    final newOwner = newUsername.trim().toLowerCase();
+    if (oldOwner.isEmpty || newOwner.isEmpty || oldOwner == newOwner) return;
+    final oldSuffix = base64Url.encode(utf8.encode(oldOwner)).replaceAll('=', '');
+    final newSuffix = base64Url.encode(utf8.encode(newOwner)).replaceAll('=', '');
+    final oldName = 'novyn_fast_$oldSuffix.db';
+    final newName = 'novyn_fast_$newSuffix.db';
+    if (_databaseFileName != oldName && _databaseFileName != newName) {
+      throw StateError('The active indexed database does not match the old username.');
+    }
+    await close();
+    final folder = await getApplicationDocumentsDirectory();
+    final oldFile = File(p.join(folder.path, oldName));
+    final newFile = File(p.join(folder.path, newName));
+    if (!await newFile.exists() && await oldFile.exists()) {
+      await oldFile.copy(newFile.path);
+    }
+    _databaseFileName = newName;
+  }
+
   static Future<FastDatabase> get database async {
     _db ??= FastDatabase();
     return _db!;
