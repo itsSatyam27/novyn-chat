@@ -2741,10 +2741,9 @@ class SocketService extends ChangeNotifier {
         ));
       }
 
-      // A server friend_list can briefly omit last-message metadata for an
-      // otherwise valid conversation. Keep the last durable local preview for
-      // peers still present in this authoritative friend snapshot; hidden or
-      // removed peers are never resurrected from cache.
+      // A server friend_list can briefly omit conversations (including
+      // non-friend message threads) or their last-message metadata. Keep durable
+      // local previews unless the user explicitly hid that chat.
       try {
         final serverPeers = <String, Map<String, dynamic>>{};
         for (final item in list) {
