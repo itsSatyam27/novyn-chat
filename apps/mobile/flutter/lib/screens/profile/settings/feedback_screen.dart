@@ -172,8 +172,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 child: FilledButton(
                   onPressed: () => Navigator.pop(sheetContext),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF211728),
-                    foregroundColor: Colors.white,
+                    backgroundColor: Theme.of(sheetContext).colorScheme.primary,
+                    foregroundColor: Theme.of(sheetContext).colorScheme.onPrimary,
                     shape: const StadiumBorder(),
                   ),
                   child: const Text(
