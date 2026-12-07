@@ -499,75 +499,141 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFF5F1FF);
-    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF1D1B2B);
-    final muted = dark ? const Color(0xFFC4C1DD) : const Color(0xFF777487);
+    final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFF8F6FF);
+    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D35);
+    final muted = dark ? const Color(0xFFC4C1DD) : const Color(0xFF77718F);
     final surface = dark ? const Color(0xFF171622) : Colors.white;
-    final border = dark ? const Color(0xFF39345F) : const Color(0xFFE5DFFF);
-    final colors = Theme.of(context).colorScheme;
-    final primary = colors.primary;
-    final onPrimary = colors.onPrimary;
+    final border = dark ? const Color(0xFF39345F) : const Color(0xFFE6E0F3);
+    final primary = Theme.of(context).colorScheme.primary;
     final updateNotes = _displayReleaseNotes();
-    final activeDownload = !_ready &&
-        (_downloading || _paused || _updateService.hasPartialDownload);
+    final activeDownload = !_ready && (_downloading || _paused || _updateService.hasPartialDownload);
+    final hasError = !_checking && _status != null &&
+        !_status!.toLowerCase().contains('up to date');
+    final statusSubtitle = _installing
+        ? "Please don't close Novyn"
+        : _available
+            ? '${_releaseName ?? 'New version'} · ${((_apkSize ?? _updateService.expectedBytes) / 1000000).toStringAsFixed(1)} MB'
+            : _downloading
+                ? (_releaseName ?? 'Downloading update')
+                : _checking
+                    ? 'Looking for the latest version'
+                    : hasError ? _status! : _lastCheckedLabel();
+
+    Future<void> Function()? updateAction;
+    String updateLabel;
+    IconData updateIcon;
+    if (activeDownload) {
+      updateAction = _paused ? _downloadUpdate : _pauseUpdate;
+      updateLabel = _paused ? 'Resume download' : 'Pause download';
+      updateIcon = _paused ? Icons.play_arrow_rounded : Icons.pause_rounded;
+    } else if (_ready) {
+      updateAction = _installing ? null : _installUpdate;
+      updateLabel = 'Install update';
+      updateIcon = Icons.install_mobile_rounded;
+    } else if (_available) {
+      updateAction = _checking ? null : _downloadUpdate;
+      updateLabel = _updateService.hasPartialDownload ? 'Resume download' : 'Download update';
+      updateIcon = Icons.download_rounded;
+    } else {
+      updateAction = (_checking || _installing) ? null : _checkForUpdates;
+      updateLabel = _checking ? 'Checking for updates...' : 'Check for updates';
+      updateIcon = Icons.refresh_rounded;
+    }
+
+    Widget aboutLink({
+      required IconData icon,
+      required Color tint,
+      required String title,
+      required VoidCallback onTap,
+    }) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: dark ? tint.withValues(alpha: .18) : tint,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icon,
+                      color: dark ? const Color(0xFFEDE9FF) : const Color(0xFF211D35),
+                      size: 20),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(title, style: TextStyle(
+                    color: ink, fontSize: 15, fontWeight: FontWeight.w600,
+                    letterSpacing: -.15)),
+                ),
+                Icon(Icons.chevron_right_rounded, color: muted, size: 23),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: pageBg,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          children: [
+            Row(
+              children: [
                 Material(
                   color: surface,
-                  borderRadius: BorderRadius.circular(14),
+                  shape: const CircleBorder(),
                   child: InkWell(
+                    customBorder: const CircleBorder(),
                     onTap: () => Navigator.of(context).maybePop(),
-                    borderRadius: BorderRadius.circular(14),
                     child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: border),
-                      ),
-                      child: Icon(Icons.arrow_back_rounded, color: ink, size: 20),
+                      width: 54, height: 54,
+                      decoration: BoxDecoration(shape: BoxShape.circle,
+                        border: Border.all(color: border)),
+                      child: Icon(Icons.arrow_back_rounded, color: ink, size: 23),
                     ),
                   ),
                 ),
-                Expanded(
-                  child: Center(
-                    child: Text('About Novyn', style: TextStyle(color: ink,
-                      fontSize: 17, letterSpacing: -.3, fontWeight: FontWeight.w800)),
-                  ),
+                const SizedBox(width: 16),
+                Text('About', style: TextStyle(color: ink, fontSize: 25,
+                  letterSpacing: -.6, fontWeight: FontWeight.w800)),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? const [Color(0xFF5140A9), Color(0xFF30266F)]
+                      : [primary, Color.lerp(primary, const Color(0xFF3923B4), .42)!],
                 ),
-                const SizedBox(width: 42),
-              ]),
-              const SizedBox(height: 12),
-              Center(
-                child: Column(children: [
+                borderRadius: BorderRadius.circular(34),
+                boxShadow: [BoxShadow(color: primary.withValues(alpha: .22),
+                  blurRadius: 24, offset: const Offset(0, 10))],
+              ),
+              child: Column(
+                children: [
                   Container(
-                    width: 76,
-                    height: 76,
+                    width: 88, height: 88,
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: border.withValues(alpha: 0.8),
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: primary.withValues(alpha: .15),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
+                      color: Colors.white.withValues(alpha: .13),
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: Colors.white.withValues(alpha: .35), width: 1.4),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18.5),
+                      borderRadius: BorderRadius.circular(18),
                       child: Image.asset(
                         'assets/icons/app_icon.png',
                         width: 76,
@@ -577,382 +643,151 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text('Novyn', style: TextStyle(color: ink, fontSize: 26,
-                    letterSpacing: -.6, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 12),
+                  const Text('Novyn', style: TextStyle(color: Colors.white,
+                    fontSize: 29, fontWeight: FontWeight.w900, letterSpacing: -.7)),
                   const SizedBox(height: 2),
-                  Text('Your space, your people.',
-                    style: TextStyle(color: muted, fontSize: 13.5,
-                      fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 10),
+                  Text('Your space, your people.', style: TextStyle(
+                    color: Colors.white.withValues(alpha: .84), fontSize: 14,
+                    fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
                     decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: border),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x06000000),
-                          blurRadius: 6,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
+                      color: Colors.white.withValues(alpha: .15),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: Colors.white.withValues(alpha: .18)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF10B981),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
+                        Icon(_checking ? Icons.sync_rounded :
+                          hasError ? Icons.error_outline_rounded : Icons.check_rounded,
+                          size: 16, color: Colors.white),
                         const SizedBox(width: 7),
-                        Text(_cleanDisplayVersion,
-                          style: TextStyle(color: ink, fontSize: 12.5,
-                            fontWeight: FontWeight.w700)),
+                        Flexible(
+                          child: Text(
+                            _checking ? 'Checking for updates' :
+                            hasError ? 'Update check needs attention' :
+                            _available ? 'A new update is available' :
+                            _ready ? 'Update downloaded' : 'You’re up to date · just now',
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: 12.5,
+                              fontWeight: FontWeight.w700)),
+                        ),
                       ],
                     ),
                   ),
-                ]),
+                  if (activeDownload) ...[
+                    const SizedBox(height: 16),
+                    _LiquidDownloadProgress(
+                      progress: _downloadProgress,
+                      downloadedBytes: _updateService.downloadedBytes,
+                      totalBytes: _apkSize ?? _updateService.expectedBytes,
+                      speedBytesPerSecond: _downloadSpeedBytesPerSecond,
+                      paused: _paused, primary: Colors.white, muted: Colors.white70),
+                  ] else if (hasError) ...[
+                    const SizedBox(height: 10),
+                    Text(statusSubtitle, textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white.withValues(alpha: .88),
+                        fontSize: 12, height: 1.35)),
+                  ] else if (_available) ...[
+                    const SizedBox(height: 10),
+                    Text(statusSubtitle, textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white.withValues(alpha: .88), fontSize: 12)),
+                    ...updateNotes.take(2).map((note) => Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('• $note', textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 11.5)),
+                    )),
+                  ],
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity, height: 54,
+                    child: FilledButton.icon(
+                      onPressed: updateAction,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF4535B3),
+                        disabledBackgroundColor: Colors.white.withValues(alpha: .65),
+                        shape: const StadiumBorder()),
+                      icon: _checking
+                          ? const SizedBox(width: 17, height: 17,
+                              child: CircularProgressIndicator(strokeWidth: 2,
+                                color: Color(0xFF4535B3)))
+                          : Icon(updateIcon, size: 19),
+                      label: Text(updateLabel, style: const TextStyle(
+                        fontSize: 14.5, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  if (activeDownload) ...[
+                    const SizedBox(height: 8),
+                    TextButton(onPressed: _cancelUpdate,
+                      child: const Text('Cancel download', style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700))),
+                  ],
+                ],
               ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: border.withValues(alpha: .65)),
-                  boxShadow: const [BoxShadow(
-                    color: Color(0x0D5038A0), blurRadius: 16,
-                    offset: Offset(0, 5))],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: (_checking || _installing)
-                              ? (dark ? const Color(0xFF28234B) : const Color(0xFFEDE7FF))
-                              : (_available || activeDownload || _ready)
-                                  ? (dark ? const Color(0xFF28234B) : const Color(0xFFEDE7FF))
-                                  : (!_checking && _status != null && !_status!.toLowerCase().contains('up to date'))
-                                      ? (dark ? const Color(0xFF381F23) : const Color(0xFFFEECEE))
-                                      : (dark ? const Color(0xFF1B3324) : const Color(0xFFE8F7EE)),
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        child: (_checking || _installing)
-                            ? Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: primary,
-                                  ),
-                                ),
-                              )
-                            : (_available || activeDownload || _ready)
-                                ? Icon(
-                                    Icons.download_rounded,
-                                    color: primary,
-                                    size: 24,
-                                  )
-                                : (!_checking && _status != null && !_status!.toLowerCase().contains('up to date'))
-                                    ? const Icon(
-                                        Icons.error_outline_rounded,
-                                        color: Color(0xFFDC2626),
-                                        size: 24,
-                                      )
-                                    : const Icon(
-                                        Icons.check_rounded,
-                                        color: Color(0xFF16A34A),
-                                        size: 24,
-                                      ),
+            ),
+            const SizedBox(height: 14),
+            _buildDetailsCard(context, surface, border, ink, muted),
+            const SizedBox(height: 14),
+            Container(
+              decoration: BoxDecoration(color: surface,
+                borderRadius: BorderRadius.circular(25),
+                border: Border.all(color: border.withValues(alpha: .8))),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  aboutLink(icon: Icons.share_outlined, tint: const Color(0xFFE2D9FF),
+                    title: 'Share Novyn', onTap: _shareNovyn),
+                  Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
+                  aboutLink(icon: Icons.auto_awesome_rounded, tint: const Color(0xFFFFEAA8),
+                    title: "What's new", onTap: _showWhatsNewSheet),
+                  Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
+                  aboutLink(icon: Icons.shield_outlined, tint: const Color(0xFFD4F1E5),
+                    title: 'Privacy policy',
+                    onTap: () => _openLegalLink('https://chat-novyn.web.app/privacy.html')),
+                  Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
+                  aboutLink(icon: Icons.description_outlined, tint: const Color(0xFFD7E4FF),
+                    title: 'Terms',
+                    onTap: () => _openLegalLink('https://chat-novyn.web.app/terms.html')),
+                  Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
+                  aboutLink(icon: Icons.help_outline_rounded, tint: const Color(0xFFFFD8E8),
+                    title: 'Support',
+                    onTap: () => _openLegalLink('https://chat-novyn.web.app/support.html')),
+                ],
+              ),
+            ),
+            const SizedBox(height: 25),
+            Center(
+              child: Column(
+                children: [
+                  Text.rich(
+                    key: const ValueKey('about-credit-footer'),
+                    TextSpan(children: [
+                      const TextSpan(text: 'Made with ', style: TextStyle(
+                        fontFamily: 'PlaywriteFRTrad', fontSize: 17,
+                        fontWeight: FontWeight.w500, color: Color(0xFF5143CF))),
+                      const WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(padding: EdgeInsets.symmetric(horizontal: 3),
+                          child: Text('💜', style: TextStyle(fontSize: 14))),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _checking ? 'Checking for updates' :
-                                _installing ? 'Installing update...' :
-                                  _ready ? 'Update downloaded' :
-                                    _paused ? 'Download paused' :
-                                      _downloading ? 'Downloading update' :
-                                        _available ? 'Update available' :
-                                          (!_checking && _status != null &&
-                                            !_status!.toLowerCase().contains('up to date')
-                                            ? 'Could not check for updates' : 'You are up to date'),
-                              style: TextStyle(color: ink, fontSize: 16,
-                                letterSpacing: -.2, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 3),
-                            Text(
-                              _installing
-                                  ? "Please don't close Novyn"
-                                  : _available
-                                      ? '${_releaseName ?? 'Beta v1.1'} · ${((_apkSize ?? _updateService.expectedBytes) / 1000000).toStringAsFixed(1)} MB'
-                                      : _downloading
-                                          ? (_releaseName ?? 'Beta v1.1')
-                                          : _checking
-                                              ? 'Looking for the latest version'
-                                              : (!_available && _status != null && !_status!.toLowerCase().contains('up to date')
-                                                  ? _status!
-                                                  : _lastCheckedLabel()),
-                              style: TextStyle(color: muted, fontSize: 12.5,
-                                fontWeight: FontWeight.w500)),
-                          ],
-                        ),
-                      ),
+                      const TextSpan(text: ' by Team Novyn', style: TextStyle(
+                        fontFamily: 'PlaywriteFRTrad', fontSize: 17,
+                        fontWeight: FontWeight.w500, color: Color(0xFF5143CF))),
                     ]),
-                    if (activeDownload) ...[
-                      const SizedBox(height: 12),
-                      _LiquidDownloadProgress(
-                        progress: _downloadProgress,
-                        downloadedBytes: _updateService.downloadedBytes,
-                        totalBytes: _apkSize ?? _updateService.expectedBytes,
-                        speedBytesPerSecond: _downloadSpeedBytesPerSecond,
-                        paused: _paused,
-                        primary: primary,
-                        muted: muted,
-                      ),
-                      const SizedBox(height: 12),
-                    ] else if (_ready) ...[
-                      const SizedBox(height: 10),
-                      Text('Your update is verified and ready to install.',
-                        style: TextStyle(color: muted, fontSize: 13, height: 1.35)),
-                      const SizedBox(height: 12),
-                    ] else if (_status != null && !_checking && !_available) ...[
-                      const SizedBox(height: 10),
-                      Text(_status!, style: TextStyle(color: muted,
-                        fontSize: 12.5, height: 1.35)),
-                    ],
-                    if (activeDownload) ...[
-                      Row(children: [
-                        Expanded(
-                          child: _updateAction(
-                            label: _paused ? 'Resume' : 'Pause',
-                            icon: _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                            background: const Color(0xFFEDE7FF),
-                            foreground: const Color(0xFF6542E8),
-                            onTap: _paused ? _downloadUpdate : _pauseUpdate,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _updateAction(
-                            label: 'Cancel',
-                            icon: Icons.close_rounded,
-                            background: const Color(0xFFFFEBEC),
-                            foreground: const Color(0xFFD22B3A),
-                            onTap: _cancelUpdate,
-                          ),
-                        ),
-                      ]),
-                    ] else if (_ready) ...[
-                      _primaryUpdateButton(
-                        label: 'Install update',
-                        icon: Icons.install_mobile_rounded,
-                        onTap: _installing ? null : _installUpdate,
-                      ),
-                    ] else if (_available) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                        decoration: BoxDecoration(
-                          color: dark ? const Color(0xFF242037) : const Color(0xFFF6F3FC),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('WHAT’S NEW', style: TextStyle(
-                              color: muted, fontSize: 10.5,
-                              letterSpacing: .8, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 5),
-                            ...updateNotes.map((note) => Padding(
-                              padding: const EdgeInsets.only(top: 3),
-                              child: _UpdateNote(text: note),
-                            )),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      _primaryUpdateButton(
-                        label: _updateService.hasPartialDownload ? 'Resume download' : 'Download update',
-                        icon: Icons.download_rounded,
-                        onTap: _checking ? null : _downloadUpdate,
-                      ),
-                      const SizedBox(height: 10),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        child: Text('Later', style: TextStyle(color: muted,
-                          fontSize: 13.5, fontWeight: FontWeight.w700)),
-                      ),
-                    ] else ...[
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        height: 44,
-                        child: Material(
-                          color: surface,
-                          borderRadius: BorderRadius.circular(22),
-                          child: InkWell(
-                            onTap: (_checking || _installing) ? null : _checkForUpdates,
-                            borderRadius: BorderRadius.circular(22),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(22),
-                                border: Border.all(color: border),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  if (_checking)
-                                    SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: primary,
-                                      ),
-                                    )
-                                  else
-                                    Icon(
-                                      Icons.refresh_rounded,
-                                      color: _installing ? muted.withValues(alpha: .5) : ink,
-                                      size: 18,
-                                    ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    _checking ? 'Checking for updates...' : 'Check for updates',
-                                    style: TextStyle(
-                                      color: _installing ? muted.withValues(alpha: .5) : ink,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (_status != null && (_available || _ready)) ...[
-                      const SizedBox(height: 8),
-                      Text(_status!, textAlign: TextAlign.center,
-                        style: TextStyle(color: muted, fontSize: 11.5, height: 1.3)),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              _buildDetailsCard(context, surface, border, ink, muted),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: ElevatedButton.icon(
-                        onPressed: _shareNovyn,
-                        icon: Icon(Icons.share_outlined, size: 18, color: onPrimary),
-                        label: Text('Share Novyn', style: TextStyle(color: onPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primary,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                      ),
-                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: OutlinedButton.icon(
-                        onPressed: _showWhatsNewSheet,
-                        icon: Icon(Icons.auto_awesome_rounded, size: 18, color: primary),
-                        label: Text("What's new", style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w700)),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: surface,
-                          side: BorderSide(color: border),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 6),
+                  Text('© 2026 Novyn. All rights reserved.',
+                    style: TextStyle(color: muted.withValues(alpha: .8),
+                      fontSize: 12, fontWeight: FontWeight.w500)),
                 ],
               ),
-              const SizedBox(height: 22),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _legalLink('Privacy Policy', 'https://chat-novyn.web.app/privacy.html'),
-                  const SizedBox(width: 14),
-                  _legalLink('Terms', 'https://chat-novyn.web.app/terms.html'),
-                  const SizedBox(width: 14),
-                  _legalLink('Support', 'https://chat-novyn.web.app/support.html'),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Center(
-                child: Column(
-                  children: [
-                    Text.rich(
-                      key: const ValueKey('about-credit-footer'),
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'Made with ',
-                            style: const TextStyle(
-                              fontFamily: 'PlaywriteFRTrad',
-                              fontSize: 27,
-                              fontWeight: FontWeight.w400,
-                              color: Color(0xFF7048F8),
-                            ),
-                          ),
-                          const WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 4),
-                              child: Text('💜', style: TextStyle(fontSize: 19)),
-                            ),
-                          ),
-                          TextSpan(
-                            text: ' by Team Novyn',
-                            style: const TextStyle(
-                              fontFamily: 'PlaywriteFRTrad',
-                              fontSize: 27,
-                              fontWeight: FontWeight.w400,
-                              color: Color(0xFF7048F8),
-                            ),
-                          ),
-                        ],
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '© 2026 Novyn. All rights reserved.',
-                      style: TextStyle(
-                        color: muted.withValues(alpha: 0.8),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -990,33 +825,40 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
   }
 
   Widget _buildDetailsCard(BuildContext context, Color surface, Color border, Color ink, Color muted) {
-    final rawVersion = (_packageVersion ?? '').split('+').first.trim();
-    final displayPackageVersion = rawVersion.split('-').first.trim();
-    final buildStr = _installedBuild > 0
-        ? '${displayPackageVersion.isEmpty ? 'Build' : displayPackageVersion} ($_installedBuild)'
-        : 'Unavailable';
-    return Container(
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
+    final build = _installedBuild > 0 ? _installedBuild.toString() : '—';
+    final items = <(String, String)>[
+      ('VERSION', _cleanDisplayVersion),
+      ('BUILD', build),
+      ('RELEASED', _installedReleaseDateLabel()),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i != 0) const SizedBox(width: 8),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(11, 11, 9, 12),
+              decoration: BoxDecoration(color: surface,
+                borderRadius: BorderRadius.circular(19),
+                border: Border.all(color: border.withValues(alpha: .8))),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(items[i].$1, maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: muted, fontSize: 10,
+                      fontWeight: FontWeight.w800, letterSpacing: .7)),
+                  const SizedBox(height: 5),
+                  Text(items[i].$2, maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: ink, fontSize: 12.5,
+                      fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ),
           ),
         ],
-      ),
-      child: Column(
-        children: [
-          _detailRow('App version', _cleanDisplayVersion, ink, muted),
-          Divider(height: 1, thickness: 1, color: border.withValues(alpha: 0.6)),
-          _detailRow('Build number', buildStr, ink, muted),
-          Divider(height: 1, thickness: 1, color: border.withValues(alpha: 0.6)),
-          _detailRow('Release date', _installedReleaseDateLabel(), ink, muted),
-        ],
-      ),
+      ],
     );
   }
 
