@@ -2896,7 +2896,7 @@ class NotificationService {
               final customPath = _settings?.customRingtonePath;
               ringtoneSource = customPath != null && await File(customPath).exists()
                   ? DeviceFileSource(customPath)
-                  : const AssetSource('audio/ringtone.mp3');
+                  : AssetSource('audio/ringtone.mp3');
             } else {
               final asset = switch (ringtoneName) {
                 'Classic' => 'audio/call_ring.mp3',
