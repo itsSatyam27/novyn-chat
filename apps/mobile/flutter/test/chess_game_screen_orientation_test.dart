@@ -60,7 +60,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const ValueKey('chess-practice-portrait-layout')), findsOneWidget);
-    expect(find.text('Chess · 1v1 Online'), findsOneWidget);
+    expect(find.text('Chess · Practice'), findsOneWidget);
     expect(find.text('Chess Bot'), findsOneWidget);
     expect(find.text('You · White'), findsOneWidget);
     expect(find.text('Rotate your phone to play Chess'), findsNothing);
