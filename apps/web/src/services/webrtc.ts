@@ -405,6 +405,7 @@ export class WebRTCManager {
     }
 
     try {
+      replacementTrack.enabled = this.cameraTrack?.enabled ?? true;
       await sender.replaceTrack(replacementTrack);
       localStream.addTrack(replacementTrack);
       this.cameraTrack = replacementTrack;
