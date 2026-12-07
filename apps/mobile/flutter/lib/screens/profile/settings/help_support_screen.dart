@@ -341,13 +341,19 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     bool external = false,
     required Color ink,
   }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: Material(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(24),
+        color: dark ? const Color(0xFF211F2A) : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(
+            color: dark ? const Color(0xFF3B374C) : const Color(0xFFE8E3F1),
+          ),
+        ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(22),
           child: SizedBox(
             height: 82,
             child: Stack(
@@ -356,7 +362,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   Positioned(
                     top: 8,
                     right: 8,
-                    child: Icon(Icons.open_in_new_rounded, color: ink.withValues(alpha: .65), size: 12),
+                    child: Icon(Icons.open_in_new_rounded,
+                        color: ink.withValues(alpha: .55), size: 12),
                   ),
                 Center(
                   child: Column(
@@ -364,11 +371,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     children: [
                       Container(
                         width: 42,
-                        height: 42,
-                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                        child: Icon(icon, color: iconColor, size: 21),
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: dark ? cardColor.withValues(alpha: .2) : cardColor,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(icon, color: iconColor, size: 20),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 6),
                       Text(
                         title,
                         textAlign: TextAlign.center,
