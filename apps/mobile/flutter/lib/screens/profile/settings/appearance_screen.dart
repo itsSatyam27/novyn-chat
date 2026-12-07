@@ -179,36 +179,38 @@ class AppearanceScreen extends StatelessWidget {
 
             // QUICK CUSTOMIZATION Section
             _sectionHeader('QUICK CUSTOMIZATION'),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.42,
+            _groupedCard(
+              context,
               children: [
-                _QuickCustomizationCard(
+                _AppearanceChoiceRow(
                   title: 'Quick toggles',
                   value: '$quickToggleCount/4',
                   icon: Icons.grid_view_rounded,
-                  onTap: () => showQuickToggleCustomizationSheet(context, accountKey: username),
+                  iconBackground: const Color(0xFFDEDBFF),
+                  onTap: () => showQuickToggleCustomizationSheet(
+                    context,
+                    accountKey: username,
+                  ),
                 ),
-                _QuickCustomizationCard(
+                _AppearanceChoiceRow(
                   title: 'Dock style',
                   value: currentDockStyle,
                   icon: Icons.phone_android_rounded,
+                  iconBackground: const Color(0xFFCEDFFF),
                   onTap: () => showDockStyleSheet(context),
                 ),
-                _QuickCustomizationCard(
+                _AppearanceChoiceRow(
                   title: 'Alert style',
                   value: currentAlertStyle,
                   icon: Icons.notifications_none_rounded,
+                  iconBackground: const Color(0xFFF7D3DE),
                   onTap: () => showAlertStyleSheet(context),
                 ),
-                _QuickCustomizationCard(
+                _AppearanceChoiceRow(
                   title: 'Minimized call',
                   value: currentCallStyle,
                   icon: Icons.call_rounded,
+                  iconBackground: const Color(0xFFC6EFDE),
                   onTap: () => showMinimizedCallStyleSheet(context),
                 ),
               ],
@@ -384,74 +386,63 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
-class _QuickCustomizationCard extends StatelessWidget {
-  const _QuickCustomizationCard({
+class _AppearanceChoiceRow extends StatelessWidget {
+  const _AppearanceChoiceRow({
     required this.title,
     required this.value,
     required this.icon,
+    required this.iconBackground,
     required this.onTap,
   });
 
   final String title;
   final String value;
   final IconData icon;
+  final Color iconBackground;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final lightTileSurface = switch (title) {
-      'Quick toggles' => const Color(0xFFDEDBFF),
-      'Dock style' => const Color(0xFFCEDFFF),
-      'Alert style' => const Color(0xFFF7D3DE),
-      _ => const Color(0xFFC6EFDE),
-    };
-    final tileSurface = NovynTheme.settingsCardSurface(context, lightColor: lightTileSurface);
     final ink = Theme.of(context).colorScheme.onSurface;
+    final valueColor = dark ? const Color(0xFFE5DEFF) : const Color(0xFF5946C8);
+
     return Material(
-      color: tileSurface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(25),
-        side: dark ? const BorderSide(color: NovynTheme.settingsDarkCardBorder) : BorderSide.none,
-      ),
-      borderRadius: BorderRadius.circular(25),
+      color: Colors.transparent,
       child: InkWell(
         onTap: () {
           HapticService.vibrate(NovynHapticType.selection);
           onTap();
         },
-        borderRadius: BorderRadius.circular(25),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(15, 13, 13, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
+                  color: dark ? iconBackground.withValues(alpha: .18) : iconBackground,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: const Color(0xFF211829), size: 20),
+                child: Icon(icon, color: ink, size: 20),
               ),
-              const Spacer(),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: ink,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.2,
+              const SizedBox(width: 13),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              const SizedBox(height: 7),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                constraints: const BoxConstraints(maxWidth: 142),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF343044) : Colors.white,
+                  color: dark ? const Color(0xFF343044) : const Color(0xFFF4F0FC),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
@@ -459,12 +450,14 @@ class _QuickCustomizationCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: ink,
-                    fontSize: 11.5,
+                    color: valueColor,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
+              const SizedBox(width: 5),
+              Icon(Icons.chevron_right_rounded, color: ink.withValues(alpha: .65), size: 19),
             ],
           ),
         ),
