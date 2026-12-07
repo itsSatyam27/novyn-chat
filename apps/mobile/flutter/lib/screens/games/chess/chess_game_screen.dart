@@ -2030,7 +2030,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               ),
             ),
           ),
-          if (_offlineBot && _data['canClaimDraw'] == true && !_finished)
+          if (_offlineBot && _myTurn && _data['canClaimDraw'] == true && !_finished)
             TextButton.icon(
               onPressed: _busy ? null : () => _sendAction('claim_draw'),
               icon: const Icon(Icons.handshake_rounded, size: 18),
