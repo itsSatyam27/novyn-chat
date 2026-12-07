@@ -17,7 +17,7 @@ class AppLockScreen extends StatefulWidget {
   static Color backgroundColorForBrightness(Brightness brightness) =>
       brightness == Brightness.dark
           ? const Color(0xFF15131C)
-          : const Color(0xFFFFF7F1);
+          : const Color(0xFFF7F5FF);
 
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
