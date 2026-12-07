@@ -37,107 +37,176 @@ class LanguageRegionScreen extends StatelessWidget {
         : currentTime.format(context);
     final numberPreview =
         settings.region == 'India' ? '1,23,456.78' : '123,456.78';
-    final tileWidth = (MediaQuery.sizeOf(context).width - 52) / 2;
-    const lavender = Color(0xFFDEDBFF);
-    const mint = Color(0xFFC6EFDE);
-    const yellow = Color(0xFFFFE79C);
-    const pink = Color(0xFFF7D3DE);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final page = NovynTheme.pageBg(context);
+    final surface = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    final border = NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE6E0F3));
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    const lavender = Color(0xFFE4DFFF);
+    const mint = Color(0xFFD4F1E7);
+    const yellow = Color(0xFFFFEAA8);
+    const pink = Color(0xFFF8DDE9);
+
+    Widget rowItem({
+      required String title,
+      required String value,
+      required IconData icon,
+      required Color tint,
+      required VoidCallback onTap,
+    }) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            HapticService.vibrate(NovynHapticType.selection);
+            onTap();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: dark ? tint.withValues(alpha: .2) : tint,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: ink, size: 20),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Text(title, style: TextStyle(
+                    color: ink, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                ),
+                Container(
+                  constraints: const BoxConstraints(maxWidth: 154),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: dark ? const Color(0xFF302D40) : const Color(0xFFF5F1FC),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: dark ? const Color(0xFFE3DCFF) :
+                            const Color(0xFF5946C8), fontSize: 13,
+                            fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 5),
+                      Icon(Icons.keyboard_arrow_down_rounded,
+                        color: dark ? const Color(0xFFE3DCFF) : const Color(0xFF5946C8),
+                        size: 18),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget group(List<Widget> rows) => Container(
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          rows[i],
+          if (i != rows.length - 1)
+            Divider(height: 1, color: border.withValues(alpha: .5),
+              indent: 68, endIndent: 16),
+        ],
+      ]),
+    );
+
+    final zoneLabel = _getTimeZoneString().split(' (').first;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: page,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
           physics: const BouncingScrollPhysics(),
           children: [
             _ScreenHeader(
-              title: 'Language & Region',
+              title: 'Language & region',
               onBack: () => Navigator.maybePop(context),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 18, 18, 17),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF30294F) : const Color(0xFFE8E3FF),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(timePreview, style: TextStyle(
+                          color: dark ? Colors.white : const Color(0xFF211D35),
+                          fontSize: 34, fontWeight: FontWeight.w900,
+                          letterSpacing: -1.2)),
+                        const SizedBox(height: 1),
+                        Text('${datePreview} · ${settings.region}',
+                          style: TextStyle(color: dark ? Colors.white70 :
+                            const Color(0xFF655B91), fontSize: 14,
+                            fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: dark ? const Color(0xFF514A73) : Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Text(zoneLabel, style: TextStyle(
+                      color: dark ? Colors.white : const Color(0xFF211D35),
+                      fontSize: 12.5, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
             _sectionHeader(context, 'LANGUAGE & REGION'),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                _InfoTile(
-                  width: tileWidth,
-                  height: 148,
-                  fill: lavender,
-                  icon: Icons.translate_rounded,
-                  title: 'App language',
-                  value: languageLabel,
-                  onTap: () => _showLanguageSheet(context, settings),
-                ),
-                _InfoTile(
-                  width: tileWidth,
-                  height: 148,
-                  fill: mint,
-                  icon: Icons.language_rounded,
-                  title: 'Region',
-                  value: settings.region,
-                  onTap: () => _showRegionSheet(context, settings),
-                ),
-                _InfoTile(
-                  width: double.infinity,
-                  height: 94,
-                  fill: yellow,
-                  icon: Icons.access_time_rounded,
-                  title: 'Time zone',
-                  value: _getTimeZoneString(),
-                  horizontal: true,
-                  onTap: () => _showInfo(
-                    context,
-                    'Time zone is automatic',
-                    'Novyn uses the time zone configured on your device. To change it, open Android Settings → System → Date & time.',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
+            group([
+              rowItem(title: 'App language', value: languageLabel,
+                icon: Icons.translate_rounded, tint: lavender,
+                onTap: () => _showLanguageSheet(context, settings)),
+              rowItem(title: 'Region', value: settings.region,
+                icon: Icons.language_rounded, tint: mint,
+                onTap: () => _showRegionSheet(context, settings)),
+              rowItem(title: 'Time zone', value: _getTimeZoneString(),
+                icon: Icons.access_time_rounded, tint: yellow,
+                onTap: () => _showInfo(context, 'Time zone is automatic',
+                  'Novyn uses the time zone configured on your device. To change it, open Android Settings → System → Date & time.')),
+            ]),
+            const SizedBox(height: 24),
             _sectionHeader(context, 'FORMATS'),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                _InfoTile(
-                  width: tileWidth,
-                  height: 148,
-                  fill: mint,
-                  icon: Icons.calendar_month_rounded,
-                  title: 'Date format',
-                  value: datePreview,
-                  onTap: () => _showInfo(
-                    context,
-                    'Date format',
-                    'Novyn currently follows your device language and regional settings for dates. Custom date formats are not available yet.',
-                  ),
-                ),
-                _InfoTile(
-                  width: tileWidth,
-                  height: 148,
-                  fill: pink,
-                  icon: Icons.access_time_rounded,
-                  title: 'Time format',
-                  value: timePreview,
-                  onTap: () => _showTimeFormatSheet(context, settings),
-                ),
-                _InfoTile(
-                  width: double.infinity,
-                  height: 94,
-                  fill: lavender,
-                  icon: Icons.tag_rounded,
-                  title: 'Number format',
-                  value: numberPreview,
-                  horizontal: true,
-                  onTap: () => _showInfo(
-                    context,
-                    'Number format',
-                    'Novyn currently follows your device locale for number formatting. Custom number formats are not available yet.',
-                  ),
-                ),
-              ],
-            ),
+            group([
+              rowItem(title: 'Date format', value: datePreview,
+                icon: Icons.calendar_month_rounded, tint: mint,
+                onTap: () => _showInfo(context, 'Date format',
+                  'Novyn currently follows your device language and regional settings for dates. Custom date formats are not available yet.')),
+              rowItem(title: 'Time format', value: timePreview,
+                icon: Icons.access_time_rounded, tint: pink,
+                onTap: () => _showTimeFormatSheet(context, settings)),
+              rowItem(title: 'Number format', value: numberPreview,
+                icon: Icons.tag_rounded, tint: lavender,
+                onTap: () => _showInfo(context, 'Number format',
+                  'Novyn currently follows your device locale for number formatting. Custom number formats are not available yet.')),
+            ]),
           ],
         ),
       ),
