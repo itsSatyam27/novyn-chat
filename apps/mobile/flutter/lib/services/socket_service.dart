@@ -111,6 +111,7 @@ class SocketService extends ChangeNotifier {
   int _socketAuthRetryAttempt = 0;
   bool _appForeground = true;
   String? _myUsername; // novyn-chat username (not Firebase UID)
+  bool _usernameMigrationInProgress = false;
   final AudioPlayer _audioPlayer = AudioPlayer();
   final Map<String, String> _messageStatuses = {};
   int _messageStatusRevision = 0;
@@ -2603,6 +2604,7 @@ class SocketService extends ChangeNotifier {
   }
 
   Future<void> _applyFriendList(dynamic data) async {
+    if (_usernameMigrationInProgress) return;
     if (data is Map && data['hiddenChats'] is List) {
       final nextHidden = (data['hiddenChats'] as List)
           .map((value) => value.toString().trim().toLowerCase())
@@ -5135,13 +5137,18 @@ class SocketService extends ChangeNotifier {
       final normalizedUsername = newUsername.trim().toLowerCase();
       if (previousUsername.isNotEmpty &&
           previousUsername.toLowerCase() != normalizedUsername) {
-        // The local stores are username-scoped today. Move the existing cache
-        // before switching the socket/outbox identity so chats do not vanish.
-        await SyncService().deactivateAccount();
-        await HybridDbService.renameAccount(previousUsername, normalizedUsername);
-        _myUsername = normalizedUsername;
-        _outboxActivation = _activatePendingMessageOutbox(normalizedUsername);
-        await _outboxActivation;
+        // Ignore the server's immediate post-rename snapshot until both local
+        // stores and the outbox have moved to the new account namespace.
+        _usernameMigrationInProgress = true;
+        try {
+          await SyncService().deactivateAccount();
+          await HybridDbService.renameAccount(previousUsername, normalizedUsername);
+          _myUsername = normalizedUsername;
+          _outboxActivation = _activatePendingMessageOutbox(normalizedUsername);
+          await _outboxActivation;
+        } finally {
+          _usernameMigrationInProgress = false;
+        }
       }
     } finally {
       connection.off('username_changed', succeeded);
