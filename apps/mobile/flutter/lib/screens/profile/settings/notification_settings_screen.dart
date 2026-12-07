@@ -9,6 +9,7 @@ import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_page_route.dart';
 import 'muted_chats_screen.dart';
 import 'sound_vibration_screen.dart';
+import 'notification_simulator_screen.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
@@ -454,6 +455,28 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 ]),
               ),
             ),
+            const SizedBox(height: 22),
+
+            section('IN-APP ALERT STYLE'),
+            groupedRows([
+              _NotificationToggleRow(
+                icon: Icons.notifications_active_rounded,
+                iconColor: const Color(0xFF211829),
+                iconBgColor: lavender,
+                title: 'Capsule notifications',
+                subtitle: 'Animated compact alerts inside Novyn',
+                value: settings.capsuleNotificationsEnabled,
+                onChanged: settings.setCapsuleNotificationsEnabled,
+              ),
+              _NavigationRow(
+                icon: Icons.preview_rounded,
+                iconColor: const Color(0xFF211829),
+                iconBgColor: blue,
+                title: 'Preview notification styles',
+                subtitle: 'Try messages, calls, requests and game alerts',
+                onTap: () => _open(context, const NotificationSimulatorScreen()),
+              ),
+            ]),
             const SizedBox(height: 22),
 
             section('SOUND & VIBRATION'),
