@@ -2609,7 +2609,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                 Row(
                   children: [
                     Expanded(
-                      flex: 3,
+                      flex: 1,
                       child: PopupMenuButton<String>(
                         enabled: !widget.busy,
                         tooltip: 'Change status',
@@ -2705,7 +2705,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      flex: 2,
+                      flex: 1,
                       child: Material(
                         color: qrSurface,
                         borderRadius: BorderRadius.circular(24),
