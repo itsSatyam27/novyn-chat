@@ -41,6 +41,17 @@ export const CallModal: React.FC = () => {
   const [isMinimized, setIsMinimized] = useState(false);
   const [videoFilter, setVideoFilter] = useState<VideoFilter>('normal');
   const [showFilterPicker, setShowFilterPicker] = useState(false);
+  const [isScreenShareTransitioning, setIsScreenShareTransitioning] = useState(false);
+
+  const handleScreenShareToggle = useCallback(async () => {
+    if (isScreenShareTransitioning) return;
+    setIsScreenShareTransitioning(true);
+    try {
+      await toggleScreenShare();
+    } finally {
+      setIsScreenShareTransitioning(false);
+    }
+  }, [isScreenShareTransitioning, toggleScreenShare]);
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -440,7 +451,8 @@ export const CallModal: React.FC = () => {
               {/* Screen Share */}
               <button
                 type="button"
-                onClick={toggleScreenShare}
+                onClick={handleScreenShareToggle}
+                disabled={isScreenShareTransitioning}
                 style={{
                   width: '46px',
                   height: '46px',
@@ -451,9 +463,12 @@ export const CallModal: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  cursor: 'pointer',
+                  cursor: isScreenShareTransitioning ? 'wait' : 'pointer',
+                  opacity: isScreenShareTransitioning ? 0.6 : 1,
                 }}
-                title={callState.isScreenSharing ? 'Stop Screen Share' : 'Share Screen'}
+                title={isScreenShareTransitioning
+                  ? 'Updating screen share…'
+                  : (callState.isScreenSharing ? 'Stop Screen Share' : 'Share Screen')}
               >
                 <Monitor style={{ width: '20px', height: '20px' }} />
               </button>
