@@ -568,7 +568,13 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     if (_switchingCamera || _initializing || _leaving || _ended || _localStream == null) return;
     setState(() => _switchingCamera = true);
     try {
-      await _mediaOwner?.switchCamera();
+      final owner = _mediaOwner;
+      await owner?.switchCamera();
+      if (owner != null) {
+        for (final peer in _peers.values) {
+          peer.syncCameraFacing(owner.isUsingFrontCamera);
+        }
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -733,6 +739,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       );
     }
 
+    _mediaOwner?.refreshLocalVideoTrackReference();
     _socket.updateGroupCallScreenShare(widget.groupCallId, null);
     _groupScreenStream = null;
     _sharingScreen = false;
