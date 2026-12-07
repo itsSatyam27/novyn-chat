@@ -1,6 +1,7 @@
 
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
@@ -309,7 +310,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
     _QuickToggleOption('in_app_vibration', 'In-App Vibration', Icons.vibration_rounded),
     _QuickToggleOption('group_notifications', 'Group Alerts', Icons.groups_rounded),
     _QuickToggleOption('dark_mode', 'Dark Mode', Icons.dark_mode_rounded),
-    _QuickToggleOption('stealth_mode', 'Stealth Mode', Icons.visibility_off_rounded),
+    _QuickToggleOption('stealth_mode', 'Stealth Mode', LucideIcons.hatGlasses),
   ];
   late List<String> selectedIds;
   @override
