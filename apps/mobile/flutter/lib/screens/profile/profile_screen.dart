@@ -31,7 +31,7 @@ import 'settings/language_region_screen.dart';
 import 'settings/accessibility_screen.dart';
 import 'settings/sound_vibration_screen.dart';
 import 'settings/appearance_screen.dart';
-import 'settings/quick_toggle_customization_screen.dart';
+import 'settings/appearance_customization_sheets.dart';
 import 'settings/chat_settings_screen.dart';
 import 'settings/about_novyn_screen.dart';
 import 'settings/help_support_screen.dart';
@@ -117,12 +117,9 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: () => Navigator.push(
+                  onPressed: () => showQuickToggleCustomizationSheet(
                     context,
-                    NovynPageRoute<void>(
-                      child: QuickToggleCustomizationScreen(accountKey: username),
-                      settingsPage: true,
-                    ),
+                    accountKey: username,
                   ),
                   icon: Icon(
                     Icons.tune_rounded,
@@ -2612,7 +2609,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                 Row(
                   children: [
                     Expanded(
-                      flex: 1,
+                      flex: 3,
                       child: PopupMenuButton<String>(
                         enabled: !widget.busy,
                         tooltip: 'Change status',
