@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:novyn/widgets/novyn_alert.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -366,8 +367,30 @@ class _CallScreenState extends State<CallScreen>
     if (preferences.callRingtone == 'None') return;
     await _audioPlayer.setReleaseMode(ReleaseMode.loop);
     await _audioPlayer.setVolume(preferences.callVolume.clamp(0.0, 1.0).toDouble());
-    final sound = widget.isIncoming ? 'audio/ringtone.mp3' : 'audio/call_ring.mp3';
-    await _audioPlayer.play(AssetSource(sound));
+
+    Source ringSource;
+    if (!widget.isIncoming) {
+      // The caller hears the standard ringback while waiting for the peer.
+      ringSource = const AssetSource('audio/call_ring.mp3');
+    } else if (preferences.callRingtone == 'Custom') {
+      final customPath = preferences.customRingtonePath;
+      if (customPath != null && await File(customPath).exists()) {
+        ringSource = DeviceFileSource(customPath);
+      } else {
+        // A custom file is stored locally. If it was removed or is not present
+        // on this device, safely fall back to the built-in ringtone.
+        debugPrint('[NovynCalls] Custom ringtone is unavailable; using default.');
+        ringSource = const AssetSource('audio/ringtone.mp3');
+      }
+    } else {
+      final asset = switch (preferences.callRingtone) {
+        'Classic' => 'audio/call_ring.mp3',
+        'Soft chime' => 'audio/notification.mp3',
+        _ => 'audio/ringtone.mp3', // Includes the legacy Binary setting.
+      };
+      ringSource = AssetSource(asset);
+    }
+    await _audioPlayer.play(ringSource);
   }
 
   Future<void> _setPlayerAudioRoute(String routeId) async {
