@@ -466,6 +466,19 @@ class HybridDbService {
     ChatsScreen.resetAccountCache();
   }
 
+  /// Preserve both local stores when a user changes their public username.
+  static Future<void> renameAccount(String oldUsername, String newUsername) async {
+    final oldOwner = oldUsername.trim().toLowerCase();
+    final newOwner = newUsername.trim().toLowerCase();
+    if (oldOwner.isEmpty || newOwner.isEmpty || oldOwner == newOwner) return;
+    await _driftWriteQueue;
+    await LocalDbService.renameAccountScope(oldOwner, newOwner);
+    await FastDbService.renameAccount(oldOwner, newOwner);
+    _fastDb = await FastDbService.database;
+    _isInitialized = true;
+    ChatsScreen.resetAccountCache();
+  }
+
   static Future<void> clearAccountScope() async {
     await _ensureInit();
     await LocalDbService.clearAll();
