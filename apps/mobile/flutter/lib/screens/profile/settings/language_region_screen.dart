@@ -63,26 +63,26 @@ class LanguageRegionScreen extends StatelessWidget {
             onTap();
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: dark ? tint.withValues(alpha: .2) : tint,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: ink, size: 20),
+                  child: Icon(icon, color: ink, size: 18),
                 ),
                 const SizedBox(width: 13),
                 Expanded(
                   child: Text(title, style: TextStyle(
-                    color: ink, fontSize: 14.5, fontWeight: FontWeight.w600)),
+                    color: ink, fontSize: 14, fontWeight: FontWeight.w600)),
                 ),
                 Container(
                   constraints: const BoxConstraints(maxWidth: 154),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
                     color: dark ? const Color(0xFF302D40) : const Color(0xFFF5F1FC),
                     borderRadius: BorderRadius.circular(22),
@@ -92,13 +92,12 @@ class LanguageRegionScreen extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: dark ? const Color(0xFFE3DCFF) :
-                            const Color(0xFF5946C8), fontSize: 13,
+                          style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 13,
                             fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: 5),
                       Icon(Icons.keyboard_arrow_down_rounded,
-                        color: dark ? const Color(0xFFE3DCFF) : const Color(0xFF5946C8),
+                        color: Theme.of(context).colorScheme.primary,
                         size: 18),
                     ],
                   ),
@@ -117,14 +116,7 @@ class LanguageRegionScreen extends StatelessWidget {
         border: Border.all(color: border),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          rows[i],
-          if (i != rows.length - 1)
-            Divider(height: 1, color: border.withValues(alpha: .5),
-              indent: 68, endIndent: 16),
-        ],
-      ]),
+      child: Column(children: rows),
     );
 
     final zoneLabel = _getTimeZoneString().split(' (').first;
@@ -133,7 +125,7 @@ class LanguageRegionScreen extends StatelessWidget {
       backgroundColor: page,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
           physics: const BouncingScrollPhysics(),
           children: [
             _ScreenHeader(
@@ -142,10 +134,10 @@ class LanguageRegionScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 18, 18, 17),
+              padding: const EdgeInsets.fromLTRB(18, 16, 16, 15),
               decoration: BoxDecoration(
                 color: dark ? const Color(0xFF30294F) : const Color(0xFFE8E3FF),
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Row(
                 children: [
@@ -155,12 +147,12 @@ class LanguageRegionScreen extends StatelessWidget {
                       children: [
                         Text(timePreview, style: TextStyle(
                           color: dark ? Colors.white : const Color(0xFF211D35),
-                          fontSize: 34, fontWeight: FontWeight.w900,
+                          fontSize: 29, fontWeight: FontWeight.w900,
                           letterSpacing: -1.2)),
                         const SizedBox(height: 1),
                         Text('${datePreview} · ${settings.region}',
                           style: TextStyle(color: dark ? Colors.white70 :
-                            const Color(0xFF655B91), fontSize: 14,
+                            const Color(0xFF655B91), fontSize: 13,
                             fontWeight: FontWeight.w600)),
                       ],
                     ),
@@ -178,7 +170,7 @@ class LanguageRegionScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             _sectionHeader(context, 'LANGUAGE & REGION'),
             group([
               rowItem(title: 'App language', value: languageLabel,
