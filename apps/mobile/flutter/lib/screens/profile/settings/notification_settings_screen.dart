@@ -217,6 +217,38 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       );
     }
 
+    Widget groupedSurface(
+      Widget child, {
+      Color fill = Colors.white,
+      EdgeInsets padding = EdgeInsets.zero,
+    }) {
+      return Container(
+        width: double.infinity,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: NovynTheme.settingsCardSurface(context, lightColor: fill),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: NovynTheme.settingsCardOutline(
+              context,
+              lightColor: const Color(0xFFE8E2F2),
+            ),
+          ),
+          boxShadow: dark
+              ? null
+              : [
+                  BoxShadow(
+                    color: const Color(0xFF211829).withValues(alpha: .035),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      );
+    }
+
     Widget groupedRows(List<Widget> rows, {Color fill = Colors.white}) {
       return groupedSurface(
         Column(
