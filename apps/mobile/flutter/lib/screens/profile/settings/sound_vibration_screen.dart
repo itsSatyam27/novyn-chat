@@ -693,7 +693,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                               value: current.hapticButtons,
                               onChanged: (v) => current.setHapticCategory('buttons', v),
                             ),
-                            Divider(height: 1, indent: 68, endIndent: 16, color: border),
+                            
                             categoryRow(
                               title: 'Notification',
                               icon: Icons.notifications_none_rounded,
@@ -701,7 +701,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                               value: current.hapticNotifications,
                               onChanged: (v) => current.setHapticCategory('notifications', v),
                             ),
-                            Divider(height: 1, indent: 68, endIndent: 16, color: border),
+                            
                             categoryRow(
                               title: 'Call',
                               icon: Icons.call_outlined,
