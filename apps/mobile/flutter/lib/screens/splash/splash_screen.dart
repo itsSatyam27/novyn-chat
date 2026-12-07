@@ -13,7 +13,7 @@ import '../main_screen.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
-    this.minDuration = const Duration(milliseconds: 1500),
+    this.minDuration = const Duration(milliseconds: 450),
   });
 
   final Duration minDuration;
@@ -34,7 +34,7 @@ class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 520),
   );
   bool _started = false;
 
@@ -69,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen>
         auth.isLoggedIn ? const MainScreen() : const AuthScreen();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 450),
+        transitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (context, animation, secondaryAnimation) => destination,
         transitionsBuilder: (context, animation, secondaryAnimation, child) =>
             FadeTransition(

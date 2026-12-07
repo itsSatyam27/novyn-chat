@@ -50,20 +50,20 @@ void main() async {
     return true;
   };
 
-  await Firebase.initializeApp(
-    options: FirebaseConfiguration.options,
-  );
+  // Firebase, local preferences and Hive are independent startup tasks.
+  // Run them together so the native launch screen is replaced sooner.
+  final settings = SettingsService();
+  await Future.wait<void>([
+    Firebase.initializeApp(options: FirebaseConfiguration.options),
+    settings.load(),
+    Hive.initFlutter(),
+  ]);
 
-  // Register background message handler BEFORE runApp
+  // Register the background handler after Firebase is ready and before runApp.
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-  final settings = SettingsService();
-  await settings.load();
-
-  // Initialize haptics with user settings
+  // Initialize haptics with the loaded user settings.
   HapticService.init(settings);
-  // Initialize Hive first (required for adapters)
-  await Hive.initFlutter();
 
   // Register Hive adapters
   Hive.registerAdapter(ChatAdapter());
