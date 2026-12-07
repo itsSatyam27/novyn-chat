@@ -76,6 +76,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   bool _practiceSpeakerOff = false;
   bool _resignArmed = false;
   Timer? _resignArmTimer;
+  final List<Map<String, dynamic>> _practiceUndoStack = <Map<String, dynamic>>[];
 
   String get _user => widget.currentUsername.trim().toLowerCase();
   Map<String, dynamic> get _data {
@@ -92,6 +93,8 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       : <String>[];
   bool get _finished => _game['state']?.toString() == 'finished';
   bool get _offlineBot => widget.isOfflineBot || _game['isOfflineBot'] == true;
+  bool get _canUndoPractice => _offlineBot && !_busy && !_botThinking &&
+      _practiceUndoStack.any((snapshot) => snapshot['actor'] == 'user');
   String get _botUser => 'novyn_chess_bot';
   int get _botDepth {
     switch (_game['botDifficulty']?.toString().toLowerCase()) {
@@ -434,6 +437,12 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
 
   Future<void> _sendAction(String action) => _sendActionData({'action': action});
 
+  Map<String, dynamic> _snapshotPracticeGame() {
+    final snapshot = Map<String, dynamic>.from(_game);
+    snapshot['data'] = Map<String, dynamic>.from(_data);
+    return snapshot;
+  }
+
   Future<void> _applyOfflineMove(String uci, {bool byBot = false}) async {
     if (!_offlineBot || _busy || _finished) return;
     final fields = _fen.split(' ');
@@ -475,6 +484,10 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         setState(() => _message = 'That move is not legal.');
         return;
       }
+      _practiceUndoStack.add(<String, dynamic>{
+        'actor': byBot ? 'bot' : 'user',
+        'game': _snapshotPracticeGame(),
+      });
       final nextMoves = List<String>.from(_moves)..add(uci);
       final positionHistory = List<String>.from(
         _data['positionHistory'] is List ? _data['positionHistory'] as List : <String>[],
@@ -538,6 +551,32 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _undoPracticeMove() {
+    if (!_canUndoPractice) return;
+    Map<String, dynamic>? restore;
+    while (_practiceUndoStack.isNotEmpty) {
+      final snapshot = _practiceUndoStack.removeLast();
+      if (snapshot['actor'] == 'user') {
+        final game = snapshot['game'];
+        if (game is Map) restore = Map<String, dynamic>.from(game);
+        break;
+      }
+    }
+    if (restore == null) return;
+    _lastMoveHighlightTimer?.cancel();
+    _practiceStatusTimer?.cancel();
+    _resignArmTimer?.cancel();
+    setState(() {
+      _game = restore!;
+      _selected = null;
+      _highlightedMove = '';
+      _message = 'Last turn undone';
+      _resignArmed = false;
+      _timeoutClaimSent = false;
+      _busy = false;
+    });
   }
 
   Future<void> _playOfflineBotMove() async {
@@ -634,6 +673,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       ..['check'] = false
       ..['endReason'] = '';
     _lastMoveHighlightTimer?.cancel();
+    _practiceUndoStack.clear();
     setState(() {
       _game = <String, dynamic>{
         ..._game,
@@ -1780,23 +1820,24 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     required VoidCallback onTap,
     bool active = false,
     bool warn = false,
+    bool enabled = true,
   }) {
     final fg = warn ? const Color(0xFFB3261E) : muted;
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
               width: 48, height: 48,
               decoration: BoxDecoration(
-                color: warn ? const Color(0xFFFBE4E2) : active ? accent.withValues(alpha:.16) : const Color(0xFFEEEAFF),
+                color: !enabled ? muted.withValues(alpha: .08) : warn ? const Color(0xFFFBE4E2) : active ? accent.withValues(alpha:.16) : const Color(0xFFEEEAFF),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(icon,size: 23,color: active ? accent : warn ? const Color(0xFFB3261E) : accent),
+              child: Icon(icon,size: 23,color: !enabled ? muted.withValues(alpha: .45) : active ? accent : warn ? const Color(0xFFB3261E) : accent),
             ),
             const SizedBox(height: 4),
             Text(label,maxLines:1,overflow:TextOverflow.ellipsis,
@@ -2035,6 +2076,30 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               onPressed: _busy ? null : () => _sendAction('claim_draw'),
               icon: const Icon(Icons.handshake_rounded, size: 18),
               label: Text('Claim draw · ${(_data['drawClaimReason'] ?? 'available').toString().replaceAll('_', ' ')}'),
+            ),
+          if (_offlineBot && _canUndoPractice)
+            Container(
+              margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              padding: const EdgeInsets.fromLTRB(4, 7, 4, 5),
+              decoration: BoxDecoration(
+                color: dockColor,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(color: accent.withValues(alpha: .06), blurRadius: 14),
+                ],
+              ),
+              child: Row(
+                children: [
+                  _buildPracticeControl(
+                    icon: Icons.undo_rounded,
+                    label: 'Undo',
+                    accent: accent,
+                    muted: muted,
+                    onTap: _undoPracticeMove,
+                    active: true,
+                  ),
+                ],
+              ),
             ),
           const SizedBox(height: 6),
           if (!_offlineBot)
