@@ -22,7 +22,6 @@ class SoundVibrationScreen extends StatefulWidget {
 class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
   final AudioPlayer _player = AudioPlayer();
   String? _playing;
-  String _callPreview = 'Ringtone';
 
   @override
   void dispose() {
@@ -907,22 +906,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     );
   }
 
-  static Widget _trailingValueWithChevron(BuildContext context, String value) {
-    final colors = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: colors.primary),
-        ),
-        const SizedBox(width: 4),
-        Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant, size: 20),
-      ],
-    );
-  }
-
-  static Widget _purpleSwitch({
+    static Widget _purpleSwitch({
     required bool value,
     required ValueChanged<bool> onChanged,
     required BuildContext context,
