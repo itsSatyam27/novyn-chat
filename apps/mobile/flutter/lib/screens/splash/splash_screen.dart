@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'dart:ui' show FontVariation;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,8 +8,8 @@ import '../../services/auth_service.dart';
 import '../auth/auth_screen.dart';
 import '../main_screen.dart';
 
-/// Animated light aurora splash. Wait for local session restoration before
-/// choosing the signed-in or signed-out destination.
+/// Branded splash based on the supplied Novyn heart artwork.
+/// Session restoration and destination routing remain unchanged.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -22,59 +22,20 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _C {
-  static const bg = Color(0xFFF7F4FF);
-  static const primary = Color(0xFF6C4DF6);
-  static const text = Color(0xFF1C1B29);
-  static const sub = Color(0xFF5B5873);
-}
-
-class _Bubble {
-  const _Bubble(
-    this.text,
-    this.top,
-    this.delay,
-    this.fontSize, {
-    this.left,
-    this.right,
-  });
-
-  final String text;
-  final double top;
-  final double delay;
-  final double fontSize;
-  final double? left;
-  final double? right;
-}
-
-const _bubbles = [
-  _Bubble('hey 👋', .21, 0, 15, left: .07),
-  _Bubble('kaisa hai?', .28, 1.4, 15, right: .06),
-  _Bubble('😂😂', .62, 2.6, 17, left: .09),
-  _Bubble('chal milte hain', .67, .8, 15, right: .05),
-  _Bubble('❤️', .13, 3.4, 18, left: .38),
-  _Bubble('typing…', .77, 4.2, 14, left: .06),
-];
+const _bg = Color(0xFFF4F0FF);
+const _purple = Color(0xFF6846F5);
+const _wordmark = Color(0xFF5133CF);
+const _muted = Color(0xFF6E5CA9);
+const _pink = Color(0xFFFF8EAF);
+const _lilac = Color(0xFFB69DFF);
+const _gold = Color(0xFFFFC64B);
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
-  static const _loopSeconds = 7.2;
-
+    with SingleTickerProviderStateMixin {
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1000),
+    duration: const Duration(milliseconds: 900),
   );
-
-  late final AnimationController _loop = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 7200),
-  );
-
-  late final AnimationController _progress = AnimationController(
-    vsync: this,
-    duration: widget.minDuration,
-  );
-
   bool _started = false;
 
   @override
@@ -82,14 +43,10 @@ class _SplashScreenState extends State<SplashScreen>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-
     if (MediaQuery.of(context).disableAnimations) {
       _intro.value = 1;
-      _progress.value = 1;
     } else {
       _intro.forward();
-      _loop.repeat();
-      _progress.forward();
     }
     _boot();
   }
@@ -106,21 +63,17 @@ class _SplashScreenState extends State<SplashScreen>
       _waitForSessionResolution(auth),
       Future<void>.delayed(widget.minDuration),
     ]);
-
     if (!mounted || !auth.authReady) return;
+
     final destination =
         auth.isLoggedIn ? const MainScreen() : const AuthScreen();
-
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 450),
         pageBuilder: (context, animation, secondaryAnimation) => destination,
         transitionsBuilder: (context, animation, secondaryAnimation, child) =>
             FadeTransition(
-          opacity: CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOut,
-          ),
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
           child: child,
         ),
       ),
@@ -130,376 +83,338 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _intro.dispose();
-    _loop.dispose();
-    _progress.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: _C.bg,
+      value: const SystemUiOverlayStyle(
+        statusBarColor: _bg,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: _bg,
         systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: _bg,
       ),
-      child: Scaffold(
-        backgroundColor: _C.bg,
-        body: AnimatedBuilder(
-          animation: Listenable.merge([_intro, _loop, _progress]),
-          builder: (context, _) {
-            final t = _loop.value * 2 * math.pi;
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                _blob(
-                  left: -90,
-                  top: -60,
-                  size: 320,
-                  color: const Color(0xFFB9A8FF),
-                  dx: math.sin(t) * 30,
-                  dy: math.cos(t) * 24,
-                ),
-                _blob(
-                  right: -110,
-                  top: size.height * .27,
-                  size: 300,
-                  color: const Color(0xFFFFC6E0),
-                  dx: -math.sin(t) * 28,
-                  dy: math.cos(t) * 20,
-                ),
-                _blob(
-                  left: -100,
-                  top: size.height * .62,
-                  size: 300,
-                  color: const Color(0xFFBFE2FF),
-                  dx: math.cos(t) * 26,
-                  dy: -math.sin(t) * 26,
-                ),
-                _blob(
-                  right: -70,
-                  bottom: -80,
-                  size: 280,
-                  color: const Color(0xFFFFDFC4),
-                  dx: -math.cos(t) * 24,
-                  dy: math.sin(t) * 22,
-                ),
-                for (final bubble in _bubbles) _bubbleWidget(bubble, size),
-                Align(
-                  alignment: const Alignment(0, -.1),
-                  child: _center(),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 58 + bottomInset,
-                  child: _bottom(),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+      child: _SplashCanvas(animation: _intro),
     );
   }
+}
 
-  Widget _blob({
-    double? left,
-    double? right,
-    double? top,
-    double? bottom,
-    required double size,
-    required Color color,
-    required double dx,
-    required double dy,
-  }) {
-    return Positioned(
-      left: left,
-      right: right,
-      top: top,
-      bottom: bottom,
-      child: Transform.translate(
-        offset: Offset(dx, dy),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [color.withAlpha(165), color.withAlpha(0)],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+class _SplashCanvas extends StatelessWidget {
+  const _SplashCanvas({required this.animation});
+  final Animation<double> animation;
 
-  Widget _bubbleWidget(_Bubble bubble, Size size) {
-    final gate = const Interval(.4, .7).transform(_intro.value);
-    final phase = (_loop.value - bubble.delay / _loopSeconds) % 1.0;
-    final opacity = phase < .18
-        ? phase / .18
-        : (phase < .78 ? 1.0 : (1 - phase) / .22);
-
-    return Positioned(
-      left: bubble.left == null ? null : size.width * bubble.left!,
-      right: bubble.right == null ? null : size.width * bubble.right!,
-      top: size.height * bubble.top,
-      child: Opacity(
-        opacity: (opacity * gate).clamp(0.0, 1.0).toDouble(),
-        child: Transform.translate(
-          offset: Offset(0, 34 - 88 * phase),
-          child: Transform.scale(
-            scale: .9 + .1 * phase,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-              decoration: BoxDecoration(
-                color: Colors.white.withAlpha(184),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.white.withAlpha(230)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x1F6C4DF6),
-                    blurRadius: 22,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Text(
-                bubble.text,
-                style: TextStyle(
-                  fontSize: bubble.fontSize,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF4A4670),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _center() {
-    final value = _intro.value;
-    double segment(double begin, double end) =>
-        Interval(begin, end, curve: Curves.easeOut).transform(value);
-
-    final wordmarkOpacity = segment(.22, .6);
-    final taglineOpacity = segment(.3, .68);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _logoGroup(),
-        const SizedBox(height: 46),
-        Opacity(
-          opacity: wordmarkOpacity,
-          child: Transform.translate(
-            offset: Offset(0, 14 * (1 - wordmarkOpacity)),
-            child: const Text(
-              'Novyn',
-              style: TextStyle(
-                fontSize: 42,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1.4,
-                color: _C.text,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Opacity(
-          opacity: taglineOpacity,
-          child: Transform.translate(
-            offset: Offset(0, 14 * (1 - taglineOpacity)),
-            child: const Text(
-              'Your space, your people',
-              style: TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w500,
-                color: _C.sub,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _logoGroup() {
-    final introValue = _intro.value;
-    final pop = Curves.easeOutBack.transform(
-      const Interval(0, .5).transform(introValue),
-    );
-    final scale = .6 + .4 * pop;
-    final fade = const Interval(0, .3).transform(introValue);
-    final bobGate = const Interval(.6, 1).transform(introValue);
-    final bob = (1 + math.sin(_loop.value * 4 * math.pi)) / 2;
-    final lift = -9 * bob * bobGate;
-    final ringGate = const Interval(.5, .7).transform(introValue);
-    final sheenX = -60 +
-        240 * const Interval(.55, 1, curve: Curves.easeInOut).transform(introValue);
-
-    Widget ring(double offset) {
-      final phase = (_loop.value * 2 + offset) % 1.0;
-      final opacity =
-          (phase < .25 ? phase / .25 : (1 - phase) / .75) * .28 * ringGate;
-      return Transform.scale(
-        scale: .8 + 2.2 * phase,
-        child: Container(
-          width: 130,
-          height: 130,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: _C.primary.withAlpha((opacity * 255).round()),
-              width: 2,
-            ),
-          ),
-        ),
-      );
-    }
-
-    final tile = Container(
-      width: 116,
-      height: 116,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF8E70FF), Color(0xFF5B3FE0)],
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x616C4DF6),
-            blurRadius: 44,
-            offset: Offset(0, 22),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Stack(
-          children: [
-            Image.asset(
-              'assets/icons/novyn-badge.png',
-              width: 116,
-              height: 116,
-              fit: BoxFit.cover,
-              semanticLabel: 'Novyn',
-            ),
-            Positioned(
-              left: sheenX,
-              top: 0,
-              bottom: 0,
-              width: 46,
-              child: Transform(
-                transform: Matrix4.skewX(-.35),
-                child: const ColoredBox(color: Color(0x61FFFFFF)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return SizedBox(
-      width: 116,
-      height: 116,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          ring(0),
-          ring(.5),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: -26,
-            height: 14,
-            child: Transform.scale(
-              scaleX: 1 - .18 * bob,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(7),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _C.primary.withAlpha(
-                        (110 * (1 - .35 * bob) * fade).round(),
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      body: Center(
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: SizedBox(
+            width: 390,
+            height: 844,
+            child: AnimatedBuilder(
+              animation: animation,
+              builder: (context, _) {
+                final progress =
+                    Curves.easeOutCubic.transform(animation.value);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomPaint(
+                      painter: _SplashPainter(logoScale: .94 + .06 * progress),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 470,
+                      child: Opacity(
+                        opacity: progress,
+                        child: Transform.translate(
+                          offset: Offset(0, 12 * (1 - progress)),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Novyn',
+                                style: TextStyle(
+                                  fontFamily: 'ShantellSans',
+                                  fontVariations: const [
+                                    FontVariation('wght', 800),
+                                  ],
+                                  fontSize: 42,
+                                  height: 1.05,
+                                  letterSpacing: -.9,
+                                  color: _wordmark,
+                                ),
+                              ),
+                              const SizedBox(height: 9),
+                              Text(
+                                'Dil se dil tak',
+                                style: TextStyle(
+                                  fontFamily: 'ShantellSans',
+                                  fontVariations: const [
+                                    FontVariation('wght', 500),
+                                  ],
+                                  fontSize: 19,
+                                  height: 1.15,
+                                  color: _muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      blurRadius: 18,
-                      spreadRadius: 2,
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 30,
+                      child: Opacity(
+                        opacity: progress,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'made with',
+                              style: TextStyle(
+                                fontFamily: 'ShantellSans',
+                                fontVariations: const [
+                                  FontVariation('wght', 500),
+                                ],
+                                fontSize: 15,
+                                color: _muted,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.favorite_rounded,
+                                size: 20, color: _pink),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
-                ),
-              ),
+                );
+              },
             ),
           ),
-          Transform.translate(
-            offset: Offset(0, lift),
-            child: Transform.scale(
-              scale: scale,
-              child: Opacity(opacity: fade, child: tile),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _bottom() {
-    final opacity =
-        const Interval(.45, .9, curve: Curves.easeOut).transform(_intro.value);
-    final progress = Curves.easeInOut.transform(_progress.value);
-
-    return Opacity(
-      opacity: opacity,
-      child: Transform.translate(
-        offset: Offset(0, 14 * (1 - opacity)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              label: 'Loading',
-              value: '${(progress * 100).round()}%',
-              child: Container(
-                width: 176,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: _C.primary.withAlpha(41),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: progress,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: _C.primary,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Your space, your people',
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                color: _C.sub,
-              ),
-            ),
-          ],
         ),
       ),
     );
   }
+}
+
+class _SplashPainter extends CustomPainter {
+  const _SplashPainter({required this.logoScale});
+  final double logoScale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawColor(_bg, BlendMode.src);
+    _drawTopTrail(canvas);
+    _drawSparkles(canvas);
+    canvas.drawCircle(
+      const Offset(195, 350),
+      98,
+      Paint()..color = const Color(0xFFE9E1FF),
+    );
+    _drawBrandMark(canvas);
+    _drawSideIcons(canvas);
+    _drawWaves(canvas);
+    _drawBottomTrail(canvas);
+  }
+
+  void _drawBrandMark(Canvas canvas) {
+    canvas.save();
+    canvas.translate(195 - 70 * logoScale, 350 - 68 * logoScale);
+    canvas.scale(.24 * logoScale);
+    canvas.translate(176, 176);
+    canvas.scale(1.3);
+
+    final upper = Path()
+      ..moveTo(205, 207)
+      ..cubicTo(185, 180, 175, 135, 185, 100)
+      ..cubicTo(195, 60, 235, 38, 275, 50)
+      ..cubicTo(305, 60, 322, 90, 330, 115)
+      ..cubicTo(355, 82, 410, 70, 450, 98)
+      ..cubicTo(492, 130, 485, 195, 435, 238)
+      ..cubicTo(405, 262, 375, 276, 345, 288);
+    final lower = Path()
+      ..moveTo(180, 268)
+      ..cubicTo(150, 235, 105, 232, 75, 255)
+      ..cubicTo(35, 285, 35, 345, 85, 395)
+      ..cubicTo(130, 440, 190, 465, 238, 470)
+      ..cubicTo(300, 440, 345, 370, 345, 290)
+      ..cubicTo(345, 228, 285, 188, 235, 200)
+      ..cubicTo(205, 208, 190, 235, 180, 268)
+      ..close();
+    final rays = Path()
+      ..moveTo(106, 98)
+      ..lineTo(122, 122)
+      ..moveTo(72, 188)
+      ..lineTo(100, 175)
+      ..moveTo(402, 330)
+      ..lineTo(430, 316)
+      ..moveTo(382, 388)
+      ..lineTo(398, 414);
+    final stroke = Paint()
+      ..color = _purple
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 48
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas
+      ..drawPath(upper, stroke)
+      ..drawPath(lower, stroke)
+      ..drawPath(rays, stroke);
+    canvas.restore();
+  }
+
+  void _drawTopTrail(Canvas canvas) {
+    final path = Path()
+      ..moveTo(91, 153)
+      ..cubicTo(130, 95, 219, 91, 274, 161)
+      ..cubicTo(289, 180, 300, 203, 309, 226);
+    _dotted(canvas, path, const Color(0xFFB9A4FF), 1.8, 8.5);
+    _heart(canvas, const Offset(79, 157), 34, _pink);
+    _heart(canvas, const Offset(310, 230), 43, const Color(0xFF8E70FF));
+    canvas.drawCircle(const Offset(48, 118), 3, Paint()..color = _lilac);
+    canvas.drawCircle(const Offset(350, 160), 3, Paint()..color = _gold);
+    canvas.drawCircle(const Offset(214, 108), 3.5, Paint()..color = _pink);
+  }
+
+  void _drawBottomTrail(Canvas canvas) {
+    final path = Path()
+      ..moveTo(86, 720)
+      ..cubicTo(132, 777, 257, 785, 310, 709);
+    _dotted(canvas, path, const Color(0xFFB9A4FF), 1.8, 9);
+    _heart(canvas, const Offset(73, 716), 34, const Color(0xFF8E70FF));
+    _heart(canvas, const Offset(319, 704), 43, _pink);
+  }
+
+  void _dotted(Canvas canvas, Path path, Color color, double radius,
+      double spacing) {
+    final paint = Paint()..color = color;
+    for (final metric in path.computeMetrics()) {
+      for (double d = 0; d < metric.length; d += spacing) {
+        final tangent = metric.getTangentForOffset(d);
+        if (tangent != null) canvas.drawCircle(tangent.position, radius, paint);
+      }
+    }
+  }
+
+  void _heart(Canvas canvas, Offset c, double s, Color color) {
+    final path = Path()
+      ..moveTo(c.dx, c.dy + s * .48)
+      ..cubicTo(c.dx - s * .82, c.dy - s * .02,
+          c.dx - s * .58, c.dy - s * .72, c.dx - s * .14, c.dy - s * .62)
+      ..cubicTo(c.dx + s * .05, c.dy - s * .58,
+          c.dx + s * .11, c.dy - s * .36, c.dx + s * .17, c.dy - s * .27)
+      ..cubicTo(c.dx + s * .45, c.dy - s * .72,
+          c.dx + s * .91, c.dy - s * .48, c.dx + s * .83, c.dy - s * .02)
+      ..cubicTo(c.dx + s * .78, c.dy + s * .26,
+          c.dx + s * .35, c.dy + s * .55, c.dx, c.dy + s * .72)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  void _sparkle(Canvas canvas, Offset c, double r, Color color) {
+    final path = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..cubicTo(c.dx + r * .18, c.dy - r * .18,
+          c.dx + r * .18, c.dy - r * .18, c.dx + r, c.dy)
+      ..cubicTo(c.dx + r * .18, c.dy + r * .18,
+          c.dx + r * .18, c.dy + r * .18, c.dx, c.dy + r)
+      ..cubicTo(c.dx - r * .18, c.dy + r * .18,
+          c.dx - r * .18, c.dy + r * .18, c.dx - r, c.dy)
+      ..cubicTo(c.dx - r * .18, c.dy - r * .18,
+          c.dx - r * .18, c.dy - r * .18, c.dx, c.dy - r)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  void _drawSparkles(Canvas canvas) {
+    _sparkle(canvas, const Offset(138, 53), 11, _lilac);
+    _sparkle(canvas, const Offset(316, 96), 15, _gold);
+    _sparkle(canvas, const Offset(52, 250), 10, _gold);
+    _sparkle(canvas, const Offset(113, 681), 10, _lilac);
+    _sparkle(canvas, const Offset(280, 690), 9, _gold);
+    final p = Paint()
+      ..color = _lilac
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..drawLine(const Offset(254, 48), const Offset(254, 61), p)
+      ..drawLine(const Offset(247, 54.5), const Offset(261, 54.5), p);
+  }
+
+  void _drawSideIcons(Canvas canvas) {
+    final chatPaint = Paint()
+      ..color = const Color(0xFFA58DFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final chat = Path()
+      ..moveTo(31, 337)
+      ..cubicTo(26, 337, 25, 333, 25, 328)
+      ..lineTo(25, 307)
+      ..cubicTo(25, 301, 29, 297, 35, 297)
+      ..lineTo(63, 293)
+      ..cubicTo(70, 292, 74, 296, 75, 303)
+      ..lineTo(79, 327)
+      ..cubicTo(80, 333, 76, 337, 70, 338)
+      ..lineTo(47, 341)
+      ..lineTo(40, 353)
+      ..lineTo(39, 342)
+      ..close();
+    canvas.drawPath(chat, chatPaint);
+    final dots = Paint()..color = const Color(0xFFA58DFF);
+    for (final x in [42.0, 50.0, 58.0]) {
+      canvas.drawCircle(Offset(x, 317), 2.2, dots);
+    }
+    final heart = Path()
+      ..moveTo(350, 374)
+      ..cubicTo(330, 358, 327, 342, 337, 335)
+      ..cubicTo(347, 328, 357, 334, 360, 345)
+      ..cubicTo(370, 332, 385, 336, 388, 350)
+      ..cubicTo(391, 364, 373, 376, 355, 386)
+      ..close();
+    canvas.drawPath(
+      heart,
+      Paint()
+        ..color = _pink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  void _drawWaves(Canvas canvas) {
+    final yellow = Path()
+      ..moveTo(30, 522)
+      ..cubicTo(42, 508, 50, 508, 61, 522)
+      ..cubicTo(72, 536, 80, 536, 92, 522);
+    final lavender = Path()
+      ..moveTo(296, 560)
+      ..cubicTo(307, 547, 317, 547, 328, 560)
+      ..cubicTo(339, 573, 349, 573, 360, 560);
+    for (final wave in [(yellow, _gold), (lavender, _lilac)]) {
+      canvas.drawPath(
+        wave.$1,
+        Paint()
+          ..color = wave.$2
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SplashPainter oldDelegate) =>
+      oldDelegate.logoScale != logoScale;
 }

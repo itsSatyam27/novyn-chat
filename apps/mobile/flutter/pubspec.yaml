@@ -104,4 +104,8 @@ flutter:
       fonts:
         - asset: assets/fonts/PlaywriteFRTrad.ttf
           weight: 400
+    - family: ShantellSans
+      fonts:
+        - asset: assets/fonts/ShantellSans-Variable.ttf
+          weight: 400
 
