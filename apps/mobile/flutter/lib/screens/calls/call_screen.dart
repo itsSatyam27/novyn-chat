@@ -54,9 +54,14 @@ class _CallScreenState extends State<CallScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   CallState _state = CallState.calling;
   bool _muted = false;
-  bool _speakerOn = false;
+  bool _speakerOn = true;
+  bool _speakerRouteChanging = false;
+  bool _ringAudioRouteOverridden = false;
+  String _requestedAudioRoute = 'speaker';
+  bool _cameraSwitching = false;
+  bool _acceptingCall = false;
   List<Map<String, dynamic>> _audioRoutes = const [];
-  String _activeAudioRoute = 'earpiece';
+  String _activeAudioRoute = 'speaker';
   bool _autoBluetoothRouteAttempted = false;
   StreamSubscription<List<Map<String, dynamic>>>? _audioRouteSubscription;
   bool _cameraOff = false;
@@ -129,6 +134,10 @@ class _CallScreenState extends State<CallScreen>
     _webrtc.onRemoteScreenShareChanged = (streamId) {
       if (!mounted) return;
       setState(() => _remoteScreenStreamId = streamId);
+    };
+    _webrtc.onLocalScreenShareChanged = (sharing) {
+      if (!mounted) return;
+      setState(() => _isScreenSharingLocal = sharing);
     };
     _webrtc.onNetworkRecovered = () {
       if (mounted) {
@@ -242,6 +251,8 @@ class _CallScreenState extends State<CallScreen>
 
   Future<void> _applyConnectedAudioDefault() async {
     final route = _isVideo ? 'speaker' : 'earpiece';
+    _requestedAudioRoute = route;
+    _ringAudioRouteOverridden = false;
     try {
       await _ensureCallAudioMode();
       await _setPlayerAudioRoute(route);
@@ -250,16 +261,13 @@ class _CallScreenState extends State<CallScreen>
       }
       final changed = WebRTC.platformIsAndroid
           ? await AudioManagerService.setAudioRoute(route)
-          : route == 'speaker' || route == 'earpiece';
+          : true;
       if (changed && mounted) {
-        if (WebRTC.platformIsAndroid) {
-          await _refreshAudioRoutes();
-        } else {
-          setState(() {
-            _activeAudioRoute = route;
-            _speakerOn = route == 'speaker';
-          });
-        }
+        setState(() {
+          _activeAudioRoute = route;
+          _speakerOn = route == 'speaker';
+        });
+        if (WebRTC.platformIsAndroid) await _refreshAudioRoutes();
       } else if (!changed) {
         debugPrint('[NovynCalls] Native audio route change was not confirmed: $route');
       }
@@ -320,15 +328,32 @@ class _CallScreenState extends State<CallScreen>
     try {
       await _ensureCallAudioMode();
       if (!mounted || _state != CallState.calling) return;
-      // Ringing should be audible without holding the phone to the ear.
-      await _setPlayerAudioRoute('speaker');
-      final routed = WebRTC.platformIsAndroid
-          ? await AudioManagerService.setAudioRoute('speaker')
+
+      // Speaker is the default while ringing, but the user's tap wins even if
+      // it happens while audio mode/player initialization is still awaiting.
+      var route = _ringAudioRouteOverridden ? _requestedAudioRoute : 'speaker';
+      final playerRoute = route;
+      await _setPlayerAudioRoute(playerRoute);
+      route = _ringAudioRouteOverridden ? _requestedAudioRoute : playerRoute;
+      if (route != playerRoute) await _setPlayerAudioRoute(route);
+      var routed = WebRTC.platformIsAndroid
+          ? await AudioManagerService.setAudioRoute(route)
           : true;
+
+      // A route tap may arrive while Android is applying the default speaker
+      // route. Re-apply the requested route after that in-flight operation.
+      final latestRoute = _ringAudioRouteOverridden ? _requestedAudioRoute : route;
+      if (latestRoute != route) {
+        route = latestRoute;
+        await _setPlayerAudioRoute(route);
+        routed = WebRTC.platformIsAndroid
+            ? await AudioManagerService.setAudioRoute(route)
+            : true;
+      }
       if (routed && mounted && _state == CallState.calling) {
         setState(() {
-          _activeAudioRoute = 'speaker';
-          _speakerOn = true;
+          _activeAudioRoute = route;
+          _speakerOn = route == 'speaker';
         });
       }
       if (WebRTC.platformIsAndroid) await _refreshAudioRoutes();
@@ -414,40 +439,72 @@ class _CallScreenState extends State<CallScreen>
 
   Future<void> _selectAudioRoute(String routeId) async {
     if (!mounted || _state == CallState.ended) return;
+    if (_state == CallState.calling) _ringAudioRouteOverridden = true;
+    _requestedAudioRoute = routeId;
     HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-    await _ensureCallAudioMode();
-    if (!mounted || _state == CallState.ended) return;
-    await _setPlayerAudioRoute(routeId);
-    // Android routes communication audio through AudioManager's selected
-    // communication device. The legacy WebRTC speaker flag can override it.
-    if (!WebRTC.platformIsAndroid &&
-        (routeId == 'speaker' || routeId == 'earpiece')) {
-      try { await _webrtc.toggleSpeaker(routeId == 'speaker'); } catch (_) {}
-    }
-    final changed = WebRTC.platformIsAndroid
-        ? await AudioManagerService.setAudioRoute(routeId)
-        : (routeId == 'speaker' || routeId == 'earpiece');
-    if (changed) {
-      if (WebRTC.platformIsAndroid) {
-        await _refreshAudioRoutes();
-      } else if (mounted) {
+    try {
+      await _ensureCallAudioMode();
+      if (!mounted || _state == CallState.ended) return;
+      await _setPlayerAudioRoute(routeId);
+      // Android routes communication audio through AudioManager's selected
+      // communication device. The legacy WebRTC speaker flag can override it.
+      if (!WebRTC.platformIsAndroid &&
+          (routeId == 'speaker' || routeId == 'earpiece')) {
+        await _webrtc.toggleSpeaker(routeId == 'speaker');
+      }
+      final changed = WebRTC.platformIsAndroid
+          ? await AudioManagerService.setAudioRoute(routeId)
+          : (routeId == 'speaker' || routeId == 'earpiece');
+      if (changed && mounted) {
         setState(() {
           _activeAudioRoute = routeId;
           _speakerOn = routeId == 'speaker';
         });
+        if (WebRTC.platformIsAndroid) await _refreshAudioRoutes();
+      } else if (mounted) {
+        context.showNovynAlert(
+          const SnackBar(content: Text('Could not switch call audio device.')),
+        );
       }
-    } else if (mounted) {
-      context.showNovynAlert(
-        const SnackBar(content: Text('Could not switch call audio device.')),
-      );
+    } catch (error) {
+      if (mounted) {
+        context.showNovynAlert(
+          SnackBar(content: Text('Could not switch call audio device: $error')),
+        );
+      }
     }
   }
 
   Future<void> _toggleSpeaker() async {
+    if (_speakerRouteChanging || _state == CallState.ended) return;
+    _speakerRouteChanging = true;
     final target = _speakerOn ? 'earpiece' : 'speaker';
-    await _selectAudioRoute(target);
-    _refreshMiniOverlay();
-    _publishActiveCallNotification();
+    try {
+      await _selectAudioRoute(target);
+      _refreshMiniOverlay();
+      _publishActiveCallNotification();
+    } finally {
+      _speakerRouteChanging = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _switchCamera() async {
+    if (_cameraSwitching || _screenShareTransitioning || !_mediaStarted || !_isVideo ||
+        _state != CallState.connected) return;
+    setState(() => _cameraSwitching = true);
+    try {
+      await _webrtc.switchCamera();
+      if (mounted) setState(() => _frontCamera = !_frontCamera);
+    } catch (error) {
+      if (mounted) {
+        context.showNovynAlert(
+          SnackBar(content: Text('Could not switch camera: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cameraSwitching = false);
+    }
   }
 
   void _handleNotificationCallAction(String actionId) {
@@ -881,7 +938,7 @@ class _CallScreenState extends State<CallScreen>
   }
 
   Future<void> _toggleScreenShare() async {
-    if (_state != CallState.connected || _screenShareTransitioning) return;
+    if (_state != CallState.connected || _screenShareTransitioning || _cameraSwitching) return;
     setState(() => _screenShareTransitioning = true);
     final socket = context.read<SocketService>();
     try {
@@ -1011,14 +1068,37 @@ class _CallScreenState extends State<CallScreen>
                       active: true,
                     ),
                   _CallDockButton(
-                    icon: _isScreenSharingLocal ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded,
+                    icon: _screenShareTransitioning
+                        ? Icons.hourglass_top_rounded
+                        : (_isScreenSharingLocal
+                            ? Icons.stop_screen_share_rounded
+                            : Icons.screen_share_rounded),
                     onTap: _toggleScreenShare,
                     active: _isScreenSharingLocal,
+                    disabled: _screenShareTransitioning || _cameraSwitching,
                   ),
                   _CallDockButton(
                     icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                     onTap: _toggleMute,
                     active: _muted,
+                    disabled: !_mediaStarted,
+                  ),
+                  if (_isVideo)
+                    _CallDockButton(
+                      icon: _cameraOff ? Icons.videocam_off_rounded : Icons.videocam_rounded,
+                      onTap: () {
+                        HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
+                        setState(() => _cameraOff = !_cameraOff);
+                        _webrtc.toggleCamera(_cameraOff);
+                      },
+                      active: _cameraOff,
+                      disabled: !_mediaStarted,
+                    ),
+                  _CallDockButton(
+                    icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
+                    onTap: _toggleSpeaker,
+                    active: _speakerOn,
+                    disabled: _speakerRouteChanging,
                   ),
                   _CallDockButton(icon: Icons.call_end_rounded, onTap: _endCall, danger: true),
                 ],
@@ -1031,6 +1111,7 @@ class _CallScreenState extends State<CallScreen>
   }
 
   void _endCall() {
+    if (_state == CallState.ended || _hasLoggedCall) return;
     HapticService.vibrate(NovynHapticType.medium, category: HapticCategory.calls);
     _stopRingtone();
     context.read<SocketService>().endCall(_peerId, callId: _callId);
@@ -1040,13 +1121,14 @@ class _CallScreenState extends State<CallScreen>
   }
 
   Future<void> _acceptCall() async {
-    if (_state != CallState.calling || _hasLoggedCall) return;
+    if (_state != CallState.calling || _hasLoggedCall || _acceptingCall) return;
     if (widget.callExpiresAt != null &&
         !widget.callExpiresAt!.isAfter(DateTime.now())) {
       _rejectCall();
       return;
     }
     HapticService.vibrate(NovynHapticType.medium, category: HapticCategory.calls);
+    setState(() => _acceptingCall = true);
     try {
       await _ensureLocalMedia();
       if (!mounted || _state != CallState.calling) return;
@@ -1096,6 +1178,8 @@ class _CallScreenState extends State<CallScreen>
       if (!mounted) return;
       setState(() => _mediaError = 'Microphone/camera permission is required to answer this call.');
       context.showNovynAlert(SnackBar(content: Text(_mediaError!)));
+    } finally {
+      if (mounted) setState(() => _acceptingCall = false);
     }
   }
 
@@ -1135,6 +1219,7 @@ class _CallScreenState extends State<CallScreen>
     socket.onCallScreenShareChangedCallback = null;
     socket.onWebRTCSignalCallback = null;
     _webrtc.onRemoteScreenShareChanged = null;
+    _webrtc.onLocalScreenShareChanged = null;
     _webrtc.onNetworkRecovered = null;
     // Clear call event callbacks so stale handlers don't fire next call
     socket.onCallAcceptedCallback = null;
@@ -1483,35 +1568,43 @@ class _CallScreenState extends State<CallScreen>
                         children: [
                           Expanded(
                             child: _CallTrayActionTile(
-                              icon: Icons.flip_camera_android_rounded,
-                              label: 'Flip camera',
-                              disabled: !_isVideo,
-                              onTap: () async {
-                                HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-                                await _webrtc.switchCamera();
-                                if (mounted) setState(() => _frontCamera = !_frontCamera);
-                              },
+                              icon: _cameraSwitching
+                                  ? Icons.hourglass_top_rounded
+                                  : Icons.flip_camera_android_rounded,
+                              label: _cameraSwitching ? 'Switching…' : 'Flip camera',
+                              disabled: !_isVideo || !_mediaStarted || _cameraSwitching || _screenShareTransitioning,
+                              onTap: _switchCamera,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: _CallTrayActionTile(
-                              icon: _isScreenSharingLocal
-                                  ? Icons.stop_screen_share_rounded
-                                  : Icons.screen_share_rounded,
-                              label: _isScreenSharingLocal ? 'Stop sharing' : 'Share screen',
+                              icon: _screenShareTransitioning
+                                  ? Icons.hourglass_top_rounded
+                                  : (_isScreenSharingLocal
+                                      ? Icons.stop_screen_share_rounded
+                                      : Icons.screen_share_rounded),
+                              label: _screenShareTransitioning
+                                  ? 'Please wait…'
+                                  : (_isScreenSharingLocal ? 'Stop sharing' : 'Share screen'),
                               active: _isScreenSharingLocal,
+                              disabled: _screenShareTransitioning || _cameraSwitching || !_mediaStarted,
                               onTap: _toggleScreenShare,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: _CallTrayActionTile(
-                              icon: Icons.person_add_alt_1_rounded,
+                              icon: _groupTransitioning
+                                  ? Icons.hourglass_top_rounded
+                                  : Icons.person_add_alt_1_rounded,
                               label: _groupTransitioning
                                   ? 'Starting…'
                                   : (!_webrtc.hasPeerConnection ? 'Connecting…' : 'Add people'),
                               active: false,
+                              disabled: _groupTransitioning ||
+                                  !_webrtc.hasPeerConnection ||
+                                  _state != CallState.connected,
                               onTap: _promoteToGroupCall,
                             ),
                           ),
@@ -1527,6 +1620,7 @@ class _CallScreenState extends State<CallScreen>
                   icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                   onTap: _toggleMute,
                   active: _muted,
+                  disabled: !_mediaStarted,
                 ),
                 if (_isVideo)
                   _CallDockButton(
@@ -1537,6 +1631,7 @@ class _CallScreenState extends State<CallScreen>
                       _webrtc.toggleCamera(_cameraOff);
                     },
                     active: _cameraOff,
+                    disabled: !_mediaStarted || _screenShareTransitioning,
                   )
                 else
                   _CallDockButton(
@@ -1548,6 +1643,7 @@ class _CallScreenState extends State<CallScreen>
                   icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
                   onTap: _toggleSpeaker,
                   active: _speakerOn,
+                  disabled: _speakerRouteChanging,
                 ),
                 _CallDockButton(
                   icon: Icons.call_end_rounded,
@@ -2150,14 +2246,21 @@ class _CallScreenState extends State<CallScreen>
               fontSize: 12.5, fontWeight: FontWeight.w600)),
           ]),
           _CallLightAction(
-            icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_up_outlined,
-            label: 'Speaker',
+            icon: _speakerRouteChanging
+                ? Icons.hourglass_top_rounded
+                : (_speakerOn ? Icons.volume_up_rounded : Icons.volume_up_outlined),
+            label: _speakerRouteChanging ? 'Switching…' : 'Speaker',
             active: _speakerOn,
+            disabled: _speakerRouteChanging,
             onTap: _toggleSpeaker,
           ),
           Column(mainAxisSize: MainAxisSize.min, children: [
-            _CallButton(icon: Icons.call_rounded, label: 'Accept',
-              color: const Color(0xFF19B65A), onTap: _acceptCall),
+            _CallButton(
+              icon: _acceptingCall ? Icons.hourglass_top_rounded : Icons.call_rounded,
+              label: _acceptingCall ? 'Connecting…' : 'Accept',
+              color: const Color(0xFF19B65A),
+              onTap: _acceptingCall ? () {} : _acceptCall,
+            ),
             const SizedBox(height: 9),
             Text('Accept', style: TextStyle(color: mutedInk,
               fontSize: 12.5, fontWeight: FontWeight.w600)),
@@ -2175,8 +2278,13 @@ class _CallScreenState extends State<CallScreen>
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           _CallLightAction(
-            icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_up_outlined,
-            label: 'Speaker', active: _speakerOn, onTap: _toggleSpeaker),
+            icon: _speakerRouteChanging
+                ? Icons.hourglass_top_rounded
+                : (_speakerOn ? Icons.volume_up_rounded : Icons.volume_up_outlined),
+            label: _speakerRouteChanging ? 'Switching…' : 'Speaker',
+            active: _speakerOn,
+            disabled: _speakerRouteChanging,
+            onTap: _toggleSpeaker),
           _CallLightAction(
             icon: Icons.videocam_outlined, label: 'Video',
             active: _videoUpgradeQueued || _isVideo, onTap: _handleVideoAction),
@@ -2427,12 +2535,14 @@ class _CallLightAction extends StatelessWidget {
   final String label;
   final bool active;
   final VoidCallback onTap;
+  final bool disabled;
 
   const _CallLightAction({
     required this.icon,
     required this.label,
     required this.active,
     required this.onTap,
+    this.disabled = false,
   });
 
   @override
@@ -2450,11 +2560,14 @@ class _CallLightAction extends StatelessWidget {
           shape: const CircleBorder(),
           elevation: dark ? 0 : 2,
           shadowColor: const Color(0xFF4B3D9A).withValues(alpha: .10),
-          child: InkWell(
-            onTap: onTap,
-            customBorder: const CircleBorder(),
-            child: SizedBox(width: 64, height: 64,
-              child: Icon(icon, color: foreground, size: 28)),
+          child: Opacity(
+            opacity: disabled ? .5 : 1,
+            child: InkWell(
+              onTap: disabled ? null : onTap,
+              customBorder: const CircleBorder(),
+              child: SizedBox(width: 64, height: 64,
+                child: Icon(icon, color: foreground, size: 28)),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -3203,11 +3316,13 @@ class _CallDockButton extends StatelessWidget {
     required this.onTap,
     this.active = false,
     this.danger = false,
+    this.disabled = false,
   });
   final IconData icon;
   final VoidCallback onTap;
   final bool active;
   final bool danger;
+  final bool disabled;
 
   @override
   Widget build(BuildContext context) {
@@ -3221,16 +3336,19 @@ class _CallDockButton extends StatelessWidget {
         : active
             ? const Color(0xFF24243A)
             : Colors.white;
-    return Material(
-      color: background,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 54,
-          height: 54,
-          child: Icon(icon, color: foreground, size: 24),
+    return Opacity(
+      opacity: disabled ? .45 : 1,
+      child: Material(
+        color: background,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: disabled ? null : onTap,
+          child: SizedBox(
+            width: 54,
+            height: 54,
+            child: Icon(icon, color: foreground, size: 24),
+          ),
         ),
       ),
     );

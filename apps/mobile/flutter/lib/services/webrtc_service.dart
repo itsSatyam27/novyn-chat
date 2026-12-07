@@ -24,6 +24,7 @@ class WebRTCService extends ChangeNotifier {
   bool _remoteScreenShareReplacesVideoTrack = false;
   bool get isScreenSharing => _screenStream != null;
   void Function(String? streamId)? onRemoteScreenShareChanged;
+  ValueChanged<bool>? onLocalScreenShareChanged;
 
   bool _isInitialized = false;
   bool _disposing = false;
@@ -40,6 +41,7 @@ class WebRTCService extends ChangeNotifier {
   bool _autoAudioOnly = false;
   RTCRtpSender? _videoSender;
   MediaStreamTrack? _videoTrack;
+  bool _usingFrontCamera = true;
   int _iceRestartAttempts = 0;
   SocketService? _activeSocket;
   String? _activePeerId;
@@ -597,6 +599,65 @@ class WebRTCService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _restoreCameraSender(RTCRtpSender sender) async {
+    if (_autoAudioOnly) {
+      await sender.replaceTrack(null);
+      return;
+    }
+
+    final originalTrack = _videoTrack;
+    try {
+      await sender.replaceTrack(originalTrack);
+      return;
+    } catch (_) {
+      final localStream = _localStream;
+      if (localStream == null) rethrow;
+
+      MediaStream? replacementStream;
+      MediaStreamTrack? replacementTrack;
+      try {
+        // Some Android camera capturers invalidate the old camera track when
+        // MediaProjection stops. Re-open the camera and replace the sender
+        // instead of leaving the screen track attached or silently losing video.
+        replacementStream = await navigator.mediaDevices.getUserMedia({
+          'audio': false,
+          'video': {
+            'facingMode': _usingFrontCamera ? 'user' : 'environment',
+            'width': {'ideal': 1280, 'max': 1920},
+            'height': {'ideal': 720, 'max': 1080},
+            'frameRate': {'ideal': 24, 'max': 30},
+          },
+        });
+        replacementTrack = replacementStream.getVideoTracks().firstOrNull;
+        if (replacementTrack == null) {
+          throw StateError('Camera did not return a video track.');
+        }
+        replacementTrack.enabled = originalTrack?.enabled ?? true;
+        await localStream.addTrack(replacementTrack);
+        try {
+          await sender.replaceTrack(replacementTrack);
+        } catch (_) {
+          await localStream.removeTrack(replacementTrack);
+          rethrow;
+        }
+        _videoTrack = replacementTrack;
+        localRenderer.srcObject = localStream;
+        try { await replacementStream.removeTrack(replacementTrack); } catch (_) {}
+        try { await replacementStream.dispose(); } catch (_) {}
+        notifyListeners();
+      } catch (fallbackError) {
+        if (replacementTrack != null) {
+          try { await replacementTrack.stop(); } catch (_) {}
+          try { await localStream.removeTrack(replacementTrack); } catch (_) {}
+        }
+        try { await replacementStream?.dispose(); } catch (_) {}
+        throw StateError(
+          'Could not restore the camera after screen sharing: $fallbackError',
+        );
+      }
+    }
+  }
+
   Future<void> startScreenShare(SocketService socket, String peerId, String callId) async {
     final connection = _peerConnection;
     if (connection == null) throw StateError('Call connection is not ready.');
@@ -672,6 +733,7 @@ class WebRTCService extends ChangeNotifier {
           'sdp': offer.sdp,
         });
       }
+      onLocalScreenShareChanged?.call(true);
       notifyListeners();
     } catch (error) {
       if (sender != null) {
@@ -699,6 +761,7 @@ class WebRTCService extends ChangeNotifier {
       }
       try { await screen?.dispose(); } catch (_) {}
       await _stopScreenShareForegroundExecution();
+      onLocalScreenShareChanged?.call(false);
       notifyListeners();
       rethrow;
     }
@@ -710,31 +773,21 @@ class WebRTCService extends ChangeNotifier {
     final screen = _screenStream;
     final sender = _screenSender;
     final replacedCameraTrack = _screenReplacedVideoTrack;
-    _screenStream = null;
-    localScreenRenderer.srcObject = null;
-    _screenSender = null;
-    _screenReplacedVideoTrack = false;
-    _remoteScreenStreamId = null;
-    if (_isGroupCall) {
-      socket.updateGroupCallScreenShare(callId, null);
-    } else {
-      socket.updateCallScreenShare(peerId, callId, null);
+    if (screen == null && sender == null) return;
+
+    // Detach/restore the sender before clearing our handles. If replaceTrack
+    // fails, keep the screen stream and sender so the user can retry instead
+    // of leaving a live screen track with no way to recover the camera.
+    if (sender != null && _peerConnection != null) {
+      if (replacedCameraTrack) {
+        await _restoreCameraSender(sender);
+      } else {
+        await _peerConnection!.removeTrack(sender);
+      }
     }
 
+    var stopped = false;
     try {
-      if (sender != null && _peerConnection != null) {
-        if (replacedCameraTrack) {
-          await sender.replaceTrack(_autoAudioOnly ? null : _videoTrack);
-        } else {
-          try { await _peerConnection!.removeTrack(sender); } catch (_) {}
-        }
-      }
-      for (final track in screen?.getTracks() ?? <MediaStreamTrack>[]) {
-        track.onEnded = null;
-        try { await track.stop(); } catch (_) {}
-      }
-      try { await screen?.dispose(); } catch (_) {}
-
       if (renegotiate && !replacedCameraTrack && _peerConnection != null) {
         final offer = await _peerConnection!.createOffer({
           'offerToReceiveAudio': true,
@@ -746,8 +799,28 @@ class WebRTCService extends ChangeNotifier {
           'sdp': offer.sdp,
         });
       }
+
+      _screenStream = null;
+      localScreenRenderer.srcObject = null;
+      _screenSender = null;
+      _screenReplacedVideoTrack = false;
+      _remoteScreenStreamId = null;
+      if (_isGroupCall) {
+        socket.updateGroupCallScreenShare(callId, null);
+      } else {
+        socket.updateCallScreenShare(peerId, callId, null);
+      }
+      stopped = true;
+      for (final track in screen?.getTracks() ?? <MediaStreamTrack>[]) {
+        track.onEnded = null;
+        try { await track.stop(); } catch (_) {}
+      }
+      try { await screen?.dispose(); } catch (_) {}
     } finally {
-      await _stopScreenShareForegroundExecution();
+      if (stopped) {
+        await _stopScreenShareForegroundExecution();
+        onLocalScreenShareChanged?.call(false);
+      }
       notifyListeners();
     }
   }
@@ -797,17 +870,18 @@ class WebRTCService extends ChangeNotifier {
     final callId = _activeCallId;
     final sender = _screenSender;
     final replacedCameraTrack = _screenReplacedVideoTrack;
-    _screenSender = null;
-    _screenStream = null;
-    _screenReplacedVideoTrack = false;
-    localScreenRenderer.srcObject = null;
+    if (sender == null && _screenStream == null) return;
+
+    // Preserve the sender/stream references until the camera has been
+    // restored (or the dedicated screen sender has been removed).
     if (sender != null && connection != null) {
       if (replacedCameraTrack) {
-        await sender.replaceTrack(_autoAudioOnly ? null : _videoTrack);
+        await _restoreCameraSender(sender);
       } else {
-        try { await connection.removeTrack(sender); } catch (_) {}
+        await connection.removeTrack(sender);
       }
     }
+
     if (!replacedCameraTrack &&
         connection != null && socket != null && peerId != null && callId != null) {
       final offer = await connection.createOffer({
@@ -817,6 +891,11 @@ class WebRTCService extends ChangeNotifier {
       await connection.setLocalDescription(offer);
       _sendCallSignal(socket, peerId, callId, {'type': 'offer', 'sdp': offer.sdp});
     }
+    _screenSender = null;
+    _screenStream = null;
+    _screenReplacedVideoTrack = false;
+    _remoteScreenStreamId = null;
+    localScreenRenderer.srcObject = null;
     notifyListeners();
   }
 
@@ -1005,10 +1084,22 @@ class WebRTCService extends ChangeNotifier {
   }
 
   // ── Switch camera (front/back) ───────────────────────────────────────────
+  bool get isUsingFrontCamera => _usingFrontCamera;
+
+  void syncCameraFacing(bool isFrontCamera) {
+    _usingFrontCamera = isFrontCamera;
+  }
+
+  void refreshLocalVideoTrackReference() {
+    final tracks = _localStream?.getVideoTracks() ?? <MediaStreamTrack>[];
+    if (tracks.isNotEmpty) _videoTrack = tracks.last;
+  }
+
   Future<void> switchCamera() async {
-    final videoTrack = _localStream?.getVideoTracks().firstOrNull;
+    final videoTrack = _videoTrack ?? _localStream?.getVideoTracks().firstOrNull;
     if (videoTrack != null) {
       await Helper.switchCamera(videoTrack);
+      _usingFrontCamera = !_usingFrontCamera;
     }
   }
 

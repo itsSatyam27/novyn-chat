@@ -359,6 +359,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     try {
       await peer.init();
       peer.attachSharedLocalStream(_localStream!);
+      peer.syncCameraFacing(_mediaOwner?.isUsingFrontCamera ?? true);
       final shouldOffer = _meKey.compareTo(key) < 0;
       await peer.createPeerConnection(
         _socket,
@@ -565,10 +566,16 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   }
 
   Future<void> _switchCamera() async {
-    if (_switchingCamera || _initializing || _leaving || _ended || _localStream == null) return;
+    if (_switchingCamera || _screenShareBusy || _initializing || _leaving || _ended || _localStream == null) return;
     setState(() => _switchingCamera = true);
     try {
-      await _mediaOwner?.switchCamera();
+      final owner = _mediaOwner;
+      await owner?.switchCamera();
+      if (owner != null) {
+        for (final peer in _peers.values) {
+          peer.syncCameraFacing(owner.isUsingFrontCamera);
+        }
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -612,8 +619,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       return;
     } finally {
       _speakerRouteChanging = false;
+      if (mounted) setState(() {});
     }
-    if (mounted) setState(() {});
     _publishActiveCallNotification();
     _refreshMiniOverlay();
   }
@@ -645,11 +652,17 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   }
 
   Future<void> _toggleScreenShare() async {
-    if (_screenShareBusy || _initializing || _leaving || _ended) return;
+    if (_screenShareBusy || _switchingCamera || _initializing || _leaving || _ended) return;
     if (_sharingScreen) {
       setState(() => _screenShareBusy = true);
       try {
         await _stopScreenShare();
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not stop screen sharing: ' + error.toString())),
+          );
+        }
       } finally {
         if (mounted) setState(() => _screenShareBusy = false);
       }
@@ -678,14 +691,27 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         widget.isVideo ? (_localStream?.id ?? screen.id) : screen.id,
         replacesVideoTrack: widget.isVideo,
       );
-      screen.getVideoTracks().first.onEnded = () => unawaited(_stopScreenShare());
+      screen.getVideoTracks().first.onEnded = () {
+        unawaited(_stopScreenShare().catchError((Object error) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Could not restore call video: ' + error.toString())),
+            );
+          }
+        }));
+      };
       if (mounted) setState(() {});
       _refreshMiniOverlay();
     } catch (error) {
-      await _stopScreenShare();
+      var message = 'Could not share screen: ' + error.toString();
+      try {
+        await _stopScreenShare();
+      } catch (cleanupError) {
+        message += ' Cleanup is still pending: ' + cleanupError.toString();
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share screen: ' + error.toString())),
+          SnackBar(content: Text(message)),
         );
       }
     } finally {
@@ -696,14 +722,31 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   Future<void> _stopScreenShare() async {
     if (!_sharingScreen && _groupScreenStream == null) return;
     final screen = _groupScreenStream;
-    _groupScreenStream = null;
-    _sharingScreen = false;
+
+    // Do not stop the shared capture until every peer has restored its camera
+    // sender. A failed peer keeps the capture alive so the stop action can be
+    // retried instead of leaving that participant with a dead video sender.
+    final failures = <Object>[];
     for (final peer in _peers.values) {
       try {
         await peer.removeSharedScreenStream();
-      } catch (_) {}
+        // A peer may have reopened the camera and appended a fresh track to
+        // the shared stream. Let the next peer restore from that same track.
+        peer.refreshLocalVideoTrackReference();
+      } catch (error) {
+        failures.add(error);
+      }
     }
+    if (failures.isNotEmpty) {
+      throw StateError(
+        'Could not restore video for ${failures.length} participant(s). Try stopping the share again.',
+      );
+    }
+
+    _mediaOwner?.refreshLocalVideoTrackReference();
     _socket.updateGroupCallScreenShare(widget.groupCallId, null);
+    _groupScreenStream = null;
+    _sharingScreen = false;
     if (screen != null) {
       final owner = _mediaOwner;
       if (owner != null && identical(owner.localScreenStream, screen)) {
@@ -889,16 +932,16 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     if (_cleaned) return;
     _cleaned = true;
     _timer?.cancel();
-    // Stop capture before closing peer connections so the microphone privacy
-    // indicator does not linger while mesh connections are being torn down.
-    await _mediaOwner?.stopLocalMediaCapture();
     NotificationService.setActiveCallActionHandler(null);
     unawaited(NotificationService.clearActiveCallNotification());
     final screen = _groupScreenStream;
     _groupScreenStream = null;
     if (screen != null) {
       for (final peer in _peers.values) {
-        try { await peer.removeSharedScreenStream(); } catch (_) {}
+        try {
+          await peer.removeSharedScreenStream();
+          peer.refreshLocalVideoTrackReference();
+        } catch (_) {}
       }
       final owner = _mediaOwner;
       if (owner != null && identical(owner.localScreenStream, screen)) {
@@ -911,6 +954,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         try { await screen.dispose(); } catch (_) {}
       }
     }
+    // Restore/detach shared screen senders before stopping the owner's
+    // camera and microphone. Otherwise recovery may reopen a camera during
+    // teardown after the original track has already been stopped.
+    await _mediaOwner?.stopLocalMediaCapture();
     final peers = _peers.values.toList();
     for (final entry in _peers.entries) {
       final listener = _peerListeners[entry.key];
@@ -1229,6 +1276,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         !_inviting;
     final canShare = mediaReady &&
         !_screenShareBusy &&
+        !_switchingCamera &&
         (_sharingScreen || (_screenSharer == null && _peers.isNotEmpty));
 
     return GestureDetector(
@@ -1296,7 +1344,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                                   : Icons.flip_camera_android_rounded,
                               label: 'Switch camera',
                               onTap: _switchCamera,
-                              disabled: !widget.isVideo || !mediaReady || _switchingCamera,
+                              disabled: !widget.isVideo || !mediaReady || _switchingCamera || _screenShareBusy,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -1310,7 +1358,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                               label: _sharingScreen ? 'Stop sharing' : 'Share screen',
                               onTap: _toggleScreenShare,
                               active: _sharingScreen,
-                              disabled: !widget.isVideo || !canShare,
+                              disabled: !canShare,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -1343,7 +1391,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                   label: _cameraOff ? 'Turn camera on' : 'Turn camera off',
                   onTap: _toggleCamera,
                   active: _cameraOff,
-                  disabled: !widget.isVideo || !mediaReady,
+                  disabled: !widget.isVideo || !mediaReady || _screenShareBusy,
                 ),
                 _GroupDockButton(
                   icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
