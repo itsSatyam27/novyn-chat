@@ -205,14 +205,6 @@ class AccessibilityScreen extends StatelessWidget {
     );
   }
 
-  static BoxDecoration _surfaceDecoration(BuildContext context, Color fill) {
-    return BoxDecoration(
-      color: NovynTheme.settingsCardSurface(context, lightColor: fill),
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5))),
-    );
-  }
-
   static Widget _sectionHeader(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 9),
