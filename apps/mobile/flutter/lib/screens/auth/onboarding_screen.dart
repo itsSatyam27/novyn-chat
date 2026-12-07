@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 import 'auth_screen.dart';
+import '../../widgets/novyn_brand_mark.dart';
 
 /// A single-screen introduction to Novyn. The previous three-page carousel
 /// has been replaced with one concise, animated welcome experience.
@@ -251,12 +252,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   Widget _buildHeader(_OnboardingPalette p) {
     return Row(
       children: [
-        Image.asset(
-          'assets/icons/novyn-badge.png',
-          width: 40,
-          height: 40,
-          semanticLabel: 'Novyn',
-        ),
+        const NovynBrandMark(size: 40),
         const SizedBox(width: 10),
         Text(
           'novyn',

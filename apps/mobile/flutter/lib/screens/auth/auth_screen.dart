@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../services/settings_service.dart';
 import '../main_screen.dart';
+import '../../widgets/novyn_brand_mark.dart';
 
 // ── Palette constants ───────────────────────────────────────────────────────
 const _kBg = Color(0xFFF3F0FB);
@@ -339,6 +340,8 @@ class _LoginTabState extends State<_LoginTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Center(child: NovynBrandMark(size: 42)),
+          const SizedBox(height: 12),
           Text(
             'Welcome back',
             textAlign: TextAlign.center,
@@ -1207,6 +1210,8 @@ class _RegisterTabState extends State<_RegisterTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Center(child: NovynBrandMark(size: 42)),
+          const SizedBox(height: 12),
           Text(
             'Create your account',
             textAlign: TextAlign.center,

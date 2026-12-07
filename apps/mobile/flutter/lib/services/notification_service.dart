@@ -182,7 +182,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     final isIncoming = callStatus == 'incoming';
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(const InitializationSettings(
-      android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
+      android: AndroidInitializationSettings('@drawable/novyn_heart_icon'),
       iOS: DarwinInitializationSettings(),
     ));
     final caller = data['chat']?.toString() ?? 'Novyn contact';
@@ -262,7 +262,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
               actions: isIncoming ? _incomingCallActions : const [],
               playSound: sound,
               enableVibration: vibration,
-              icon: '@drawable/novyn_wings_icon'),
+              icon: '@drawable/novyn_heart_icon'),
           iOS: DarwinNotificationDetails(
               presentAlert: true, presentBadge: true, presentSound: sound),
         ),
@@ -473,7 +473,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
   final plugin = FlutterLocalNotificationsPlugin();
   await plugin.initialize(const InitializationSettings(
-    android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
+    android: AndroidInitializationSettings('@drawable/novyn_heart_icon'),
     iOS: DarwinInitializationSettings(),
   ));
   final sound = _preferenceEnabled(prefs, 'notification_sound_enabled');
@@ -513,7 +513,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         ),
         playSound: sound,
         enableVibration: vibration,
-        icon: '@drawable/novyn_wings_icon',
+        icon: '@drawable/novyn_heart_icon',
         ticker: '$sender: $body',
         onlyAlertOnce: false,
         autoCancel: true,
@@ -854,7 +854,7 @@ class NotificationService {
     final channelId = _notificationChannelVariant('novyn_social', sound, vibration);
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(const InitializationSettings(
-      android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
+      android: AndroidInitializationSettings('@drawable/novyn_heart_icon'),
       iOS: DarwinInitializationSettings(),
     ));
     final android = plugin.resolvePlatformSpecificImplementation<
@@ -882,7 +882,7 @@ class NotificationService {
           priority: Priority.high,
           playSound: sound,
           enableVibration: vibration,
-          icon: '@drawable/novyn_wings_icon',
+          icon: '@drawable/novyn_heart_icon',
           autoCancel: true,
         ),
         iOS: DarwinNotificationDetails(
@@ -1034,7 +1034,7 @@ class NotificationService {
     final channelId = _notificationChannelVariant('novyn_games', sound, vibration);
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(const InitializationSettings(
-      android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
+      android: AndroidInitializationSettings('@drawable/novyn_heart_icon'),
       iOS: DarwinInitializationSettings(),
     ));
     final android = plugin.resolvePlatformSpecificImplementation<
@@ -1062,7 +1062,7 @@ class NotificationService {
           priority: Priority.high,
           playSound: sound,
           enableVibration: vibration,
-          icon: '@drawable/novyn_wings_icon',
+          icon: '@drawable/novyn_heart_icon',
           autoCancel: true,
         ),
         iOS: DarwinNotificationDetails(
@@ -1088,7 +1088,7 @@ class NotificationService {
     if (!_localNotificationsReady) {
       await _localNotifications.initialize(
         const InitializationSettings(
-          android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
+          android: AndroidInitializationSettings('@drawable/novyn_heart_icon'),
           iOS: DarwinInitializationSettings(),
         ),
         onDidReceiveNotificationResponse: (response) {
@@ -1133,7 +1133,7 @@ class NotificationService {
           channelDescription: 'Progress and controls for encrypted Novyn backups',
           importance: progress.completed ? Importance.defaultImportance : Importance.low,
           priority: progress.completed ? Priority.defaultPriority : Priority.low,
-          icon: '@drawable/novyn_wings_icon',
+          icon: '@drawable/novyn_heart_icon',
           showProgress: !progress.completed,
           maxProgress: 100,
           progress: progress.percent,
@@ -1170,7 +1170,7 @@ class NotificationService {
     if (!_localNotificationsReady) {
       await _localNotifications.initialize(
         const InitializationSettings(
-          android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
+          android: AndroidInitializationSettings('@drawable/novyn_heart_icon'),
           iOS: DarwinInitializationSettings(),
         ),
       );
@@ -1200,7 +1200,7 @@ class NotificationService {
               'Notifications when a new Novyn version is available',
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@drawable/novyn_wings_icon',
+          icon: '@drawable/novyn_heart_icon',
           autoCancel: true,
           onlyAlertOnce: !allowRepeat,
         ),
@@ -1258,7 +1258,7 @@ class NotificationService {
               'Notifications for Novyn app updates and downloads',
           importance: Importance.low,
           priority: Priority.low,
-          icon: '@drawable/novyn_wings_icon',
+          icon: '@drawable/novyn_heart_icon',
           showProgress: true,
           maxProgress: 100,
           progress: percent,
@@ -1290,7 +1290,7 @@ class NotificationService {
               'Notifications for Novyn app updates and downloads',
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@drawable/novyn_wings_icon',
+          icon: '@drawable/novyn_heart_icon',
           autoCancel: true,
         ),
         iOS: DarwinNotificationDetails(
@@ -1321,7 +1321,7 @@ class NotificationService {
               'Notifications for Novyn app updates and downloads',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
-          icon: '@drawable/novyn_wings_icon',
+          icon: '@drawable/novyn_heart_icon',
           autoCancel: true,
         ),
         iOS: DarwinNotificationDetails(
@@ -1380,7 +1380,7 @@ class NotificationService {
               channelDescription: 'Reminders to return calls later',
               importance: Importance.high,
               priority: Priority.high,
-              icon: '@drawable/novyn_wings_icon',
+              icon: '@drawable/novyn_heart_icon',
             ),
             iOS: DarwinNotificationDetails(),
           ),
@@ -1528,7 +1528,7 @@ class NotificationService {
       BuildContext context) async {
     await _localNotifications.initialize(
       const InitializationSettings(
-        android: AndroidInitializationSettings('@drawable/novyn_wings_icon'),
+        android: AndroidInitializationSettings('@drawable/novyn_heart_icon'),
         iOS: DarwinInitializationSettings(),
       ),
       onDidReceiveNotificationResponse: (response) {
@@ -2764,7 +2764,7 @@ class NotificationService {
             category: AndroidNotificationCategory.message,
             playSound: sound,
             enableVibration: vibration,
-            icon: '@drawable/novyn_wings_icon',
+            icon: '@drawable/novyn_heart_icon',
             onlyAlertOnce: false,
             autoCancel: true,
           ),
