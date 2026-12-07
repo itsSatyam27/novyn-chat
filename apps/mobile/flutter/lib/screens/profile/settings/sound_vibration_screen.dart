@@ -581,86 +581,238 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: NovynTheme.cardBg(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (sheetContext) => ChangeNotifierProvider.value(
         value: settings,
         child: Consumer<SettingsService>(
           builder: (sheetContext, current, _) {
-            final ink = Theme.of(sheetContext).colorScheme.onSurface;
-            final muted = Theme.of(sheetContext).colorScheme.onSurfaceVariant;
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(child: Container(
-                    width: 42, height: 5,
-                    decoration: BoxDecoration(
-                      color: muted.withValues(alpha: .35),
-                      borderRadius: BorderRadius.circular(8)))),
-                  const SizedBox(height: 18),
-                  Text('Customize haptics', style: TextStyle(
-                    color: ink, fontSize: 21, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 5),
-                  Text('Choose where Novyn uses haptic feedback.',
-                    style: TextStyle(color: muted, fontSize: 13)),
-                  const SizedBox(height: 14),
-                  _groupedCard(
-                    sheetContext,
-                    cardColor: Colors.white,
+            final dark = Theme.of(sheetContext).brightness == Brightness.dark;
+            final ink = dark ? Colors.white : const Color(0xFF211829);
+            final muted = dark ? Colors.white70 : const Color(0xFF77718F);
+            final surface = dark ? const Color(0xFF211E2D) : const Color(0xFFF7F5FF);
+            final border = dark ? const Color(0xFF393548) : const Color(0xFFE9E5F3);
+
+            Widget categoryRow({
+              required String title,
+              required IconData icon,
+              required Color iconBackground,
+              required bool value,
+              required ValueChanged<bool> onChanged,
+            }) {
+              return _HapticCategoryRow(
+                title: title,
+                icon: icon,
+                iconBackground: iconBackground,
+                value: value,
+                onChanged: onChanged,
+              );
+            }
+
+            Widget card({required Widget child}) => Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF292536) : Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: border),
+              ),
+              child: child,
+            );
+
+            return Container(
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _IndentedToggleRow(
-                        title: 'Navigation haptics',
-                        value: current.hapticNavigation,
-                        onChanged: (v) => current.setHapticCategory('navigation', v),
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: muted.withValues(alpha: .35),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
                       ),
-                      _IndentedToggleRow(
-                        title: 'Chat haptics',
-                        value: current.hapticChat,
-                        onChanged: (v) => current.setHapticCategory('chat', v),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Haptics',
+                              style: TextStyle(
+                                color: ink,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.3,
+                              ),
+                            ),
+                          ),
+                          Material(
+                            color: dark ? const Color(0xFF343044) : Colors.white,
+                            shape: const CircleBorder(),
+                            child: IconButton(
+                              tooltip: 'Close haptics',
+                              onPressed: () => Navigator.pop(sheetContext),
+                              icon: Icon(Icons.close_rounded, color: ink, size: 20),
+                            ),
+                          ),
+                        ],
                       ),
-                      _IndentedToggleRow(
-                        title: 'Button haptics',
-                        value: current.hapticButtons,
-                        onChanged: (v) => current.setHapticCategory('buttons', v),
+                      const SizedBox(height: 12),
+                      card(
+                        child: Column(
+                          children: [
+                            categoryRow(
+                              title: 'Navigation',
+                              icon: Icons.explore_outlined,
+                              iconBackground: const Color(0xFFD7E4FF),
+                              value: current.hapticNavigation,
+                              onChanged: (v) => current.setHapticCategory('navigation', v),
+                            ),
+                            Divider(height: 1, indent: 68, endIndent: 16, color: border),
+                            categoryRow(
+                              title: 'Chat',
+                              icon: Icons.chat_bubble_outline_rounded,
+                              iconBackground: const Color(0xFFD4F1E7),
+                              value: current.hapticChat,
+                              onChanged: (v) => current.setHapticCategory('chat', v),
+                            ),
+                            Divider(height: 1, indent: 68, endIndent: 16, color: border),
+                            categoryRow(
+                              title: 'Button',
+                              icon: Icons.touch_app_outlined,
+                              iconBackground: const Color(0xFFF8DDE9),
+                              value: current.hapticButtons,
+                              onChanged: (v) => current.setHapticCategory('buttons', v),
+                            ),
+                            Divider(height: 1, indent: 68, endIndent: 16, color: border),
+                            categoryRow(
+                              title: 'Notification',
+                              icon: Icons.notifications_none_rounded,
+                              iconBackground: const Color(0xFFFFEAA8),
+                              value: current.hapticNotifications,
+                              onChanged: (v) => current.setHapticCategory('notifications', v),
+                            ),
+                            Divider(height: 1, indent: 68, endIndent: 16, color: border),
+                            categoryRow(
+                              title: 'Call',
+                              icon: Icons.call_outlined,
+                              iconBackground: const Color(0xFFE4DFFF),
+                              value: current.hapticCalls,
+                              onChanged: (v) => current.setHapticCategory('calls', v),
+                            ),
+                          ],
+                        ),
                       ),
-                      _IndentedToggleRow(
-                        title: 'Notification haptics',
-                        value: current.hapticNotifications,
-                        onChanged: (v) => current.setHapticCategory('notifications', v),
+                      const SizedBox(height: 12),
+                      card(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE4DFFF),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(
+                                      Icons.tune_rounded,
+                                      color: Color(0xFF211829),
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'Haptic intensity',
+                                      style: TextStyle(
+                                        color: ink,
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: () => _testVibration(current),
+                                    icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                                    label: const Text('Test'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF5946C8),
+                                      side: BorderSide(
+                                        color: dark ? const Color(0xFF514B69) :
+                                          const Color(0xFFD8D1EC),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      shape: const StadiumBorder(),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _NvSlider(
+                                      value: current.hapticIntensity * 100,
+                                      onChanged: (value) =>
+                                          current.setHapticIntensity(value / 100),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${(current.hapticIntensity * 100).round()}%',
+                                    style: const TextStyle(
+                                      color: Color(0xFF5946C8),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      _IndentedToggleRow(
-                        title: 'Call haptics',
-                        value: current.hapticCalls,
-                        onChanged: (v) => current.setHapticCategory('calls', v),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF211829),
+                            foregroundColor: Colors.white,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text(
+                            'Done',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(child: Text('Haptic intensity',
-                        style: TextStyle(color: ink, fontSize: 14.5,
-                          fontWeight: FontWeight.w700))),
-                      TextButton.icon(
-                        onPressed: () => _testVibration(current),
-                        icon: const Icon(Icons.play_arrow_rounded, size: 17),
-                        label: const Text('Test'),
-                      ),
-                      Text('${(current.hapticIntensity * 100).round()}%',
-                        style: TextStyle(color: Theme.of(sheetContext).colorScheme.primary,
-                          fontWeight: FontWeight.w800)),
-                    ],
-                  ),
-                  _NvSlider(
-                    value: current.hapticIntensity * 100,
-                    onChanged: (value) => current.setHapticIntensity(value / 100),
-                  ),
-                ],
+                ),
               ),
             );
           },
@@ -1079,42 +1231,57 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
-class _IndentedToggleRow extends StatelessWidget {
-  final String title;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _IndentedToggleRow({
+class _HapticCategoryRow extends StatelessWidget {
+  const _HapticCategoryRow({
     required this.title,
+    required this.icon,
+    required this.iconBackground,
     required this.value,
     required this.onChanged,
   });
 
+  final String title;
+  final IconData icon;
+  final Color iconBackground;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    const ink = Color(0xFF211829);
-
+    final ink = Theme.of(context).colorScheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(68, 11, 16, 11),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: dark ? iconBackground.withValues(alpha: .18) : iconBackground,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: ink, size: 19),
+          ),
+          const SizedBox(width: 13),
           Expanded(
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
                 color: ink,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
           Switch.adaptive(
             value: value,
             activeColor: Colors.white,
-            activeTrackColor: const Color(0xFFF07832),
+            activeTrackColor: const Color(0xFFE56B23),
             inactiveThumbColor: Colors.white,
-            inactiveTrackColor: dark ? const Color(0xFF3B394E) : const Color(0xFFE2E0EC),
+            inactiveTrackColor: dark
+                ? const Color(0xFF454252)
+                : const Color(0xFFD2CDE1),
             trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
             onChanged: (next) {
               HapticService.vibrate(NovynHapticType.selection);
