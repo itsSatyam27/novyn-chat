@@ -330,7 +330,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 .clamp(280.0, 440.0)
                 .toDouble();
             final keyDiameter =
-                ((contentWidth - (_keyGap * 4)) / 3).clamp(64.0, 90.0).toDouble();
+                ((contentWidth - (_keyGap * 4)) / 3).clamp(60.0, 82.0).toDouble();
             final topSpacing =
                 (constraints.maxHeight * 0.055).clamp(18.0, 42.0).toDouble();
 
@@ -339,12 +339,12 @@ class _AppLockScreenState extends State<AppLockScreen> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, topSpacing + 16, 20, 24),
+                  padding: EdgeInsets.fromLTRB(20, topSpacing + 12, 20, 20),
                   child: Column(
                     children: [
                       Container(
-                        width: 88,
-                        height: 88,
+                        width: 80,
+                        height: 80,
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
@@ -354,7 +354,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                               Color.lerp(accent, Colors.black, isDark ? .06 : .12)!,
                             ],
                           ),
-                          borderRadius: BorderRadius.circular(27),
+                          borderRadius: BorderRadius.circular(24),
                           boxShadow: [
                             BoxShadow(
                               color: accent.withValues(alpha: 0.22),
@@ -375,7 +375,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 24,
+                          fontSize: 22,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.6,
                           color: ink,
@@ -413,7 +413,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                           ink: ink,
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 14),
                       TextButton(
                         onPressed: _recovering ? null : _forgotPin,
                         style: TextButton.styleFrom(
@@ -468,13 +468,13 @@ class _AppLockScreenState extends State<AppLockScreen> {
         final filled = failed || index < _inputPin.length;
         return Padding(
           padding: EdgeInsets.only(
-            right: index == _pinLength - 1 ? 0 : 18,
+            right: index == _pinLength - 1 ? 0 : 16,
           ),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
-            width: 15,
-            height: 15,
+            width: 13,
+            height: 13,
             decoration: BoxDecoration(
               color: filled
                   ? (failed ? error : ink)
@@ -662,7 +662,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                         value,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 23,
+                          fontSize: 21,
                           fontWeight: FontWeight.w800,
                           color: ink,
                         ),
