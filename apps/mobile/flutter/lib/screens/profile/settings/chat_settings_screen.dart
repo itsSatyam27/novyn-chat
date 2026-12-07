@@ -329,7 +329,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               Text(
                 value,
                 style: TextStyle(
-                  color: isDark ? const Color(0xFFE2DCFF) : const Color(0xFF5143CF),
+                  color: Theme.of(context).colorScheme.primary,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -338,7 +338,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                 const SizedBox(width: 6),
                 Icon(Icons.keyboard_arrow_down_rounded,
                     size: 19,
-                    color: isDark ? const Color(0xFFE2DCFF) : const Color(0xFF5143CF)),
+                    color: Theme.of(context).colorScheme.primary),
               ],
             ],
           ),
