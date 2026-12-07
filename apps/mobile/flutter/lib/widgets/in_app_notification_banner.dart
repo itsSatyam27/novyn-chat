@@ -45,9 +45,6 @@ class InAppNotificationBanner extends StatelessWidget {
     this.capsuleEnabled,
   });
 
-  /// Global switch for the capsule style. Can later be bound to a setting.
-  static bool capsuleEnabled = true;
-
   final String title;
   final String body;
   final Widget leading;
@@ -55,9 +52,12 @@ class InAppNotificationBanner extends StatelessWidget {
   final List<InAppNotificationAction> actions;
   final VoidCallback? onTap;
   final VoidCallback? onDismiss;
+  final bool? capsuleEnabled;
 
   @override
   Widget build(BuildContext context) {
+    final useCapsule = capsuleEnabled ??
+        context.watch<SettingsService?>()?.capsuleNotificationsEnabled ?? true;
     if (useCapsule) {
       return _CapsuleBanner(
         title: title,
