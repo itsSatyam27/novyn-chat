@@ -669,8 +669,9 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                           child: Text(
                             _checking ? 'Checking for updates' :
                             hasError ? 'Update check needs attention' :
-                            _available ? 'A new update is available' :
-                            _ready ? 'Update downloaded' : 'You’re up to date · just now',
+                            _ready ? 'Update downloaded' :
+                            activeDownload ? (_paused ? 'Download paused' : 'Downloading update') :
+                            _available ? 'A new update is available' : 'You’re up to date · just now',
                             maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white, fontSize: 12.5,
                               fontWeight: FontWeight.w700)),
