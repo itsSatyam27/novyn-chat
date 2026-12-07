@@ -2609,7 +2609,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                 Row(
                   children: [
                     Expanded(
-                      flex: 1,
+                      flex: 3,
                       child: PopupMenuButton<String>(
                         enabled: !widget.busy,
                         tooltip: 'Change status',
