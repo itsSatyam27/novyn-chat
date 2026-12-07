@@ -328,11 +328,10 @@ class _CallScreenState extends State<CallScreen>
       // Speaker is the default while ringing, but the user's tap wins even if
       // it happens while audio mode/player initialization is still awaiting.
       var route = _ringAudioRouteOverridden ? _requestedAudioRoute : 'speaker';
-      await _setPlayerAudioRoute(route);
-      if (_ringAudioRouteOverridden) route = _requestedAudioRoute;
-      if (route != (_ringAudioRouteOverridden ? _requestedAudioRoute : 'speaker')) {
-        await _setPlayerAudioRoute(route);
-      }
+      final playerRoute = route;
+      await _setPlayerAudioRoute(playerRoute);
+      route = _ringAudioRouteOverridden ? _requestedAudioRoute : playerRoute;
+      if (route != playerRoute) await _setPlayerAudioRoute(route);
       var routed = WebRTC.platformIsAndroid
           ? await AudioManagerService.setAudioRoute(route)
           : true;
