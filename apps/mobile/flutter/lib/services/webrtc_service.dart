@@ -785,6 +785,7 @@ class WebRTCService extends ChangeNotifier {
       }
     }
 
+    var stopped = false;
     try {
       if (renegotiate && !replacedCameraTrack && _peerConnection != null) {
         final offer = await _peerConnection!.createOffer({
@@ -808,14 +809,17 @@ class WebRTCService extends ChangeNotifier {
       } else {
         socket.updateCallScreenShare(peerId, callId, null);
       }
+      stopped = true;
       for (final track in screen?.getTracks() ?? <MediaStreamTrack>[]) {
         track.onEnded = null;
         try { await track.stop(); } catch (_) {}
       }
       try { await screen?.dispose(); } catch (_) {}
     } finally {
-      await _stopScreenShareForegroundExecution();
-      onLocalScreenShareChanged?.call(false);
+      if (stopped) {
+        await _stopScreenShareForegroundExecution();
+        onLocalScreenShareChanged?.call(false);
+      }
       notifyListeners();
     }
   }
