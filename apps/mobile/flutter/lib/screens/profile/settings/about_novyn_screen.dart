@@ -713,7 +713,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         disabledBackgroundColor: Colors.white.withValues(alpha: .65),
                         shape: const StadiumBorder()),
                       icon: _checking
-                          ? const SizedBox(width: 17, height: 17,
+                          ? SizedBox(width: 17, height: 17,
                               child: CircularProgressIndicator(strokeWidth: 2,
                                 color: primary))
                           : Icon(updateIcon, size: 19),
