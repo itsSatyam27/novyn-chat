@@ -79,6 +79,20 @@ class BackendContacts extends ChangeNotifier {
     notifyListeners();
   }
 
+  void renameUser(String oldUsername, String newUsername) {
+    final oldKey = oldUsername.trim().toLowerCase();
+    final nextName = newUsername.trim();
+    if (oldKey.isEmpty || nextName.isEmpty) return;
+    UserModel rename(UserModel user) => user.username.toLowerCase() == oldKey
+        ? user.copyWith(username: nextName)
+        : user;
+    friends = friends.map(rename).toList();
+    discovered = discovered.map(rename).toList();
+    requests = requests.map((name) => name.toLowerCase() == oldKey ? nextName : name).toList();
+    sentRequests = sentRequests.map((name) => name.toLowerCase() == oldKey ? nextName : name).toSet();
+    notifyListeners();
+  }
+
   void updateProfile(Map<String, dynamic> data) {
     final username = data['username']?.toString().trim() ?? '';
     if (username.isEmpty) return;

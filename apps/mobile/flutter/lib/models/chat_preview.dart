@@ -43,6 +43,7 @@ class ChatPreview {
 
   ChatPreview copyWith({
     UserModel? peer,
+    String? peerUid,
     String? lastMessage,
     DateTime? lastTime,
     int? unreadCount,
@@ -56,7 +57,7 @@ class ChatPreview {
   }) {
     return ChatPreview(
       chatId: chatId,
-      peerUid: peerUid,
+      peerUid: peerUid ?? this.peerUid,
       peer: peer ?? this.peer,
       lastMessage: lastMessage ?? this.lastMessage,
       lastTime: lastTime ?? this.lastTime,

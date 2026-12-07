@@ -10287,6 +10287,10 @@ io.on("connection", (socket) => {
         || other.unread.has(result.newKey)
         || (other.blockedUsers instanceof Set && other.blockedUsers.has(result.newKey))
         || (other.mutedUsers instanceof Set && other.mutedUsers.has(result.newKey))
+        || Array.from(conversations.keys()).some((conversationKey) =>
+          conversationKey.split("::").some((part) => part === result.newKey) &&
+          conversationKey.split("::").some((part) => part === otherKey)
+        )
       ) {
         impacted.add(otherKey);
       }

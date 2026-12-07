@@ -2020,6 +2020,26 @@ class SocketService extends ChangeNotifier {
       notifyListeners();
     });
 
+    _socket!.on('friend_username_changed', (data) {
+      if (data is! Map) return;
+      final oldUsername = data['oldUsername']?.toString().trim() ?? '';
+      final newUsername = data['newUsername']?.toString().trim() ?? '';
+      if (oldUsername.isEmpty || newUsername.isEmpty) return;
+      contacts.renameUser(oldUsername, newUsername);
+      final oldKey = oldUsername.toLowerCase();
+      final newKey = newUsername.toLowerCase();
+      _conversations = _conversations.map((chat) {
+        if (chat.isGroup || chat.peerUid.toLowerCase() != oldKey) return chat;
+        final renamedPeer = chat.peer.copyWith(username: newUsername);
+        return chat.copyWith(peer: renamedPeer, peerUid: newUsername);
+      }).toList();
+      if (_currentChatWith?.toLowerCase() == oldKey) {
+        _currentChatWith = newUsername;
+      }
+      unawaited(HybridDbService.saveChats(_conversations));
+      notifyListeners();
+    });
+
     // ── Profile update ────────────────────────────────────────────────────
     _socket!.on('profile_updated', (data) {
       if (data is Map) onProfileData?.call(Map<String, dynamic>.from(data));
