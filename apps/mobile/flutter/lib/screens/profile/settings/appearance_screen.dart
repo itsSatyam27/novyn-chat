@@ -254,22 +254,14 @@ class AppearanceScreen extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: border),
         boxShadow: dark ? null : const [
           BoxShadow(color: Color(0x0A211829), blurRadius: 16, offset: Offset(0, 4)),
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1)
-              Divider(height: 1, thickness: 1, indent: 68, endIndent: 16, color: border),
-          ],
-        ],
-      ),
+      child: Column(children: children),
     );
   }
 
@@ -297,8 +289,8 @@ class _ScreenHeader extends StatelessWidget {
             },
             borderRadius: BorderRadius.circular(12),
             child: Container(
-              width: 52,
-              height: 52,
+              width: 48,
+              height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: dark ? const Color(0xFF211E2D) : Colors.white,
@@ -405,7 +397,7 @@ class _AppearanceChoiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = Theme.of(context).colorScheme.onSurface;
-    final valueColor = dark ? const Color(0xFFE5DEFF) : const Color(0xFF5946C8);
+    final valueColor = Theme.of(context).colorScheme.primary;
 
     return Material(
       color: Colors.transparent,
@@ -415,32 +407,32 @@ class _AppearanceChoiceRow extends StatelessWidget {
           onTap();
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: dark ? iconBackground.withValues(alpha: .18) : iconBackground,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: ink, size: 20),
+                child: Icon(icon, color: ink, size: 18),
               ),
-              const SizedBox(width: 13),
+              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   title,
                   style: TextStyle(
                     color: ink,
-                    fontSize: 14.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               Container(
-                constraints: const BoxConstraints(maxWidth: 142),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                constraints: const BoxConstraints(maxWidth: 136),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: dark ? const Color(0xFF343044) : const Color(0xFFF4F0FC),
                   borderRadius: BorderRadius.circular(18),
@@ -451,13 +443,13 @@ class _AppearanceChoiceRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: valueColor,
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
               const SizedBox(width: 5),
-              Icon(Icons.chevron_right_rounded, color: ink.withValues(alpha: .65), size: 19),
+              Icon(Icons.chevron_right_rounded, color: ink.withValues(alpha: .65), size: 18),
             ],
           ),
         ),
