@@ -5064,6 +5064,19 @@ class SocketService extends ChangeNotifier {
       await completer.future.timeout(const Duration(seconds: 20),
           onTimeout: () => throw StateError(
               'Username change timed out. Check your connection and try again.'));
+
+      final previousUsername = _myUsername?.trim() ?? '';
+      final normalizedUsername = newUsername.trim().toLowerCase();
+      if (previousUsername.isNotEmpty &&
+          previousUsername.toLowerCase() != normalizedUsername) {
+        // The local stores are username-scoped today. Move the existing cache
+        // before switching the socket/outbox identity so chats do not vanish.
+        await SyncService().deactivateAccount();
+        await HybridDbService.renameAccount(previousUsername, normalizedUsername);
+        _myUsername = normalizedUsername;
+        _outboxActivation = _activatePendingMessageOutbox(normalizedUsername);
+        await _outboxActivation;
+      }
     } finally {
       connection.off('username_changed', succeeded);
       connection.off('username_change_failed', failed);
