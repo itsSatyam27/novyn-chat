@@ -485,6 +485,7 @@ class _CallScreenState extends State<CallScreen>
       _publishActiveCallNotification();
     } finally {
       _speakerRouteChanging = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -1067,14 +1068,20 @@ class _CallScreenState extends State<CallScreen>
                       active: true,
                     ),
                   _CallDockButton(
-                    icon: _isScreenSharingLocal ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded,
+                    icon: _screenShareTransitioning
+                        ? Icons.hourglass_top_rounded
+                        : (_isScreenSharingLocal
+                            ? Icons.stop_screen_share_rounded
+                            : Icons.screen_share_rounded),
                     onTap: _toggleScreenShare,
                     active: _isScreenSharingLocal,
+                    disabled: _screenShareTransitioning,
                   ),
                   _CallDockButton(
                     icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                     onTap: _toggleMute,
                     active: _muted,
+                    disabled: !_mediaStarted,
                   ),
                   _CallDockButton(icon: Icons.call_end_rounded, onTap: _endCall, danger: true),
                 ],
@@ -1087,6 +1094,7 @@ class _CallScreenState extends State<CallScreen>
   }
 
   void _endCall() {
+    if (_state == CallState.ended || _hasLoggedCall) return;
     HapticService.vibrate(NovynHapticType.medium, category: HapticCategory.calls);
     _stopRingtone();
     context.read<SocketService>().endCall(_peerId, callId: _callId);
@@ -1096,13 +1104,14 @@ class _CallScreenState extends State<CallScreen>
   }
 
   Future<void> _acceptCall() async {
-    if (_state != CallState.calling || _hasLoggedCall) return;
+    if (_state != CallState.calling || _hasLoggedCall || _acceptingCall) return;
     if (widget.callExpiresAt != null &&
         !widget.callExpiresAt!.isAfter(DateTime.now())) {
       _rejectCall();
       return;
     }
     HapticService.vibrate(NovynHapticType.medium, category: HapticCategory.calls);
+    setState(() => _acceptingCall = true);
     try {
       await _ensureLocalMedia();
       if (!mounted || _state != CallState.calling) return;
@@ -1152,6 +1161,8 @@ class _CallScreenState extends State<CallScreen>
       if (!mounted) return;
       setState(() => _mediaError = 'Microphone/camera permission is required to answer this call.');
       context.showNovynAlert(SnackBar(content: Text(_mediaError!)));
+    } finally {
+      if (mounted) setState(() => _acceptingCall = false);
     }
   }
 
@@ -2224,8 +2235,12 @@ class _CallScreenState extends State<CallScreen>
             onTap: _toggleSpeaker,
           ),
           Column(mainAxisSize: MainAxisSize.min, children: [
-            _CallButton(icon: Icons.call_rounded, label: 'Accept',
-              color: const Color(0xFF19B65A), onTap: _acceptCall),
+            _CallButton(
+              icon: _acceptingCall ? Icons.hourglass_top_rounded : Icons.call_rounded,
+              label: _acceptingCall ? 'Connecting…' : 'Accept',
+              color: const Color(0xFF19B65A),
+              onTap: _acceptingCall ? () {} : _acceptCall,
+            ),
             const SizedBox(height: 9),
             Text('Accept', style: TextStyle(color: mutedInk,
               fontSize: 12.5, fontWeight: FontWeight.w600)),
