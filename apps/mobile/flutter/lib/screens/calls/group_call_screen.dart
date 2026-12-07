@@ -730,6 +730,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     for (final peer in _peers.values) {
       try {
         await peer.removeSharedScreenStream();
+        // A peer may have reopened the camera and appended a fresh track to
+        // the shared stream. Let the next peer restore from that same track.
+        peer.refreshLocalVideoTrackReference();
       } catch (error) {
         failures.add(error);
       }
@@ -935,7 +938,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _groupScreenStream = null;
     if (screen != null) {
       for (final peer in _peers.values) {
-        try { await peer.removeSharedScreenStream(); } catch (_) {}
+        try {
+          await peer.removeSharedScreenStream();
+          peer.refreshLocalVideoTrackReference();
+        } catch (_) {}
       }
       final owner = _mediaOwner;
       if (owner != null && identical(owner.localScreenStream, screen)) {
