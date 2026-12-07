@@ -41,6 +41,7 @@ class WebRTCService extends ChangeNotifier {
   bool _autoAudioOnly = false;
   RTCRtpSender? _videoSender;
   MediaStreamTrack? _videoTrack;
+  bool _usingFrontCamera = true;
   int _iceRestartAttempts = 0;
   SocketService? _activeSocket;
   String? _activePeerId;
@@ -621,7 +622,7 @@ class WebRTCService extends ChangeNotifier {
         replacementStream = await navigator.mediaDevices.getUserMedia({
           'audio': false,
           'video': {
-            'facingMode': 'user',
+            'facingMode': _usingFrontCamera ? 'user' : 'environment',
             'width': {'ideal': 1280, 'max': 1920},
             'height': {'ideal': 720, 'max': 1080},
             'frameRate': {'ideal': 24, 'max': 30},
@@ -1084,9 +1085,10 @@ class WebRTCService extends ChangeNotifier {
 
   // ── Switch camera (front/back) ───────────────────────────────────────────
   Future<void> switchCamera() async {
-    final videoTrack = _localStream?.getVideoTracks().firstOrNull;
+    final videoTrack = _videoTrack ?? _localStream?.getVideoTracks().firstOrNull;
     if (videoTrack != null) {
       await Helper.switchCamera(videoTrack);
+      _usingFrontCamera = !_usingFrontCamera;
     }
   }
 
