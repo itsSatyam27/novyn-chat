@@ -566,7 +566,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   }
 
   Future<void> _switchCamera() async {
-    if (_switchingCamera || _initializing || _leaving || _ended || _localStream == null) return;
+    if (_switchingCamera || _screenShareBusy || _initializing || _leaving || _ended || _localStream == null) return;
     setState(() => _switchingCamera = true);
     try {
       final owner = _mediaOwner;
@@ -652,7 +652,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   }
 
   Future<void> _toggleScreenShare() async {
-    if (_screenShareBusy || _initializing || _leaving || _ended) return;
+    if (_screenShareBusy || _switchingCamera || _initializing || _leaving || _ended) return;
     if (_sharingScreen) {
       setState(() => _screenShareBusy = true);
       try {
@@ -1276,6 +1276,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         !_inviting;
     final canShare = mediaReady &&
         !_screenShareBusy &&
+        !_switchingCamera &&
         (_sharingScreen || (_screenSharer == null && _peers.isNotEmpty));
 
     return GestureDetector(
@@ -1343,7 +1344,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                                   : Icons.flip_camera_android_rounded,
                               label: 'Switch camera',
                               onTap: _switchCamera,
-                              disabled: !widget.isVideo || !mediaReady || _switchingCamera,
+                              disabled: !widget.isVideo || !mediaReady || _switchingCamera || _screenShareBusy,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -1390,7 +1391,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                   label: _cameraOff ? 'Turn camera on' : 'Turn camera off',
                   onTap: _toggleCamera,
                   active: _cameraOff,
-                  disabled: !widget.isVideo || !mediaReady,
+                  disabled: !widget.isVideo || !mediaReady || _screenShareBusy,
                 ),
                 _GroupDockButton(
                   icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
