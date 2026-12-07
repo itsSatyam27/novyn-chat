@@ -475,8 +475,18 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         setState(() => _message = 'That move is not legal.');
         return;
       }
-      final evaluation = ChessEngine.evaluate(nextFen);
       final nextMoves = List<String>.from(_moves)..add(uci);
+      final positionHistory = List<String>.from(
+        _data['positionHistory'] is List ? _data['positionHistory'] as List : <String>[],
+      );
+      if (positionHistory.isEmpty) {
+        positionHistory.add(ChessEngine.positionKey(_fen));
+      }
+      positionHistory.add(ChessEngine.positionKey(nextFen));
+      final evaluation = ChessEngine.evaluate(
+        nextFen,
+        positionHistory: positionHistory,
+      );
       final nextTurnWhite = nextFen.split(' ')[1] != 'b';
       final nextTurn = nextTurnWhite
           ? _data['white']?.toString() ?? _user
@@ -485,6 +495,9 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         ..['fen'] = nextFen
         ..['legalMoves'] = evaluation.finished ? <String>[] : ChessEngine.legalMoves(nextFen)
         ..['moves'] = nextMoves
+        ..['positionHistory'] = positionHistory
+        ..['canClaimDraw'] = evaluation.canClaimDraw
+        ..['drawClaimReason'] = evaluation.claimReason
         ..['lastMove'] = uci
         ..['lastMoveAt'] = evaluation.finished ? 0 : now
         ..['whiteTimeMs'] = whiteTime
@@ -577,8 +590,19 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       );
       return;
     }
-    if (action == 'draw_offer' || action == 'claim_draw' ||
-        action == 'draw_accept' || action == 'draw_decline') {
+    if (action == 'claim_draw') {
+      if (_game['turn']?.toString().toLowerCase() != _user ||
+          _data['canClaimDraw'] != true) {
+        setState(() => _message = 'A draw cannot be claimed yet.');
+        return;
+      }
+      _finishOfflineBotGame(
+        winner: 'draw',
+        reason: _data['drawClaimReason']?.toString() ?? 'draw_agreement',
+      );
+      return;
+    }
+    if (action == 'draw_offer' || action == 'draw_accept' || action == 'draw_decline') {
       setState(() => _message = 'Draw offers are available in player matches.');
       return;
     }
@@ -600,6 +624,9 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       ..['fen'] = ChessEngine.startFen
       ..['legalMoves'] = ChessEngine.legalMoves(ChessEngine.startFen)
       ..['moves'] = <String>[]
+      ..['positionHistory'] = <String>[ChessEngine.positionKey(ChessEngine.startFen)]
+      ..['canClaimDraw'] = false
+      ..['drawClaimReason'] = null
       ..['lastMove'] = ''
       ..['lastMoveAt'] = 0
       ..['whiteTimeMs'] = 300000
@@ -2003,6 +2030,12 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               ),
             ),
           ),
+          if (_offlineBot && _data['canClaimDraw'] == true && !_finished)
+            TextButton.icon(
+              onPressed: _busy ? null : () => _sendAction('claim_draw'),
+              icon: const Icon(Icons.handshake_rounded, size: 18),
+              label: Text('Claim draw · ${(_data['drawClaimReason'] ?? 'available').toString().replaceAll('_', ' ')}'),
+            ),
           const SizedBox(height: 6),
           if (!_offlineBot)
             Container(
