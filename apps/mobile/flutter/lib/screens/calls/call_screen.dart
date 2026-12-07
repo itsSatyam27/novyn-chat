@@ -55,6 +55,11 @@ class _CallScreenState extends State<CallScreen>
   CallState _state = CallState.calling;
   bool _muted = false;
   bool _speakerOn = false;
+  bool _speakerRouteChanging = false;
+  bool _ringAudioRouteOverridden = false;
+  String _requestedAudioRoute = 'speaker';
+  bool _cameraSwitching = false;
+  bool _acceptingCall = false;
   List<Map<String, dynamic>> _audioRoutes = const [];
   String _activeAudioRoute = 'earpiece';
   bool _autoBluetoothRouteAttempted = false;
@@ -242,6 +247,8 @@ class _CallScreenState extends State<CallScreen>
 
   Future<void> _applyConnectedAudioDefault() async {
     final route = _isVideo ? 'speaker' : 'earpiece';
+    _requestedAudioRoute = route;
+    _ringAudioRouteOverridden = false;
     try {
       await _ensureCallAudioMode();
       await _setPlayerAudioRoute(route);
@@ -250,16 +257,13 @@ class _CallScreenState extends State<CallScreen>
       }
       final changed = WebRTC.platformIsAndroid
           ? await AudioManagerService.setAudioRoute(route)
-          : route == 'speaker' || route == 'earpiece';
+          : true;
       if (changed && mounted) {
-        if (WebRTC.platformIsAndroid) {
-          await _refreshAudioRoutes();
-        } else {
-          setState(() {
-            _activeAudioRoute = route;
-            _speakerOn = route == 'speaker';
-          });
-        }
+        setState(() {
+          _activeAudioRoute = route;
+          _speakerOn = route == 'speaker';
+        });
+        if (WebRTC.platformIsAndroid) await _refreshAudioRoutes();
       } else if (!changed) {
         debugPrint('[NovynCalls] Native audio route change was not confirmed: $route');
       }
@@ -320,15 +324,33 @@ class _CallScreenState extends State<CallScreen>
     try {
       await _ensureCallAudioMode();
       if (!mounted || _state != CallState.calling) return;
-      // Ringing should be audible without holding the phone to the ear.
-      await _setPlayerAudioRoute('speaker');
-      final routed = WebRTC.platformIsAndroid
-          ? await AudioManagerService.setAudioRoute('speaker')
+
+      // Speaker is the default while ringing, but the user's tap wins even if
+      // it happens while audio mode/player initialization is still awaiting.
+      var route = _ringAudioRouteOverridden ? _requestedAudioRoute : 'speaker';
+      await _setPlayerAudioRoute(route);
+      if (_ringAudioRouteOverridden) route = _requestedAudioRoute;
+      if (route != (_ringAudioRouteOverridden ? _requestedAudioRoute : 'speaker')) {
+        await _setPlayerAudioRoute(route);
+      }
+      var routed = WebRTC.platformIsAndroid
+          ? await AudioManagerService.setAudioRoute(route)
           : true;
+
+      // A route tap may arrive while Android is applying the default speaker
+      // route. Re-apply the requested route after that in-flight operation.
+      final latestRoute = _ringAudioRouteOverridden ? _requestedAudioRoute : route;
+      if (latestRoute != route) {
+        route = latestRoute;
+        await _setPlayerAudioRoute(route);
+        routed = WebRTC.platformIsAndroid
+            ? await AudioManagerService.setAudioRoute(route)
+            : true;
+      }
       if (routed && mounted && _state == CallState.calling) {
         setState(() {
-          _activeAudioRoute = 'speaker';
-          _speakerOn = true;
+          _activeAudioRoute = route;
+          _speakerOn = route == 'speaker';
         });
       }
       if (WebRTC.platformIsAndroid) await _refreshAudioRoutes();
@@ -414,40 +436,71 @@ class _CallScreenState extends State<CallScreen>
 
   Future<void> _selectAudioRoute(String routeId) async {
     if (!mounted || _state == CallState.ended) return;
+    if (_state == CallState.calling) _ringAudioRouteOverridden = true;
+    _requestedAudioRoute = routeId;
     HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-    await _ensureCallAudioMode();
-    if (!mounted || _state == CallState.ended) return;
-    await _setPlayerAudioRoute(routeId);
-    // Android routes communication audio through AudioManager's selected
-    // communication device. The legacy WebRTC speaker flag can override it.
-    if (!WebRTC.platformIsAndroid &&
-        (routeId == 'speaker' || routeId == 'earpiece')) {
-      try { await _webrtc.toggleSpeaker(routeId == 'speaker'); } catch (_) {}
-    }
-    final changed = WebRTC.platformIsAndroid
-        ? await AudioManagerService.setAudioRoute(routeId)
-        : (routeId == 'speaker' || routeId == 'earpiece');
-    if (changed) {
-      if (WebRTC.platformIsAndroid) {
-        await _refreshAudioRoutes();
-      } else if (mounted) {
+    try {
+      await _ensureCallAudioMode();
+      if (!mounted || _state == CallState.ended) return;
+      await _setPlayerAudioRoute(routeId);
+      // Android routes communication audio through AudioManager's selected
+      // communication device. The legacy WebRTC speaker flag can override it.
+      if (!WebRTC.platformIsAndroid &&
+          (routeId == 'speaker' || routeId == 'earpiece')) {
+        await _webrtc.toggleSpeaker(routeId == 'speaker');
+      }
+      final changed = WebRTC.platformIsAndroid
+          ? await AudioManagerService.setAudioRoute(routeId)
+          : (routeId == 'speaker' || routeId == 'earpiece');
+      if (changed && mounted) {
         setState(() {
           _activeAudioRoute = routeId;
           _speakerOn = routeId == 'speaker';
         });
+        if (WebRTC.platformIsAndroid) await _refreshAudioRoutes();
+      } else if (mounted) {
+        context.showNovynAlert(
+          const SnackBar(content: Text('Could not switch call audio device.')),
+        );
       }
-    } else if (mounted) {
-      context.showNovynAlert(
-        const SnackBar(content: Text('Could not switch call audio device.')),
-      );
+    } catch (error) {
+      if (mounted) {
+        context.showNovynAlert(
+          SnackBar(content: Text('Could not switch call audio device: $error')),
+        );
+      }
     }
   }
 
   Future<void> _toggleSpeaker() async {
+    if (_speakerRouteChanging || _state == CallState.ended) return;
+    _speakerRouteChanging = true;
     final target = _speakerOn ? 'earpiece' : 'speaker';
-    await _selectAudioRoute(target);
-    _refreshMiniOverlay();
-    _publishActiveCallNotification();
+    try {
+      await _selectAudioRoute(target);
+      _refreshMiniOverlay();
+      _publishActiveCallNotification();
+    } finally {
+      _speakerRouteChanging = false;
+    }
+  }
+
+  Future<void> _switchCamera() async {
+    if (_cameraSwitching || !_mediaStarted || !_isVideo ||
+        _state != CallState.connected) return;
+    setState(() => _cameraSwitching = true);
+    try {
+      await _webrtc.switchCamera();
+      if (mounted) setState(() => _frontCamera = !_frontCamera);
+    } catch (error) {
+      if (mounted) {
+        context.showNovynAlert(
+          SnackBar(content: Text('Could not switch camera: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cameraSwitching = false);
+    }
   }
 
   void _handleNotificationCallAction(String actionId) {
