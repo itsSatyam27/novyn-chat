@@ -597,6 +597,65 @@ class WebRTCService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _restoreCameraSender(RTCRtpSender sender) async {
+    if (_autoAudioOnly) {
+      await sender.replaceTrack(null);
+      return;
+    }
+
+    final originalTrack = _videoTrack;
+    try {
+      await sender.replaceTrack(originalTrack);
+      return;
+    } catch (restoreError) {
+      final localStream = _localStream;
+      if (localStream == null) rethrow;
+
+      MediaStream? replacementStream;
+      MediaStreamTrack? replacementTrack;
+      try {
+        // Some Android camera capturers invalidate the old camera track when
+        // MediaProjection stops. Re-open the camera and replace the sender
+        // instead of leaving the screen track attached or silently losing video.
+        replacementStream = await navigator.mediaDevices.getUserMedia({
+          'audio': false,
+          'video': {
+            'facingMode': 'user',
+            'width': {'ideal': 1280, 'max': 1920},
+            'height': {'ideal': 720, 'max': 1080},
+            'frameRate': {'ideal': 24, 'max': 30},
+          },
+        });
+        replacementTrack = replacementStream.getVideoTracks().firstOrNull;
+        if (replacementTrack == null) {
+          throw StateError('Camera did not return a video track.');
+        }
+        replacementTrack.enabled = originalTrack?.enabled ?? true;
+        await localStream.addTrack(replacementTrack);
+        try {
+          await sender.replaceTrack(replacementTrack);
+        } catch (_) {
+          await localStream.removeTrack(replacementTrack);
+          rethrow;
+        }
+        _videoTrack = replacementTrack;
+        localRenderer.srcObject = localStream;
+        try { await replacementStream.removeTrack(replacementTrack); } catch (_) {}
+        try { await replacementStream.dispose(); } catch (_) {}
+        notifyListeners();
+      } catch (fallbackError) {
+        if (replacementTrack != null) {
+          try { await replacementTrack.stop(); } catch (_) {}
+          try { await localStream.removeTrack(replacementTrack); } catch (_) {}
+        }
+        try { await replacementStream?.dispose(); } catch (_) {}
+        throw StateError(
+          'Could not restore the camera after screen sharing: $fallbackError',
+        );
+      }
+    }
+  }
+
   Future<void> startScreenShare(SocketService socket, String peerId, String callId) async {
     final connection = _peerConnection;
     if (connection == null) throw StateError('Call connection is not ready.');
@@ -717,7 +776,7 @@ class WebRTCService extends ChangeNotifier {
     // of leaving a live screen track with no way to recover the camera.
     if (sender != null && _peerConnection != null) {
       if (replacedCameraTrack) {
-        await sender.replaceTrack(_autoAudioOnly ? null : _videoTrack);
+        await _restoreCameraSender(sender);
       } else {
         await _peerConnection!.removeTrack(sender);
       }
@@ -809,7 +868,7 @@ class WebRTCService extends ChangeNotifier {
     // restored (or the dedicated screen sender has been removed).
     if (sender != null && connection != null) {
       if (replacedCameraTrack) {
-        await sender.replaceTrack(_autoAudioOnly ? null : _videoTrack);
+        await _restoreCameraSender(sender);
       } else {
         await connection.removeTrack(sender);
       }
