@@ -195,7 +195,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     required Color muted,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(left: 2, top: 20, bottom: 10),
+      padding: const EdgeInsets.only(left: 2, top: 22, bottom: 11),
       child: Row(
         children: [
           Text(
@@ -232,66 +232,41 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final selected = _type == item.$1;
     final background = dark
-        ? (selected ? const Color(0xFF403A4D) : const Color(0xFF211F2A))
-        : (selected ? item.$5 : surface);
-    final iconBackground = dark
-        ? item.$5.withValues(alpha: .22)
-        : (selected ? Colors.white : item.$5);
+        ? (selected ? const Color(0xFF2A2035) : const Color(0xFF211F2A))
+        : (selected ? const Color(0xFF211728) : surface);
+    final foreground = selected
+        ? Colors.white
+        : (dark ? Colors.white : const Color(0xFF211D35));
     return Expanded(
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: _sending ? null : () => setState(() => _type = item.$1),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(28),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: selected
-                    ? const Color(0xFF211728)
-                    : border.withValues(alpha: .8),
-                width: selected ? 1.8 : 1.2,
+                color: selected ? background : border.withValues(alpha: .95),
+                width: selected ? 1 : 1.3,
               ),
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: iconBackground,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(item.$3, color: item.$4, size: 20),
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    item.$2,
-                    maxLines: 2,
+                Icon(selected ? Icons.check_rounded : item.$3,
+                    color: foreground, size: 17),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(item.$2, maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: ink,
-                      height: 1.12,
-                    ),
-                  ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+                      color: foreground)),
                 ),
-                if (selected)
-                  Container(
-                    width: 21,
-                    height: 21,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF211728),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.check_rounded, color: Colors.white, size: 14),
-                  ),
               ],
             ),
           ),
@@ -303,196 +278,178 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFFFF6EF);
+    final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFF8F6FF);
     final surface = dark ? const Color(0xFF19171F) : Colors.white;
-    final ink = dark ? Colors.white : const Color(0xFF211728);
-    final muted = dark ? Colors.white70 : const Color(0xFF77717B);
-    final border = dark ? const Color(0xFF514B5A) : const Color(0xFFE4D9CE);
+    final ink = dark ? Colors.white : const Color(0xFF211D35);
+    final muted = dark ? Colors.white70 : const Color(0xFF77718F);
+    final border = dark ? const Color(0xFF514B5A) : const Color(0xFFE6E0F3);
 
     return Scaffold(
       backgroundColor: pageBg,
       body: SafeArea(
-        child: ListView(
-          physics: const BouncingScrollPhysics(),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
+        child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 7),
-              child: Row(
+            Expanded(
+              child: ListView(
+                physics: const BouncingScrollPhysics(),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                 children: [
-                  Material(
-                    color: Colors.white,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => Navigator.maybePop(context),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: border.withValues(alpha: .7)),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Material(
+                          color: surface,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.maybePop(context),
+                            child: Container(
+                              width: 54, height: 54,
+                              decoration: BoxDecoration(shape: BoxShape.circle,
+                                border: Border.all(color: border.withValues(alpha: .8))),
+                              child: Icon(Icons.arrow_back_rounded, color: ink, size: 23),
+                            ),
+                          ),
                         ),
-                        child: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 17),
-                      ),
+                        const SizedBox(width: 14),
+                        Text('Send feedback', style: TextStyle(
+                          fontSize: 24, fontWeight: FontWeight.w800,
+                          color: ink, letterSpacing: -.55)),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 13),
-                  Text(
-                    'Send Feedback',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: ink,
-                      letterSpacing: -.45,
+                  _sectionLabel("What's this about?", muted: muted),
+                  Row(children: [
+                    _categoryCard(_types[0], ink, surface, border),
+                    const SizedBox(width: 10),
+                    _categoryCard(_types[1], ink, surface, border),
+                  ]),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    _categoryCard(_types[2], ink, surface, border),
+                    const SizedBox(width: 10),
+                    _categoryCard(_types[3], ink, surface, border),
+                  ]),
+                  _sectionLabel('Rating', optionalLabel: 'Optional', muted: muted),
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                    decoration: BoxDecoration(color: surface,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: border.withValues(alpha: .8))),
+                    child: Row(
+                      children: List.generate(5, (index) {
+                        final value = index + 1;
+                        final selected = value <= _rating;
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Material(
+                              color: dark ? const Color(0xFF292536) : const Color(0xFFF7F3FE),
+                              borderRadius: BorderRadius.circular(16),
+                              child: InkWell(
+                                onTap: _sending ? null : () => setState(
+                                  () => _rating = _rating == value ? 0 : value),
+                                borderRadius: BorderRadius.circular(16),
+                                child: SizedBox(height: 60,
+                                  child: Icon(selected ? Icons.star_rounded : Icons.star_outline_rounded,
+                                    size: 31,
+                                    color: selected ? const Color(0xFF8068D8) : const Color(0xFF9A91C2))),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  _sectionLabel('Your message', muted: muted),
+                  Container(
+                    decoration: BoxDecoration(color: surface,
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: border.withValues(alpha: .8))),
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _messageController,
+                          enabled: !_sending,
+                          minLines: 6,
+                          maxLines: 8,
+                          maxLength: 2000,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: TextStyle(color: ink, fontSize: 15, height: 1.45),
+                          buildCounter: (context, {required currentLength, required isFocused, maxLength}) =>
+                            Padding(
+                              padding: const EdgeInsets.only(right: 16, bottom: 8),
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Text('$currentLength / 2000',
+                                  style: TextStyle(color: muted, fontSize: 12.5,
+                                    fontWeight: FontWeight.w600)),
+                              ),
+                            ),
+                          decoration: InputDecoration(
+                            hintText: "Tell us what's on your mind...",
+                            hintStyle: TextStyle(color: muted, fontSize: 15),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                          child: Container(
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: dark ? const Color(0xFF292536) : const Color(0xFFF4F0FC),
+                              borderRadius: BorderRadius.circular(18)),
+                            child: TextField(
+                              controller: _emailController,
+                              enabled: !_sending,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [AutofillHints.email],
+                              style: TextStyle(color: ink, fontSize: 14),
+                              decoration: InputDecoration(
+                                hintText: 'Email for a reply (optional)',
+                                hintStyle: TextStyle(color: muted, fontSize: 14),
+                                prefixIcon: Icon(Icons.mail_outline_rounded, color: muted, size: 21),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                disabledBorder: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            _sectionLabel('Type', muted: muted),
-            Row(
-              children: [
-                _categoryCard(_types[0], ink, surface, border),
-                const SizedBox(width: 10),
-                _categoryCard(_types[1], ink, surface, border),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _categoryCard(_types[2], ink, surface, border),
-                const SizedBox(width: 10),
-                _categoryCard(_types[3], ink, surface, border),
-              ],
-            ),
-            _sectionLabel('Rating', optionalLabel: 'Optional', muted: muted),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 12),
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(25),
-                border: Border.all(color: border.withValues(alpha: .75)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: List.generate(5, (index) {
-                  final value = index + 1;
-                  final selected = value <= _rating;
-                  return InkWell(
-                    onTap: _sending
-                        ? null
-                        : () => setState(() => _rating = _rating == value ? 0 : value),
-                    borderRadius: BorderRadius.circular(24),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(
-                        selected ? Icons.star_rounded : Icons.star_outline_rounded,
-                        size: 34,
-                        color: selected
-                            ? const Color(0xFFE6A52E)
-                            : muted.withValues(alpha: .65),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-            _sectionLabel('Feedback', muted: muted),
-            Container(
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(25),
-                border: Border.all(color: border.withValues(alpha: .75)),
-              ),
-              child: TextField(
-                controller: _messageController,
-                enabled: !_sending,
-                minLines: 6,
-                maxLines: 8,
-                maxLength: 2000,
-                textCapitalization: TextCapitalization.sentences,
-                style: TextStyle(color: ink, fontSize: 14.5, height: 1.4),
-                buildCounter: (context,
-                        {required currentLength,
-                        required isFocused,
-                        maxLength}) =>
-                    Padding(
-                  padding: const EdgeInsets.only(right: 14, bottom: 10),
-                  child: Text(
-                    '$currentLength / 2000',
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+              child: SizedBox(
+                width: double.infinity,
+                height: 60,
+                child: FilledButton.icon(
+                  onPressed: _sending ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF211728),
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: const Color(0xFF211728).withValues(alpha: .58),
+                    shape: const StadiumBorder(),
                   ),
-                ),
-                decoration: InputDecoration(
-                  filled: false,
-                  fillColor: Colors.transparent,
-                  hintText: 'Tell us what is on your mind...',
-                  hintStyle: TextStyle(color: muted, fontSize: 14.5),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.fromLTRB(17, 17, 17, 10),
-                ),
-              ),
-            ),
-            _sectionLabel('Email for a reply', optionalLabel: 'Optional', muted: muted),
-            Container(
-              height: 58,
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(25),
-                border: Border.all(color: border.withValues(alpha: .85)),
-              ),
-              child: TextField(
-                controller: _emailController,
-                enabled: !_sending,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.email],
-                style: TextStyle(color: ink, fontSize: 14.5),
-                decoration: InputDecoration(
-                  filled: false,
-                  fillColor: Colors.transparent,
-                  hintText: 'Email address (optional)',
-                  hintStyle: TextStyle(color: muted, fontSize: 14.5),
-                  prefixIcon: Icon(Icons.mail_outline_rounded, color: muted, size: 21),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton.icon(
-                onPressed: _sending ? null : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFF0784B),
-                  foregroundColor: const Color(0xFF211728),
-                  disabledBackgroundColor: const Color(0xFFF0784B).withValues(alpha: .55),
-                  shape: const StadiumBorder(),
-                ),
-                icon: _sending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF211728)),
-                      )
-                    : const Icon(Icons.send_rounded, size: 19),
-                label: Text(
-                  _sending ? 'Sending...' : 'Send feedback',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  icon: _sending
+                      ? const SizedBox(width: 18, height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.send_rounded, size: 20),
+                  label: Text(_sending ? 'Sending...' : 'Send feedback',
+                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
                 ),
               ),
             ),
