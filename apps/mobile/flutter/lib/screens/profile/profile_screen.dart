@@ -2705,7 +2705,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      flex: 4,
+                      flex: 2,
                       child: Material(
                         color: qrSurface,
                         borderRadius: BorderRadius.circular(24),
