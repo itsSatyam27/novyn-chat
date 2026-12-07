@@ -228,10 +228,12 @@ class _SplashPainter extends CustomPainter {
 
   void _drawBrandMark(Canvas canvas) {
     canvas.save();
-    canvas.translate(195 - 70 * logoScale, 350 - 68 * logoScale);
-    canvas.scale(.24 * logoScale);
-    canvas.translate(176, 176);
-    canvas.scale(1.3);
+    // The path bounds are x=35..492 and y=38..470. Center their actual
+    // geometric midpoint (263.5, 254) on the medallion center (195, 350).
+    // Keep the original effective scale (.24 * 1.3) so only placement changes.
+    final scale = .24 * 1.3 * logoScale;
+    canvas.translate(195 - 263.5 * scale, 350 - 254 * scale);
+    canvas.scale(scale);
 
     final upper = Path()
       ..moveTo(205, 207)
