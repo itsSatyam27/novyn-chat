@@ -54,14 +54,14 @@ class _CallScreenState extends State<CallScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   CallState _state = CallState.calling;
   bool _muted = false;
-  bool _speakerOn = false;
+  bool _speakerOn = true;
   bool _speakerRouteChanging = false;
   bool _ringAudioRouteOverridden = false;
   String _requestedAudioRoute = 'speaker';
   bool _cameraSwitching = false;
   bool _acceptingCall = false;
   List<Map<String, dynamic>> _audioRoutes = const [];
-  String _activeAudioRoute = 'earpiece';
+  String _activeAudioRoute = 'speaker';
   bool _autoBluetoothRouteAttempted = false;
   StreamSubscription<List<Map<String, dynamic>>>? _audioRouteSubscription;
   bool _cameraOff = false;
