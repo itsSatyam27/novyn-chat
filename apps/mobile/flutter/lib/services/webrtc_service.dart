@@ -1084,6 +1084,17 @@ class WebRTCService extends ChangeNotifier {
   }
 
   // ── Switch camera (front/back) ───────────────────────────────────────────
+  bool get isUsingFrontCamera => _usingFrontCamera;
+
+  void syncCameraFacing(bool isFrontCamera) {
+    _usingFrontCamera = isFrontCamera;
+  }
+
+  void refreshLocalVideoTrackReference() {
+    final tracks = _localStream?.getVideoTracks() ?? <MediaStreamTrack>[];
+    if (tracks.isNotEmpty) _videoTrack = tracks.last;
+  }
+
   Future<void> switchCamera() async {
     final videoTrack = _videoTrack ?? _localStream?.getVideoTracks().firstOrNull;
     if (videoTrack != null) {
