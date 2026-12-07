@@ -294,6 +294,13 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final pillTop = dark ? colors.surfaceContainerHighest : colors.onSurface;
+    final pillBottom = dark ? colors.surface : colors.onSurface.withValues(alpha: .92);
+    final titleColor = dark ? colors.onSurface : colors.surface;
+    final bodyColor = dark ? colors.onSurfaceVariant : colors.surface.withValues(alpha: .78);
     final actions = _visibleActions();
     final subtitle = widget.subtitle?.trim() ?? '';
 
@@ -304,7 +311,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
           final available =
               constraints.maxWidth.isFinite ? constraints.maxWidth : _maxWidth;
           final full = math.min(available, _maxWidth);
-          final row = _buildRow(actions, subtitle, full);
+          final row = _buildRow(actions, subtitle, full, titleColor, bodyColor);
 
           return Align(
             alignment: Alignment.topCenter,
@@ -345,10 +352,10 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                                 gradient: const LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
-                                  colors: [_pillTop, _pillBottom],
+                                  colors: [pillTop, pillBottom],
                                 ),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: .10),
+                                  color: (dark ? Colors.white : Colors.black).withValues(alpha: .10),
                                 ),
                                 boxShadow: const [
                                   BoxShadow(
@@ -389,6 +396,8 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
     List<InAppNotificationAction> actions,
     String subtitle,
     double full,
+    Color titleColor,
+    Color bodyColor,
   ) {
     return SizedBox(
       width: full,
@@ -408,7 +417,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: titleColor,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -.1,
@@ -421,7 +430,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: _bodyColor,
+                    color: bodyColor,
                     fontSize: 11.5,
                     height: 1.2,
                   ),
@@ -432,7 +441,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: _bodyColor.withValues(alpha: .8),
+                      color: bodyColor.withValues(alpha: .82),
                       fontSize: 10.5,
                       height: 1.2,
                     ),
@@ -457,7 +466,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
               padding: EdgeInsets.only(left: 4, right: 12),
               child: Icon(
                 Icons.chevron_right_rounded,
-                color: _bodyColor,
+                color: bodyColor,
                 size: 22,
               ),
             )
@@ -498,7 +507,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                       height: 42,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: _green, width: 2),
+                        border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2),
                       ),
                     ),
                   ),
