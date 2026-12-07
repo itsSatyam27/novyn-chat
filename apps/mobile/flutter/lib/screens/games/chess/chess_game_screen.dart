@@ -610,7 +610,11 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       }
       await _applyOfflineMove(best, byBot: true);
     } finally {
-      _botThinking = false;
+      if (mounted) {
+        setState(() => _botThinking = false);
+      } else {
+        _botThinking = false;
+      }
     }
   }
 
