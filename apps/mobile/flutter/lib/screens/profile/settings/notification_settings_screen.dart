@@ -227,7 +227,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         padding: padding,
         decoration: BoxDecoration(
           color: NovynTheme.settingsCardSurface(context, lightColor: fill),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(21),
           border: Border.all(
             color: NovynTheme.settingsCardOutline(
               context,
@@ -253,22 +253,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       return groupedSurface(
         Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var index = 0; index < rows.length; index++) ...[
-              rows[index],
-              if (index != rows.length - 1)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 68,
-                  endIndent: 16,
-                  color: NovynTheme.settingsCardOutline(
-                    context,
-                    lightColor: const Color(0xFFE8E2F2),
-                  ),
-                ),
-            ],
-          ],
+          children: rows,
         ),
         fill: fill,
       );
@@ -553,13 +538,13 @@ class _ScreenHeader extends StatelessWidget {
               child: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 18),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               title,
               style: TextStyle(
                 color: ink,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -.4,
               ),
@@ -610,8 +595,8 @@ class _MasterNotificationCard extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
               color: const Color(0xFFF7D3DE),
               borderRadius: BorderRadius.circular(14),
@@ -631,7 +616,7 @@ class _MasterNotificationCard extends StatelessWidget {
                   'Push notifications',
                   style: TextStyle(
                     color: foreground,
-                    fontSize: 15.5,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -660,7 +645,7 @@ class _MasterNotificationCard extends StatelessWidget {
             Switch.adaptive(
               value: value,
               activeColor: Colors.white,
-              activeTrackColor: const Color(0xFFE56B23),
+              activeTrackColor: Theme.of(context).colorScheme.primary,
               inactiveThumbColor: Colors.white,
               inactiveTrackColor: dark ? const Color(0xFF454252) : const Color(0xFFCFCBD4),
               trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
@@ -755,7 +740,7 @@ class _NotificationToggleRow extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = Theme.of(context).colorScheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       child: Row(
         children: [
           Container(
@@ -765,7 +750,7 @@ class _NotificationToggleRow extends StatelessWidget {
               color: iconBgColor,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: iconColor, size: 21),
+            child: Icon(icon, color: iconColor, size: 19),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -844,12 +829,12 @@ class _NavigationRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: iconBgColor,
                 borderRadius: BorderRadius.circular(13),
