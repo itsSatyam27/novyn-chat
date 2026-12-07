@@ -257,6 +257,10 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
       if (_friendInviteAccepted.value) {
         _friendInviteTimer?.cancel();
         _friendInviteCountdown.value = 0;
+        // The recipient may accept before chat history finishes loading.
+        // Once the host has the room snapshot, enter the same room automatically.
+        _openPendingFriendGame();
+        return;
       }
 
       showModalBottomSheet<void>(
@@ -694,10 +698,15 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
       _backgroundRouteOpen = false;
       Navigator.of(context).pop();
     }
+    if (_pendingInviteGame != null) {
+      // The accepting player already enters the room. Move the inviter into
+      // that exact room as soon as the acceptance is confirmed.
+      _openPendingFriendGame();
+      return;
+    }
+    // Acceptance can race with openChat/history loading. The accepted flag
+    // is retained and the room is opened when its snapshot becomes available.
     if (mounted) setState(() {});
-    // Keep the waiting sheet open. The host explicitly starts the match
-    // after seeing the friend in the room, rather than being navigated away
-    // as soon as the invitation is accepted.
   }
 
   void _handleGameInviteTimeout(Map data) {
