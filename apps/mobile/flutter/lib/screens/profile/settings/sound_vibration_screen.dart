@@ -408,7 +408,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                           final path = await _importCustomRingtone(settings);
                           if (path != null) refresh(() => selected = 'Custom');
                         },
-                        icon: const Icon(Icons.audio_file_rounded, size: 18),
+                        icon: const Icon(Icons.audio_file_rounded, size: 17),
                         label: const Text('Add from file',
                           style: TextStyle(fontWeight: FontWeight.w800)),
                         style: OutlinedButton.styleFrom(
@@ -685,7 +685,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                               value: current.hapticChat,
                               onChanged: (v) => current.setHapticCategory('chat', v),
                             ),
-                            Divider(height: 1, indent: 68, endIndent: 16, color: border),
+                            
                             categoryRow(
                               title: 'Button',
                               icon: Icons.touch_app_outlined,
@@ -840,7 +840,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     const lavender = Color(0xFFE4DFFF);
 
     Widget valuePill(String value) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF302D40) : const Color(0xFFF4F0FC),
         borderRadius: BorderRadius.circular(22),
@@ -849,10 +849,10 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 135),
+            constraints: const BoxConstraints(maxWidth: 128),
             child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: dark ? const Color(0xFFE3DCFF) :
-                const Color(0xFF5946C8), fontSize: 12.5, fontWeight: FontWeight.w700)),
+                const Color(0xFF5946C8), fontSize: 12, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 5),
           Icon(Icons.chevron_right_rounded,
@@ -863,7 +863,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     );
 
     Widget volumeRow(double value, ValueChanged<double> onChanged) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 11),
       child: Row(
         children: [
           Icon(Icons.volume_down_rounded,
@@ -944,7 +944,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
       backgroundColor: NovynTheme.pageBg(context),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
           physics: const BouncingScrollPhysics(),
           children: [
             _ScreenHeader(
