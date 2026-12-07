@@ -669,7 +669,14 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     );
   }
 
-  String _rhythmLabel(String value) => switch (value) {  @override
+  String _rhythmLabel(String value) => switch (value) {
+        'staccato' => 'Staccato',
+        'heartbeat' => 'Heartbeat',
+        'none' => 'Off',
+        _ => 'Standard',
+      };
+
+  @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final dark = Theme.of(context).brightness == Brightness.dark;
