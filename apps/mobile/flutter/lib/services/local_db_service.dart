@@ -262,6 +262,7 @@ class LocalDbService {
         'unreadCount': chat.unreadCount,
         'isPinned': chat.isPinned,
         'isArchived': chat.isArchived,
+        'isGroup': chat.isGroup,
       });
     } catch (e) {
       print('Error saving chat: $e');
@@ -285,6 +286,7 @@ class LocalDbService {
           'unreadCount': c.unreadCount,
           'isPinned': c.isPinned,
           'isArchived': c.isArchived,
+          'isGroup': c.isGroup,
         }
       };
       await _chatsBox?.putAll(map);
