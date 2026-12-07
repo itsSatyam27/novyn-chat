@@ -5279,18 +5279,33 @@ ${htmlMessages}
       return;
     }
     HapticService.vibrate(NovynHapticType.light, category: HapticCategory.chat);
+    final socket = context.read<SocketService>();
+    // The chat route keeps the peer model it was opened with. If that peer
+    // changes their username while this chat remains mounted, the socket
+    // updates BackendContacts but this widget's original model is immutable.
+    // Resolve the latest contact by its stable pre-rename uid before opening
+    // Profile Info, otherwise the sheet shows the stale username.
+    var profilePeer = widget.peer;
+    for (final candidate in [...socket.contacts.friends, ...socket.contacts.discovered]) {
+      if (candidate.uid == widget.peer.uid ||
+          candidate.username.toLowerCase() == widget.peer.username.toLowerCase()) {
+        profilePeer = candidate;
+        break;
+      }
+    }
+    final profileUsername = profilePeer.username;
     final mutePrefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    final muteKey = 'novyn_mute_${widget.peer.username.toLowerCase()}';
+    final muteKey = 'novyn_mute_${profileUsername.toLowerCase()}';
     final initiallyMuted = mutePrefs.getBool(muteKey) ?? false;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ProfileInfoScreen(
-          user: widget.peer,
+          user: profilePeer,
           initiallyMuted: initiallyMuted,
-          loadBuddyStats: () => context.read<SocketService>().fetchBuddyStats(widget.peer.username),
-          onDisappearingMessagesChanged: (enabled) => context.read<SocketService>().setDisappearingMessages(widget.peer.username, enabled),
+          loadBuddyStats: () => socket.fetchBuddyStats(profileUsername),
+          onDisappearingMessagesChanged: (enabled) => socket.setDisappearingMessages(profileUsername, enabled),
           onVoiceCall: () {
             Navigator.pop(context);
             _startCall('voice');
