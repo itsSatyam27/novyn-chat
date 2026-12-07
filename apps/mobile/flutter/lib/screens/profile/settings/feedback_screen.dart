@@ -232,21 +232,21 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final selected = _type == item.$1;
     final background = dark
-        ? (selected ? const Color(0xFF2A2035) : const Color(0xFF211F2A))
-        : (selected ? const Color(0xFF211728) : surface);
+        ? (selected ? Theme.of(context).colorScheme.primary.withValues(alpha: .22) : const Color(0xFF211F2A))
+        : (selected ? Theme.of(context).colorScheme.primary : surface);
     final foreground = selected
-        ? Colors.white
+        ? Theme.of(context).colorScheme.onPrimary
         : (dark ? Colors.white : const Color(0xFF211D35));
     return Expanded(
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: _sending ? null : () => setState(() => _type = item.$1),
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: background,
               borderRadius: BorderRadius.circular(28),
@@ -315,7 +315,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                         ),
                         const SizedBox(width: 14),
                         Text('Send feedback', style: TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.w800,
+                          fontSize: 22, fontWeight: FontWeight.w800,
                           color: ink, letterSpacing: -.55)),
                       ],
                     ),
@@ -334,7 +334,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   ]),
                   _sectionLabel('Rating', optionalLabel: 'Optional', muted: muted),
                   Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 7),
                     decoration: BoxDecoration(color: surface,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: border.withValues(alpha: .8))),
@@ -352,9 +352,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                                 onTap: _sending ? null : () => setState(
                                   () => _rating = _rating == value ? 0 : value),
                                 borderRadius: BorderRadius.circular(16),
-                                child: SizedBox(height: 60,
+                                child: SizedBox(height: 52,
                                   child: Icon(selected ? Icons.star_rounded : Icons.star_outline_rounded,
-                                    size: 31,
+                                    size: 27,
                                     color: selected ? const Color(0xFF8068D8) : const Color(0xFF9A91C2))),
                               ),
                             ),
@@ -366,18 +366,18 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   _sectionLabel('Your message', muted: muted),
                   Container(
                     decoration: BoxDecoration(color: surface,
-                      borderRadius: BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(23),
                       border: Border.all(color: border.withValues(alpha: .8))),
                     child: Column(
                       children: [
                         TextField(
                           controller: _messageController,
                           enabled: !_sending,
-                          minLines: 6,
-                          maxLines: 8,
+                          minLines: 5,
+                          maxLines: 7,
                           maxLength: 2000,
                           textCapitalization: TextCapitalization.sentences,
-                          style: TextStyle(color: ink, fontSize: 15, height: 1.45),
+                          style: TextStyle(color: ink, fontSize: 14, height: 1.4),
                           buildCounter: (context, {required currentLength, required isFocused, maxLength}) =>
                             Padding(
                               padding: const EdgeInsets.only(right: 16, bottom: 8),
@@ -435,21 +435,21 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
               child: SizedBox(
                 width: double.infinity,
-                height: 60,
+                height: 54,
                 child: FilledButton.icon(
                   onPressed: _sending ? null : _submit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF211728),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFF211728).withValues(alpha: .58),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                    disabledBackgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: .58),
                     shape: const StadiumBorder(),
                   ),
                   icon: _sending
                       ? const SizedBox(width: 18, height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary))
                       : const Icon(Icons.send_rounded, size: 20),
                   label: Text(_sending ? 'Sending...' : 'Send feedback',
-                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                 ),
               ),
             ),
