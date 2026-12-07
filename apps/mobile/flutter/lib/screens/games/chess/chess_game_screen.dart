@@ -565,6 +565,12 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
       }
     }
     if (restore == null) return;
+    final restoredData = restore['data'];
+    if (restoredData is Map) {
+      restore['data'] = Map<String, dynamic>.from(restoredData)
+        ..['lastMoveAt'] = DateTime.now().millisecondsSinceEpoch;
+    }
+    _clockNow.value = DateTime.now().millisecondsSinceEpoch;
     _lastMoveHighlightTimer?.cancel();
     _practiceStatusTimer?.cancel();
     _resignArmTimer?.cancel();
