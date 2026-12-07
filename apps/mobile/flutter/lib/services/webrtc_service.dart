@@ -608,7 +608,7 @@ class WebRTCService extends ChangeNotifier {
     try {
       await sender.replaceTrack(originalTrack);
       return;
-    } catch (restoreError) {
+    } catch (_) {
       final localStream = _localStream;
       if (localStream == null) rethrow;
 
@@ -785,24 +785,7 @@ class WebRTCService extends ChangeNotifier {
       }
     }
 
-    _screenStream = null;
-    localScreenRenderer.srcObject = null;
-    _screenSender = null;
-    _screenReplacedVideoTrack = false;
-    _remoteScreenStreamId = null;
-    if (_isGroupCall) {
-      socket.updateGroupCallScreenShare(callId, null);
-    } else {
-      socket.updateCallScreenShare(peerId, callId, null);
-    }
-
     try {
-      for (final track in screen?.getTracks() ?? <MediaStreamTrack>[]) {
-        track.onEnded = null;
-        try { await track.stop(); } catch (_) {}
-      }
-      try { await screen?.dispose(); } catch (_) {}
-
       if (renegotiate && !replacedCameraTrack && _peerConnection != null) {
         final offer = await _peerConnection!.createOffer({
           'offerToReceiveAudio': true,
@@ -814,6 +797,22 @@ class WebRTCService extends ChangeNotifier {
           'sdp': offer.sdp,
         });
       }
+
+      _screenStream = null;
+      localScreenRenderer.srcObject = null;
+      _screenSender = null;
+      _screenReplacedVideoTrack = false;
+      _remoteScreenStreamId = null;
+      if (_isGroupCall) {
+        socket.updateGroupCallScreenShare(callId, null);
+      } else {
+        socket.updateCallScreenShare(peerId, callId, null);
+      }
+      for (final track in screen?.getTracks() ?? <MediaStreamTrack>[]) {
+        track.onEnded = null;
+        try { await track.stop(); } catch (_) {}
+      }
+      try { await screen?.dispose(); } catch (_) {}
     } finally {
       await _stopScreenShareForegroundExecution();
       onLocalScreenShareChanged?.call(false);
@@ -878,11 +877,6 @@ class WebRTCService extends ChangeNotifier {
       }
     }
 
-    _screenSender = null;
-    _screenStream = null;
-    _screenReplacedVideoTrack = false;
-    _remoteScreenStreamId = null;
-    localScreenRenderer.srcObject = null;
     if (!replacedCameraTrack &&
         connection != null && socket != null && peerId != null && callId != null) {
       final offer = await connection.createOffer({
@@ -892,6 +886,11 @@ class WebRTCService extends ChangeNotifier {
       await connection.setLocalDescription(offer);
       _sendCallSignal(socket, peerId, callId, {'type': 'offer', 'sdp': offer.sdp});
     }
+    _screenSender = null;
+    _screenStream = null;
+    _screenReplacedVideoTrack = false;
+    _remoteScreenStreamId = null;
+    localScreenRenderer.srcObject = null;
     notifyListeners();
   }
 
