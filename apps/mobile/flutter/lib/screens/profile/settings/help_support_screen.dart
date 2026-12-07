@@ -404,55 +404,48 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     ),
   );
 
-  Widget _topicItem(
-    _HelpEntry entry,
-    Color ink,
-  ) {
+  Widget _topicItem(_HelpEntry entry, Color ink) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final tileColor = dark
-        ? const Color(0xFF292635)
+    final tile = dark
+        ? const Color(0xFF302D40)
         : switch (entry.title) {
-            'Getting started' => const Color(0xFFDFD9FC),
-            'Account & privacy' => const Color(0xFFC5EFDE),
-            'Chat backup' => const Color(0xFFC9DDFF),
-            'Friends & requests' => const Color(0xFFF5D5E1),
-            'Calls & video' => const Color(0xFFC9DDFF),
-            _ => const Color(0xFFFFE69A),
+            'Getting started' => const Color(0xFFE4DFFF),
+            'Account & privacy' => const Color(0xFFD4F2E7),
+            'Chat backup' => const Color(0xFFD9E6FF),
+            'Friends & requests' => const Color(0xFFF8DDE9),
+            'Calls & video' => const Color(0xFFD9E6FF),
+            _ => const Color(0xFFFFEFB9),
           };
     return Material(
-      color: tileColor,
-      borderRadius: BorderRadius.circular(28),
+      color: Colors.transparent,
       child: InkWell(
         onTap: () => _showEntry(entry),
-        borderRadius: BorderRadius.circular(28),
-        child: SizedBox(
-          height: 52,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: Icon(entry.icon, color: const Color(0xFF211728), size: 19),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: tile,
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    entry.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: dark ? Colors.white : ink,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                child: Icon(entry.icon,
+                    color: dark ? Colors.white : const Color(0xFF252039),
+                    size: 18),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Text(entry.title, style: TextStyle(
+                  color: ink, fontSize: 14, fontWeight: FontWeight.w700,
+                  letterSpacing: -.1,
+                )),
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  color: dark ? Colors.white60 : const Color(0xFF77718F),
+                  size: 22),
+            ],
           ),
         ),
       ),
@@ -645,11 +638,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFFFF6EF);
+    final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFF8F6FF);
     final surface = dark ? const Color(0xFF19171F) : Colors.white;
-    final ink = dark ? Colors.white : const Color(0xFF211728);
-    final muted = dark ? Colors.white70 : const Color(0xFF77717B);
-    final border = dark ? const Color(0xFF514B5A) : const Color(0xFFE4D9CE);
+    final ink = dark ? Colors.white : const Color(0xFF211D35);
+    final muted = dark ? Colors.white70 : const Color(0xFF77718F);
+    final border = dark ? const Color(0xFF514B5A) : const Color(0xFFE6E0F3);
 
     return Scaffold(
       backgroundColor: pageBg,
@@ -657,7 +650,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         child: ListView(
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 26),
           children: [
             _header(ink, border),
             _search(ink, muted, surface, border),
@@ -666,47 +659,48 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               Row(
                 children: [
                   _actionCard(
-                    title: 'Contact\nsupport',
+                    title: 'Contact support',
                     icon: Icons.headset_mic_rounded,
-                    iconColor: const Color(0xFF211728),
-                    cardColor: dark ? const Color(0xFF353047) : const Color(0xFFDFD9FC),
-                    onTap: () => _openIssues(),
-                    external: true,
-                    ink: ink,
+                    iconColor: const Color(0xFF211D35),
+                    cardColor: dark ? const Color(0xFF353047) : const Color(0xFFE4DFFF),
+                    onTap: () => _openIssues(), external: true, ink: ink,
                   ),
                   const SizedBox(width: 10),
                   _actionCard(
-                    title: 'Report\na bug',
-                    icon: Icons.pest_control_rounded,
-                    iconColor: const Color(0xFF211728),
-                    cardColor: dark ? const Color(0xFF453137) : const Color(0xFFF7D9D6),
-                    onTap: () => _openIssues(newBug: true),
-                    external: true,
-                    ink: ink,
+                    title: 'Report a bug',
+                    icon: Icons.bug_report_rounded,
+                    iconColor: const Color(0xFF211D35),
+                    cardColor: dark ? const Color(0xFF453137) : const Color(0xFFF8DDE9),
+                    onTap: () => _openIssues(newBug: true), external: true, ink: ink,
                   ),
                   const SizedBox(width: 10),
                   _actionCard(
-                    title: 'Send\nfeedback',
+                    title: 'Send feedback',
                     icon: Icons.chat_bubble_outline_rounded,
-                    iconColor: const Color(0xFF211728),
-                    cardColor: dark ? const Color(0xFF4C422E) : const Color(0xFFFFE69A),
-                    onTap: _openFeedback,
-                    ink: ink,
+                    iconColor: const Color(0xFF211D35),
+                    cardColor: dark ? const Color(0xFF4C422E) : const Color(0xFFFFEFB9),
+                    onTap: _openFeedback, ink: ink,
                   ),
                 ],
               ),
               _section('Help topics'),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _topics.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 9,
-                  crossAxisSpacing: 10,
-                  mainAxisExtent: 54,
+              Container(
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: border.withValues(alpha: .75)),
                 ),
-                itemBuilder: (context, index) => _topicItem(_topics[index], ink),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _topics.length; i++) ...[
+                      _topicItem(_topics[i], ink),
+                      if (i != _topics.length - 1)
+                        Divider(height: 1, color: border.withValues(alpha: .42),
+                            indent: 66, endIndent: 16),
+                    ],
+                  ],
+                ),
               ),
               _section('Popular questions'),
               _faqList(ink, muted, surface, border),
@@ -717,7 +711,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 child: FilledButton.icon(
                   onPressed: () => _openIssues(),
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                  label: const Text('Open support page', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+                  label: const Text('Open support page',
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF211728),
                     foregroundColor: Colors.white,
@@ -730,15 +725,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             ],
             const SizedBox(height: 18),
             Center(
-              child: Text(
-                'NOVYN · YOUR SPACE, YOUR PEOPLE.',
-                style: TextStyle(
-                  color: muted.withValues(alpha: .72),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.5,
-                ),
-              ),
+              child: Text('NOVYN · YOUR SPACE, YOUR PEOPLE',
+                style: TextStyle(color: muted.withValues(alpha: .72),
+                  fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
             ),
           ],
         ),
