@@ -403,8 +403,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
                       SizedBox(
                         width: contentWidth,
                         child: _buildNumPad(
-                          keyWidth: keyWidth,
-                          keyHeight: keyHeight,
+                          keyWidth: keyDiameter,
+                          keyHeight: keyDiameter,
                           disabled: disabled,
                           accent: accent,
                           keySurface: keySurface,
