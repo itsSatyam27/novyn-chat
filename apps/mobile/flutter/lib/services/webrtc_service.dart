@@ -24,6 +24,7 @@ class WebRTCService extends ChangeNotifier {
   bool _remoteScreenShareReplacesVideoTrack = false;
   bool get isScreenSharing => _screenStream != null;
   void Function(String? streamId)? onRemoteScreenShareChanged;
+  ValueChanged<bool>? onLocalScreenShareChanged;
 
   bool _isInitialized = false;
   bool _disposing = false;
@@ -731,6 +732,7 @@ class WebRTCService extends ChangeNotifier {
           'sdp': offer.sdp,
         });
       }
+      onLocalScreenShareChanged?.call(true);
       notifyListeners();
     } catch (error) {
       if (sender != null) {
@@ -758,6 +760,7 @@ class WebRTCService extends ChangeNotifier {
       }
       try { await screen?.dispose(); } catch (_) {}
       await _stopScreenShareForegroundExecution();
+      onLocalScreenShareChanged?.call(false);
       notifyListeners();
       rethrow;
     }
@@ -813,6 +816,7 @@ class WebRTCService extends ChangeNotifier {
       }
     } finally {
       await _stopScreenShareForegroundExecution();
+      onLocalScreenShareChanged?.call(false);
       notifyListeners();
     }
   }
