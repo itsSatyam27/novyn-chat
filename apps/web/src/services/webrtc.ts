@@ -92,6 +92,9 @@ export class WebRTCManager {
   private localStream: MediaStream | null = null;
   private cameraTrack: MediaStreamTrack | null = null;
   private screenTrack: MediaStreamTrack | null = null;
+  private screenStream: MediaStream | null = null;
+  private screenSender: RTCRtpSender | null = null;
+  private screenReplacesVideoTrack = false;
   private remoteStream: MediaStream = new MediaStream();
   private remoteScreenStream: MediaStream | null = null;
   private readonly remoteStreamsById = new Map<string, MediaStream>();
@@ -357,87 +360,184 @@ export class WebRTCManager {
     }
   }
 
+  public get screenShareReplacesVideoTrack(): boolean {
+    return this.screenReplacesVideoTrack;
+  }
+
+  public get screenShareStreamId(): string | null {
+    if (!this.screenTrack) return null;
+    return this.screenReplacesVideoTrack
+      ? this.localStream?.id ?? null
+      : this.screenStream?.id ?? null;
+  }
+
+  private async restoreCameraSender(sender: RTCRtpSender): Promise<void> {
+    if (!this.isVideoCall) {
+      await sender.replaceTrack(null);
+      return;
+    }
+
+    if (this.cameraTrack?.readyState === 'live') {
+      try {
+        await sender.replaceTrack(this.cameraTrack);
+        void this.optimizeVideoSender(sender);
+        return;
+      } catch (error) {
+        console.warn('[WebRTC] Existing camera track could not be restored; reopening camera.', error);
+      }
+    }
+
+    const localStream = this.localStream;
+    if (!localStream) throw new Error('Local media is no longer available.');
+    const replacementStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        width: { ideal: 960, max: 1280 },
+        height: { ideal: 540, max: 720 },
+        facingMode: 'user',
+        frameRate: { ideal: 24, max: 30 },
+      },
+    });
+    const replacementTrack = replacementStream.getVideoTracks()[0];
+    if (!replacementTrack) {
+      replacementStream.getTracks().forEach((track) => track.stop());
+      throw new Error('Camera did not return a video track.');
+    }
+
+    try {
+      await sender.replaceTrack(replacementTrack);
+      localStream.addTrack(replacementTrack);
+      this.cameraTrack = replacementTrack;
+      void this.optimizeVideoSender(sender);
+      this.onLocalStreamCallback?.(localStream);
+    } catch (error) {
+      replacementTrack.stop();
+      throw error;
+    } finally {
+      // The track is now owned by localStream; detach it from the temporary
+      // getUserMedia wrapper before releasing that wrapper's remaining tracks.
+      replacementStream.removeTrack(replacementTrack);
+      replacementStream.getTracks().forEach((track) => track.stop());
+    }
+  }
+
+  private async renegotiateScreenShare(): Promise<void> {
+    if (!this.pc || !this.onSignalCallback) return;
+    const offer = await this.pc.createOffer({
+      offerToReceiveAudio: true,
+      offerToReceiveVideo: true,
+    });
+    await this.pc.setLocalDescription(offer);
+    this.onSignalCallback({ type: 'offer', sdp: offer.sdp });
+  }
+
   public async toggleScreenShare(isSharing: boolean): Promise<boolean> {
-    if (!this.pc || !this.localStream) return false;
+    const pc = this.pc;
+    const localStream = this.localStream;
+    if (!pc || !localStream) return false;
 
     if (isSharing) {
       if (this.screenTrack) return true;
+      let screenStream: MediaStream | null = null;
+      let screenTrack: MediaStreamTrack | null = null;
+      let sender: RTCRtpSender | null = null;
+      let replacesVideoTrack = false;
       try {
-        const screenStream = await navigator.mediaDevices.getDisplayMedia({
-          video: {
-            frameRate: { ideal: 30, max: 60 },
-          },
+        screenStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 30, max: 60 } },
           audio: false,
         });
-        const screenTrack = screenStream.getVideoTracks()[0];
-        if (!screenTrack) return false;
+        screenTrack = screenStream.getVideoTracks()[0] || null;
+        if (!screenTrack) throw new Error('Screen capture did not return a video track.');
 
-        const videoSender = this.pc.getSenders().find(
-          (sender) => sender.track?.kind === 'video'
+        const cameraSender = pc.getSenders().find(
+          (candidate) => candidate.track?.kind === 'video' &&
+            candidate.track !== this.screenTrack
         );
-        // Screen sharing requires an existing video sender because replacing a
-        // track is renegotiation-free. Adding a brand-new sender would require
-        // a second offer/answer exchange that this call protocol does not do.
-        if (!videoSender) {
-          screenTrack.stop();
-          console.warn('[WebRTC] Screen share unavailable without a video sender.');
-          return false;
+        if (cameraSender) {
+          sender = cameraSender;
+          replacesVideoTrack = true;
+          await sender.replaceTrack(screenTrack);
+        } else {
+          // Audio-only calls have no camera sender. Add a dedicated video
+          // sender and negotiate it so screen sharing works there too.
+          sender = pc.addTrack(screenTrack, screenStream);
+          await this.renegotiateScreenShare();
         }
 
-        await videoSender.replaceTrack(screenTrack);
-        void this.optimizeVideoSender(videoSender, true);
         this.screenTrack = screenTrack;
+        this.screenStream = screenStream;
+        this.screenSender = sender;
+        this.screenReplacesVideoTrack = replacesVideoTrack;
+        void this.optimizeVideoSender(sender, true);
 
-        // Keep the original camera track alive for restoration. The local
-        // preview gets a separate stream containing audio + the screen track.
         const previewStream = new MediaStream([
-          ...this.localStream.getAudioTracks(),
+          ...localStream.getAudioTracks(),
           screenTrack,
         ]);
-        if (this.onLocalStreamCallback) this.onLocalStreamCallback(previewStream);
-
+        this.onLocalStreamCallback?.(previewStream);
         screenTrack.contentHint = 'detail';
         screenTrack.onended = () => {
-          void this.toggleScreenShare(false).then(() => {
-            if (this.onScreenShareEndedCallback) this.onScreenShareEndedCallback();
+          void this.toggleScreenShare(false).then((stopped) => {
+            if (stopped) this.onScreenShareEndedCallback?.();
+          }).catch((error) => {
+            console.warn('[WebRTC] Could not stop a dismissed screen share:', error);
           });
         };
-
         return true;
-      } catch (err) {
-        console.warn('Screen sharing cancelled or failed:', err);
+      } catch (error) {
+        if (sender) {
+          if (replacesVideoTrack) {
+            try { await this.restoreCameraSender(sender); } catch (_) {}
+          } else {
+            try { pc.removeTrack(sender); } catch (_) {}
+          }
+        }
+        screenTrack?.stop();
+        screenStream?.getTracks().forEach((track) => {
+          if (track !== screenTrack) track.stop();
+        });
+        this.screenTrack = null;
+        this.screenStream = null;
+        this.screenSender = null;
+        this.screenReplacesVideoTrack = false;
+        this.onLocalStreamCallback?.(localStream);
+        console.warn('Screen sharing cancelled or failed:', error);
         return false;
       }
     }
 
+    const screenTrack = this.screenTrack;
+    const screenStream = this.screenStream;
+    const sender = this.screenSender;
+    const replacesVideoTrack = this.screenReplacesVideoTrack;
+    if (!screenTrack || !sender) return false;
+
     try {
-      const screenTrack = this.screenTrack;
-      this.screenTrack = null;
-      if (screenTrack) screenTrack.onended = null;
-
-      if (this.cameraTrack && this.cameraTrack.readyState === 'live') {
-        const videoSender = this.pc.getSenders().find(
-          (sender) => sender.track?.kind === 'video'
-        );
-        if (videoSender) {
-          await videoSender.replaceTrack(this.cameraTrack);
-          void this.optimizeVideoSender(videoSender);
-        }
-
-        const previewStream = new MediaStream([
-          ...this.localStream.getAudioTracks(),
-          this.cameraTrack,
-        ]);
-        if (this.onLocalStreamCallback) this.onLocalStreamCallback(previewStream);
-      } else if (screenTrack) {
-        screenTrack.stop();
+      // Keep the active references until the sender is restored/removed. If
+      // restoration fails, the user can retry instead of losing the stop handle.
+      if (replacesVideoTrack) {
+        await this.restoreCameraSender(sender);
+      } else {
+        pc.removeTrack(sender);
+        await this.renegotiateScreenShare();
       }
-    } catch (err) {
-      console.warn('Could not restore camera after screen share:', err);
+
+      this.screenTrack = null;
+      this.screenStream = null;
+      this.screenSender = null;
+      this.screenReplacesVideoTrack = false;
+      screenTrack.onended = null;
+      if (screenTrack.readyState === 'live') screenTrack.stop();
+      screenStream?.getTracks().forEach((track) => {
+        if (track !== screenTrack && track.readyState === 'live') track.stop();
+      });
+      this.onLocalStreamCallback?.(localStream);
+      return true;
+    } catch (error) {
+      console.warn('Could not restore camera after screen share:', error);
       return false;
     }
-
-    return true;
   }
 
   public getLocalStream(): MediaStream | null {
@@ -517,6 +617,14 @@ export class WebRTCManager {
       this.screenTrack.stop();
       this.screenTrack = null;
     }
+    if (this.screenStream) {
+      this.screenStream.getTracks().forEach((track) => {
+        if (track.readyState === 'live') track.stop();
+      });
+      this.screenStream = null;
+    }
+    this.screenSender = null;
+    this.screenReplacesVideoTrack = false;
     if (this.localStream) {
       this.localStream.getTracks().forEach((track) => {
         track.stop();
