@@ -55,6 +55,7 @@ class SettingsService extends ChangeNotifier {
   // New settings
   static const _kInAppSounds = 'in_app_sounds';
   static const _kInAppVibration = 'in_app_vibration';
+  static const _kCapsuleNotifications = 'capsule_notifications_enabled';
   static const _kGroupNotifications = 'group_notifications';
   static const _kQuietHoursStart = 'notification_quiet_hours_start';
   static const _kQuietHoursEnd = 'notification_quiet_hours_end';
@@ -192,6 +193,7 @@ class SettingsService extends ChangeNotifier {
   bool _inAppSounds = true;
   bool _chatEnterToSend = true;
   bool _inAppVibration = true;
+  bool _capsuleNotificationsEnabled = true;
   bool _groupNotifications = true;
   Map<String, bool> _notificationPreferences = {...notificationPreferenceDefaults};
   String _quietHoursStart = '22:00';
@@ -358,6 +360,7 @@ class SettingsService extends ChangeNotifier {
   bool get inAppSounds => _inAppSounds;
   bool get chatEnterToSend => _chatEnterToSend;
   bool get inAppVibration => _inAppVibration;
+  bool get capsuleNotificationsEnabled => _capsuleNotificationsEnabled;
   bool get groupNotifications => _groupNotifications;
   bool notificationPreference(String key) =>
       _notificationPreferences[key] ?? notificationPreferenceDefaults[key] ?? false;
@@ -731,6 +734,7 @@ class SettingsService extends ChangeNotifier {
     _inAppSounds = _prefs.getBool(_kInAppSounds) ?? true;
     _chatEnterToSend = _prefs.getBool('chat_enter_to_send') ?? true;
     _inAppVibration = _prefs.getBool(_kInAppVibration) ?? true;
+    _capsuleNotificationsEnabled = _prefs.getBool(_kCapsuleNotifications) ?? true;
     _groupNotifications = _prefs.getBool(_kGroupNotifications) ?? true;
     _notificationPreferences = {...notificationPreferenceDefaults};
     for (final entry in notificationPreferenceStorageKeys.entries) {
@@ -997,6 +1001,12 @@ class SettingsService extends ChangeNotifier {
     _inAppSounds = v;
     await _prefs.setBool(_kInAppSounds, v);
     if (recordPresenceOverride) await recordActiveSmartPresenceOverride('inAppSoundsEnabled', v);
+    notifyListeners();
+  }
+
+  Future<void> setCapsuleNotificationsEnabled(bool v) async {
+    _capsuleNotificationsEnabled = v;
+    await _prefs.setBool(_kCapsuleNotifications, v);
     notifyListeners();
   }
 
