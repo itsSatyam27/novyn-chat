@@ -749,11 +749,11 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                   aboutLink(icon: Icons.shield_outlined, tint: const Color(0xFFD4F1E5),
                     title: 'Privacy policy',
                     onTap: () => _openLegalLink('https://chat-novyn.web.app/privacy.html')),
-                  Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
+                  
                   aboutLink(icon: Icons.description_outlined, tint: const Color(0xFFD7E4FF),
                     title: 'Terms',
                     onTap: () => _openLegalLink('https://chat-novyn.web.app/terms.html')),
-                  Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
+                  
                   aboutLink(icon: Icons.help_outline_rounded, tint: const Color(0xFFFFD8E8),
                     title: 'Support',
                     onTap: () => _openLegalLink('https://chat-novyn.web.app/support.html')),
