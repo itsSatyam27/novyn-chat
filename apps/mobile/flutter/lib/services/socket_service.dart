@@ -2769,8 +2769,7 @@ class SocketService extends ChangeNotifier {
             continue;
           }
           final serverPeer = serverPeers[peerKey];
-          if (serverPeer == null) continue;
-          final isGroup = serverPeer['_isGroup'] == true;
+          final isGroup = serverPeer?['_isGroup'] == true || cached['isGroup'] == true;
           if (!isGroup && _hiddenChatUsernames.contains(peerKey)) continue;
           final lastTime = DateTime.tryParse(cached['lastTime']?.toString() ?? '') ?? DateTime(2000);
           final lastMessage = cached['lastMessage']?.toString() ?? '';
@@ -2778,14 +2777,14 @@ class SocketService extends ChangeNotifier {
           if (lastTime.year <= 2000 && lastMessage.isEmpty && lastMessageId.isEmpty) continue;
           final peerModel = cachedUsers[peerUid] ?? UserModel(
             uid: peerUid,
-            name: (serverPeer['displayName'] ?? serverPeer['name'] ?? peerUid).toString(),
+            name: (serverPeer?['displayName'] ?? serverPeer?['name'] ?? peerUid).toString(),
             username: peerUid,
             email: '',
-            bio: serverPeer['bio']?.toString() ?? '',
+            bio: serverPeer?['bio']?.toString() ?? '',
             createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-            isOnline: serverPeer['online'] == true,
-            status: serverPeer['presence']?.toString() ?? 'Online',
-            photoUrl: serverPeer['avatarId']?.toString() ?? '',
+            isOnline: serverPeer?['online'] == true,
+            status: serverPeer?['presence']?.toString() ?? 'Online',
+            photoUrl: serverPeer?['avatarId']?.toString() ?? '',
           );
           previews.add(ChatPreview(
             chatId: cached['chatId']?.toString() ?? peerKey,
