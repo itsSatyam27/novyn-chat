@@ -75,11 +75,31 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
   Future<void> _save() async {
     HapticService.vibrate(NovynHapticType.medium);
     final username = _usernameCtrl.text.trim();
-    final current  = widget.auth.userProfile?.username ?? '';
-
+    final current = widget.auth.userProfile?.username ?? '';
     final usernameChanged = username.toLowerCase() != current.toLowerCase();
+
     if (usernameChanged) {
-      if (!RegExp(r'^[a-z0-9_]{3,24}    int? age;
+      if (!RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(username.toLowerCase())) {
+        setState(() => _error = 'Username must be 3–24 characters using lowercase letters, numbers, or underscores.');
+        return;
+      }
+      if (_checkingUsername) {
+        setState(() => _error = 'Please wait while we check username availability.');
+        return;
+      }
+      final available = await widget.auth.isUsernameAvailable(username);
+      if (!available) {
+        setState(() => _error = 'This username is already taken. Choose another one.');
+        return;
+      }
+      if (widget.auth.user?.hasPassword == true && _passwordCtrl.text.isEmpty) {
+        setState(() => _error = 'Enter your current password to change your username.');
+        return;
+      }
+    }
+
+    final ageText = _ageCtrl.text.trim();
+    int? age;
     if (ageText.isNotEmpty) {
       age = int.tryParse(ageText);
       if (age == null || age < 1 || age > 120) {
@@ -89,14 +109,12 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     }
 
     setState(() { _saving = true; _error = null; });
-
     final err = await widget.auth.updateProfile(
       name: _nameCtrl.text.trim(),
       bio: _bioCtrl.text.trim(),
       age: age,
       gender: _selectedGender.isNotEmpty ? _selectedGender : null,
     );
-
     if (!mounted) return;
     if (err != null) {
       setState(() { _error = err; _saving = false; });
