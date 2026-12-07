@@ -5331,9 +5331,8 @@ ${htmlMessages}
           onBlock: () => _toggleBlock(closeProfileOnSuccess: true),
           onClearChat: _clearChatHistory,
           onRemoveFriend: () async {
-            final socket = context.read<SocketService>();
-            socket.removeFriend(widget.peer.username);
-            await HybridDbService.deleteChat(widget.peer.username);
+            socket.removeFriend(profileUsername);
+            await HybridDbService.deleteChat(profileUsername);
             for (final message in socket.messages) {
               await HybridDbService.deleteMessage(message.id);
             }
