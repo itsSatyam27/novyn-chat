@@ -280,7 +280,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: sheetColors.onSurface,
-                    fontSize: 20,
+                    fontSize: 19,
                     letterSpacing: -.4,
                     fontWeight: FontWeight.w900,
                   ),
@@ -551,27 +551,27 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
                     color: dark ? tint.withValues(alpha: .18) : tint,
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: Icon(icon,
                       color: dark ? const Color(0xFFEDE9FF) : const Color(0xFF211D35),
-                      size: 20),
+                      size: 18),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(title, style: TextStyle(
-                    color: ink, fontSize: 15, fontWeight: FontWeight.w600,
+                    color: ink, fontSize: 14, fontWeight: FontWeight.w600,
                     letterSpacing: -.15)),
                 ),
-                Icon(Icons.chevron_right_rounded, color: muted, size: 23),
+                Icon(Icons.chevron_right_rounded, color: muted, size: 21),
               ],
             ),
           ),
@@ -603,8 +603,8 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                Text('About', style: TextStyle(color: ink, fontSize: 25,
-                  letterSpacing: -.6, fontWeight: FontWeight.w800)),
+                Text('About', style: TextStyle(color: ink, fontSize: 22,
+                  letterSpacing: -.5, fontWeight: FontWeight.w800)),
               ],
             ),
             const SizedBox(height: 18),
@@ -636,8 +636,8 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                       borderRadius: BorderRadius.circular(18),
                       child: Image.asset(
                         'assets/icons/app_icon.png',
-                        width: 76,
-                        height: 76,
+                        width: 68,
+                        height: 68,
                         fit: BoxFit.cover,
                         semanticLabel: 'Novyn',
                       ),
@@ -645,7 +645,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                   ),
                   const SizedBox(height: 12),
                   const Text('Novyn', style: TextStyle(color: Colors.white,
-                    fontSize: 29, fontWeight: FontWeight.w900, letterSpacing: -.7)),
+                    fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.6)),
                   const SizedBox(height: 2),
                   Text('Your space, your people.', style: TextStyle(
                     color: Colors.white.withValues(alpha: .84), fontSize: 14,
@@ -704,7 +704,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                   ],
                   const SizedBox(height: 16),
                   SizedBox(
-                    width: double.infinity, height: 54,
+                    width: double.infinity, height: 50,
                     child: FilledButton.icon(
                       onPressed: updateAction,
                       style: FilledButton.styleFrom(
@@ -742,7 +742,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                 children: [
                   aboutLink(icon: Icons.share_outlined, tint: const Color(0xFFE2D9FF),
                     title: 'Share Novyn', onTap: _shareNovyn),
-                  Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
+                  
                   aboutLink(icon: Icons.auto_awesome_rounded, tint: const Color(0xFFFFEAA8),
                     title: "What's new", onTap: _showWhatsNewSheet),
                   Divider(height: 1, color: border.withValues(alpha: .5), indent: 72, endIndent: 16),
@@ -768,8 +768,8 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                     key: const ValueKey('about-credit-footer'),
                     TextSpan(children: [
                       const TextSpan(text: 'Made with ', style: TextStyle(
-                        fontFamily: 'PlaywriteFRTrad', fontSize: 17,
-                        fontWeight: FontWeight.w500, color: Color(0xFF5143CF))),
+                        fontFamily: 'PlaywriteFRTrad', fontSize: 15,
+                        fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.primary)),
                       const WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
                         child: Padding(padding: EdgeInsets.symmetric(horizontal: 3),
