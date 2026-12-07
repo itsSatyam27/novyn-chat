@@ -61,6 +61,43 @@ void main() {
     expect(stalemate.reason, 'stalemate');
   });
 
+  test('tracks claimable threefold and fifty-move draws in practice', () {
+    const position = '4k2r/8/8/8/8/8/8/R3K3 w - - 0 1';
+    final key = ChessEngine.positionKey(position);
+
+    final repetition = ChessEngine.evaluate(
+      position,
+      positionHistory: [key, key, key],
+    );
+    expect(repetition.finished, isFalse);
+    expect(repetition.canClaimDraw, isTrue);
+    expect(repetition.claimReason, 'threefold_repetition');
+
+    final fiftyMove = ChessEngine.evaluate(
+      '4k2r/8/8/8/8/8/8/R3K3 w - - 100 51',
+    );
+    expect(fiftyMove.finished, isFalse);
+    expect(fiftyMove.canClaimDraw, isTrue);
+    expect(fiftyMove.claimReason, 'fifty_move_rule');
+  });
+
+  test('automatically ends on fivefold repetition and the seventy-five-move rule', () {
+    const position = '4k2r/8/8/8/8/8/8/R3K3 w - - 0 1';
+    final key = ChessEngine.positionKey(position);
+    final repetition = ChessEngine.evaluate(
+      position,
+      positionHistory: [key, key, key, key, key],
+    );
+    expect(repetition.finished, isTrue);
+    expect(repetition.reason, 'fivefold_repetition');
+
+    final seventyFiveMove = ChessEngine.evaluate(
+      '4k2r/8/8/8/8/8/8/R3K3 w - - 150 76',
+    );
+    expect(seventyFiveMove.finished, isTrue);
+    expect(seventyFiveMove.reason, 'seventy_five_move_rule');
+  });
+
   test('bot returns a legal move at each configured search depth', () {
     for (final depth in [1, 2, 3]) {
       final move = ChessEngine.bestMove(ChessEngine.startFen, depth: depth);

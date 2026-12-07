@@ -212,7 +212,9 @@ class ChessEngine {
     return null;
   }
 
-  static ChessEvaluation evaluate(String fen) {
+  static String positionKey(String fen) => fen.trim().split(RegExp(r'\s+')).take(4).join(' ');
+
+  static ChessEvaluation evaluate(String fen, {List<String> positionHistory = const <String>[]}) {
     final p = _parse(fen);
     final moves = _legal(p);
     final check = _check(p);
@@ -225,11 +227,26 @@ class ChessEngine {
     if (_insufficient(p)) {
       return const ChessEvaluation(finished: true, winner: 'draw', reason: 'insufficient_material');
     }
-    if (p.half >= 150) {
-      return const ChessEvaluation(finished: true, winner: 'draw', reason: 'seventy_five_move_rule');
+    final key = positionKey(fen);
+    final repetitions = positionHistory.where((entry) => entry == key).length;
+    if (p.half >= 150 || repetitions >= 5) {
+      return ChessEvaluation(
+        finished: true,
+        winner: 'draw',
+        reason: p.half >= 150 ? 'seventy_five_move_rule' : 'fivefold_repetition',
+      );
     }
-    return ChessEvaluation(finished: false, winner: null,
-        reason: check ? 'check' : 'playing', inCheck: check);
+    final claimReason = p.half >= 100
+        ? 'fifty_move_rule'
+        : repetitions >= 3 ? 'threefold_repetition' : null;
+    return ChessEvaluation(
+      finished: false,
+      winner: null,
+      reason: check ? 'check' : 'playing',
+      inCheck: check,
+      canClaimDraw: claimReason != null,
+      claimReason: claimReason,
+    );
   }
 
   static bool _insufficient(_Position p) {
@@ -314,11 +331,15 @@ class ChessEvaluation {
     required this.winner,
     required this.reason,
     this.inCheck = false,
+    this.canClaimDraw = false,
+    this.claimReason,
   });
   final bool finished;
   final String? winner;
   final String reason;
   final bool inCheck;
+  final bool canClaimDraw;
+  final String? claimReason;
 }
 
 class _Position {
