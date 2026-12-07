@@ -113,6 +113,8 @@ class ChessVoiceService extends ChangeNotifier {
 
     for (final track in stream.getAudioTracks()) {
       await connection.addTrack(track, stream);
+      // Re-apply the user's mute preference after the sender is attached.
+      track.enabled = !_muted;
     }
 
     connection.onTrack = (event) {
@@ -142,6 +144,7 @@ class ChessVoiceService extends ChangeNotifier {
       if (_disposed) return;
       if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
         _setStatus('live');
+        unawaited(_applySpeakerRoute());
       } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
           state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
         _setStatus('reconnecting');
@@ -155,6 +158,7 @@ class ChessVoiceService extends ChangeNotifier {
       if (state == RTCIceConnectionState.RTCIceConnectionStateConnected ||
           state == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
         _setStatus('live');
+        unawaited(_applySpeakerRoute());
       } else if (state == RTCIceConnectionState.RTCIceConnectionStateDisconnected ||
           state == RTCIceConnectionState.RTCIceConnectionStateFailed) {
         _setStatus('reconnecting');
@@ -283,8 +287,10 @@ class ChessVoiceService extends ChangeNotifier {
     }
   }
 
-  void setMuted(bool muted) {
-    if (_disposed || _muted == muted) return;
+  /// Apply mute to the actual local WebRTC sender tracks, including when the
+  /// user taps while media setup is still completing.
+  Future<void> setMuted(bool muted) async {
+    if (_disposed) return;
     _muted = muted;
     for (final track in _localStream?.getAudioTracks() ?? <MediaStreamTrack>[]) {
       track.enabled = !muted;
@@ -292,12 +298,20 @@ class ChessVoiceService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _applySpeakerRoute() async {
+    if (_disposed) return;
+    try {
+      await Helper.setSpeakerphoneOn(_speakerEnabled);
+    } catch (error) {
+      debugPrint('[NovynChessVoice] Could not apply speaker route: $error');
+    }
+  }
+
   Future<void> setSpeakerEnabled(bool enabled) async {
-    if (_disposed || _speakerEnabled == enabled) return;
-    await Helper.setSpeakerphoneOn(enabled);
     if (_disposed) return;
     _speakerEnabled = enabled;
     notifyListeners();
+    await _applySpeakerRoute();
   }
 
   @override

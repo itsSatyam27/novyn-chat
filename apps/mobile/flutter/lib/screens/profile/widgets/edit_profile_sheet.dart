@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/settings_service.dart';
+import '../../../services/socket_service.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 class EditProfileSheet extends StatefulWidget {
@@ -19,11 +21,13 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
   late final TextEditingController _usernameCtrl;
   late final TextEditingController _bioCtrl;
   late final TextEditingController _ageCtrl;
+  late final TextEditingController _passwordCtrl;
 
   String _selectedGender = '';
   bool _checkingUsername = false;
   bool? _usernameAvailable;
   bool _saving = false;
+  bool _showPassword = false;
   String? _error;
 
   static const _genders = [
@@ -38,6 +42,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     _usernameCtrl = TextEditingController(text: p?.username ?? '');
     _bioCtrl      = TextEditingController(text: p?.bio ?? '');
     _ageCtrl      = TextEditingController(text: p?.age != null ? '${p!.age}' : '');
+    _passwordCtrl = TextEditingController();
     _selectedGender = p?.gender ?? '';
   }
 
@@ -47,6 +52,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     _usernameCtrl.dispose();
     _bioCtrl.dispose();
     _ageCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
@@ -69,11 +75,27 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
   Future<void> _save() async {
     HapticService.vibrate(NovynHapticType.medium);
     final username = _usernameCtrl.text.trim();
-    final current  = widget.auth.userProfile?.username ?? '';
+    final current = widget.auth.userProfile?.username ?? '';
+    final usernameChanged = username.toLowerCase() != current.toLowerCase();
 
-    if (username != current && _usernameAvailable == false) {
-      setState(() => _error = 'Choose a different username first.');
-      return;
+    if (usernameChanged) {
+      if (!RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(username.toLowerCase())) {
+        setState(() => _error = 'Username must be 3–24 characters using lowercase letters, numbers, or underscores.');
+        return;
+      }
+      if (_checkingUsername) {
+        setState(() => _error = 'Please wait while we check username availability.');
+        return;
+      }
+      final available = await widget.auth.isUsernameAvailable(username);
+      if (!available) {
+        setState(() => _error = 'This username is already taken. Choose another one.');
+        return;
+      }
+      if (widget.auth.user?.hasPassword == true && _passwordCtrl.text.isEmpty) {
+        setState(() => _error = 'Enter your current password to change your username.');
+        return;
+      }
     }
 
     final ageText = _ageCtrl.text.trim();
@@ -87,26 +109,45 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     }
 
     setState(() { _saving = true; _error = null; });
-
     final err = await widget.auth.updateProfile(
       name: _nameCtrl.text.trim(),
       bio: _bioCtrl.text.trim(),
-      username: username.isNotEmpty ? username : null,
       age: age,
       gender: _selectedGender.isNotEmpty ? _selectedGender : null,
     );
+    if (!mounted) return;
+    if (err != null) {
+      setState(() { _error = err; _saving = false; });
+      return;
+    }
 
     await widget.settings.setProfile(
       name: _nameCtrl.text.trim(),
       bio: _bioCtrl.text.trim(),
     );
 
-    if (!mounted) return;
-    if (err != null) {
-      setState(() { _error = err; _saving = false; });
-    } else {
-      Navigator.pop(context);
+    if (usernameChanged) {
+      try {
+        await context.read<SocketService>().changeUsername(
+          newUsername: username,
+          currentPassword: _passwordCtrl.text,
+        );
+        await widget.auth.refreshProfile();
+        if (widget.auth.user?.username.toLowerCase() != username.toLowerCase()) {
+          throw StateError('Username changed, but the profile could not refresh. Reopen the app to sync it.');
+        }
+      } catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _error = error is StateError ? error.message.toString() : 'Could not change username. Please try again.';
+          _saving = false;
+        });
+        return;
+      }
     }
+
+    if (!mounted) return;
+    Navigator.pop(context);
   }
 
   @override
@@ -152,6 +193,27 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                       size: 20,
                     ),
             ),
+            if (_usernameCtrl.text.trim().toLowerCase() !=
+                    (widget.auth.user?.username ?? '').toLowerCase() &&
+                widget.auth.user?.hasPassword == true) ...[
+              const SizedBox(height: 12),
+              _label('Current Password'),
+              TextField(
+                controller: _passwordCtrl,
+                obscureText: !_showPassword,
+                decoration: InputDecoration(
+                  hintText: 'Enter current password',
+                  prefixIcon: Icon(Icons.lock_outline_rounded, color: Theme.of(context).colorScheme.primary),
+                  suffixIcon: IconButton(
+                    onPressed: () => setState(() => _showPassword = !_showPassword),
+                    icon: Icon(_showPassword ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                  ),
+                  filled: true,
+                  fillColor: const Color(0xFFF0F2FA),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
 
             _label('Bio'),

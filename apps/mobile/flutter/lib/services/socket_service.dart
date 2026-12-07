@@ -111,6 +111,7 @@ class SocketService extends ChangeNotifier {
   int _socketAuthRetryAttempt = 0;
   bool _appForeground = true;
   String? _myUsername; // novyn-chat username (not Firebase UID)
+  bool _usernameMigrationInProgress = false;
   final AudioPlayer _audioPlayer = AudioPlayer();
   final Map<String, String> _messageStatuses = {};
   int _messageStatusRevision = 0;
@@ -2603,6 +2604,7 @@ class SocketService extends ChangeNotifier {
   }
 
   Future<void> _applyFriendList(dynamic data) async {
+    if (_usernameMigrationInProgress) return;
     if (data is Map && data['hiddenChats'] is List) {
       final nextHidden = (data['hiddenChats'] as List)
           .map((value) => value.toString().trim().toLowerCase())
@@ -2737,6 +2739,70 @@ class SocketService extends ChangeNotifier {
                   DateTime(2000),
           unreadCount: (item['unreadCount'] as num?)?.toInt() ?? 0,
         ));
+      }
+
+      // A server friend_list can briefly omit conversations (including
+      // non-friend message threads) or their last-message metadata. Keep durable
+      // local previews unless the user explicitly hid that chat.
+      try {
+        final serverPeers = <String, Map<String, dynamic>>{};
+        for (final item in list) {
+          final direct = item['username']?.toString().trim() ?? '';
+          final groupId = item['groupId']?.toString().trim() ?? '';
+          final isGroup = item['kind']?.toString().toLowerCase() == 'group' ||
+              (direct.isEmpty && groupId.isNotEmpty);
+          final peer = (direct.isNotEmpty ? direct : groupId).toLowerCase();
+          if (peer.isNotEmpty) serverPeers[peer] = {...item, '_isGroup': isGroup};
+        }
+        final cachedRows = await HybridDbService.getChats();
+        final cachedPeerIds = cachedRows
+            .map((chat) => chat['peerUid']?.toString() ?? '')
+            .where((peer) => peer.isNotEmpty)
+            .toList(growable: false);
+        final cachedUsers = await HybridDbService.getUsers(cachedPeerIds);
+        for (final cached in cachedRows) {
+          final peerUid = cached['peerUid']?.toString().trim() ?? '';
+          final peerKey = peerUid.toLowerCase();
+          if (peerKey.isEmpty ||
+              previews.any((chat) => chat.peerUid.toLowerCase() == peerKey)) {
+            continue;
+          }
+          final serverPeer = serverPeers[peerKey];
+          final isGroup = serverPeer?['_isGroup'] == true || cached['isGroup'] == true;
+          if (!isGroup && _hiddenChatUsernames.contains(peerKey)) continue;
+          final lastTime = DateTime.tryParse(cached['lastTime']?.toString() ?? '') ?? DateTime(2000);
+          final lastMessage = cached['lastMessage']?.toString() ?? '';
+          final lastMessageId = cached['lastMessageId']?.toString() ?? '';
+          if (lastTime.year <= 2000 && lastMessage.isEmpty && lastMessageId.isEmpty) continue;
+          final peerModel = cachedUsers[peerUid] ?? UserModel(
+            uid: peerUid,
+            name: (serverPeer?['displayName'] ?? serverPeer?['name'] ?? peerUid).toString(),
+            username: peerUid,
+            email: '',
+            bio: serverPeer?['bio']?.toString() ?? '',
+            createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+            isOnline: serverPeer?['online'] == true,
+            status: serverPeer?['presence']?.toString() ?? 'Online',
+            photoUrl: serverPeer?['avatarId']?.toString() ?? '',
+          );
+          previews.add(ChatPreview(
+            chatId: cached['chatId']?.toString() ?? peerKey,
+            peerUid: peerUid,
+            peer: peerModel,
+            isGroup: isGroup,
+            lastMessage: lastMessage,
+            lastMessageId: lastMessageId,
+            lastMessageFrom: cached['lastMessageFrom']?.toString() ?? '',
+            lastMessageDeliveredAt: DateTime.tryParse(cached['lastMessageDeliveredAt']?.toString() ?? ''),
+            lastMessageSeenAt: DateTime.tryParse(cached['lastMessageSeenAt']?.toString() ?? ''),
+            lastTime: lastTime,
+            unreadCount: (cached['unreadCount'] as num?)?.toInt() ?? 0,
+            isPinned: cached['isPinned'] == true,
+            isArchived: cached['isArchived'] == true,
+          ));
+        }
+      } catch (error) {
+        debugPrint('[NovynSocket] Local chat preview merge failed: $error');
       }
 
       // Decrypt the latest encrypted previews before publishing the snapshot.
@@ -5064,6 +5130,24 @@ class SocketService extends ChangeNotifier {
       await completer.future.timeout(const Duration(seconds: 20),
           onTimeout: () => throw StateError(
               'Username change timed out. Check your connection and try again.'));
+
+      final previousUsername = _myUsername?.trim() ?? '';
+      final normalizedUsername = newUsername.trim().toLowerCase();
+      if (previousUsername.isNotEmpty &&
+          previousUsername.toLowerCase() != normalizedUsername) {
+        // Ignore the server's immediate post-rename snapshot until both local
+        // stores and the outbox have moved to the new account namespace.
+        _usernameMigrationInProgress = true;
+        try {
+          await SyncService().deactivateAccount();
+          await HybridDbService.renameAccount(previousUsername, normalizedUsername);
+          _myUsername = normalizedUsername;
+          _outboxActivation = _activatePendingMessageOutbox(normalizedUsername);
+          await _outboxActivation;
+        } finally {
+          _usernameMigrationInProgress = false;
+        }
+      }
     } finally {
       connection.off('username_changed', succeeded);
       connection.off('username_change_failed', failed);
