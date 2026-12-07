@@ -1075,7 +1075,7 @@ class _CallScreenState extends State<CallScreen>
                             : Icons.screen_share_rounded),
                     onTap: _toggleScreenShare,
                     active: _isScreenSharingLocal,
-                    disabled: _screenShareTransitioning,
+                    disabled: _screenShareTransitioning || _cameraSwitching,
                   ),
                   _CallDockButton(
                     icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
@@ -1620,7 +1620,7 @@ class _CallScreenState extends State<CallScreen>
                   icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                   onTap: _toggleMute,
                   active: _muted,
-                  disabled: !_mediaStarted || _screenShareTransitioning,
+                  disabled: !_mediaStarted,
                 ),
                 if (_isVideo)
                   _CallDockButton(
@@ -1631,7 +1631,7 @@ class _CallScreenState extends State<CallScreen>
                       _webrtc.toggleCamera(_cameraOff);
                     },
                     active: _cameraOff,
-                    disabled: !_mediaStarted,
+                    disabled: !_mediaStarted || _screenShareTransitioning,
                   )
                 else
                   _CallDockButton(
