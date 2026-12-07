@@ -135,6 +135,10 @@ class _CallScreenState extends State<CallScreen>
       if (!mounted) return;
       setState(() => _remoteScreenStreamId = streamId);
     };
+    _webrtc.onLocalScreenShareChanged = (sharing) {
+      if (!mounted) return;
+      setState(() => _isScreenSharingLocal = sharing);
+    };
     _webrtc.onNetworkRecovered = () {
       if (mounted) {
         SystemSound.play(SystemSoundType.alert);
@@ -1187,6 +1191,7 @@ class _CallScreenState extends State<CallScreen>
     socket.onCallScreenShareChangedCallback = null;
     socket.onWebRTCSignalCallback = null;
     _webrtc.onRemoteScreenShareChanged = null;
+    _webrtc.onLocalScreenShareChanged = null;
     _webrtc.onNetworkRecovered = null;
     // Clear call event callbacks so stale handlers don't fire next call
     socket.onCallAcceptedCallback = null;
@@ -1535,35 +1540,43 @@ class _CallScreenState extends State<CallScreen>
                         children: [
                           Expanded(
                             child: _CallTrayActionTile(
-                              icon: Icons.flip_camera_android_rounded,
-                              label: 'Flip camera',
-                              disabled: !_isVideo,
-                              onTap: () async {
-                                HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-                                await _webrtc.switchCamera();
-                                if (mounted) setState(() => _frontCamera = !_frontCamera);
-                              },
+                              icon: _cameraSwitching
+                                  ? Icons.hourglass_top_rounded
+                                  : Icons.flip_camera_android_rounded,
+                              label: _cameraSwitching ? 'Switching…' : 'Flip camera',
+                              disabled: !_isVideo || !_mediaStarted || _cameraSwitching,
+                              onTap: _switchCamera,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: _CallTrayActionTile(
-                              icon: _isScreenSharingLocal
-                                  ? Icons.stop_screen_share_rounded
-                                  : Icons.screen_share_rounded,
-                              label: _isScreenSharingLocal ? 'Stop sharing' : 'Share screen',
+                              icon: _screenShareTransitioning
+                                  ? Icons.hourglass_top_rounded
+                                  : (_isScreenSharingLocal
+                                      ? Icons.stop_screen_share_rounded
+                                      : Icons.screen_share_rounded),
+                              label: _screenShareTransitioning
+                                  ? 'Please wait…'
+                                  : (_isScreenSharingLocal ? 'Stop sharing' : 'Share screen'),
                               active: _isScreenSharingLocal,
+                              disabled: _screenShareTransitioning || !_mediaStarted,
                               onTap: _toggleScreenShare,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: _CallTrayActionTile(
-                              icon: Icons.person_add_alt_1_rounded,
+                              icon: _groupTransitioning
+                                  ? Icons.hourglass_top_rounded
+                                  : Icons.person_add_alt_1_rounded,
                               label: _groupTransitioning
                                   ? 'Starting…'
                                   : (!_webrtc.hasPeerConnection ? 'Connecting…' : 'Add people'),
                               active: false,
+                              disabled: _groupTransitioning ||
+                                  !_webrtc.hasPeerConnection ||
+                                  _state != CallState.connected,
                               onTap: _promoteToGroupCall,
                             ),
                           ),
@@ -1579,6 +1592,7 @@ class _CallScreenState extends State<CallScreen>
                   icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                   onTap: _toggleMute,
                   active: _muted,
+                  disabled: !_mediaStarted,
                 ),
                 if (_isVideo)
                   _CallDockButton(
@@ -1589,6 +1603,7 @@ class _CallScreenState extends State<CallScreen>
                       _webrtc.toggleCamera(_cameraOff);
                     },
                     active: _cameraOff,
+                    disabled: !_mediaStarted,
                   )
                 else
                   _CallDockButton(
@@ -1600,6 +1615,7 @@ class _CallScreenState extends State<CallScreen>
                   icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
                   onTap: _toggleSpeaker,
                   active: _speakerOn,
+                  disabled: _speakerRouteChanging,
                 ),
                 _CallDockButton(
                   icon: Icons.call_end_rounded,
@@ -3255,11 +3271,13 @@ class _CallDockButton extends StatelessWidget {
     required this.onTap,
     this.active = false,
     this.danger = false,
+    this.disabled = false,
   });
   final IconData icon;
   final VoidCallback onTap;
   final bool active;
   final bool danger;
+  final bool disabled;
 
   @override
   Widget build(BuildContext context) {
@@ -3273,16 +3291,19 @@ class _CallDockButton extends StatelessWidget {
         : active
             ? const Color(0xFF24243A)
             : Colors.white;
-    return Material(
-      color: background,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 54,
-          height: 54,
-          child: Icon(icon, color: foreground, size: 24),
+    return Opacity(
+      opacity: disabled ? .45 : 1,
+      child: Material(
+        color: background,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: disabled ? null : onTap,
+          child: SizedBox(
+            width: 54,
+            height: 54,
+            child: Icon(icon, color: foreground, size: 24),
+          ),
         ),
       ),
     );
