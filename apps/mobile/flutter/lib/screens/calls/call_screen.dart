@@ -2246,9 +2246,12 @@ class _CallScreenState extends State<CallScreen>
               fontSize: 12.5, fontWeight: FontWeight.w600)),
           ]),
           _CallLightAction(
-            icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_up_outlined,
-            label: 'Speaker',
+            icon: _speakerRouteChanging
+                ? Icons.hourglass_top_rounded
+                : (_speakerOn ? Icons.volume_up_rounded : Icons.volume_up_outlined),
+            label: _speakerRouteChanging ? 'Switching…' : 'Speaker',
             active: _speakerOn,
+            disabled: _speakerRouteChanging,
             onTap: _toggleSpeaker,
           ),
           Column(mainAxisSize: MainAxisSize.min, children: [
@@ -2275,8 +2278,13 @@ class _CallScreenState extends State<CallScreen>
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           _CallLightAction(
-            icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_up_outlined,
-            label: 'Speaker', active: _speakerOn, onTap: _toggleSpeaker),
+            icon: _speakerRouteChanging
+                ? Icons.hourglass_top_rounded
+                : (_speakerOn ? Icons.volume_up_rounded : Icons.volume_up_outlined),
+            label: _speakerRouteChanging ? 'Switching…' : 'Speaker',
+            active: _speakerOn,
+            disabled: _speakerRouteChanging,
+            onTap: _toggleSpeaker),
           _CallLightAction(
             icon: Icons.videocam_outlined, label: 'Video',
             active: _videoUpgradeQueued || _isVideo, onTap: _handleVideoAction),
@@ -2527,12 +2535,14 @@ class _CallLightAction extends StatelessWidget {
   final String label;
   final bool active;
   final VoidCallback onTap;
+  final bool disabled;
 
   const _CallLightAction({
     required this.icon,
     required this.label,
     required this.active,
     required this.onTap,
+    this.disabled = false,
   });
 
   @override
@@ -2550,11 +2560,14 @@ class _CallLightAction extends StatelessWidget {
           shape: const CircleBorder(),
           elevation: dark ? 0 : 2,
           shadowColor: const Color(0xFF4B3D9A).withValues(alpha: .10),
-          child: InkWell(
-            onTap: onTap,
-            customBorder: const CircleBorder(),
-            child: SizedBox(width: 64, height: 64,
-              child: Icon(icon, color: foreground, size: 28)),
+          child: Opacity(
+            opacity: disabled ? .5 : 1,
+            child: InkWell(
+              onTap: disabled ? null : onTap,
+              customBorder: const CircleBorder(),
+              child: SizedBox(width: 64, height: 64,
+                child: Icon(icon, color: foreground, size: 28)),
+            ),
           ),
         ),
         const SizedBox(height: 8),
