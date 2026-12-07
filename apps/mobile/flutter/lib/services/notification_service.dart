@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -2890,7 +2891,21 @@ class NotificationService {
             await invitationRingtone!.setVolume(
               (_settings?.callVolume ?? 0.8).clamp(0.0, 1.0).toDouble(),
             );
-            await invitationRingtone!.play(AssetSource('audio/ringtone.mp3'));
+            Source ringtoneSource;
+            if (ringtoneName == 'Custom') {
+              final customPath = _settings?.customRingtonePath;
+              ringtoneSource = customPath != null && await File(customPath).exists()
+                  ? DeviceFileSource(customPath)
+                  : const AssetSource('audio/ringtone.mp3');
+            } else {
+              final asset = switch (ringtoneName) {
+                'Classic' => 'audio/call_ring.mp3',
+                'Soft chime' => 'audio/notification.mp3',
+                _ => 'audio/ringtone.mp3',
+              };
+              ringtoneSource = AssetSource(asset);
+            }
+            await invitationRingtone!.play(ringtoneSource);
           } catch (error) {
             debugPrint('[NovynCalls] Could not play group-call ringtone: $error');
           }
