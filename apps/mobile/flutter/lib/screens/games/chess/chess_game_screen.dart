@@ -839,7 +839,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
     if (!_voiceAllowed || _voiceJoining || _voiceMediaStarting || _finished) return;
     final activeVoice = _voice;
     if (activeVoice != null) {
-      activeVoice.setMuted(!activeVoice.isMuted);
+      await activeVoice.setMuted(!activeVoice.isMuted);
       return;
     }
     if (_voiceRoomId != null && _voiceStatus == 'waiting') {
@@ -928,8 +928,12 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
   }
 
   void _onChessVoiceChanged() {
-    if (!mounted || _voice == null) return;
-    setState(() => _voiceStatus = _voice!.status);
+    final voice = _voice;
+    if (!mounted || voice == null) return;
+    setState(() {
+      _voiceStatus = voice.status;
+      _voiceSpeakerEnabled = voice.isSpeakerEnabled;
+    });
   }
 
   Future<void> _toggleChessVoiceSpeaker() async {
