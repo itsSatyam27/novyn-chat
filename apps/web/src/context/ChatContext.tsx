@@ -426,7 +426,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         socket.emit('webrtc_signal', {
           to: current.remoteUser,
           callId: current.callId,
-          signal: { type: 'screen_share_state', isSharing: false, replacesVideoTrack: false },
+          signal: { type: 'screen_share_state', isSharing: false, streamId: null, replacesVideoTrack: false },
         });
       }
     };
@@ -2119,10 +2119,12 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [callState.isCameraOff]);
 
   const toggleScreenShare = useCallback(async () => {
-    if (!webrtcManagerRef.current) return;
+    const manager = webrtcManagerRef.current;
+    if (!manager) return;
     const isSharing = !callState.isScreenSharing;
-    const success = await webrtcManagerRef.current.toggleScreenShare(isSharing);
-    const nextIsSharing = isSharing && success;
+    const success = await manager.toggleScreenShare(isSharing);
+    // A failed stop must keep the active state so the user can retry it.
+    const nextIsSharing = success ? isSharing : callState.isScreenSharing;
     setCallState((prev) => ({ ...prev, isScreenSharing: nextIsSharing }));
     const socket = getSocket();
     const current = callStateRef.current;
@@ -2133,7 +2135,10 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signal: {
           type: 'screen_share_state',
           isSharing: nextIsSharing,
-          replacesVideoTrack: nextIsSharing,
+          streamId: nextIsSharing ? manager.screenShareStreamId : null,
+          replacesVideoTrack: nextIsSharing
+            ? manager.screenShareReplacesVideoTrack
+            : false,
         },
       });
     }
