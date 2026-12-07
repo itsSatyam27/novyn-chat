@@ -371,7 +371,7 @@ class _CallScreenState extends State<CallScreen>
     Source ringSource;
     if (!widget.isIncoming) {
       // The caller hears the standard ringback while waiting for the peer.
-      ringSource = const AssetSource('audio/call_ring.mp3');
+      ringSource = AssetSource('audio/call_ring.mp3');
     } else if (preferences.callRingtone == 'Custom') {
       final customPath = preferences.customRingtonePath;
       if (customPath != null && await File(customPath).exists()) {
@@ -380,7 +380,7 @@ class _CallScreenState extends State<CallScreen>
         // A custom file is stored locally. If it was removed or is not present
         // on this device, safely fall back to the built-in ringtone.
         debugPrint('[NovynCalls] Custom ringtone is unavailable; using default.');
-        ringSource = const AssetSource('audio/ringtone.mp3');
+        ringSource = AssetSource('audio/ringtone.mp3');
       }
     } else {
       final asset = switch (preferences.callRingtone) {
