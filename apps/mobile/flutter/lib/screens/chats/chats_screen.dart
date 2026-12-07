@@ -23,7 +23,6 @@ import '../people/create_group_screen.dart';
 import '../people/people_screen.dart';
 import '../people/discover_screen.dart';
 import '../people/received_friend_requests_screen.dart';
-import '../notifications/notification_inbox_screen.dart';
 import '../security/app_lock_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
@@ -1255,14 +1254,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     _applyFilters();
   }
 
-  void _openNotificationInbox() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const NotificationInboxScreen(),
-      ),
-    );
-  }
-
   void _openFriendRequests() {
     final myUid = context.read<AuthService>().user?.username.trim();
     if (myUid == null || myUid.isEmpty) return;
@@ -1592,15 +1583,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       trailingActions: (_showingArchivedChats || _showingLockedChats)
                           ? const <Widget>[]
                           : [
-                              AnimatedBuilder(
-                                animation: NotificationInboxService.instance,
-                                builder: (context, _) => _buildHeaderAction(
-                                  icon: Icons.notifications_none_rounded,
-                                  tooltip: 'Notifications',
-                                  badgeCount: NotificationInboxService.instance.unreadCount,
-                                  onTap: _openNotificationInbox,
-                                ),
-                              ),
                               AnimatedBuilder(
                                 animation: context.read<SocketService>().contacts,
                                 builder: (context, _) =>
