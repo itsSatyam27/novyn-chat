@@ -231,7 +231,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
               margin: const EdgeInsets.only(bottom: 4),
               decoration: BoxDecoration(
                 color: active
-                    ? (dark ? const Color(0xFF34283D) : const Color(0xFFFFF3ED))
+                    ? Theme.of(sheetContext).colorScheme.primary.withValues(alpha: dark ? .20 : .09)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(18),
               ),
@@ -250,7 +250,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                                   ? Icons.radio_button_checked_rounded
                                   : Icons.radio_button_unchecked_rounded,
                               color: active
-                                  ? const Color(0xFFF07832)
+                                  ? Theme.of(sheetContext).colorScheme.primary
                                   : (dark ? Colors.white60 : const Color(0xFFC8C2D9)),
                               size: 25,
                             ),
@@ -280,7 +280,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text('Custom', style: TextStyle(
-                                  color: dark ? Colors.white : const Color(0xFF5946C8),
+                                  color: dark ? Colors.white : Theme.of(context).colorScheme.primary,
                                   fontSize: 10.5, fontWeight: FontWeight.w800)),
                               ),
                           ],
@@ -293,7 +293,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                     onPressed: () => _previewRingtoneChoice(
                       settings, value, customPath: path),
                     icon: Icon(Icons.play_arrow_rounded,
-                      color: dark ? const Color(0xFFB9A8FF) : const Color(0xFF5946C8),
+                      color: dark ? const Color(0xFFB9A8FF) : Theme.of(sheetContext).colorScheme.primary,
                       size: 23),
                   ),
                   if (canDelete)
@@ -367,7 +367,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                       children: [
                         Expanded(
                           child: Text('Ringback', style: TextStyle(
-                            color: ink, fontSize: 21, fontWeight: FontWeight.w800)),
+                            color: ink, fontSize: 19, fontWeight: FontWeight.w800)),
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(sheetContext),
@@ -408,7 +408,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                           final path = await _importCustomRingtone(settings);
                           if (path != null) refresh(() => selected = 'Custom');
                         },
-                        icon: const Icon(Icons.audio_file_rounded, size: 19),
+                        icon: const Icon(Icons.audio_file_rounded, size: 18),
                         label: const Text('Add from file',
                           style: TextStyle(fontWeight: FontWeight.w800)),
                         style: OutlinedButton.styleFrom(
@@ -612,7 +612,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
               width: double.infinity,
               decoration: BoxDecoration(
                 color: dark ? const Color(0xFF292536) : Colors.white,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: border),
               ),
               child: child,
@@ -678,7 +678,6 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                               value: current.hapticNavigation,
                               onChanged: (v) => current.setHapticCategory('navigation', v),
                             ),
-                            Divider(height: 1, indent: 68, endIndent: 16, color: border),
                             categoryRow(
                               title: 'Chat',
                               icon: Icons.chat_bubble_outline_rounded,
@@ -1074,7 +1073,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     return Switch.adaptive(
       value: value,
       activeColor: Colors.white,
-      activeTrackColor: const Color(0xFFF07832),
+      activeTrackColor: Theme.of(context).colorScheme.primary,
       inactiveThumbColor: Colors.white,
       inactiveTrackColor: dark ? const Color(0xFF3B394E) : const Color(0xFFE2E0EC),
       trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
@@ -1089,7 +1088,6 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     BuildContext context, {
     required Color cardColor,
     required List<Widget> children,
-    bool suppressDividerBeforeLast = false,
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final border = NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFFE8DED5));
@@ -1107,22 +1105,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1 &&
-                !(suppressDividerBeforeLast && i == children.length - 2))
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 68,
-                endIndent: 16,
-                color: border,
-              ),
-          ],
-        ],
-      ),
+      child: Column(children: children),
     );
   }
 }
@@ -1165,7 +1148,7 @@ class _ScreenHeader extends StatelessWidget {
               title,
               style: TextStyle(
                 color: ink,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
               ),
@@ -1204,7 +1187,7 @@ class _SettingsRow extends StatelessWidget {
               }
             : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
               if (leading != null) ...[
@@ -1215,7 +1198,7 @@ class _SettingsRow extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 15.5,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                     color: ink,
                     letterSpacing: -0.2,
@@ -1251,12 +1234,12 @@ class _HapticCategoryRow extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = Theme.of(context).colorScheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: dark ? iconBackground.withValues(alpha: .18) : iconBackground,
               borderRadius: BorderRadius.circular(12),
@@ -1269,7 +1252,7 @@ class _HapticCategoryRow extends StatelessWidget {
               title,
               style: TextStyle(
                 color: ink,
-                fontSize: 14.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1277,7 +1260,7 @@ class _HapticCategoryRow extends StatelessWidget {
           Switch.adaptive(
             value: value,
             activeColor: Colors.white,
-            activeTrackColor: const Color(0xFFE56B23),
+            activeTrackColor: Theme.of(context).colorScheme.primary,
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: dark
                 ? const Color(0xFF454252)
@@ -1305,8 +1288,8 @@ class _PlayCircle extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 44,
-        height: 44,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.primary,
           shape: BoxShape.circle,
@@ -1337,8 +1320,8 @@ class _SegmentedTones extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      height: 44,
-      padding: const EdgeInsets.all(4),
+      height: 40,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? .72 : .84),
         borderRadius: BorderRadius.circular(14),
@@ -1396,11 +1379,11 @@ class _NvSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(
-        activeTrackColor: const Color(0xFFF07832),
+        activeTrackColor: Theme.of(context).colorScheme.primary,
         inactiveTrackColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         thumbColor: Theme.of(context).colorScheme.primary,
-        trackHeight: 5,
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+        trackHeight: 4,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
         overlayColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
       ),
       child: Slider(
