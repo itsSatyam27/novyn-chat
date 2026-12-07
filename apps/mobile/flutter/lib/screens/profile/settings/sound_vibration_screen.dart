@@ -366,7 +366,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text('Incoming ringtone', style: TextStyle(
+                          child: Text('Ringback', style: TextStyle(
                             color: ink, fontSize: 21, fontWeight: FontWeight.w800)),
                         ),
                         IconButton(
@@ -841,7 +841,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
               _SettingsRow(
                 leading: _iconBox(context, Icons.phone_in_talk_rounded,
                   const Color(0xFF211D35), yellow),
-                title: 'Ringtone',
+                title: 'Ringback',
                 trailing: valuePill(_selectedRingtoneLabel(settings)),
                 onTap: () => _showRingtonePicker(settings),
               ),
