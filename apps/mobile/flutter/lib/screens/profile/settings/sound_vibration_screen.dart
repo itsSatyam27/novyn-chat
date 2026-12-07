@@ -749,7 +749,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                                     icon: const Icon(Icons.play_arrow_rounded, size: 17),
                                     label: const Text('Test'),
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: const Color(0xFF5946C8),
+                                      foregroundColor: Theme.of(sheetContext).colorScheme.primary,
                                       side: BorderSide(
                                         color: dark ? const Color(0xFF514B69) :
                                           const Color(0xFFD8D1EC),
@@ -872,7 +872,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
           const SizedBox(width: 8),
           Text('${(value * 100).round()}%',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
-              color: dark ? const Color(0xFFE3DCFF) : const Color(0xFF5946C8))),
+              color: Theme.of(context).colorScheme.primary)),
         ],
       ),
     );
