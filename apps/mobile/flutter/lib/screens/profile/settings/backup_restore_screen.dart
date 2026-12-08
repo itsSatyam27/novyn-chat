@@ -173,7 +173,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   const SizedBox(height: 18),
                   Row(children: [
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('What to include', style: TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+                      Text('What to include', style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.5)),
                       const SizedBox(height: 3),
                       Text('Applies to manual and automatic backups', style: TextStyle(color: muted, fontSize: 13)),
                     ])),
@@ -244,7 +244,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         padding: padding,
         decoration: BoxDecoration(
           color: surface,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: border),
         ),
         child: child,
@@ -370,7 +370,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               const SizedBox(width: 16),
               Expanded(child: Text(
                 'Backup & restore',
-                style: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.5),
+                style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -.4),
               )),
             ]),
             const SizedBox(height: 20),
@@ -404,7 +404,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             Text(
               hasBackup ? 'Backed up' : 'Ready to back up',
               textAlign: TextAlign.center,
-              style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -.6),
+              style: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.5),
             ),
             const SizedBox(height: 4),
             Text(
@@ -593,14 +593,14 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     return Column(children: [
       Material(
         color: surface,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(22),
         child: InkWell(
           onTap: _working || driveAccountLoading ? null : _switchDriveAccount,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(22),
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(color: border),
             ),
             child: Row(children: [
@@ -609,7 +609,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 height: 48,
                 decoration: BoxDecoration(color: const Color(0xFFFFE9DF), borderRadius: BorderRadius.circular(20)),
                 alignment: Alignment.center,
-                child: Text(initial, style: const TextStyle(color: Color(0xFFC94717), fontSize: 22, fontWeight: FontWeight.w900)),
+                child: Text(initial, style: const TextStyle(color: Color(0xFFC94717), fontSize: 18, fontWeight: FontWeight.w900)),
               ),
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -641,13 +641,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       const SizedBox(height: 14),
       Material(
         color: surface,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(22),
         child: InkWell(
           onTap: _selectionLoaded && !_working ? _showBackupSelectionSheet : null,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(22),
           child: Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: border)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: border)),
             child: Row(children: [
               Container(
                 width: 48,
