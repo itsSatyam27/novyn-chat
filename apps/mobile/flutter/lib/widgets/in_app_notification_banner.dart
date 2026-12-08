@@ -31,8 +31,8 @@ class InAppNotificationAction {
 /// Compact in-app notification surface shared by messages, social events,
 /// calls and game results.
 ///
-/// The default look is the Novyn capsule (a dark "Dynamic Island" pill that
-/// morphs open, with round icon buttons for actions). Set
+/// The default look is the Novyn capsule: a theme-aware pill that morphs
+/// open, with round icon buttons for actions. Set
 /// [InAppNotificationBanner.capsuleEnabled] to false to get the previous
 /// theme-aware card.
 class InAppNotificationBanner extends StatelessWidget {
@@ -120,9 +120,10 @@ class _CapsuleBanner extends StatefulWidget {
 }
 
 class _DotStyle {
-  const _DotStyle(this.icon, this.color);
+  const _DotStyle(this.icon, this.color, {this.foreground = Colors.white});
   final IconData icon;
   final Color color;
+  final Color foreground;
 }
 
 class _CapsuleBannerState extends State<_CapsuleBanner>
@@ -265,10 +266,15 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
 
   _DotStyle _dotFor(InAppNotificationAction a) {
     final label = a.label.trim().toLowerCase();
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final neutral = dark ? _neutral : colors.surfaceContainerHighest;
+    final neutralForeground = dark ? Colors.white : colors.onSurfaceVariant;
     if (a.icon != null) {
       return _DotStyle(
         a.icon!,
-        a.destructive ? _red : (a.primary ? _green : _neutral),
+        a.destructive ? _red : (a.primary ? _green : neutral),
+        foreground: a.destructive || a.primary ? Colors.white : neutralForeground,
       );
     }
     if (a.destructive) {
@@ -287,7 +293,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
     if (a.primary) {
       return const _DotStyle(Icons.arrow_forward_rounded, _green);
     }
-    return const _DotStyle(Icons.close_rounded, _neutral);
+    return _DotStyle(Icons.close_rounded, neutral, foreground: neutralForeground);
   }
 
   // ── Build ────────────────────────────────────────────────────────────────────
@@ -297,10 +303,12 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final pillTop = dark ? colors.surfaceContainerHighest : colors.onSurface;
-    final pillBottom = dark ? colors.surface : colors.onSurface.withValues(alpha: .92);
-    final titleColor = dark ? colors.onSurface : colors.surface;
-    final bodyColor = dark ? colors.onSurfaceVariant : colors.surface.withValues(alpha: .78);
+    final pillTop = colors.surfaceContainerHighest;
+    final pillBottom = colors.surface;
+    final titleColor = colors.onSurface;
+    final bodyColor = colors.onSurfaceVariant;
+    final borderColor = colors.outlineVariant.withValues(alpha: dark ? .34 : .72);
+    final shadowColor = Colors.black.withValues(alpha: dark ? .34 : .12);
     final actions = _visibleActions();
     final subtitle = widget.subtitle?.trim() ?? '';
 
@@ -355,13 +363,13 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                                   colors: [pillTop, pillBottom],
                                 ),
                                 border: Border.all(
-                                  color: (dark ? Colors.white : Colors.black).withValues(alpha: .10),
+                                  color: borderColor,
                                 ),
-                                boxShadow: const [
+                                boxShadow: [
                                   BoxShadow(
-                                    color: Color(0x73140A3C),
-                                    blurRadius: 28,
-                                    offset: Offset(0, 12),
+                                    color: shadowColor,
+                                    blurRadius: dark ? 28 : 20,
+                                    offset: const Offset(0, 10),
                                   ),
                                 ],
                               ),
@@ -578,7 +586,7 @@ class _CapsuleActionButtonState extends State<_CapsuleActionButton> {
                       ]
                     : null,
               ),
-              child: Icon(style.icon, color: Colors.white, size: 21),
+              child: Icon(style.icon, color: style.foreground, size: 21),
             ),
           ),
         ),
