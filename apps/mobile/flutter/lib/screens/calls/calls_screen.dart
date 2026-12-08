@@ -24,6 +24,7 @@ import '../../widgets/novyn_ui.dart';
 import '../../widgets/novyn_header_actions.dart';
 import '../../widgets/user_avatar.dart';
 import '../calls/call_screen.dart';
+import '../people/people_screen.dart';
 
 class CallsScreen extends StatefulWidget {
   const CallsScreen({super.key});
@@ -626,7 +627,19 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                   NovynHeaderActions(
                     searchVisible: _searchOpen,
                     onSearchTap: _toggleSearch,
-                    trailingAction: _buildMenu(theme),
+                    trailingActions: [
+                      _buildNewCallAction(
+                        icon: Icons.call_rounded,
+                        tooltip: 'New voice call',
+                        initialCallType: 'voice',
+                      ),
+                      _buildNewCallAction(
+                        icon: Icons.videocam_rounded,
+                        tooltip: 'New video call',
+                        initialCallType: 'video',
+                      ),
+                      _buildMenu(theme),
+                    ],
                   ),
                 ],
               ),
@@ -672,6 +685,209 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
           ],
         ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildNewCallAction({
+    required IconData icon,
+    required String tooltip,
+    required String initialCallType,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () {
+            HapticService.vibrate(
+              NovynHapticType.selection,
+              category: HapticCategory.buttons,
+            );
+            _showNewCallSheet(initialCallType: initialCallType);
+          },
+          child: SizedBox.expand(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Center(
+                  child: Icon(icon, size: 21, color: colors.primary),
+                ),
+                Positioned(
+                  top: 5,
+                  right: 7,
+                  child: Container(
+                    width: 15,
+                    height: 15,
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colors.surface, width: 1.5),
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 11,
+                      color: colors.onPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showNewCallSheet({
+    required String initialCallType,
+  }) async {
+    if (!mounted) return;
+    var selectedCallType = initialCallType;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, refresh) {
+          final theme = Theme.of(sheetContext);
+          final colors = theme.colorScheme;
+
+          Widget callTypeChoice({
+            required String value,
+            required IconData icon,
+            required String label,
+          }) {
+            final selected = selectedCallType == value;
+            return Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 170),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? colors.primary.withValues(alpha: .10)
+                      : colors.surface,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: selected
+                        ? colors.primary
+                        : colors.outlineVariant.withValues(alpha: .8),
+                    width: selected ? 1.5 : 1,
+                  ),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(15),
+                    onTap: () => refresh(() => selectedCallType = value),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            icon,
+                            size: 19,
+                            color: selected
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? colors.primary
+                                  : colors.onSurface,
+                            ),
+                          ),
+                          if (selected) ...[
+                            const SizedBox(width: 5),
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 14,
+                              color: colors.primary,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return FractionallySizedBox(
+            heightFactor: .94,
+            child: Material(
+              color: NovynTheme.pageBg(sheetContext),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(30),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 13, bottom: 8),
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colors.onSurfaceVariant.withValues(alpha: .35),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: PeopleScreen(
+                      isNewChatSheet: true,
+                      isNewCallSheet: true,
+                      sheetTitle: 'New call',
+                      headerContent: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                        child: Row(
+                          children: [
+                            callTypeChoice(
+                              value: 'voice',
+                              icon: Icons.call_rounded,
+                              label: 'Voice call',
+                            ),
+                            const SizedBox(width: 9),
+                            callTypeChoice(
+                              value: 'video',
+                              icon: Icons.videocam_rounded,
+                              label: 'Video call',
+                            ),
+                          ],
+                        ),
+                      ),
+                      onSelectContact: (peer) {
+                        Navigator.of(context).push<void>(
+                          NovynPageRoute<void>(
+                            child: CallScreen(
+                              peer: peer,
+                              callType: selectedCallType,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
