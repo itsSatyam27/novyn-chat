@@ -97,7 +97,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
 
             return Column(children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                 child: Row(children: [
                   Material(
                     color: surface,
@@ -106,8 +106,8 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                       customBorder: const CircleBorder(),
                       onTap: () => Navigator.maybePop(context),
                       child: Container(
-                        width: 54,
-                        height: 54,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
                         child: Icon(Icons.arrow_back_rounded, color: ink, size: 25),
                       ),
@@ -115,22 +115,22 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                   ),
                   const SizedBox(width: 16),
                   Expanded(child: Text('Blocked users',
-                    style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.55))),
+                    style: TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.4))),
                   Container(
-                    constraints: const BoxConstraints(minWidth: 54, minHeight: 42),
+                    constraints: const BoxConstraints(minWidth: 46, minHeight: 36),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 15),
                     decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(30), border: Border.all(color: border)),
                     child: Text('${allUsers.length}',
-                      style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w900)),
                   ),
                 ]),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Container(
-                  height: 64,
-                  padding: const EdgeInsets.fromLTRB(17, 5, 6, 5),
+                  height: 54,
+                  padding: const EdgeInsets.fromLTRB(14, 4, 5, 4),
                   decoration: BoxDecoration(
                     color: surface,
                     borderRadius: BorderRadius.circular(40),
@@ -146,10 +146,10 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                       enableSuggestions: false,
                       onChanged: (value) => setState(() => _query = value),
                       onSubmitted: (_) => _addBlockedUser(socket),
-                      style: TextStyle(color: ink, fontSize: 16),
+                      style: TextStyle(color: ink, fontSize: 14),
                       decoration: InputDecoration(
                         hintText: 'Block by username',
-                        hintStyle: TextStyle(color: muted, fontSize: 16),
+                        hintStyle: TextStyle(color: muted, fontSize: 14),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -165,8 +165,8 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                         onTap: _adding ? null : () => _addBlockedUser(socket),
                         customBorder: const CircleBorder(),
                         child: SizedBox(
-                          width: 52,
-                          height: 52,
+                          width: 44,
+                          height: 44,
                           child: Center(
                             child: _adding
                                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
@@ -186,7 +186,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                         ? _BlockedSearchEmptyState(query: _query)
                         : ListView.separated(
                             physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                             itemCount: visibleUsers.length,
                             separatorBuilder: (_, __) => const SizedBox(height: 10),
                             itemBuilder: (context, index) {
@@ -199,12 +199,12 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                           ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.info_outline_rounded, color: muted, size: 19),
                   const SizedBox(width: 9),
                   Flexible(child: Text('Blocking someone doesn’t notify them.',
-                    style: TextStyle(color: muted, fontSize: 13.5))),
+                    style: TextStyle(color: muted, fontSize: 12.5))),
                 ]),
               ),
             ]);
@@ -266,12 +266,12 @@ class _BlockedEmptyState extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
-            width: 220,
-            height: 220,
+            width: 178,
+            height: 178,
             child: Stack(alignment: Alignment.center, children: [
               Container(
-                width: 205,
-                height: 205,
+                width: 166,
+                height: 166,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [Color(0xFFECE7FF), Color(0x00ECE7FF)]),
@@ -284,8 +284,8 @@ class _BlockedEmptyState extends StatelessWidget {
               Positioned(left: 28, bottom: 34,
                 child: Container(width: 15, height: 15, decoration: const BoxDecoration(color: Color(0xFFFFD6E5), shape: BoxShape.circle))),
               Container(
-                width: 130,
-                height: 130,
+                width: 106,
+                height: 106,
                 decoration: BoxDecoration(
                   color: dark ? const Color(0xFF29243D) : Colors.white,
                   borderRadius: BorderRadius.circular(40),
@@ -298,11 +298,11 @@ class _BlockedEmptyState extends StatelessWidget {
           const SizedBox(height: 16),
           Text('Your block list is clear',
             textAlign: TextAlign.center,
-            style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.55)),
+            style: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.45)),
           const SizedBox(height: 8),
           Text('People you block will appear here.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: muted, fontSize: 16, height: 1.4)),
+            style: TextStyle(color: muted, fontSize: 14, height: 1.35)),
         ]),
       ),
     );
