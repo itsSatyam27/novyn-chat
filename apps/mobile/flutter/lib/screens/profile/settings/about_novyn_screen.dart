@@ -22,6 +22,7 @@ class AboutNovynScreen extends StatefulWidget {
 class _AboutNovynScreenState extends State<AboutNovynScreen> {
   bool _checking = true, _downloading = false, _installing = false;
   bool _readySheetOpen = false, _readySheetDismissed = false;
+  bool _updateAvailableSheetOpen = false;
   String? _status, _downloadedApkPath, _releaseName;
   List<String> _releaseNotes = const [];
   int? _apkSize;
@@ -133,7 +134,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     }
   }
 
-  Future<void> _checkForUpdates() async {
+  Future<void> _checkForUpdates({bool showAvailableSheet = false}) async {
     if (mounted) {
       setState(() {
         _checking = true;
@@ -171,6 +172,13 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
         _checking = false;
       });
       _handleDownloadStateChanged();
+      if (showAvailableSheet &&
+          _available &&
+          !_ready &&
+          !_downloading &&
+          !_paused) {
+        await _showUpdateAvailableSheet();
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -185,6 +193,197 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
   Future<void> _downloadUpdate() async {
     _readySheetDismissed = false;
     await _updateService.downloadUpdate();
+  }
+
+  Future<void> _showUpdateAvailableSheet() async {
+    if (!mounted || !_available || _ready || _updateAvailableSheetOpen) return;
+    _updateAvailableSheetOpen = true;
+    final shouldDownload = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: false,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      builder: (sheetContext) {
+        final sizeMb =
+            ((_apkSize ?? _updateService.expectedBytes) / 1000000).toStringAsFixed(1);
+        final theme = Theme.of(sheetContext);
+        final colors = theme.colorScheme;
+        final primary = colors.primary;
+        final muted = colors.onSurfaceVariant;
+        final buttonEnd = Color.lerp(
+          primary,
+          Colors.black,
+          theme.brightness == Brightness.dark ? .16 : .08,
+        )!;
+        return SafeArea(
+          top: false,
+          child: Container(
+            width: double.infinity,
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * .86,
+            ),
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: muted.withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Icon(
+                      Icons.system_update_alt_rounded,
+                      color: primary,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'A new update is available',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 20,
+                      letterSpacing: -.4,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _releaseName ?? 'Novyn update',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Build $_latestBuild · ARM64 APK · $sizeMb MB',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "WHAT'S INCLUDED",
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .7,
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        ..._displayReleaseNotes().asMap().entries.map((entry) {
+                          return Padding(
+                            padding: EdgeInsets.only(top: entry.key == 0 ? 0 : 8),
+                            child: _UpdateNote(text: entry.value),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [primary, buttonEnd]),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: primary.withValues(alpha: .22),
+                            blurRadius: 16,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => Navigator.of(sheetContext).pop(true),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.download_rounded, color: Colors.white, size: 18),
+                              SizedBox(width: 8),
+                              Text(
+                                'Download update',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(false),
+                    child: Text(
+                      'Later',
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'You can download it anytime from About Novyn',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    _updateAvailableSheetOpen = false;
+    if (!mounted || shouldDownload != true) return;
+    await _downloadUpdate();
   }
 
   Future<void> _pauseUpdate() async {
@@ -506,19 +705,16 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     final surface = dark ? const Color(0xFF171622) : Colors.white;
     final border = dark ? const Color(0xFF39345F) : const Color(0xFFE6E0F3);
     final primary = Theme.of(context).colorScheme.primary;
-    final updateNotes = _displayReleaseNotes();
     final activeDownload = !_ready && (_downloading || _paused || _updateService.hasPartialDownload);
     final hasError = !_checking && _status != null &&
         !_status!.toLowerCase().contains('up to date');
     final statusSubtitle = _installing
         ? "Please don't close Novyn"
-        : _available
-            ? '${_releaseName ?? 'New version'} · ${((_apkSize ?? _updateService.expectedBytes) / 1000000).toStringAsFixed(1)} MB'
-            : _downloading
-                ? (_releaseName ?? 'Downloading update')
-                : _checking
-                    ? 'Looking for the latest version'
-                    : hasError ? _status! : _lastCheckedLabel();
+        : _downloading
+            ? (_releaseName ?? 'Downloading update')
+            : _checking
+                ? 'Looking for the latest version'
+                : hasError ? _status! : _lastCheckedLabel();
 
     Future<void> Function()? updateAction;
     String updateLabel;
@@ -532,11 +728,13 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
       updateLabel = 'Install update';
       updateIcon = Icons.install_mobile_rounded;
     } else if (_available) {
-      updateAction = _checking ? null : _downloadUpdate;
-      updateLabel = _updateService.hasPartialDownload ? 'Resume download' : 'Download update';
-      updateIcon = Icons.download_rounded;
+      updateAction = _checking ? null : _showUpdateAvailableSheet;
+      updateLabel = 'View update';
+      updateIcon = Icons.system_update_alt_rounded;
     } else {
-      updateAction = (_checking || _installing) ? null : _checkForUpdates;
+      updateAction = (_checking || _installing)
+          ? null
+          : () => _checkForUpdates(showAvailableSheet: true);
       updateLabel = _checking ? 'Checking for updates...' : 'Check for updates';
       updateIcon = Icons.refresh_rounded;
     }
@@ -684,15 +882,6 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                     Text(statusSubtitle, textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white.withValues(alpha: .88),
                         fontSize: 12, height: 1.35)),
-                  ] else if (_available) ...[
-                    const SizedBox(height: 10),
-                    Text(statusSubtitle, textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white.withValues(alpha: .88), fontSize: 12)),
-                    ...updateNotes.take(2).map((note) => Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text('• $note', textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 11.5)),
-                    )),
                   ],
                   const SizedBox(height: 16),
                   SizedBox(
