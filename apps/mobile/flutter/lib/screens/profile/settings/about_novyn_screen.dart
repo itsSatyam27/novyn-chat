@@ -820,7 +820,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
             ),
             const SizedBox(height: 18),
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -829,28 +829,32 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                       ? const [Color(0xFF5140A9), Color(0xFF30266F)]
                       : [primary, Color.lerp(primary, const Color(0xFF3923B4), .42)!],
                 ),
-                borderRadius: BorderRadius.circular(30),
+                borderRadius: BorderRadius.circular(26),
                 boxShadow: [BoxShadow(color: primary.withValues(alpha: .22),
-                  blurRadius: 24, offset: const Offset(0, 10))],
+                  blurRadius: 20, offset: const Offset(0, 8))],
               ),
               child: Column(
                 children: [
                   Container(
-                    width: 88, height: 88,
-                    padding: const EdgeInsets.all(9),
+                    width: 76,
+                    height: 76,
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: .13),
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(color: Colors.white.withValues(alpha: .35), width: 1.4),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: .35),
+                        width: 1.2,
+                      ),
                     ),
-                    child: const NovynBrandMark(size: 68),
+                    child: const NovynBrandMark(size: 58),
                   ),
                   const SizedBox(height: 12),
                   const Text('Novyn', style: TextStyle(color: Colors.white,
-                    fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.6)),
+                    fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.55)),
                   const SizedBox(height: 2),
                   Text('Your space, your people.', style: TextStyle(
-                    color: Colors.white.withValues(alpha: .84), fontSize: 14,
+                    color: Colors.white.withValues(alpha: .84), fontSize: 13,
                     fontWeight: FontWeight.w500)),
                   const SizedBox(height: 14),
                   Container(
