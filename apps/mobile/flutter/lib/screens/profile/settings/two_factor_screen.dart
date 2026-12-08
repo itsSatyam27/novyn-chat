@@ -336,7 +336,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 9),
         decoration: BoxDecoration(
           color: active ? const Color(0xFFDDF4EA) : const Color(0xFFFFEADB),
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.circle, size: 10, color: active ? const Color(0xFF14996D) : const Color(0xFFF05A0A)),
@@ -376,7 +376,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         Text(
           _enabled ? 'Your account is protected' : 'Add a second step',
           textAlign: TextAlign.center,
-          style: TextStyle(color: ink, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: -.6),
+          style: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.5),
         ),
         const SizedBox(height: 13),
         statusPill(),
@@ -562,9 +562,9 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                       ),
                       const SizedBox(width: 16),
                       Expanded(child: Text('Two-factor authentication',
-                        style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.35))),
+                        style: TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.3))),
                     ]),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     hero(),
                     const SizedBox(height: 30),
                     if (_error != null)
