@@ -121,7 +121,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 15),
                     decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(30), border: Border.all(color: border)),
-                    child: Text('\${allUsers.length}',
+                    child: Text('${allUsers.length}',
                       style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w900)),
                   ),
                 ]),
