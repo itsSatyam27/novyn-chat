@@ -306,7 +306,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         style: TextStyle(color: colors.onSurface, fontSize: 19,
                           letterSpacing: -.35, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
-                      Text("${_releaseName ?? 'Novyn update'} · Build $_latestBuild · ARM64 APK · $sizeMb MB",
+                      Text("${_releaseName ?? 'Novyn update'} · Build $_latestBuild · ARM64 APK${ready || _installing ? '' : ' · $sizeMb MB'}",
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
                       if (downloading || paused) ...[
