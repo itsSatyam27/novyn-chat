@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,7 +10,6 @@ import '../../../services/game_history_service.dart';
 import '../../../services/socket_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_header_actions.dart';
-import '../../../widgets/novyn_filter_chips.dart';
 import '../../../widgets/user_avatar.dart';
 import '../shared/history/game_history_screen.dart';
 import '../achievements/game_achievements_screen.dart';
@@ -53,20 +53,53 @@ class _GamesScreenState extends State<GamesScreen> {
       subtitle: 'Quick strategy · 2P',
       icon: Icons.tag_rounded,
       gradient: [Color(0xFF6341ED), Color(0xFF5B3DE6)],
+      glyph: '#',
+      players: '2 players',
+      duration: '~1 min',
+      difficulty: 'Easy',
+      description:
+          'The classic grid duel. Fast rounds, easy to learn, hard to beat.',
+      steps: [
+        'Take turns placing X and O on a 3×3 grid',
+        'Line up three in a row, column or diagonal',
+        'Block your rival before they get there',
+      ],
     ),
     _GameOption(
       type: 'rps',
       title: 'Rock Paper',
       subtitle: 'Fast showdown · 2P',
       icon: Icons.content_cut_rounded,
-      gradient: [Color(0xFFE53468), Color(0xFFD61E53)],
+      gradient: [Color(0xFFF0457A), Color(0xFFD61E53)],
+      glyph: '✂',
+      players: '2 players',
+      duration: '~1 min',
+      difficulty: 'Easy',
+      description:
+          'Rounds of pure nerve. Read your opponent and strike first.',
+      steps: [
+        'Pick rock, paper or scissors at the same time',
+        'Rock beats scissors, scissors beat paper, paper beats rock',
+        'Win the most rounds to take the match',
+      ],
     ),
     _GameOption(
       type: 'chess',
       title: 'Chess',
       subtitle: 'Classic strategy · 1v1',
       icon: Icons.sports_esports_rounded,
-      gradient: [Color(0xFF202020), Color(0xFF050505)],
+      gradient: [Color(0xFF1E1B4B), Color(0xFF3730A3)],
+      glyph: '♞',
+      players: '2 players',
+      duration: '~10 min',
+      difficulty: 'Hard',
+      description:
+          'The timeless strategy game. Plan ahead, control the centre and checkmate the king.',
+      steps: [
+        'Move pieces by their own rules, one turn each',
+        'Capture rival pieces and protect your king',
+        'Trap the enemy king to win by checkmate',
+      ],
     ),
   ];
 
@@ -75,7 +108,18 @@ class _GamesScreenState extends State<GamesScreen> {
     title: 'Raja Mantri',
     subtitle: 'Chor Sipahi · 4P',
     icon: Icons.military_tech_rounded,
-    gradient: [Color(0xFF0F766E), Color(0xFF064E4A)],
+    gradient: [Color(0xFF0F9488), Color(0xFF064E4A)],
+    glyph: '♛',
+    players: '4 players',
+    duration: '~5 min',
+    difficulty: 'Medium',
+    description:
+        'Chor Sipahi with four players. Draw a role, hide your score and guess the thief.',
+    steps: [
+      'Everyone secretly draws Raja, Mantri, Sipahi or Chor',
+      'The Mantri guesses who the Chor is',
+      'A right guess scores big, a wrong one hands points to the Chor',
+    ],
   );
 
   @override
@@ -275,6 +319,44 @@ class _GamesScreenState extends State<GamesScreen> {
     if (mounted) _statsLoadFuture = _loadStats(_statsUsername);
   }
 
+  static bool _sameGameType(String a, String b) {
+    String normalize(String value) {
+      final v = value.toLowerCase().replaceAll('_', '');
+      return v == 'rmcs' ? 'rajamantri' : v;
+    }
+
+    return normalize(a) == normalize(b);
+  }
+
+  GameTypeStats? _statsForGame(String type) {
+    for (final entry in _stats.gameBreakdown) {
+      if (_sameGameType(entry.gameType, type)) return entry;
+    }
+    return null;
+  }
+
+  /// Tapping a card shows a quick info sheet. The card's own Play button still
+  /// jumps straight into the lobby.
+  void _showGameInfo(_GameOption game) {
+    _searchFocusNode.unfocus();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => _GameInfoSheet(
+        game: game,
+        typeStats: _statsForGame(game.type),
+        hasSnapshot: _statsHasSnapshot,
+        streak: _stats.currentWinStreak(game.type),
+        onPlay: () {
+          Navigator.of(sheetContext).pop();
+          _openGame(game);
+        },
+      ),
+    );
+  }
+
   List<_GameOption> get _filteredGames {
     final categoryGames = switch (_activeCategory) {
       '2 Player' => _games,
@@ -396,7 +478,7 @@ class _GamesScreenState extends State<GamesScreen> {
                     ],
                   ),
                 ),
-                // Hero Profile & Stats Card
+                // Player card: level ring, XP bar and quick stats.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _GameProfileHeroCard(
@@ -428,7 +510,6 @@ class _GamesScreenState extends State<GamesScreen> {
                         ),
                       );
                     },
-                    isDark: isDark,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -485,19 +566,17 @@ class _GamesScreenState extends State<GamesScreen> {
                   ),
                   const SizedBox(height: 20),
                 ],
-                const SizedBox(height: 20),
-                NovynFilterChips(
-                  items: const [
-                    NovynFilterChipItem(value: 'All', label: 'All'),
-                    NovynFilterChipItem(value: '2 Player', label: '2 Player'),
-                    NovynFilterChipItem(value: '3 P / 4 P', label: '3 P / 4 P'),
-                  ],
-                  selectedValue: _activeCategory,
-                  onSelected: (value) =>
-                      setState(() => _activeCategory = value),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _GamesSegmentedControl(
+                    labels: const ['All', '2 Player', '3–4 Player'],
+                    values: const ['All', '2 Player', '3 P / 4 P'],
+                    selected: _activeCategory,
+                    onChanged: (value) =>
+                        setState(() => _activeCategory = value),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 if (filtered.isEmpty && _searchQuery.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
@@ -523,27 +602,36 @@ class _GamesScreenState extends State<GamesScreen> {
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 1,
+                        childAspectRatio: .93,
                       ),
                       itemBuilder: (context, index) {
                         if (index == filtered.length) {
-                          return _GameComingSoonGridCard(isDark: isDark);
+                          return _Entrance(
+                            key: ValueKey('soon-$_activeCategory'),
+                            index: index,
+                            child: _GameComingSoonGridCard(isDark: isDark),
+                          );
                         }
                         final game = filtered[index];
-                        return _GameGridCard(
-                          game: game,
-                          streakCount: _stats.currentWinStreak(game.type),
-                          onPlay: () => _openGame(game),
+                        return _Entrance(
+                          key: ValueKey('${game.type}-$_activeCategory'),
+                          index: index,
+                          child: _GameGridCard(
+                            game: game,
+                            streakCount: _stats.currentWinStreak(game.type),
+                            onOpen: () => _showGameInfo(game),
+                            onPlay: () => _openGame(game),
+                          ),
                         );
                       },
                     ),
                   ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
-    ),
-  ),
-);
+    );
   }
 }
 
@@ -719,6 +807,106 @@ class _GamesOverflowMenu extends StatelessWidget {
   }
 }
 
+// ── Filter: sliding segmented control ────────────────────────────────────────
+//
+// One gradient thumb glides between equal-width segments (480ms, easeOutBack
+// for a soft spring overshoot). No per-segment measuring is needed.
+
+class _GamesSegmentedControl extends StatelessWidget {
+  const _GamesSegmentedControl({
+    required this.labels,
+    required this.values,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<String> labels;
+  final List<String> values;
+  final String selected;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = colors.primary;
+    final index = values.indexOf(selected).clamp(0, values.length - 1);
+
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: dark ? .16 : .09),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .6)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final segment = constraints.maxWidth / values.length;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 480),
+                curve: Curves.easeOutBack,
+                left: index * segment,
+                top: 0,
+                bottom: 0,
+                width: segment,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: LinearGradient(
+                      colors: [accent, Color.lerp(accent, Colors.white, .28)!],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withValues(alpha: .35),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < values.length; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          if (i == index) return;
+                          HapticFeedback.selectionClick();
+                          onChanged(values[i]);
+                        },
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 250),
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: i == index
+                                  ? Colors.white
+                                  : colors.onSurfaceVariant,
+                            ),
+                            child: Text(labels[i]),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ── Player card ──────────────────────────────────────────────────────────────
+
 class _GameProfileHeroCard extends StatefulWidget {
   const _GameProfileHeroCard({
     required this.displayName,
@@ -731,7 +919,6 @@ class _GameProfileHeroCard extends StatefulWidget {
     required this.onHistoryTap,
     required this.onLeaderboardTap,
     required this.onAchievementsTap,
-    required this.isDark,
   });
 
   final String displayName;
@@ -744,7 +931,6 @@ class _GameProfileHeroCard extends StatefulWidget {
   final VoidCallback onHistoryTap;
   final VoidCallback onLeaderboardTap;
   final VoidCallback onAchievementsTap;
-  final bool isDark;
 
   @override
   State<_GameProfileHeroCard> createState() => _GameProfileHeroCardState();
@@ -753,402 +939,478 @@ class _GameProfileHeroCard extends StatefulWidget {
 class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
   bool _expanded = false;
 
-  @override
-  Widget build(BuildContext context) {
-    final stats = widget.stats;
-    final isDark = widget.isDark;
+  String _v(Object value) => widget.hasSnapshot ? '$value' : '—';
+
+  Widget _quickStats(GameStatsSnapshot stats) {
+    final bestStreak = stats.gameBreakdown.fold<int>(
+      0,
+      (best, g) => g.longestWinStreak > best ? g.longestWinStreak : best,
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: _GlassStat(
+            value: _v(stats.competitiveWins),
+            label: 'Wins',
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _GlassStat(
+            value: widget.hasSnapshot
+                ? '${stats.competitiveWinRate.round()}%'
+                : '—',
+            label: 'Win rate',
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _GlassStat(
+            value: _v(bestStreak),
+            label: 'Best streak',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _expandedContent(GameStatsSnapshot stats) {
     final total = stats.competitiveTotal;
     final wins = stats.competitiveWins;
     final losses = stats.competitiveLosses;
     final draws = stats.competitiveDraws;
     final practiceMatches = stats.practiceMatches;
     final winRate = stats.competitiveWinRate.round();
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final foreground = isDark ? Colors.white : const Color(0xFF1E1A33);
-    final muted = isDark ? Colors.white60 : const Color(0xFF625D8C);
-    final surface = isDark ? const Color(0xFF201B36) : Colors.white;
-    final softSurface = Color.lerp(surface, accent, isDark ? .19 : .09)!;
+    const track = Color(0x40FFFFFF);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: isDark ? 0.08 : 0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+    ButtonStyle glassButton() => FilledButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.white.withValues(alpha: .2),
+          elevation: 0,
+          minimumSize: const Size.fromHeight(46),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: () => setState(() => _expanded = !_expanded),
-            borderRadius: BorderRadius.circular(24),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _GlassStat(value: _v(total), label: 'PvP')),
+            const SizedBox(width: 8),
+            Expanded(child: _GlassStat(value: _v(wins), label: 'Wins')),
+            const SizedBox(width: 8),
+            Expanded(child: _GlassStat(value: _v(losses), label: 'Losses')),
+            const SizedBox(width: 8),
+            Expanded(child: _GlassStat(value: _v(draws), label: 'Draws')),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            const Text(
+              'Win rate',
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  height: 7,
+                  child: total == 0
+                      ? Container(color: track)
+                      : Row(
+                          children: [
+                            if (wins > 0)
+                              Expanded(
+                                flex: wins,
+                                child: Container(color: const Color(0xFF4ADE80)),
+                              ),
+                            if (draws > 0)
+                              Expanded(
+                                flex: draws,
+                                child: Container(color: const Color(0xFFDDD6FE)),
+                              ),
+                            if (losses > 0)
+                              Expanded(
+                                flex: losses,
+                                child: Container(color: const Color(0xFFFB7185)),
+                              ),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              widget.hasSnapshot ? '$winRate%' : '—',
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFBBF7D0),
+              ),
+            ),
+          ],
+        ),
+        if (practiceMatches > 0) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: Row(
               children: [
-                SizedBox(
-                  width: 66,
-                  height: 66,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox.expand(
-                        child: CircularProgressIndicator(
-                          // Keep the loading state visually neutral; an
-                          // indeterminate animation prevents widget tests and
-                          // low-motion users from ever settling.
-                          value: widget.hasSnapshot ? stats.levelProgress : 0.0,
-                          strokeWidth: 4,
-                          strokeCap: StrokeCap.round,
-                          backgroundColor: isDark
-                              ? accent.withValues(alpha: .24)
-                              : accent.withValues(alpha: .14),
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            accent,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: UserAvatar(
-                          name: widget.displayName.isNotEmpty
-                              ? widget.displayName
-                              : widget.username,
-                          photoUrl: widget.photoUrl,
-                          radius: 27,
-                        ),
-                      ),
-                      Positioned(
-                        right: -5,
-                        bottom: -2,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: accent,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: surface, width: 2),
-                          ),
-                          child: Text(
-                            widget.hasSnapshot ? 'Lv${stats.level}' : 'Lv—',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                const Icon(Icons.smart_toy_rounded,
+                    size: 17, color: Colors.white70),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Practice matches',
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white70,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.displayName.isNotEmpty ? widget.displayName : 'Player',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: foreground,
-                        ),
-                      ),
-                      const SizedBox(height: 7),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: widget.hasSnapshot ? stats.levelProgress : 0.0,
-                          minHeight: 7,
-                          backgroundColor: isDark
-                              ? const Color(0xFF453B68)
-                              : const Color(0xFFE3DDFB),
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            accent,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        widget.hasSnapshot
-                            ? '${stats.xpIntoCurrentLevel} / ${GameStatsSnapshot.xpPerLevel} XP · ${stats.xpToNextLevel} to Level ${stats.level + 1}'
-                            : widget.statsLoading
-                                ? 'Syncing account progress…'
-                                : widget.cloudUnavailable
-                                    ? 'Could not sync cloud progress'
-                                    : 'Game progress not loaded',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: widget.hasSnapshot
-                              ? muted
-                              : widget.cloudUnavailable
-                                  ? theme.colorScheme.error
-                                  : muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: softSurface,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                    color: accent,
-                    size: 28,
+                Text(
+                  '$practiceMatches',
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
                   ),
                 ),
               ],
             ),
           ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 280),
-            curve: Curves.easeInOutCubic,
-            alignment: Alignment.topCenter,
-            child: _expanded
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 16),
-                      Divider(
-                        height: 1,
-                        color: isDark ? const Color(0xFF3A3158) : const Color(0xFFE9E5F6),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _HeroStatBox(
-                              value: widget.hasSnapshot ? '$total' : '—',
-                              label: 'PvP',
-                              bgColor: softSurface,
-                              textColor: foreground,
-                              labelColor: muted,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _HeroStatBox(
-                              value: widget.hasSnapshot ? '$wins' : '—',
-                              label: 'Wins',
-                              bgColor: isDark ? const Color(0xFF1C332A) : const Color(0xFFE0F4E9),
-                              textColor: const Color(0xFF16834A),
-                              labelColor: const Color(0xFF388E57),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _HeroStatBox(
-                              value: widget.hasSnapshot ? '$losses' : '—',
-                              label: 'Losses',
-                              bgColor: isDark ? const Color(0xFF381F28) : const Color(0xFFFDE2E2),
-                              textColor: const Color(0xFFD92D2D),
-                              labelColor: const Color(0xFFB42318),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _HeroStatBox(
-                              value: widget.hasSnapshot ? '$draws' : '—',
-                              label: 'Draws',
-                              bgColor: softSurface,
-                              textColor: foreground,
-                              labelColor: muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Text(
-                            'Win rate',
-                            style: TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: foreground,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: SizedBox(
-                                height: 7,
-                                child: total == 0
-                                    ? Container(color: softSurface)
-                                    : Row(
-                                        children: [
-                                          if (wins > 0)
-                                            Expanded(
-                                              flex: wins,
-                                              child: Container(color: const Color(0xFF16A34A)),
-                                            ),
-                                          if (draws > 0)
-                                            Expanded(
-                                              flex: draws,
-                                              child: Container(color: const Color(0xFFB8ACE8)),
-                                            ),
-                                          if (losses > 0)
-                                            Expanded(
-                                              flex: losses,
-                                              child: Container(color: const Color(0xFFEF4444)),
-                                            ),
-                                        ],
-                                      ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            widget.hasSnapshot ? '$winRate%' : '—',
-                            style: const TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF16834A),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (practiceMatches > 0) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: softSurface,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
+        ],
+        if (stats.gameBreakdown.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const Text(
+            'By game',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 9),
+          for (final game in stats.gameBreakdown) ...[
+            _GameBreakdownTile(stats: game),
+            const SizedBox(height: 8),
+          ],
+        ],
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: widget.onHistoryTap,
+                icon: const Icon(Icons.history_rounded, size: 19),
+                label: const Text('Game History'),
+                style: glassButton(),
+              ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: widget.onLeaderboardTap,
+                icon: const Icon(Icons.emoji_events_rounded, size: 19),
+                label: const Text('Leaderboard'),
+                style: glassButton(),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: widget.onAchievementsTap,
+            icon: const Icon(Icons.military_tech_rounded, size: 19),
+            label: const Text('Achievements'),
+            style: glassButton(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = widget.stats;
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final gradient = <Color>[
+      Color.lerp(accent, Colors.black, .14)!,
+      accent,
+      Color.lerp(accent, Colors.white, .3)!,
+    ];
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: gradient,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: .3),
+            blurRadius: 26,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -30,
+            top: -50,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: .12),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => setState(() => _expanded = !_expanded),
+                    borderRadius: BorderRadius.circular(24),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 66,
+                          height: 66,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.center,
                             children: [
-                              Icon(Icons.smart_toy_rounded,
-                                size: 17, color: muted),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text('Practice matches',
-                                  style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: muted,
-                                  )),
+                              SizedBox.expand(
+                                child: CircularProgressIndicator(
+                                  // Keep the loading state visually neutral; an
+                                  // indeterminate animation prevents widget
+                                  // tests and low-motion users from ever
+                                  // settling.
+                                  value: widget.hasSnapshot
+                                      ? stats.levelProgress
+                                      : 0.0,
+                                  strokeWidth: 4,
+                                  strokeCap: StrokeCap.round,
+                                  backgroundColor:
+                                      Colors.white.withValues(alpha: .28),
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
                               ),
-                              Text('$practiceMatches',
-                                style: TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w900,
-                                  color: foreground,
-                                )),
+                              Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: UserAvatar(
+                                  name: widget.displayName.isNotEmpty
+                                      ? widget.displayName
+                                      : widget.username,
+                                  photoUrl: widget.photoUrl,
+                                  radius: 27,
+                                ),
+                              ),
+                              Positioned(
+                                right: -5,
+                                bottom: -2,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    widget.hasSnapshot
+                                        ? 'Lv${stats.level}'
+                                        : 'Lv—',
+                                    style: TextStyle(
+                                      color: accent,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ],
-                      if (stats.gameBreakdown.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        Text('By game',
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: foreground,
-                          )),
-                        const SizedBox(height: 9),
-                        for (final game in stats.gameBreakdown) ...[
-                          _GameBreakdownTile(
-                            stats: game,
-                            isDark: isDark,
-                            foreground: foreground,
-                            muted: muted,
-                            accent: accent,
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                      ],
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: widget.onHistoryTap,
-                              icon: const Icon(Icons.history_rounded, size: 19),
-                              label: const Text('Game History'),
-                              style: FilledButton.styleFrom(
-                                foregroundColor: accent,
-                                backgroundColor: softSurface,
-                                elevation: 0,
-                                minimumSize: const Size.fromHeight(46),
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                shape: const StadiumBorder(),
-                                textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: FontWeight.w800),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.displayName.isNotEmpty
+                                    ? widget.displayName
+                                    : 'Player',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: widget.onLeaderboardTap,
-                              icon: const Icon(Icons.emoji_events_rounded, size: 19),
-                              label: const Text('Leaderboard'),
-                              style: FilledButton.styleFrom(
-                                foregroundColor: accent,
-                                backgroundColor: softSurface,
-                                elevation: 0,
-                                minimumSize: const Size.fromHeight(46),
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                shape: const StadiumBorder(),
-                                textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: FontWeight.w800),
+                              const SizedBox(height: 7),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: LinearProgressIndicator(
+                                  value: widget.hasSnapshot
+                                      ? stats.levelProgress
+                                      : 0.0,
+                                  minHeight: 7,
+                                  backgroundColor:
+                                      Colors.white.withValues(alpha: .28),
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: widget.onAchievementsTap,
-                          icon: const Icon(Icons.military_tech_rounded, size: 19),
-                          label: const Text('Achievements'),
-                          style: FilledButton.styleFrom(
-                            foregroundColor: accent,
-                            backgroundColor: softSurface,
-                            elevation: 0,
-                            minimumSize: const Size.fromHeight(44),
-                            shape: const StadiumBorder(),
-                            textStyle: const TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
+                              const SizedBox(height: 5),
+                              Text(
+                                widget.hasSnapshot
+                                    ? '${stats.xpIntoCurrentLevel} / ${GameStatsSnapshot.xpPerLevel} XP · ${stats.xpToNextLevel} to Level ${stats.level + 1}'
+                                    : widget.statsLoading
+                                        ? 'Syncing account progress…'
+                                        : widget.cloudUnavailable
+                                            ? 'Could not sync cloud progress'
+                                            : 'Game progress not loaded',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: widget.cloudUnavailable &&
+                                          !widget.hasSnapshot
+                                      ? const Color(0xFFFECACA)
+                                      : Colors.white.withValues(alpha: .9),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: .2),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            _expanded
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeInOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: KeyedSubtree(
+                      key: ValueKey<bool>(_expanded),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: _expanded
+                            ? _expandedContent(stats)
+                            : _quickStats(stats),
                       ),
-                    ],
-                  )
-                : const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GlassStat extends StatelessWidget {
+  const _GlassStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .17),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withValues(alpha: .9),
+            ),
           ),
         ],
       ),
@@ -1157,25 +1419,16 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
 }
 
 class _GameBreakdownTile extends StatelessWidget {
-  const _GameBreakdownTile({
-    required this.stats,
-    required this.isDark,
-    required this.foreground,
-    required this.muted,
-    required this.accent,
-  });
+  const _GameBreakdownTile({required this.stats});
 
   final GameTypeStats stats;
-  final bool isDark;
-  final Color foreground;
-  final Color muted;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     final title = switch (stats.gameType) {
       'tictactoe' => 'Tic-Tac-Toe',
       'rps' => 'Rock Paper Scissors',
+      'chess' => 'Chess',
       'rajamantri' || 'raja_mantri' || 'rmcs' => 'Raja Mantri',
       _ => 'Novyn Game',
     };
@@ -1185,11 +1438,10 @@ class _GameBreakdownTile extends StatelessWidget {
       'rajamantri' || 'raja_mantri' || 'rmcs' => Icons.military_tech_rounded,
       _ => Icons.sports_esports_rounded,
     };
-    final surface = isDark ? const Color(0xFF18142B) : const Color(0xFFF7F5FC);
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: surface,
+        color: Colors.white.withValues(alpha: .14),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -1198,11 +1450,11 @@ class _GameBreakdownTile extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: isDark ? .18 : .10),
+              color: Colors.white.withValues(alpha: .2),
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, size: 20, color: accent),
+            child: Icon(icon, size: 20, color: Colors.white),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1212,24 +1464,28 @@ class _GameBreakdownTile extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(title,
+                      child: Text(
+                        title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontFamily: 'PlusJakartaSans',
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: foreground,
-                        )),
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    Text('${stats.winRate.round()}%',
-                      style: TextStyle(
+                    Text(
+                      '${stats.winRate.round()}%',
+                      style: const TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 12,
                         fontWeight: FontWeight.w900,
-                        color: const Color(0xFF16834A),
-                      )),
+                        color: Color(0xFFBBF7D0),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 3),
@@ -1241,7 +1497,7 @@ class _GameBreakdownTile extends StatelessWidget {
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: muted,
+                    color: Colors.white.withValues(alpha: .8),
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -1251,7 +1507,7 @@ class _GameBreakdownTile extends StatelessWidget {
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: muted,
+                    color: Colors.white.withValues(alpha: .8),
                   ),
                 ),
               ],
@@ -1263,133 +1519,230 @@ class _GameBreakdownTile extends StatelessWidget {
   }
 }
 
-class _HeroStatBox extends StatelessWidget {
-  const _HeroStatBox({
-    required this.value,
-    required this.label,
-    required this.bgColor,
-    required this.textColor,
-    required this.labelColor,
-  });
+// ── Cards ────────────────────────────────────────────────────────────────────
 
-  final String value;
-  final String label;
-  final Color bgColor;
-  final Color textColor;
-  final Color labelColor;
+/// Fade + rise entrance. Each card starts 70ms after the previous one.
+/// Re-keyed per filter, so switching filters replays it.
+class _Entrance extends StatelessWidget {
+  const _Entrance({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: textColor,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: labelColor,
-            ),
-          ),
-        ],
+    final delay = index * 70;
+    final total = 480 + delay;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: Duration(milliseconds: total),
+      curve: Interval(delay / total, 1, curve: Curves.easeOutCubic),
+      child: child,
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 16),
+          child: child,
+        ),
       ),
     );
   }
 }
 
-class _GameGridCard extends StatelessWidget {
+class _GameGridCard extends StatefulWidget {
   const _GameGridCard({
     required this.game,
     required this.streakCount,
+    required this.onOpen,
     required this.onPlay,
   });
 
   final _GameOption game;
   final int streakCount;
+  final VoidCallback onOpen;
   final VoidCallback onPlay;
 
   @override
+  State<_GameGridCard> createState() => _GameGridCardState();
+}
+
+class _GameGridCardState extends State<_GameGridCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
+    final game = widget.game;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: game.gradient,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: game.gradient.first.withValues(alpha: isDark ? 0.24 : 0.2),
-            blurRadius: 14,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: game.type == 'chess'
-                    ? const Text(
-                        '♞',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 29,
-                          height: 1,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      )
-                    : Icon(game.icon, color: Colors.white, size: 22),
+    final isChess = game.type == 'chess';
+
+    return AnimatedScale(
+      scale: _pressed ? .97 : 1,
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOut,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onOpen,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: game.gradient,
+            ),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: game.gradient.last.withValues(alpha: isDark ? 0.34 : 0.28),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
               ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(18),
+            ],
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                left: -30,
+                top: -30,
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: .12),
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              ),
+              Positioned(
+                right: -8,
+                bottom: 40,
+                child: Transform.rotate(
+                  angle: -.21,
+                  child: Text(
+                    game.glyph,
+                    style: TextStyle(
+                      fontSize: 96,
+                      height: 1,
+                      color: Colors.white.withValues(alpha: .16),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.local_fire_department_rounded,
-                        color: Color(0xFFFFD166), size: 15),
-                    const SizedBox(width: 3),
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: isChess
+                              ? const Text(
+                                  '♞',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFFF5C451),
+                                    fontSize: 29,
+                                    height: 1,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                )
+                              : Icon(game.icon, color: Colors.white, size: 22),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.local_fire_department_rounded,
+                                  color: Color(0xFFFFD166), size: 15),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${widget.streakCount}',
+                                key: ValueKey('game-streak-${game.type}'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
                     Text(
-                      '$streakCount',
-                      key: ValueKey('game-streak-${game.type}'),
+                      game.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: 17,
                         fontWeight: FontWeight.w900,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      game.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      child: InkWell(
+                        onTap: widget.onPlay,
+                        borderRadius: BorderRadius.circular(22),
+                        child: Container(
+                          width: double.infinity,
+                          height: 38,
+                          alignment: Alignment.center,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.play_arrow_rounded,
+                                color: accent,
+                                size: 19,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Play',
+                                style: TextStyle(
+                                  color: accent,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1397,63 +1750,7 @@ class _GameGridCard extends StatelessWidget {
               ),
             ],
           ),
-          const Spacer(),
-          Text(
-            game.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.3,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            game.subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            child: InkWell(
-              onTap: onPlay,
-              borderRadius: BorderRadius.circular(22),
-              child: Container(
-                width: double.infinity,
-                height: 38,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.play_arrow_rounded,
-                      color: accent,
-                      size: 19,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Play',
-                      style: TextStyle(
-                        color: accent,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1475,7 +1772,7 @@ class _GameComingSoonGridCard extends StatelessWidget {
         strokeWidth: 1.5,
         dashWidth: 6,
         dashSpace: 5,
-        radius: 22,
+        radius: 24,
       ),
       child: Container(
         decoration: BoxDecoration(
@@ -1509,6 +1806,387 @@ class _GameComingSoonGridCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Game info bottom sheet ───────────────────────────────────────────────────
+
+class _GameInfoSheet extends StatelessWidget {
+  const _GameInfoSheet({
+    required this.game,
+    required this.typeStats,
+    required this.hasSnapshot,
+    required this.streak,
+    required this.onPlay,
+  });
+
+  final _GameOption game;
+  final GameTypeStats? typeStats;
+  final bool hasSnapshot;
+  final int streak;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = colors.primary;
+    final soft = accent.withValues(alpha: isDark ? .18 : .09);
+    final isChess = game.type == 'chess';
+
+    String count(int? value) => hasSnapshot ? '${value ?? 0}' : '—';
+    final winRate =
+        hasSnapshot ? '${(typeStats?.winRate ?? 0).round()}%' : '—';
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * .9,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: colors.outlineVariant,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: game.gradient,
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: -6,
+                        bottom: -26,
+                        child: Transform.rotate(
+                          angle: -.21,
+                          child: Text(
+                            game.glyph,
+                            style: TextStyle(
+                              fontSize: 110,
+                              height: 1,
+                              color: Colors.white.withValues(alpha: .16),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .22),
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            child: isChess
+                                ? const Text(
+                                    '♞',
+                                    style: TextStyle(
+                                      color: Color(0xFFF5C451),
+                                      fontSize: 31,
+                                      height: 1,
+                                    ),
+                                  )
+                                : Icon(game.icon, color: Colors.white, size: 27),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  game.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  game.subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: .9),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _InfoTag(icon: Icons.groups_rounded, label: game.players),
+                    _InfoTag(icon: Icons.timer_outlined, label: game.duration),
+                    _InfoTag(icon: Icons.bolt_rounded, label: game.difficulty),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  game.description,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 13.5,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'How to play',
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (var i = 0; i < game.steps.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: accent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '${i + 1}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            game.steps[i],
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                Text(
+                  'Your stats',
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SheetStat(
+                        value: count(typeStats?.total),
+                        label: 'Matches',
+                        background: soft,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SheetStat(
+                        value: winRate,
+                        label: 'Win rate',
+                        background: soft,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SheetStat(
+                        value: count(streak),
+                        label: 'Streak',
+                        background: soft,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SheetStat(
+                        value: count(typeStats?.longestWinStreak),
+                        label: 'Best',
+                        background: soft,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Material(
+                  color: Colors.transparent,
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      gradient: LinearGradient(colors: game.gradient),
+                      boxShadow: [
+                        BoxShadow(
+                          color: game.gradient.last.withValues(alpha: .35),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(26),
+                      onTap: onPlay,
+                      child: SizedBox(
+                        height: 52,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.play_arrow_rounded,
+                                color: Colors.white, size: 24),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Play ${game.title}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoTag extends StatelessWidget {
+  const _InfoTag({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: dark ? .18 : .09),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: colors.primary),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: colors.primary,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetStat extends StatelessWidget {
+  const _SheetStat({
+    required this.value,
+    required this.label,
+    required this.background,
+  });
+
+  final String value;
+  final String label;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              color: colors.onSurface,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1578,6 +2256,12 @@ class _GameOption {
     required this.subtitle,
     required this.icon,
     required this.gradient,
+    required this.glyph,
+    required this.players,
+    required this.duration,
+    required this.difficulty,
+    required this.description,
+    required this.steps,
   });
 
   final String type;
@@ -1585,4 +2269,12 @@ class _GameOption {
   final String subtitle;
   final IconData icon;
   final List<Color> gradient;
+
+  /// Large faded character drawn behind the card.
+  final String glyph;
+  final String players;
+  final String duration;
+  final String difficulty;
+  final String description;
+  final List<String> steps;
 }
