@@ -25,6 +25,8 @@ class PeopleScreen extends StatefulWidget {
     this.sheetTitle = 'New chat',
     this.onOpenChat,
     this.onSelectContact,
+    this.onVoiceCall,
+    this.onVideoCall,
     this.onOpenDiscover,
     this.headerContent,
   });
@@ -34,6 +36,8 @@ class PeopleScreen extends StatefulWidget {
   final String sheetTitle;
   final ValueChanged<UserModel>? onOpenChat;
   final ValueChanged<UserModel>? onSelectContact;
+  final ValueChanged<UserModel>? onVoiceCall;
+  final ValueChanged<UserModel>? onVideoCall;
   final VoidCallback? onOpenDiscover;
   final Widget? headerContent;
 
@@ -535,8 +539,12 @@ class _PeopleScreenState extends State<PeopleScreen> {
                       isFavourite: _favouriteUsernames
                           .contains(users[index].username.toLowerCase()),
                       onFavourite: () => _toggleFavourite(users[index]),
-                      onOpenChat: () => _openChat(users[index]),
+                      onOpenChat: widget.isNewCallSheet
+                          ? () {}
+                          : () => _openChat(users[index]),
                       isCallAction: widget.isNewCallSheet,
+                      onVoiceCall: widget.onVoiceCall == null ? null : () => widget.onVoiceCall!(users[index]),
+                      onVideoCall: widget.onVideoCall == null ? null : () => widget.onVideoCall!(users[index]),
                     ),
                     if (index != users.length - 1)
                       Divider(
@@ -1099,6 +1107,8 @@ class _ContactRow extends StatelessWidget {
     required this.onFavourite,
     required this.onOpenChat,
     this.isCallAction = false,
+    this.onVoiceCall,
+    this.onVideoCall,
   });
 
   final UserModel user;
@@ -1106,6 +1116,8 @@ class _ContactRow extends StatelessWidget {
   final VoidCallback onFavourite;
   final VoidCallback onOpenChat;
   final bool isCallAction;
+  final VoidCallback? onVoiceCall;
+  final VoidCallback? onVideoCall;
 
   String get _displayName => user.name.trim().isNotEmpty ? user.name.trim() : user.username.trim();
 
@@ -1186,26 +1198,55 @@ class _ContactRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Material(
-              color: theme.colorScheme.primary.withValues(alpha: .10),
-              shape: const CircleBorder(),
-              child: InkWell(
-                onTap: onOpenChat,
-                customBorder: const CircleBorder(),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(
-                    isCallAction ? Icons.call_rounded : Icons.chat_bubble_outline_rounded,
-                    size: 19,
-                    color: theme.colorScheme.primary,
+            if (isCallAction)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _ContactActionButton(icon: Icons.call_rounded, label: 'Voice call', onTap: onVoiceCall, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  _ContactActionButton(icon: Icons.videocam_rounded, label: 'Video call', onTap: onVideoCall, color: theme.colorScheme.primary),
+                ],
+              )
+            else
+              Material(
+                color: theme.colorScheme.primary.withValues(alpha: .10),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  onTap: onOpenChat,
+                  customBorder: const CircleBorder(),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(Icons.chat_bubble_outline_rounded, size: 19, color: theme.colorScheme.primary),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),
     );
   }
+}
+
+class _ContactActionButton extends StatelessWidget {
+  const _ContactActionButton({required this.icon, required this.label, required this.onTap, required this.color});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    child: Material(
+      color: color.withValues(alpha: .10),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(width: 42, height: 42, child: Icon(icon, size: 19, color: color)),
+      ),
+    ),
+  );
 }
