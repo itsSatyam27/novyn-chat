@@ -14,87 +14,14 @@ Widget _host(Widget child) => MaterialApp(
     );
 
 void main() {
-  group('classic card', () {
-
-    testWidgets('notification card is compact and has no bottom time bar',
-        (tester) async {
-      var opened = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(
-            colorScheme:
-                ColorScheme.fromSeed(seedColor: const Color(0xFF6556E8)),
-          ),
-          home: Scaffold(
-            body: SafeArea(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: InAppNotificationBanner(
-                  title: 'Aarav',
-                  body: 'Bro, are you ready for a chess match?',
-                  leading: const CircleAvatar(child: Text('A')),
-                  actions: [
-                    InAppNotificationAction(
-                      label: 'Open chat',
-                      primary: true,
-                      onPressed: () => opened = true,
-                    ),
-                  ],
-                  onDismiss: () {},
-                  capsuleEnabled: false,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text('Aarav'), findsOneWidget);
-      expect(
-          find.text('Bro, are you ready for a chess match?'), findsOneWidget);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(
-        tester.getSize(find.byType(InAppNotificationBanner)).height,
-        lessThan(130),
-      );
-
-      await tester.tap(find.text('Open chat'));
-      expect(opened, isTrue);
-    });
-
-    testWidgets('notification card follows the active dark theme',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData.light(),
-          darkTheme: ThemeData.dark(),
-          themeMode: ThemeMode.dark,
-          home: const Scaffold(
-            body: InAppNotificationBanner(
-              title: 'Game complete',
-              body: 'You won against Kabir',
-              leading: CircleAvatar(child: Icon(Icons.emoji_events_rounded)),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text('Game complete'), findsOneWidget);
-      expect(find.text('You won against Kabir'), findsOneWidget);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
-    });
-  });
-
-  group('capsule', () {
-    testWidgets('is a single compact pill that opens on tap', (tester) async {
+  group('capsule notifications', () {
+    testWidgets('uses the compact pill by default', (tester) async {
       var opened = false;
       await tester.pumpWidget(_host(InAppNotificationBanner(
         title: 'Aarav',
         body: 'Bro, are you ready for a chess match?',
         leading: const CircleAvatar(child: Text('A')),
         onTap: () => opened = true,
-        capsuleEnabled: true,
       )));
       await tester.pump(const Duration(milliseconds: 700));
 
@@ -117,7 +44,6 @@ void main() {
         title: 'Incoming voice call',
         body: 'Priya Nair is calling you',
         leading: const SizedBox(),
-        capsuleEnabled: true,
         actions: [
           InAppNotificationAction(
             label: 'Decline',
@@ -148,7 +74,6 @@ void main() {
         title: 'Game invitation',
         body: 'Aarav invited you to play Chess',
         leading: const SizedBox(),
-        capsuleEnabled: true,
         actions: [
           InAppNotificationAction(
             label: 'Accept',
@@ -172,7 +97,6 @@ void main() {
         body: 'New message',
         leading: const CircleAvatar(child: Text('A')),
         onDismiss: () => dismissed = true,
-        capsuleEnabled: true,
       )));
       await tester.pump(const Duration(milliseconds: 700));
 
