@@ -33,6 +33,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
       if (!mounted) return;
       if (result['ok'] == true) {
         _usernameController.clear();
+        setState(() => _query = '');
         NovynAlert.showEvent(context, NovynAlertEvent.userBlocked('@$username'));
       } else {
         NovynAlert.show(context, result['message']?.toString() ?? 'Could not block this user.', isError: true);
