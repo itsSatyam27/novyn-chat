@@ -115,12 +115,12 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                   ),
                   const SizedBox(width: 16),
                   Expanded(child: Text('Blocked users',
-                    style: TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.4))),
+                    style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.35))),
                   Container(
                     constraints: const BoxConstraints(minWidth: 46, minHeight: 36),
                     alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 15),
-                    decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(30), border: Border.all(color: border)),
+                    padding: const EdgeInsets.symmetric(horizontal: 11),
+                    decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: border)),
                     child: Text('${allUsers.length}',
                       style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w900)),
                   ),
@@ -266,12 +266,12 @@ class _BlockedEmptyState extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
-            width: 178,
-            height: 178,
+            width: 150,
+            height: 150,
             child: Stack(alignment: Alignment.center, children: [
               Container(
-                width: 166,
-                height: 166,
+                width: 140,
+                height: 140,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [Color(0xFFECE7FF), Color(0x00ECE7FF)]),
@@ -284,8 +284,8 @@ class _BlockedEmptyState extends StatelessWidget {
               Positioned(left: 28, bottom: 34,
                 child: Container(width: 15, height: 15, decoration: const BoxDecoration(color: Color(0xFFFFD6E5), shape: BoxShape.circle))),
               Container(
-                width: 106,
-                height: 106,
+                width: 90,
+                height: 90,
                 decoration: BoxDecoration(
                   color: dark ? const Color(0xFF29243D) : Colors.white,
                   borderRadius: BorderRadius.circular(40),
@@ -295,10 +295,10 @@ class _BlockedEmptyState extends StatelessWidget {
               ),
             ]),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Text('Your block list is clear',
             textAlign: TextAlign.center,
-            style: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.45)),
+            style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.35)),
           const SizedBox(height: 8),
           Text('People you block will appear here.',
             textAlign: TextAlign.center,
