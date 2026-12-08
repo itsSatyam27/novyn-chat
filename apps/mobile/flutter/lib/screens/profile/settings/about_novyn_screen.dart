@@ -227,26 +227,60 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                   ? 'Update ready to install' : downloading
                   ? 'Downloading update' : paused ? 'Download paused'
                   : 'A new update is available';
-              Widget primaryButton({required String label, required IconData icon,
-                required VoidCallback? onTap, bool busy = false}) {
-                return SizedBox(width: double.infinity, height: 50,
+              Widget primaryButton({
+                required String label,
+                required IconData icon,
+                required VoidCallback? onTap,
+                bool busy = false,
+              }) {
+                return SizedBox(
+                  width: double.infinity,
+                  height: 50,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: [primary, buttonEnd]),
                       borderRadius: BorderRadius.circular(16),
-                      boxShadow: [BoxShadow(color: primary.withValues(alpha: .20),
-                        blurRadius: 14, offset: const Offset(0, 4))]),
-                    child: Material(color: Colors.transparent,
-                      child: InkWell(borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: primary.withValues(alpha: .20),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
                         onTap: busy ? null : onTap,
-                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          if (busy) const SizedBox(width: 17, height: 17,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          else Icon(icon, color: Colors.white, size: 18),
-                          const SizedBox(width: 8),
-                          Text(label, style: const TextStyle(color: Colors.white,
-                            fontSize: 14.5, fontWeight: FontWeight.w800)),
-                        ]))),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (busy)
+                              const SizedBox(
+                                width: 17,
+                                height: 17,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            else
+                              Icon(icon, color: Colors.white, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              label,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 );
               }
               return SafeArea(top: false,
@@ -272,7 +306,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         style: TextStyle(color: colors.onSurface, fontSize: 19,
                           letterSpacing: -.35, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
-                      Text('\${_releaseName ?? 'Novyn update'} · Build $_latestBuild · ARM64 APK · $sizeMb MB',
+                      Text("${_releaseName ?? 'Novyn update'} · Build $_latestBuild · ARM64 APK · $sizeMb MB",
                         textAlign: TextAlign.center,
                         style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
                       if (downloading || paused) ...[
