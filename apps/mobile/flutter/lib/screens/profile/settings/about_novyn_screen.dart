@@ -22,6 +22,8 @@ class AboutNovynScreen extends StatefulWidget {
 class _AboutNovynScreenState extends State<AboutNovynScreen> {
   bool _checking = true, _downloading = false, _installing = false;
   bool _readySheetOpen = false, _readySheetDismissed = false;
+  bool _updateAvailableSheetOpen = false;
+  StateSetter? _updateSheetSetState;
   String? _status, _downloadedApkPath, _releaseName;
   List<String> _releaseNotes = const [];
   int? _apkSize;
@@ -123,8 +125,11 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
       }
     });
 
+    _updateSheetSetState?.call(() {});
+
     if (_downloadedApkPath != null &&
         previousPath == null &&
+        !_updateAvailableSheetOpen &&
         !_readySheetDismissed &&
         !_readySheetOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,7 +138,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     }
   }
 
-  Future<void> _checkForUpdates() async {
+  Future<void> _checkForUpdates({bool showAvailableSheet = false}) async {
     if (mounted) {
       setState(() {
         _checking = true;
@@ -171,6 +176,13 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
         _checking = false;
       });
       _handleDownloadStateChanged();
+      if (showAvailableSheet &&
+          _available &&
+          !_ready &&
+          !_downloading &&
+          !_paused) {
+        await _showUpdateAvailableSheet();
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -187,6 +199,204 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     await _updateService.downloadUpdate();
   }
 
+  Future<void> _showUpdateAvailableSheet() async {
+    if (!mounted || !_available || _updateAvailableSheetOpen) return;
+    _updateAvailableSheetOpen = true;
+    _readySheetDismissed = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context, isScrollControlled: true, useSafeArea: false,
+        backgroundColor: Colors.transparent, barrierColor: Colors.black54,
+        builder: (sheetContext) {
+          final theme = Theme.of(sheetContext);
+          final colors = theme.colorScheme;
+          final primary = colors.primary;
+          final muted = colors.onSurfaceVariant;
+          final buttonEnd = Color.lerp(primary, Colors.black,
+            theme.brightness == Brightness.dark ? .16 : .08)!;
+          final sizeMb = ((_apkSize ?? _updateService.expectedBytes) / 1000000).toStringAsFixed(1);
+          return StatefulBuilder(
+            builder: (context, setSheetState) {
+              _updateSheetSetState = setSheetState;
+              final downloading = _updateService.isDownloading || _downloading;
+              final ready = _downloadedApkPath != null;
+              final paused = !ready && !downloading &&
+                  (_updateService.isPaused || _updateService.hasPartialDownload);
+              final error = _updateService.downloadError ?? _status;
+              final title = _installing ? 'Opening installer...' : ready
+                  ? 'Update ready to install' : downloading
+                  ? 'Downloading update' : paused ? 'Download paused'
+                  : 'A new update is available';
+              Widget primaryButton({
+                required String label,
+                required IconData icon,
+                required VoidCallback? onTap,
+                bool busy = false,
+              }) {
+                return SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [primary, buttonEnd]),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: primary.withValues(alpha: .20),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: busy ? null : onTap,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (busy)
+                              const SizedBox(
+                                width: 17,
+                                height: 17,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            else
+                              Icon(icon, color: Colors.white, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              label,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+              return SafeArea(top: false,
+                child: Container(width: double.infinity,
+                  constraints: BoxConstraints(maxHeight: MediaQuery.of(sheetContext).size.height * .88),
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+                  decoration: BoxDecoration(color: colors.surface,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                    border: Border.all(color: colors.outlineVariant)),
+                  child: SingleChildScrollView(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Container(width: 40, height: 4,
+                        decoration: BoxDecoration(color: muted.withValues(alpha: .35),
+                          borderRadius: BorderRadius.circular(4))),
+                      const SizedBox(height: 16),
+                      Container(width: 58, height: 58,
+                        decoration: BoxDecoration(color: primary.withValues(alpha: .12),
+                          borderRadius: BorderRadius.circular(19)),
+                        child: Icon(ready ? Icons.install_mobile_rounded : Icons.system_update_alt_rounded,
+                          color: primary, size: 29)),
+                      const SizedBox(height: 12),
+                      Text(title, textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.onSurface, fontSize: 19,
+                          letterSpacing: -.35, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 4),
+                      Text("${_releaseName ?? 'Novyn update'} · Build $_latestBuild · ARM64 APK · $sizeMb MB",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      if (downloading || paused) ...[
+                        const SizedBox(height: 20),
+                        _LiquidDownloadProgress(progress: _updateService.downloadProgress,
+                          downloadedBytes: _updateService.downloadedBytes,
+                          totalBytes: _apkSize ?? _updateService.expectedBytes,
+                          speedBytesPerSecond: _downloadSpeedBytesPerSecond,
+                          paused: paused, primary: primary, muted: muted),
+                        const SizedBox(height: 18),
+                        if (downloading)
+                          Row(children: [
+                            Expanded(child: OutlinedButton.icon(
+                              onPressed: () async { await _pauseUpdate(); if (mounted) setSheetState(() {}); },
+                              icon: const Icon(Icons.pause_rounded, size: 17), label: const Text('Pause'))),
+                            const SizedBox(width: 10),
+                            Expanded(child: OutlinedButton.icon(
+                              onPressed: () async { await _cancelUpdate(); if (mounted) setSheetState(() {}); },
+                              icon: const Icon(Icons.close_rounded, size: 17), label: const Text('Cancel'))),
+                          ])
+                        else
+                          Row(children: [
+                            Expanded(child: primaryButton(label: 'Resume download',
+                              icon: Icons.play_arrow_rounded, onTap: () async {
+                                await _downloadUpdate(); if (mounted) setSheetState(() {});
+                              })),
+                            const SizedBox(width: 8),
+                            IconButton(tooltip: 'Cancel download',
+                              onPressed: () async { await _cancelUpdate(); if (mounted) setSheetState(() {}); },
+                              icon: const Icon(Icons.delete_outline_rounded)),
+                          ]),
+                      ] else if (ready) ...[
+                        const SizedBox(height: 16),
+                        Container(width: double.infinity, padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(color: colors.primaryContainer.withValues(alpha: .55),
+                            borderRadius: BorderRadius.circular(15)),
+                          child: Row(children: [
+                            Icon(Icons.verified_rounded, color: primary, size: 20),
+                            const SizedBox(width: 9),
+                            Expanded(child: Text('Download complete · APK verified',
+                              style: TextStyle(color: colors.onSurface, fontSize: 13, fontWeight: FontWeight.w700))),
+                          ])),
+                      ] else ...[
+                        const SizedBox(height: 16),
+                        Container(width: double.infinity, padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                          decoration: BoxDecoration(color: colors.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(16)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text("WHAT'S INCLUDED", style: TextStyle(color: muted, fontSize: 10.5,
+                              fontWeight: FontWeight.w800, letterSpacing: .7)),
+                            const SizedBox(height: 9),
+                            ..._displayReleaseNotes().asMap().entries.map((entry) => Padding(
+                              padding: EdgeInsets.only(top: entry.key == 0 ? 0 : 8),
+                              child: _UpdateNote(text: entry.value))),
+                          ])),
+                      ],
+                      if (!downloading && error != null && error.toLowerCase().contains('could not')) ...[
+                        const SizedBox(height: 10),
+                        Text(error, textAlign: TextAlign.center,
+                          style: TextStyle(color: colors.error, fontSize: 12)),
+                      ],
+                      const SizedBox(height: 16),
+                      if (_installing)
+                        const Padding(padding: EdgeInsets.symmetric(vertical: 10),
+                          child: Text('Please follow the Android installer prompt.'))
+                      else if (ready)
+                        primaryButton(label: 'Install update', icon: Icons.install_mobile_rounded,
+                          onTap: () async { await _installUpdate(); if (mounted) setSheetState(() {}); })
+                      else if (!downloading && !paused)
+                        primaryButton(label: 'Download update', icon: Icons.download_rounded,
+                          onTap: () async { await _downloadUpdate(); if (mounted) setSheetState(() {}); }),
+                      const SizedBox(height: 4),
+                      TextButton(onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: Text(downloading ? 'Continue in background' : 'Later',
+                          style: TextStyle(color: muted, fontSize: 14, fontWeight: FontWeight.w700))),
+                      if (!downloading && !paused && !ready)
+                        Text('You can download it anytime from About Novyn',
+                          textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
+                    ]),
+                  )),
+              );
+            });
+        },
+      );
+    } finally {
+      _updateSheetSetState = null;
+      _updateAvailableSheetOpen = false;
+    }
+  }
+
   Future<void> _pauseUpdate() async {
     await _updateService.pauseDownload();
   }
@@ -199,11 +409,10 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     final path = _downloadedApkPath;
     if (path == null) return;
     setState(() => _installing = true);
-    _showInstallingSheet();
+    _updateSheetSetState?.call(() {});
     try {
       final allowed = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
       if (!allowed) {
-        if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
         await _installerChannel.invokeMethod<void>('openInstallPermissionSettings');
         if (mounted) {
           setState(() => _status = 'Allow Novyn to install updates, then tap Install update again.');
@@ -212,10 +421,12 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
       }
       await _installerChannel.invokeMethod<void>('installApk', {'path': path});
     } on PlatformException {
-      if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
       if (mounted) setState(() => _status = 'Could not open Android installer. Please try again.');
     } finally {
-      if (mounted) setState(() => _installing = false);
+      if (mounted) {
+        setState(() => _installing = false);
+        _updateSheetSetState?.call(() {});
+      }
     }
   }
 
@@ -506,37 +717,36 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     final surface = dark ? const Color(0xFF171622) : Colors.white;
     final border = dark ? const Color(0xFF39345F) : const Color(0xFFE6E0F3);
     final primary = Theme.of(context).colorScheme.primary;
-    final updateNotes = _displayReleaseNotes();
     final activeDownload = !_ready && (_downloading || _paused || _updateService.hasPartialDownload);
     final hasError = !_checking && _status != null &&
         !_status!.toLowerCase().contains('up to date');
     final statusSubtitle = _installing
         ? "Please don't close Novyn"
-        : _available
-            ? '${_releaseName ?? 'New version'} · ${((_apkSize ?? _updateService.expectedBytes) / 1000000).toStringAsFixed(1)} MB'
-            : _downloading
-                ? (_releaseName ?? 'Downloading update')
-                : _checking
-                    ? 'Looking for the latest version'
-                    : hasError ? _status! : _lastCheckedLabel();
+        : _downloading
+            ? (_releaseName ?? 'Downloading update')
+            : _checking
+                ? 'Looking for the latest version'
+                : hasError ? _status! : _lastCheckedLabel();
 
     Future<void> Function()? updateAction;
     String updateLabel;
     IconData updateIcon;
-    if (activeDownload) {
-      updateAction = _paused ? _downloadUpdate : _pauseUpdate;
-      updateLabel = _paused ? 'Resume download' : 'Pause download';
-      updateIcon = _paused ? Icons.play_arrow_rounded : Icons.pause_rounded;
+    if (_available) {
+      updateAction = _checking ? null : _showUpdateAvailableSheet;
+      updateLabel = _ready ? 'View update' : activeDownload ? 'View download' : 'View update';
+      updateIcon = Icons.system_update_alt_rounded;
+    } else if (activeDownload) {
+      updateAction = _showUpdateAvailableSheet;
+      updateLabel = 'View download';
+      updateIcon = Icons.download_rounded;
     } else if (_ready) {
       updateAction = _installing ? null : _installUpdate;
       updateLabel = 'Install update';
       updateIcon = Icons.install_mobile_rounded;
-    } else if (_available) {
-      updateAction = _checking ? null : _downloadUpdate;
-      updateLabel = _updateService.hasPartialDownload ? 'Resume download' : 'Download update';
-      updateIcon = Icons.download_rounded;
     } else {
-      updateAction = (_checking || _installing) ? null : _checkForUpdates;
+      updateAction = (_checking || _installing)
+          ? null
+          : () => _checkForUpdates(showAvailableSheet: true);
       updateLabel = _checking ? 'Checking for updates...' : 'Check for updates';
       updateIcon = Icons.refresh_rounded;
     }
@@ -671,28 +881,11 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                       ],
                     ),
                   ),
-                  if (activeDownload) ...[
-                    const SizedBox(height: 16),
-                    _LiquidDownloadProgress(
-                      progress: _downloadProgress,
-                      downloadedBytes: _updateService.downloadedBytes,
-                      totalBytes: _apkSize ?? _updateService.expectedBytes,
-                      speedBytesPerSecond: _downloadSpeedBytesPerSecond,
-                      paused: _paused, primary: Colors.white, muted: Colors.white70),
-                  ] else if (hasError) ...[
+                  if (hasError && !_available) ...[
                     const SizedBox(height: 10),
                     Text(statusSubtitle, textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white.withValues(alpha: .88),
                         fontSize: 12, height: 1.35)),
-                  ] else if (_available) ...[
-                    const SizedBox(height: 10),
-                    Text(statusSubtitle, textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white.withValues(alpha: .88), fontSize: 12)),
-                    ...updateNotes.take(2).map((note) => Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text('• $note', textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 11.5)),
-                    )),
                   ],
                   const SizedBox(height: 16),
                   SizedBox(
@@ -713,12 +906,6 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         fontSize: 14.5, fontWeight: FontWeight.w800)),
                     ),
                   ),
-                  if (activeDownload) ...[
-                    const SizedBox(height: 8),
-                    TextButton(onPressed: _cancelUpdate,
-                      child: const Text('Cancel download', style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w700))),
-                  ],
                 ],
               ),
             ),
