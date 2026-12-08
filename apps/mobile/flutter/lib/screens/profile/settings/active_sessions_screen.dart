@@ -139,7 +139,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
         child: RefreshIndicator(
           onRefresh: _loadSessions,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             children: [
               _ActiveSessionsHeader(
@@ -150,7 +150,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   _loadSessions();
                 },
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 22),
               _sectionLabel('THIS DEVICE', colors.onSurfaceVariant),
               const SizedBox(height: 12),
               _ThisDeviceCard(session: current),
@@ -164,7 +164,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   ).then((_) => _loadSessions());
                 },
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 22),
               Row(children: [
                 Expanded(child: _sectionLabel('OTHER DEVICES', colors.onSurfaceVariant)),
                 Container(
@@ -176,7 +176,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                     borderRadius: BorderRadius.circular(28),
                   ),
                   child: Text('${remote.length}',
-                    style: const TextStyle(color: Color(0xFF5142C8), fontSize: 17, fontWeight: FontWeight.w900)),
+                    style: const TextStyle(color: Color(0xFF5142C8), fontSize: 15, fontWeight: FontWeight.w900)),
                 ),
               ]),
               const SizedBox(height: 12),
@@ -196,7 +196,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: border),
                   ),
                   child: Column(children: [
@@ -218,14 +218,14 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14, fontWeight: FontWeight.w500))),
                 const SizedBox(height: 22),
                 SizedBox(
-                  height: 62,
+                  height: 52,
                   child: FilledButton.icon(
                     onPressed: _isRevokingAll ? null : _revokeAll,
                     icon: _isRevokingAll
                         ? const SizedBox(width: 19, height: 19, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFB42318)))
                         : const Icon(Icons.logout_rounded, size: 22),
                     label: Text(_isRevokingAll ? 'Signing out…' : 'Sign out all other devices',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                     style: FilledButton.styleFrom(
                       backgroundColor: isDark ? const Color(0xFF4B2229) : const Color(0xFFFCE4E4),
                       foregroundColor: const Color(0xFFB42318),
@@ -312,8 +312,8 @@ class _ActiveSessionsHeader extends StatelessWidget {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Container(
-          width: 54,
-          height: 54,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
           child: Icon(icon, color: Theme.of(context).colorScheme.onSurface, size: 24),
         ),
@@ -328,7 +328,7 @@ class _ActiveSessionsHeader extends StatelessWidget {
       _circleButton(context, Icons.arrow_back_rounded, onBack),
       const SizedBox(width: 16),
       Expanded(child: Text(title,
-        style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.55))),
+        style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.35))),
       const SizedBox(width: 10),
       _circleButton(context, Icons.refresh_rounded, onRefresh),
     ]);
@@ -345,26 +345,26 @@ class _PairWebDeviceCard extends StatelessWidget {
     final ink = Theme.of(context).colorScheme.onSurface;
     return Material(
       color: dark ? const Color(0xFF29243D) : const Color(0xFFF0EBFF),
-      borderRadius: BorderRadius.circular(30),
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(24),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: dark ? const Color(0xFF4C426F) : const Color(0xFFD8CEF7), width: 1.5),
           ),
           child: Row(children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(color: dark ? const Color(0xFF39324D) : Colors.white, borderRadius: BorderRadius.circular(19)),
               child: const Icon(Icons.qr_code_2_rounded, color: Color(0xFF5142D4), size: 29),
             ),
             const SizedBox(width: 15),
             Expanded(child: Text('Pair a web device',
-              style: TextStyle(color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF40318F), fontSize: 17, fontWeight: FontWeight.w800))),
+              style: TextStyle(color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF40318F), fontSize: 14.5, fontWeight: FontWeight.w800))),
             Icon(Icons.chevron_right_rounded, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF40318F), size: 27),
           ]),
         ),
@@ -385,32 +385,32 @@ class _ThisDeviceCard extends StatelessWidget {
     final rawName = session?['deviceName']?.toString().trim() ?? '';
     final deviceName = rawName.isEmpty ? 'Android' : rawName;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 19),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF201D2A) : Colors.white,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: border),
       ),
       child: Row(children: [
         Container(
-          width: 58,
-          height: 58,
+          width: 48,
+          height: 48,
           decoration: BoxDecoration(color: const Color(0xFFE4DEFF), borderRadius: BorderRadius.circular(20)),
           child: const Icon(Icons.phone_android_rounded, color: Color(0xFF211B36), size: 29),
         ),
         const SizedBox(width: 15),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(deviceName, style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(deviceName, style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('Current session', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 14)),
         ])),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-          decoration: BoxDecoration(color: const Color(0xFFDDF4EA), borderRadius: BorderRadius.circular(30)),
+          decoration: BoxDecoration(color: const Color(0xFFDDF4EA), borderRadius: BorderRadius.circular(24)),
           child: const Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.circle, size: 9, color: Color(0xFF16A477)),
             SizedBox(width: 8),
-            Text('Active now', style: TextStyle(color: Color(0xFF126D4E), fontSize: 13.5, fontWeight: FontWeight.w800)),
+            Text('Active now', style: TextStyle(color: Color(0xFF126D4E), fontSize: 12.5, fontWeight: FontWeight.w800)),
           ]),
         ),
       ]),
@@ -435,7 +435,7 @@ class _RemoteDeviceCard extends StatefulWidget {
 
 class _RemoteDeviceCardState extends State<_RemoteDeviceCard> {
   double _offset = 0;
-  static const double _actionWidth = 112;
+  static const double _actionWidth = 96;
 
   String _relativeTime(DateTime time) {
     final difference = DateTime.now().difference(time.toLocal());
@@ -463,7 +463,7 @@ class _RemoteDeviceCardState extends State<_RemoteDeviceCard> {
     final ink = Theme.of(context).colorScheme.onSurface;
 
     return SizedBox(
-      height: 92,
+      height: 78,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(22),
         child: Stack(children: [
@@ -503,11 +503,11 @@ class _RemoteDeviceCardState extends State<_RemoteDeviceCard> {
               },
               child: Container(
                 color: dark ? const Color(0xFF201D2A) : Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                 child: Row(children: [
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
                       color: dark ? const Color(0xFF39324D) : const Color(0xFFE4DEFF),
                       borderRadius: BorderRadius.circular(18),
@@ -521,10 +521,10 @@ class _RemoteDeviceCardState extends State<_RemoteDeviceCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800)),
+                        style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Text(activeLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13.5)),
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5)),
                     ],
                   )),
                   const SizedBox(width: 8),

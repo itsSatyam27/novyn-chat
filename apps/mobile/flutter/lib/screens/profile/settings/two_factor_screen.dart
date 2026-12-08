@@ -301,7 +301,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         padding: padding,
         decoration: BoxDecoration(
           color: surface,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: border),
         ),
         child: child,
@@ -317,14 +317,14 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 58,
-              height: 58,
+              width: 48,
+              height: 48,
               decoration: const BoxDecoration(color: Color(0xFFFFE9A5), shape: BoxShape.circle),
               child: Icon(icon, color: const Color(0xFF211B36), size: 25),
             ),
             const SizedBox(height: 12),
             Text(label, textAlign: TextAlign.center,
-              style: TextStyle(color: ink, fontSize: 13, height: 1.25, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: ink, fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w700)),
           ],
         ),
       );
@@ -336,7 +336,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 9),
         decoration: BoxDecoration(
           color: active ? const Color(0xFFDDF4EA) : const Color(0xFFFFEADB),
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.circle, size: 10, color: active ? const Color(0xFF14996D) : const Color(0xFFF05A0A)),
@@ -350,18 +350,18 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
     Widget hero() {
       return Column(children: [
         Container(
-          width: 194,
-          height: 194,
+          width: 158,
+          height: 158,
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(colors: [Color(0xFFEDE8FF), Color(0x00EDE8FF)]),
           ),
           alignment: Alignment.center,
           child: Container(
-            width: 118,
-            height: 118,
+            width: 96,
+            height: 96,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(36),
+              borderRadius: BorderRadius.circular(29),
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -369,14 +369,14 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
               ),
               boxShadow: const [BoxShadow(color: Color(0x335B4BE0), blurRadius: 28, offset: Offset(0, 12))],
             ),
-            child: Icon(_enabled ? Icons.verified_user_rounded : Icons.shield_outlined, color: Colors.white, size: 58),
+            child: Icon(_enabled ? Icons.verified_user_rounded : Icons.shield_outlined, color: Colors.white, size: 48),
           ),
         ),
         const SizedBox(height: 14),
         Text(
           _enabled ? 'Your account is protected' : 'Add a second step',
           textAlign: TextAlign.center,
-          style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: -.8),
+          style: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.5),
         ),
         const SizedBox(height: 13),
         statusPill(),
@@ -413,19 +413,19 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
           ),
           const SizedBox(width: 13),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Backup codes', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800)),
+            Text('Backup codes', style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
             const SizedBox(height: 3),
             Text(_enabled ? '$_backupCount codes remaining' : 'Available after setup',
               style: TextStyle(color: muted, fontSize: 12.5)),
           ])),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-            decoration: BoxDecoration(color: const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(28)),
+            decoration: BoxDecoration(color: const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(22)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (!_enabled) Icon(Icons.lock_outline_rounded, color: muted, size: 16),
               if (!_enabled) const SizedBox(width: 6),
               Text(_enabled ? '$_backupCount left' : 'After setup',
-                style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w800)),
             ]),
           ),
         ]),
@@ -437,14 +437,14 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(color: const Color(0xFFF0ECFF), borderRadius: BorderRadius.circular(14)),
               child: const Icon(Icons.qr_code_2_rounded, color: purple, size: 23),
             ),
             const SizedBox(width: 11),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Connect your authenticator', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800)),
+              Text('Connect your authenticator', style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
               const SizedBox(height: 3),
               Text('Scan the code or enter the setup key', style: TextStyle(color: muted, fontSize: 12)),
             ])),
@@ -464,7 +464,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: border)),
             child: QrImageView(
               data: _otpauthUri!,
-              size: 196,
+              size: 168,
               backgroundColor: Colors.white,
               eyeStyle: const QrEyeStyle(color: Color(0xFF172033)),
               dataModuleStyle: const QrDataModuleStyle(color: Color(0xFF172033)),
@@ -504,7 +504,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
               : _confirmSetup;
       return SizedBox(
         width: double.infinity,
-        height: 62,
+        height: 52,
         child: _enabled
             ? OutlinedButton(
                 onPressed: _working ? null : onPressed,
@@ -520,7 +520,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                 icon: _working
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : Icon(_setupToken == null ? Icons.qr_code_2_rounded : Icons.verified_user_rounded, size: 22),
-                label: Text(_working ? 'Please wait…' : label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                label: Text(_working ? 'Please wait…' : label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF211B2F),
                   foregroundColor: Colors.white,
@@ -543,7 +543,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                 onRefresh: _loadStatus,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                  padding: const EdgeInsets.fromLTRB(22, 6, 22, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
                   children: [
                     Row(children: [
                       Material(
@@ -553,8 +553,8 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                           customBorder: const CircleBorder(),
                           onTap: () => Navigator.maybePop(context),
                           child: Container(
-                            width: 54,
-                            height: 54,
+                            width: 44,
+                            height: 44,
                             decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
                             child: Icon(Icons.arrow_back_rounded, color: ink, size: 25),
                           ),
@@ -562,9 +562,9 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                       ),
                       const SizedBox(width: 16),
                       Expanded(child: Text('Two-factor authentication',
-                        style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.45))),
+                        style: TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.3))),
                     ]),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 16),
                     hero(),
                     const SizedBox(height: 30),
                     if (_error != null)
@@ -604,7 +604,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                       backupCodesCard(),
                     ] else if (_reuseExistingSecret) ...[
                       panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Reuse your existing authenticator', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800)),
+                        Text('Reuse your existing authenticator', style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 8),
                         Text('Your previously linked authenticator is still connected. Enter its current six-digit code to turn protection back on.',
                           style: TextStyle(color: muted, fontSize: 13, height: 1.45)),
@@ -634,7 +634,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
           : SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: primaryAction(),
               ),
             ),
