@@ -21,15 +21,21 @@ class PeopleScreen extends StatefulWidget {
   const PeopleScreen({
     super.key,
     this.isNewChatSheet = false,
+    this.isNewCallSheet = false,
     this.sheetTitle = 'New chat',
     this.onOpenChat,
+    this.onSelectContact,
     this.onOpenDiscover,
+    this.headerContent,
   });
 
   final bool isNewChatSheet;
+  final bool isNewCallSheet;
   final String sheetTitle;
   final ValueChanged<UserModel>? onOpenChat;
+  final ValueChanged<UserModel>? onSelectContact;
   final VoidCallback? onOpenDiscover;
+  final Widget? headerContent;
 
   @override
   State<PeopleScreen> createState() => _PeopleScreenState();
@@ -174,6 +180,12 @@ class _PeopleScreenState extends State<PeopleScreen> {
   }
 
   void _openChat(UserModel user) {
+    final onSelectContact = widget.onSelectContact;
+    if (onSelectContact != null) {
+      Navigator.of(context).pop();
+      onSelectContact(user);
+      return;
+    }
     final onOpenChat = widget.onOpenChat;
     if (onOpenChat != null) {
       Navigator.of(context).pop();
@@ -272,6 +284,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 ],
               ),
             ),
+            if (widget.headerContent != null) widget.headerContent!,
             AnimatedSize(
               duration: const Duration(milliseconds: 280),
               curve: Curves.easeInOutCubic,
@@ -523,6 +536,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                           .contains(users[index].username.toLowerCase()),
                       onFavourite: () => _toggleFavourite(users[index]),
                       onOpenChat: () => _openChat(users[index]),
+                      isCallAction: widget.isNewCallSheet,
                     ),
                     if (index != users.length - 1)
                       Divider(
@@ -1084,12 +1098,14 @@ class _ContactRow extends StatelessWidget {
     required this.isFavourite,
     required this.onFavourite,
     required this.onOpenChat,
+    this.isCallAction = false,
   });
 
   final UserModel user;
   final bool isFavourite;
   final VoidCallback onFavourite;
   final VoidCallback onOpenChat;
+  final bool isCallAction;
 
   String get _displayName => user.name.trim().isNotEmpty ? user.name.trim() : user.username.trim();
 
@@ -1180,7 +1196,7 @@ class _ContactRow extends StatelessWidget {
                   width: 44,
                   height: 44,
                   child: Icon(
-                    Icons.chat_bubble_outline_rounded,
+                    isCallAction ? Icons.call_rounded : Icons.chat_bubble_outline_rounded,
                     size: 19,
                     color: theme.colorScheme.primary,
                   ),
