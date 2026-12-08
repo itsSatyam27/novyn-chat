@@ -512,8 +512,6 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   onBackup: () => _drive(restore: false),
                   onRestore: () => _drive(restore: true),
                 ),
-                const SizedBox(height: 24),
-                Divider(color: border, height: 1),
                 const SizedBox(height: 20),
                 storageOption(
                   icon: Icons.insert_drive_file_outlined,
