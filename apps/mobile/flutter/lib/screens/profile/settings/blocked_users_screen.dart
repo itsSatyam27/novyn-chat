@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/novyn_alert.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../services/socket_service.dart';
 import '../../../theme/novyn_theme.dart';
-import '../widgets/profile_widgets.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 class BlockedUsersScreen extends StatefulWidget {
@@ -35,6 +33,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
       if (!mounted) return;
       if (result['ok'] == true) {
         _usernameController.clear();
+        setState(() => _query = '');
         NovynAlert.showEvent(context, NovynAlertEvent.userBlocked('@$username'));
       } else {
         NovynAlert.show(context, result['message']?.toString() ?? 'Could not block this user.', isError: true);
@@ -78,10 +77,15 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   @override
   Widget build(BuildContext context) {
     final socket = context.read<SocketService>();
-    final colors = Theme.of(context).colorScheme;
-    final muted = colors.onSurfaceVariant;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final ink = dark ? Colors.white : const Color(0xFF211B36);
+    final muted = dark ? Colors.white70 : const Color(0xFF71698B);
+    final surface = dark ? const Color(0xFF201D2A) : Colors.white;
+    final border = dark ? const Color(0xFF39344B) : const Color(0xFFE4DDF4);
+
     return Scaffold(
-      backgroundColor: NovynTheme.pageBg(context),
+      backgroundColor: dark ? const Color(0xFF111019) : const Color(0xFFFBF9FF),
       body: SafeArea(
         child: AnimatedBuilder(
           animation: socket,
@@ -90,131 +94,123 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
             final query = _query.trim().toLowerCase().replaceFirst(RegExp(r'^@+'), '');
             final visibleUsers = allUsers.where((name) => name.toLowerCase().contains(query)).toList()
               ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-            return ListView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-              children: [
-                SettingsPageHeader(title: 'Blocked Users', subtitle: 'Choose who can reach you on Novyn'),
-                const SizedBox(height: 20),
-                _BlockedHeroCard(count: allUsers.length),
-                const SizedBox(height: 22),
-                Text('BLOCK SOMEONE', style: TextStyle(
-                  color: colors.primary, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.35)),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: NovynTheme.cardBg(context),
-                    borderRadius: BorderRadius.circular(22), border: Border.all(color: colors.outlineVariant)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Add by username', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 5),
-                    Text('Enter their Novyn username. You can unblock them anytime.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted, height: 1.4)),
-                    const SizedBox(height: 14),
-                    Row(children: [
-                      Expanded(child: TextField(
-                        controller: _usernameController, textInputAction: TextInputAction.done,
-                        autocorrect: false, enableSuggestions: false,
-                        onSubmitted: (_) => _addBlockedUser(socket),
-                        decoration: InputDecoration(
-                          hintText: '@username', prefixIcon: const Icon(Icons.alternate_email_rounded),
-                          filled: true, fillColor: colors.surfaceContainerHighest.withValues(alpha: .55),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)),
-                      )),
-                      const SizedBox(width: 10),
-                      SizedBox(height: 54, child: FilledButton(
-                        onPressed: _adding ? null : () => _addBlockedUser(socket),
-                        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 17),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-                        child: _adding
-                            ? const SizedBox(width: 19, height: 19, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.block_rounded))),
-                    ]),
-                  ]),
-                ),
-                const SizedBox(height: 24),
-                Row(children: [
-                  Expanded(child: Text('YOUR BLOCK LIST', style: TextStyle(
-                    color: colors.primary, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.35))),
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(color: colors.primary.withValues(alpha: .10), borderRadius: BorderRadius.circular(30)),
-                    child: Text(allUsers.length.toString(), style: TextStyle(color: colors.primary, fontWeight: FontWeight.w800, fontSize: 12))),
-                ]),
-                const SizedBox(height: 10),
-                if (allUsers.isNotEmpty) ...[
-                  TextField(
-                    onChanged: (value) => setState(() => _query = value),
-                    decoration: InputDecoration(
-                      hintText: 'Find a blocked user', prefixIcon: const Icon(Icons.search_rounded),
-                      filled: true, fillColor: NovynTheme.cardBg(context),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.outlineVariant)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: colors.outlineVariant))),
+
+            return Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+                child: Row(children: [
+                  Material(
+                    color: surface,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.maybePop(context),
+                      child: Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
+                        child: Icon(Icons.arrow_back_rounded, color: ink, size: 25),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                ],
-                if (allUsers.isEmpty)
-                  const _BlockedEmptyState()
-                else if (visibleUsers.isEmpty)
-                  _BlockedSearchEmptyState(query: _query)
-                else
-                  ...visibleUsers.map((username) => _BlockedUserTile(
-                    username: username, onUnblock: () => _unblock(socket, username))),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: colors.surfaceContainerHighest.withValues(alpha: .48),
-                    borderRadius: BorderRadius.circular(16)),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(Icons.info_outline_rounded, size: 18, color: muted),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(
-                      'Blocked contacts are managed by your Novyn account and stay in sync with the server. Blocking someone does not notify them.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted, height: 1.45))),
+                  const SizedBox(width: 16),
+                  Expanded(child: Text('Blocked users',
+                    style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.55))),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 54, minHeight: 42),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(30), border: Border.all(color: border)),
+                    child: Text('${allUsers.length}',
+                      style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w900)),
+                  ),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+                child: Container(
+                  height: 64,
+                  padding: const EdgeInsets.fromLTRB(17, 5, 6, 5),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(40),
+                    border: Border.all(color: const Color(0xFFDAD2F0), width: 1.6),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.alternate_email_rounded, color: muted, size: 25),
+                    const SizedBox(width: 13),
+                    Expanded(child: TextField(
+                      controller: _usernameController,
+                      textInputAction: TextInputAction.done,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      onChanged: (value) => setState(() => _query = value),
+                      onSubmitted: (_) => _addBlockedUser(socket),
+                      style: TextStyle(color: ink, fontSize: 16),
+                      decoration: InputDecoration(
+                        hintText: 'Block by username',
+                        hintStyle: TextStyle(color: muted, fontSize: 16),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    )),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: const Color(0xFF211B2F),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: _adding ? null : () => _addBlockedUser(socket),
+                        customBorder: const CircleBorder(),
+                        child: SizedBox(
+                          width: 52,
+                          height: 52,
+                          child: Center(
+                            child: _adding
+                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : const Icon(Icons.block_rounded, color: Colors.white, size: 23),
+                          ),
+                        ),
+                      ),
+                    ),
                   ]),
                 ),
-                const SizedBox(height: 24),
-                Center(child: Text('NOVYN  ·  YOUR SPACE, YOUR PEOPLE',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    letterSpacing: 1.4, fontWeight: FontWeight.w700, color: muted.withValues(alpha: .6)))),
-              ],
-            );
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: allUsers.isEmpty
+                    ? const _BlockedEmptyState()
+                    : visibleUsers.isEmpty
+                        ? _BlockedSearchEmptyState(query: _query)
+                        : ListView.separated(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
+                            itemCount: visibleUsers.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final username = visibleUsers[index];
+                              return _BlockedUserTile(
+                                username: username,
+                                onUnblock: () => _unblock(socket, username),
+                              );
+                            },
+                          ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.info_outline_rounded, color: muted, size: 19),
+                  const SizedBox(width: 9),
+                  Flexible(child: Text('Blocking someone doesn’t notify them.',
+                    style: TextStyle(color: muted, fontSize: 13.5))),
+                ]),
+              ),
+            ]);
           },
         ),
       ),
-    );
-  }
-}
-
-class _BlockedHeroCard extends StatelessWidget {
-  const _BlockedHeroCard({required this.count});
-  final int count;
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(19),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF7867EA), Color(0xFF5142C8)]),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: const Color(0xFF6253D8).withValues(alpha: .20),
-          blurRadius: 22, offset: const Offset(0, 10))]),
-      child: Row(children: [
-        Container(width: 58, height: 58,
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16),
-            borderRadius: BorderRadius.circular(19), border: Border.all(color: Colors.white.withValues(alpha: .18))),
-          child: const Icon(Icons.shield_rounded, color: Colors.white, size: 29)),
-        const SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Your space, your choice',
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          Text(count.toString() + (count == 1 ? ' person currently blocked' : ' people currently blocked'),
-            style: TextStyle(color: Colors.white.withValues(alpha: .82), fontSize: 12.5, fontWeight: FontWeight.w600)),
-        ])),
-        const Icon(Icons.lock_outline_rounded, color: Colors.white70, size: 23),
-      ]),
     );
   }
 }
@@ -259,25 +255,56 @@ class _BlockedUserTile extends StatelessWidget {
 
 class _BlockedEmptyState extends StatelessWidget {
   const _BlockedEmptyState();
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity, padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
-      decoration: BoxDecoration(color: NovynTheme.cardBg(context),
-        borderRadius: BorderRadius.circular(22), border: Border.all(color: colors.outlineVariant)),
-      child: Column(children: [
-        Container(width: 66, height: 66,
-          decoration: BoxDecoration(color: colors.primary.withValues(alpha: .10), borderRadius: BorderRadius.circular(22)),
-          child: Icon(Icons.shield_outlined, size: 31, color: colors.primary)),
-        const SizedBox(height: 13),
-        Text('Your block list is clear',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5),
-        Text('People you block will appear here. Add a username above whenever you need to.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.45)),
-      ]),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: 220,
+            height: 220,
+            child: Stack(alignment: Alignment.center, children: [
+              Container(
+                width: 205,
+                height: 205,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [Color(0xFFECE7FF), Color(0x00ECE7FF)]),
+                ),
+              ),
+              Positioned(top: 18, right: 25,
+                child: Container(width: 15, height: 15, decoration: const BoxDecoration(color: Color(0xFFFFE9A5), shape: BoxShape.circle))),
+              Positioned(left: 13, top: 70,
+                child: Container(width: 11, height: 11, decoration: const BoxDecoration(color: Color(0xFFC8F0E3), shape: BoxShape.circle))),
+              Positioned(left: 28, bottom: 34,
+                child: Container(width: 15, height: 15, decoration: const BoxDecoration(color: Color(0xFFFFD6E5), shape: BoxShape.circle))),
+              Container(
+                width: 130,
+                height: 130,
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0xFF29243D) : Colors.white,
+                  borderRadius: BorderRadius.circular(40),
+                  boxShadow: const [BoxShadow(color: Color(0x225B4BDD), blurRadius: 28, offset: Offset(0, 12))],
+                ),
+                child: const Icon(Icons.verified_user_outlined, color: Color(0xFF5142D4), size: 61),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          Text('Your block list is clear',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -.55)),
+          const SizedBox(height: 8),
+          Text('People you block will appear here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: 16, height: 1.4)),
+        ]),
+      ),
     );
   }
 }

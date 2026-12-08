@@ -228,274 +228,270 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF1D1933);
-    final muted = dark ? Colors.white70 : const Color(0xFF625D85);
+    final ink = dark ? Colors.white : const Color(0xFF211B36);
+    final muted = dark ? Colors.white70 : const Color(0xFF71698B);
+    final page = dark ? const Color(0xFF111019) : const Color(0xFFFBF9FF);
+    final surface = dark ? const Color(0xFF201D2A) : Colors.white;
+    final border = dark ? const Color(0xFF39344B) : const Color(0xFFE9E2F5);
     final account = context.watch<AuthService>().user;
     final lastBackupLabel = _lastAutomaticBackup == null
         ? 'No successful backup yet'
-        : 'Last backup · ${DateFormat('dd MMM yyyy, HH:mm').format(_lastAutomaticBackup!.toLocal())}';
+        : DateFormat('dd MMM yyyy, HH:mm').format(_lastAutomaticBackup!.toLocal());
+    final hasBackup = _lastAutomaticBackup != null;
+
+    Widget sectionCard({required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) {
+      return Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: border),
+        ),
+        child: child,
+      );
+    }
+
+    Widget backupAction({
+      required String label,
+      required IconData icon,
+      required VoidCallback onPressed,
+      bool primary = false,
+    }) {
+      return Expanded(
+        child: SizedBox(
+          height: 52,
+          child: primary
+              ? FilledButton.icon(
+                  onPressed: _working ? null : onPressed,
+                  icon: Icon(icon, size: 20),
+                  label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF211B2F),
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                )
+              : OutlinedButton.icon(
+                  onPressed: _working ? null : onPressed,
+                  icon: Icon(icon, size: 20, color: const Color(0xFF5A4BDD)),
+                  label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ink,
+                    side: const BorderSide(color: Color(0xFFDCD4F4), width: 1.5),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                ),
+        ),
+      );
+    }
+
+    Widget storageOption({
+      required IconData icon,
+      required String title,
+      required Color iconBackground,
+      required VoidCallback onBackup,
+      required VoidCallback onRestore,
+    }) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: iconBackground, borderRadius: BorderRadius.circular(16)),
+              child: Icon(icon, color: const Color(0xFF211B36), size: 24),
+            ),
+            const SizedBox(width: 13),
+            Expanded(child: Text(title, style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800))),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            backupAction(label: title == 'Google Drive' ? 'Back up' : 'Save file',
+              icon: Icons.upload_rounded, onPressed: onBackup, primary: true),
+            const SizedBox(width: 10),
+            backupAction(label: 'Restore', icon: Icons.download_rounded,
+              onPressed: onRestore),
+          ]),
+        ],
+      );
+    }
+
+    Widget identityRow({
+      required IconData icon,
+      required String title,
+      required VoidCallback onTap,
+      bool first = false,
+    }) {
+      return InkWell(
+        onTap: _working ? null : onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(2, first ? 0 : 12, 2, 12),
+          child: Row(children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: const Color(0xFFFFE9A5), borderRadius: BorderRadius.circular(15)),
+              child: Icon(icon, color: const Color(0xFF211B36), size: 23),
+            ),
+            const SizedBox(width: 13),
+            Expanded(child: Text(title, style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w700))),
+            Icon(Icons.chevron_right_rounded, color: muted, size: 25),
+          ]),
+        ),
+      );
+    }
 
     return Scaffold(
-      backgroundColor: dark ? const Color(0xFF111019) : const Color(0xFFFFF6EF),
+      backgroundColor: page,
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
-            Row(
-              children: [
-                Material(
-                  color: dark ? const Color(0xFF211E32) : Colors.white,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => Navigator.maybePop(context),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(Icons.arrow_back_rounded, color: ink, size: 22),
-                    ),
+            Row(children: [
+              Material(
+                color: surface,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.maybePop(context),
+                  child: Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
+                    child: Icon(Icons.arrow_back_rounded, color: ink, size: 24),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Backup & restore',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: ink,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.65,
-                      fontSize: 22,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: dark ? const Color(0xFF292342) : const Color(0xFFE6DDFB),
-                borderRadius: BorderRadius.circular(20),
               ),
-              child: Row(
-                children: [
-                  Icon(Icons.verified_user_outlined, color: dark ? const Color(0xFFEDE7FA) : const Color(0xFF35253F), size: 22),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'AES-256 encrypted · password required to restore',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: dark ? const Color(0xFFEDE7FA) : const Color(0xFF35253F),
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
+              const SizedBox(width: 16),
+              Expanded(child: Text(
+                'Backup & restore',
+                style: TextStyle(color: ink, fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -.6),
+              )),
+            ]),
+            const SizedBox(height: 28),
+            Center(
+              child: Container(
+                width: 176,
+                height: 176,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: hasBackup ? const Color(0xFF16A477) : const Color(0xFFDCD5F0), width: 7),
+                ),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF8B7BFF), Color(0xFF5548DF)],
                     ),
                   ),
+                  child: Icon(
+                    hasBackup ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded,
+                    color: Colors.white,
+                    size: 54,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              hasBackup ? 'Backed up' : 'Ready to back up',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: ink, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -.8),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              hasBackup ? lastBackupLabel : 'Protect your chats and account data',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: muted, fontSize: 15, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 14),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                decoration: BoxDecoration(color: const Color(0xFFF0EBFF), borderRadius: BorderRadius.circular(30)),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.verified_user_outlined, color: Color(0xFF5142B8), size: 19),
+                  SizedBox(width: 8),
+                  Text('AES-256 encrypted', style: TextStyle(color: Color(0xFF44369E), fontSize: 14, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 28),
+            SizedBox(
+              height: 60,
+              child: FilledButton.icon(
+                onPressed: _working ? null : _backupNow,
+                icon: _working
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.cloud_upload_outlined, size: 22),
+                label: Text(_working ? 'Working…' : 'Back up now', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF211B2F),
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(),
+                ),
+              ),
+            ),
+            if (_working) ...[
+              const SizedBox(height: 13),
+              sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_activeAction ?? 'Preparing backup…', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                const LinearProgressIndicator(minHeight: 5, borderRadius: BorderRadius.all(Radius.circular(8))),
+                if (_backupProgress != null && !_backupProgress!.completed) ...[
+                  const SizedBox(height: 7),
+                  Text('Backup is being encrypted and transferred securely.', style: TextStyle(color: muted, fontSize: 12)),
                 ],
-              ),
-            ),
-            const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(onPressed: _cancelBackup, child: const Text('Cancel backup')),
+                ),
+              ])),
+            ],
+            const SizedBox(height: 30),
             _heading(context, 'Automatic backup'),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: dark ? const Color(0xFF263754) : const Color(0xFFC9DDFF),
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _backupIcon(
-                        Icons.calendar_month_rounded,
-                        dark ? const Color(0xFFECE6F8) : const Color(0xFF35253F),
-                        dark ? const Color(0xFF3B4F70) : Colors.white,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Daily Google Drive backup',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: ink,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Runs once a day when Novyn opens or reconnects',
-                              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch.adaptive(
-                        value: _dailyEnabled,
-                        activeTrackColor: const Color(0xFFE77D52),
-                        activeThumbColor: Colors.white,
-                        onChanged: _working ? null : _setDailyBackup,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Back up using',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: muted,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
+            sectionCard(
+              child: Column(children: [
+                Row(children: [
                   Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF3C4D6B) : const Color(0xFFF0F2FA),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _networkOption(
-                            value: BackupAutomationService.wifiOnly,
-                            label: 'Wi-Fi',
-                            icon: Icons.wifi_rounded,
-                          ),
-                        ),
-                        Expanded(
-                          child: _networkOption(
-                            value: BackupAutomationService.mobileDataOnly,
-                            label: 'Mobile data',
-                            icon: Icons.signal_cellular_alt_rounded,
-                          ),
-                        ),
-                        Expanded(
-                          child: _networkOption(
-                            value: BackupAutomationService.wifiAndMobileData,
-                            label: 'Both',
-                            icon: Icons.swap_vert_rounded,
-                          ),
-                        ),
-                      ],
-                    ),
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(color: const Color(0xFFDCE7FF), borderRadius: BorderRadius.circular(17)),
+                    child: const Icon(Icons.calendar_month_rounded, color: Color(0xFF211B36), size: 25),
                   ),
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF344561) : const Color(0xFFF2F5FF),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.access_time_rounded, color: muted, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            lastBackupLabel,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: dark ? Colors.white : const Color(0xFF3D3868),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(width: 13),
+                  Expanded(child: Text('Daily Google Drive backup', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800))),
+                  Switch.adaptive(
+                    value: _dailyEnabled,
+                    activeTrackColor: const Color(0xFFF05A0A),
+                    activeThumbColor: Colors.white,
+                    onChanged: _working ? null : _setDailyBackup,
                   ),
-                  const SizedBox(height: 14),
-                  if (_backupProgress != null && !_backupProgress!.completed) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF344561) : const Color(0xFFF2F5FF),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _backupProgress!.stage,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: ink,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                _backupProgress!.completed
-                                    ? (_backupProgress!.cancelled ? 'Cancelled' : _backupProgress!.failed ? 'Failed' : 'Done')
-                                    : '${_backupProgress!.percent}%',
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: muted,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          LinearProgressIndicator(
-                            value: _backupProgress!.percent / 100,
-                            backgroundColor: dark ? const Color(0xFF56627A) : Colors.white,
-                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFE77D52)),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _working || (_backupProgress != null && !_backupProgress!.completed)
-                              ? null
-                              : _backupNow,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF211728),
-                            disabledBackgroundColor: const Color(0xFFA6A9C1),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 15),
-                            shape: const StadiumBorder(),
-                          ),
-                          icon: const Icon(Icons.cloud_upload_outlined, size: 18),
-                          label: const Text('Backup now'),
-                        ),
-                      ),
-                      if (_backupProgress != null && !_backupProgress!.completed) ...[
-                        const SizedBox(width: 10),
-                        OutlinedButton.icon(
-                          onPressed: _cancelBackup,
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF211728),
-                            side: const BorderSide(color: Color(0xFF211728), width: 1.3),
-                            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
-                            shape: const StadiumBorder(),
-                          ),
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                          label: const Text('Cancel'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
+                ]),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(22)),
+                  child: Row(children: [
+                    Expanded(child: _networkOption(value: BackupAutomationService.wifiOnly, label: 'Wi-Fi', icon: Icons.wifi_rounded)),
+                    Expanded(child: _networkOption(value: BackupAutomationService.mobileDataOnly, label: 'Mobile data', icon: Icons.signal_cellular_alt_rounded)),
+                    Expanded(child: _networkOption(value: BackupAutomationService.wifiAndMobileData, label: 'Both', icon: Icons.swap_vert_rounded)),
+                  ]),
+                ),
+              ]),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 28),
+            _heading(context, 'Backup account'),
+            const SizedBox(height: 12),
             _backupContentsCard(
               context,
               username: account?.username ?? '',
@@ -503,111 +499,58 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               driveEmail: _driveAccountEmail,
               driveAccountLoading: _driveAccountLoading,
             ),
-            const SizedBox(height: 22),
-            _heading(context, 'Back up'),
+            const SizedBox(height: 28),
+            _heading(context, 'Backup & restore'),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _backupGridTile(
-                    context,
-                    icon: Icons.cloud_upload_outlined,
-                    title: 'Google Drive',
-                    background: dark ? const Color(0xFF28483F) : const Color(0xFFC5EFDE),
-                    onTap: () => _drive(restore: false),
-                  ),
+            sectionCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(children: [
+                storageOption(
+                  icon: Icons.cloud_download_outlined,
+                  title: 'Google Drive',
+                  iconBackground: const Color(0xFFCEF0E4),
+                  onBackup: () => _drive(restore: false),
+                  onRestore: () => _drive(restore: true),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: _backupGridTile(
-                    context,
-                    icon: Icons.upload_rounded,
-                    title: 'Backup file',
-                    background: dark ? const Color(0xFF28483F) : const Color(0xFFC5EFDE),
-                    onTap: () => _file(restore: false),
-                  ),
+                const SizedBox(height: 24),
+                Divider(color: border, height: 1),
+                const SizedBox(height: 20),
+                storageOption(
+                  icon: Icons.insert_drive_file_outlined,
+                  title: 'Backup file',
+                  iconBackground: const Color(0xFFFFE9A5),
+                  onBackup: () => _file(restore: false),
+                  onRestore: () => _file(restore: true),
                 ),
-              ],
+              ]),
             ),
-            const SizedBox(height: 20),
-            _heading(context, 'Restore'),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _backupGridTile(
-                    context,
-                    icon: Icons.cloud_download_outlined,
-                    title: 'Google Drive',
-                    background: dark ? const Color(0xFF583A32) : const Color(0xFFF7CBB9),
-                    onTap: () => _drive(restore: true),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: _backupGridTile(
-                    context,
-                    icon: Icons.download_rounded,
-                    title: 'Backup file',
-                    background: dark ? const Color(0xFF583A32) : const Color(0xFFF7CBB9),
-                    onTap: () => _file(restore: true),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 28),
             _heading(context, 'Encryption identity'),
             const SizedBox(height: 12),
-            _actionCard(
-              context,
-              [
-                _ActionItem(Icons.cloud_upload_outlined, 'Protect', () => _identity(restore: false)),
-                _ActionItem(Icons.key_rounded, 'Restore', () => _identity(restore: true)),
-              ],
-              background: dark ? const Color(0xFF594A25) : const Color(0xFFFFE69A),
+            sectionCard(
+              child: Column(children: [
+                identityRow(icon: Icons.lock_outline_rounded, title: 'Protect', onTap: () => _identity(restore: false), first: true),
+                identityRow(icon: Icons.key_rounded, title: 'Restore', onTap: () => _identity(restore: true)),
+              ]),
             ),
-            if (_working && (_backupProgress == null || _backupProgress!.completed)) ...[
-              const SizedBox(height: 20),
-              LinearProgressIndicator(borderRadius: BorderRadius.circular(8)),
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  _activeAction ?? 'Working…',
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                ),
-              ),
-            ],
             const SizedBox(height: 24),
             Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: dark ? const Color(0xFF3A2027) : const Color(0xFFFDE8E8),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.warning_amber_rounded, color: Color(0xFFC52E2E), size: 23),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Keep your backup password safe. Novyn stores it securely on this device to reuse it for future backups. It is never uploaded in plaintext, and it cannot unlock backups on a new device.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: dark ? const Color(0xFFFFB8B8) : const Color(0xFF9F2525),
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              padding: const EdgeInsets.all(17),
+              decoration: BoxDecoration(color: dark ? const Color(0xFF3A2027) : const Color(0xFFFCE5E5), borderRadius: BorderRadius.circular(24)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.warning_amber_rounded, color: Color(0xFFC52E2E), size: 23),
+                const SizedBox(width: 12),
+                Expanded(child: Text(
+                  'Keep your backup password safe. It is stored only on this device and can’t unlock backups on a new device.',
+                  style: TextStyle(color: dark ? const Color(0xFFFFB8B8) : const Color(0xFF98251F), height: 1.45, fontSize: 14, fontWeight: FontWeight.w600),
+                )),
+              ]),
             ),
           ],
         ),
       ),
     );
   }
-
 
   Future<void> _saveBackupSelection(ChatBackupSelection next) async {
     final username = context.read<AuthService>().user?.username.trim() ?? '';
@@ -636,95 +579,97 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final ink = dark ? Colors.white : const Color(0xFF211728);
-    final muted = dark ? Colors.white70 : const Color(0xFF76665D);
-    final border = dark ? const Color(0xFF4A414B) : const Color(0xFFF0E2D8);
-    final panel = dark ? const Color(0xFF292331) : const Color(0xFFF6F1FF);
+    final ink = dark ? Colors.white : const Color(0xFF211B36);
+    final muted = dark ? Colors.white70 : const Color(0xFF71698B);
+    final border = dark ? const Color(0xFF39344B) : const Color(0xFFE9E2F5);
+    final surface = dark ? const Color(0xFF201D2A) : Colors.white;
     final count = 1 + [
       _selection.contacts, _selection.callHistory, _selection.photos,
       _selection.videos, _selection.audio, _selection.documents,
     ].where((value) => value).length;
+    final person = displayName.trim().isNotEmpty ? displayName.trim() : username.trim();
+    final initial = person.isEmpty ? 'N' : person.substring(0, 1).toUpperCase();
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF211E27) : Colors.white,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: border),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 52, height: 52, decoration: const BoxDecoration(color: Color(0xFFFFE8D9), shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Text((displayName.isNotEmpty ? displayName : username).isEmpty ? '?' : (displayName.isNotEmpty ? displayName : username)[0].toUpperCase(),
-              style: const TextStyle(color: Color(0xFFC9430A), fontSize: 22, fontWeight: FontWeight.w800))),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('BACKUP ACCOUNT', style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
-            const SizedBox(height: 3),
-            Text(username.isEmpty ? 'No Novyn account signed in' : '${displayName.isEmpty ? username : displayName} · @$username',
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w800)),
-          ])),
-        ]),
-        const SizedBox(height: 14),
-        Divider(color: border, height: 1),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20)),
-          child: Row(children: [
-            Container(width: 46, height: 46,
-              decoration: BoxDecoration(color: dark ? const Color(0xFF373047) : Colors.white, borderRadius: BorderRadius.circular(15)),
-              child: Icon(Icons.mail_outline_rounded, color: dark ? Colors.white : const Color(0xFF49389A), size: 23)),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Google Drive · backing up to', style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 3),
-              Text(driveAccountLoading ? 'Checking Google account…' : (driveEmail ?? 'Not connected'),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w800)),
-            ])),
-            const SizedBox(width: 6),
-            OutlinedButton.icon(
-              onPressed: _working || driveAccountLoading ? null : _switchDriveAccount,
-              icon: const Icon(Icons.swap_horiz_rounded, size: 16),
-              label: Text(driveEmail == null ? 'Connect' : 'Switch'),
-              style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF49389A),
-                side: const BorderSide(color: Color(0xFFCFC5F2), width: 1.3),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10), shape: const StadiumBorder(), visualDensity: VisualDensity.compact),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        Text('Restore only works after signing in to this same Novyn account.',
-          style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4)),
-        const SizedBox(height: 16),
-        InkWell(
-          onTap: _selectionLoaded && !_working ? _showBackupSelectionSheet : null,
-          borderRadius: BorderRadius.circular(22),
+    return Column(children: [
+      Material(
+        color: surface,
+        borderRadius: BorderRadius.circular(28),
+        child: InkWell(
+          onTap: _working || driveAccountLoading ? null : _switchDriveAccount,
+          borderRadius: BorderRadius.circular(28),
           child: Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(border: Border.all(color: border), borderRadius: BorderRadius.circular(22)),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: border),
+            ),
             child: Row(children: [
-              Container(width: 46, height: 46,
-                decoration: const BoxDecoration(color: Color(0xFFFFE8D9), borderRadius: BorderRadius.all(Radius.circular(15))),
-                child: const Icon(Icons.layers_outlined, color: Color(0xFFC9430A), size: 23)),
-              const SizedBox(width: 12),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(color: const Color(0xFFFFE9DF), borderRadius: BorderRadius.circular(20)),
+                alignment: Alignment.center,
+                child: Text(initial, style: const TextStyle(color: Color(0xFFC94717), fontSize: 22, fontWeight: FontWeight.w900)),
+              ),
+              const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Choose what to back up', style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 3),
-                Text(!_selectionLoaded ? 'Loading backup choices…' : 'Videos ${_selection.videos ? "included" : "excluded"} · limit 100 MB',
-                  style: TextStyle(color: muted, fontSize: 12)),
+                Text(
+                  driveAccountLoading ? 'Checking Google account…' : (driveEmail ?? 'Connect Google Drive'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  person.isEmpty ? 'Your Novyn account' : '$person · @$username',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: muted, fontSize: 13),
+                ),
               ])),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: const Color(0xFFFFE8D9), borderRadius: BorderRadius.circular(30)),
-                child: Text('$count of 7', style: const TextStyle(color: Color(0xFF8B3A12), fontSize: 11.5, fontWeight: FontWeight.w900))),
-              const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, color: muted, size: 23),
+              const SizedBox(width: 10),
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFDCD5F3), width: 1.5)),
+                child: Icon(driveAccountLoading ? Icons.hourglass_top_rounded : Icons.swap_horiz_rounded, color: const Color(0xFF5A4BDD), size: 23),
+              ),
             ]),
           ),
         ),
-      ]),
-    );
+      ),
+      const SizedBox(height: 14),
+      Material(
+        color: surface,
+        borderRadius: BorderRadius.circular(26),
+        child: InkWell(
+          onTap: _selectionLoaded && !_working ? _showBackupSelectionSheet : null,
+          borderRadius: BorderRadius.circular(26),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: border)),
+            child: Row(children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(color: const Color(0xFFFFE9DF), borderRadius: BorderRadius.circular(19)),
+                child: const Icon(Icons.layers_rounded, color: Color(0xFF211B36), size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text('What to include', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w700))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                decoration: BoxDecoration(color: const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(25)),
+                child: Text(_selectionLoaded ? '$count of 7' : '…',
+                  style: const TextStyle(color: Color(0xFF5A4BDD), fontSize: 14, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.chevron_right_rounded, color: muted, size: 25),
+            ]),
+          ),
+        ),
+      ),
+    ]);
   }
 
   Widget _networkOption({
@@ -785,125 +730,6 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       ),
     ),
   );
-
-  Widget _backupGridTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required Color background,
-    required VoidCallback onTap,
-  }) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF5F0FA) : const Color(0xFF211728);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: _working ? null : onTap,
-        borderRadius: BorderRadius.circular(28),
-        child: Container(
-          height: 74,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF322E3B) : Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: ink, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _backupIcon(IconData icon, Color foreground, Color background) => Container(
-    width: 52,
-    height: 52,
-    decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-    child: Icon(icon, color: foreground, size: 24),
-  );
-
-  Widget _actionCard(
-    BuildContext context,
-    List<_ActionItem> items, {
-    required Color background,
-  }) => Row(
-    children: [
-      for (var i = 0; i < items.length; i++) ...[
-        if (i > 0) const SizedBox(width: 12),
-        Expanded(child: _actionRow(context, items[i], background: background)),
-      ],
-    ],
-  );
-
-  Widget _actionRow(
-    BuildContext context,
-    _ActionItem item, {
-    required Color background,
-  }) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFFFF7E7) : const Color(0xFF211728);
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(28),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(28),
-        onTap: _working ? null : item.onTap,
-        child: Container(
-          height: 74,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF3F382C) : Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(item.icon, color: ink, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Future<String?> _passwordForNewBackup(String username) async {
     final remembered = await BackupPasswordService.read(username);
