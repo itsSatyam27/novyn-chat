@@ -14,7 +14,7 @@ import 'package:flutter/services.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/in_app_notification_banner.dart';
 
-enum _Kind { message, group, friend, call, gameTurn, gameResult }
+enum _Kind { message, group, friend, call, gameResult }
 
 class _Scenario {
   const _Scenario(this.kind, this.label, this.hint, this.icon, this.color);
@@ -35,8 +35,6 @@ const _scenarios = <_Scenario>[
       Icons.person_add_alt_1_rounded, Color(0xFFE0589B)),
   _Scenario(_Kind.call, 'Incoming call', 'Answer / Decline',
       Icons.call_rounded, Color(0xFF15803D)),
-  _Scenario(_Kind.gameTurn, 'Game turn', 'Ludo & chess moves',
-      Icons.casino_rounded, Color(0xFFD97706)),
   _Scenario(_Kind.gameResult, 'Game result', 'Win / loss summary',
       Icons.emoji_events_rounded, Color(0xFF7C3AED)),
 ];
@@ -195,24 +193,6 @@ class _NotificationSimulatorScreenState
               label: 'Answer',
               primary: true,
               onPressed: () => _act('Call answered'),
-            ),
-          ],
-        );
-      case _Kind.gameTurn:
-        return InAppNotificationBanner(
-          title: 'Your turn · Ludo',
-          body: 'Aarav rolled a 6 and captured your token',
-          leading: _iconTile(Icons.casino_rounded, s.color),
-          onDismiss: _dismiss,
-          actions: [
-            InAppNotificationAction(
-              label: 'Later',
-              onPressed: () => _act('Turn skipped for now'),
-            ),
-            InAppNotificationAction(
-              label: 'Play now',
-              primary: true,
-              onPressed: () => _act('Joined game room #482'),
             ),
           ],
         );
