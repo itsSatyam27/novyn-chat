@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-/// Shared Novyn app icon used on splash and authentication surfaces.
+/// Shared current Novyn wings logo used across branded app surfaces.
 class NovynBrandMark extends StatelessWidget {
   final double size;
   const NovynBrandMark({super.key, this.size = 96});
@@ -8,12 +9,12 @@ class NovynBrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(size * .24),
-        child: Image.asset(
-          'assets/icons/app_icon.png',
+        child: SvgPicture.asset(
+          'assets/icons/novyn_icon.svg',
           width: size,
           height: size,
           fit: BoxFit.cover,
-          semanticLabel: 'Novyn',
+          semanticsLabel: 'Novyn wings',
         ),
       );
 }
