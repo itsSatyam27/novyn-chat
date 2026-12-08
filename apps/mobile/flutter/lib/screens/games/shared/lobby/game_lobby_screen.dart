@@ -861,72 +861,96 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _QuickPlayTile(
-                              title: 'Play vs Bot',
-                              subtitle: 'Works offline',
-                              icon: Icons.smart_toy_outlined,
-                              iconBackground: const Color(0xFFDDF3E9),
-                              iconColor: const Color(0xFF176B45),
-                              background: surface,
-                              foreground: foreground,
-                              subtitleColor: muted,
-                              onTap: _pendingFriendInviteId == null
-                                  ? _playWithAiBot
-                                  : null,
-                            ),
+                      if (widget.gameType.startsWith('uno_')) ...[
+                        _QuickPlayTile(
+                          title: 'Play vs Bot',
+                          subtitle: 'Practice all cards and rules offline',
+                          icon: Icons.smart_toy_outlined,
+                          iconBackground: const Color(0xFFDDF3E9),
+                          iconColor: const Color(0xFF176B45),
+                          background: surface,
+                          foreground: foreground,
+                          subtitleColor: muted,
+                          onTap: _playWithAiBot,
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          'UNO practice is ready. Online rooms and friend invites will be enabled after server-side UNO sync is added.',
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 12,
+                            height: 1.45,
+                            color: muted,
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: _QuickPlayTile(
-                              title: 'Random player',
-                              subtitle: 'Find a match online',
-                              icon: Icons.public_rounded,
-                              iconBackground: accent,
-                              iconColor: Colors.white,
-                              background: accent,
-                              foreground: Colors.white,
-                              subtitleColor: Colors.white.withValues(alpha: .88),
-                              onTap: connectionReady &&
-                                      !_searchingRandom &&
-                                      _pendingFriendInviteId == null
-                                  ? _startRandomSearch
-                                  : null,
+                        ),
+                      ] else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _QuickPlayTile(
+                                title: 'Play vs Bot',
+                                subtitle: 'Works offline',
+                                icon: Icons.smart_toy_outlined,
+                                iconBackground: const Color(0xFFDDF3E9),
+                                iconColor: const Color(0xFF176B45),
+                                background: surface,
+                                foreground: foreground,
+                                subtitleColor: muted,
+                                onTap: _pendingFriendInviteId == null
+                                    ? _playWithAiBot
+                                    : null,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Invite a friend',
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: _QuickPlayTile(
+                                title: 'Random player',
+                                subtitle: 'Find a match online',
+                                icon: Icons.public_rounded,
+                                iconBackground: accent,
+                                iconColor: Colors.white,
+                                background: accent,
+                                foreground: Colors.white,
+                                subtitleColor: Colors.white.withValues(alpha: .88),
+                                onTap: connectionReady &&
+                                        !_searchingRandom &&
+                                        _pendingFriendInviteId == null
+                                    ? _startRandomSearch
+                                    : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Invite a friend',
+                                style: TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: muted,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${_friends.length} friends',
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
                                 color: muted,
                               ),
                             ),
-                          ),
-                          Text(
-                            '${_friends.length} friends',
-                            style: TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Expanded(
-                        child: _buildFriendPicker(theme, connectionReady),
-                      ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Expanded(
+                          child: _buildFriendPicker(theme, connectionReady),
+                        ),
+                      ],
                     ],
                   ),
                 ),
