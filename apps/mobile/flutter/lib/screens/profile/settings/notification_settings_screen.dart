@@ -459,15 +459,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
             section('IN-APP ALERT STYLE'),
             groupedRows([
-              _NotificationToggleRow(
-                icon: Icons.notifications_active_rounded,
-                iconColor: const Color(0xFF211829),
-                iconBgColor: lavender,
-                title: 'Capsule notifications',
-                subtitle: 'Animated compact alerts inside Novyn',
-                value: settings.capsuleNotificationsEnabled,
-                onChanged: settings.setCapsuleNotificationsEnabled,
-              ),
               _NavigationRow(
                 icon: Icons.preview_rounded,
                 iconColor: const Color(0xFF211829),
