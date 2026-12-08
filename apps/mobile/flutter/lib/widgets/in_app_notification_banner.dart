@@ -31,8 +31,8 @@ class InAppNotificationAction {
 /// Compact in-app notification surface shared by messages, social events,
 /// calls and game results.
 ///
-/// The default look is the Novyn capsule (a dark "Dynamic Island" pill that
-/// morphs open, with round icon buttons for actions). Set
+/// The default look is the Novyn capsule: a theme-aware pill that morphs
+/// open, with round icon buttons for actions. Set
 /// [InAppNotificationBanner.capsuleEnabled] to false to get the previous
 /// theme-aware card.
 class InAppNotificationBanner extends StatelessWidget {
