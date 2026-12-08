@@ -539,7 +539,9 @@ class _PeopleScreenState extends State<PeopleScreen> {
                       isFavourite: _favouriteUsernames
                           .contains(users[index].username.toLowerCase()),
                       onFavourite: () => _toggleFavourite(users[index]),
-                      onOpenChat: () => _openChat(users[index]),
+                      onOpenChat: widget.isNewCallSheet
+                          ? () {}
+                          : () => _openChat(users[index]),
                       isCallAction: widget.isNewCallSheet,
                       onVoiceCall: widget.onVoiceCall == null ? null : () => widget.onVoiceCall!(users[index]),
                       onVideoCall: widget.onVideoCall == null ? null : () => widget.onVideoCall!(users[index]),
