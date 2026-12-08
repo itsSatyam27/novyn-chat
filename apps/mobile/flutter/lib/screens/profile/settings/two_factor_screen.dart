@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../services/api_service.dart';
 import '../../../services/auth_service.dart';
-import '../../../theme/novyn_theme.dart';
 
 class TwoFactorScreen extends StatefulWidget {
   const TwoFactorScreen({super.key});
