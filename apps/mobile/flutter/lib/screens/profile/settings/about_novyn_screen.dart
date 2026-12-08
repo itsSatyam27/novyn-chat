@@ -375,10 +375,10 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     final path = _downloadedApkPath;
     if (path == null) return;
     setState(() => _installing = true);
+    _updateSheetSetState?.call(() {});
     try {
       final allowed = await _installerChannel.invokeMethod<bool>('canInstallPackages') ?? false;
       if (!allowed) {
-        if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
         await _installerChannel.invokeMethod<void>('openInstallPermissionSettings');
         if (mounted) {
           setState(() => _status = 'Allow Novyn to install updates, then tap Install update again.');
@@ -387,10 +387,12 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
       }
       await _installerChannel.invokeMethod<void>('installApk', {'path': path});
     } on PlatformException {
-      if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
       if (mounted) setState(() => _status = 'Could not open Android installer. Please try again.');
     } finally {
-      if (mounted) setState(() => _installing = false);
+      if (mounted) {
+        setState(() => _installing = false);
+        _updateSheetSetState?.call(() {});
+      }
     }
   }
 
