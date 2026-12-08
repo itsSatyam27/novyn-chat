@@ -1907,13 +1907,6 @@ class _CallScreenState extends State<CallScreen>
                   ],
                 ),
               ),
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 22, right: 18),
-                  child: pictureInPicture,
-                ),
-              ),
               const Spacer(),
               if (_audioRoutes.any((route) => route['kind'] == 'bluetooth'))
                 Padding(
@@ -1930,6 +1923,11 @@ class _CallScreenState extends State<CallScreen>
           ),
         ),
       ],
+        Positioned(
+          left: _pipPosition.dx,
+          top: _pipPosition.dy,
+          child: pictureInPicture,
+        ),
     );
   }
 
