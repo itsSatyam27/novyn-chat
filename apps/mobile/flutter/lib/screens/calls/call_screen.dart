@@ -1922,12 +1922,12 @@ class _CallScreenState extends State<CallScreen>
             ],
           ),
         ),
-      ],
         Positioned(
           left: _pipPosition.dx,
           top: _pipPosition.dy,
           child: pictureInPicture,
         ),
+      ],
     );
   }
 
