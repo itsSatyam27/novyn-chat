@@ -176,7 +176,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                     borderRadius: BorderRadius.circular(28),
                   ),
                   child: Text('${remote.length}',
-                    style: const TextStyle(color: Color(0xFF5142C8), fontSize: 17, fontWeight: FontWeight.w900)),
+                    style: const TextStyle(color: Color(0xFF5142C8), fontSize: 15, fontWeight: FontWeight.w900)),
                 ),
               ]),
               const SizedBox(height: 12),
@@ -196,7 +196,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: border),
                   ),
                   child: Column(children: [
@@ -328,7 +328,7 @@ class _ActiveSessionsHeader extends StatelessWidget {
       _circleButton(context, Icons.arrow_back_rounded, onBack),
       const SizedBox(width: 16),
       Expanded(child: Text(title,
-        style: TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.4))),
+        style: TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.35))),
       const SizedBox(width: 10),
       _circleButton(context, Icons.refresh_rounded, onRefresh),
     ]);
@@ -345,14 +345,14 @@ class _PairWebDeviceCard extends StatelessWidget {
     final ink = Theme.of(context).colorScheme.onSurface;
     return Material(
       color: dark ? const Color(0xFF29243D) : const Color(0xFFF0EBFF),
-      borderRadius: BorderRadius.circular(30),
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(24),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: dark ? const Color(0xFF4C426F) : const Color(0xFFD8CEF7), width: 1.5),
           ),
           child: Row(children: [
@@ -388,7 +388,7 @@ class _ThisDeviceCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF201D2A) : Colors.white,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: border),
       ),
       child: Row(children: [
@@ -406,7 +406,7 @@ class _ThisDeviceCard extends StatelessWidget {
         ])),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-          decoration: BoxDecoration(color: const Color(0xFFDDF4EA), borderRadius: BorderRadius.circular(30)),
+          decoration: BoxDecoration(color: const Color(0xFFDDF4EA), borderRadius: BorderRadius.circular(24)),
           child: const Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.circle, size: 9, color: Color(0xFF16A477)),
             SizedBox(width: 8),
