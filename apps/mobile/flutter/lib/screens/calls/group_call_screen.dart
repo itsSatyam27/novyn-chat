@@ -47,6 +47,7 @@ class GroupCallScreen extends StatefulWidget {
 
 class _GroupCallScreenState extends State<GroupCallScreen> {
   static const int _maxParticipants = 4;
+  static const Duration _reconnectGracePeriod = Duration(seconds: 15);
 
   late final SocketService _socket;
   final Map<String, Map<String, dynamic>> _participants = {};
@@ -54,6 +55,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   final Map<String, VoidCallback> _peerListeners = {};
   final Set<String> _creatingPeers = {};
   final Set<String> _connectedPeers = {};
+  final Set<String> _reconnectingPeers = {};
   final Map<String, List<Map<String, dynamic>>> _pendingSignals = {};
   final Map<String, bool> _remoteAudioEnabled = {};
   final Map<String, bool> _remoteVideoEnabled = {};
@@ -72,6 +74,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   bool _sharingScreen = false;
   bool _initializing = true;
   bool _hasConnectedPeer = false;
+  bool _isReconnecting = false;
+  Timer? _reconnectGraceTimer;
   bool _leaving = false;
   bool _ended = false;
   bool _cleaned = false;
@@ -163,6 +167,36 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       _applyParticipantSnapshot(data['participants']);
       _publishActiveCallNotification();
       _refreshMiniOverlay();
+    };
+    _socket.onGroupCallParticipantReconnectingCallback = (data) {
+      if (!_matchesCall(data) || !mounted) return;
+      final username = data['participant']?.toString().trim() ?? '';
+      if (username.isEmpty || username.toLowerCase() == _meKey) return;
+      final key = username.toLowerCase();
+      _reconnectingPeers.add(key);
+      _connectedPeers.remove(key);
+      _syncReconnectState();
+    };
+    _socket.onGroupCallParticipantReconnectedCallback = (data) {
+      if (!_matchesCall(data) || !mounted) return;
+      final username = data['participant']?.toString().trim() ?? '';
+      if (username.isEmpty) return;
+      _reconnectingPeers.remove(username.toLowerCase());
+      _syncReconnectState();
+    };
+    _socket.onGroupCallResumedCallback = (data) {
+      if (!_matchesCall(data) || !mounted) return;
+      _applyParticipantSnapshot(data['participants']);
+      for (final entry in (data['mediaStates'] as Map? ?? const {}).entries) {
+        final key = entry.key.toString().toLowerCase();
+        final state = entry.value;
+        if (state is Map) {
+          _remoteAudioEnabled[key] = state['audioEnabled'] != false;
+          _remoteVideoEnabled[key] = state['videoEnabled'] != false;
+        }
+      }
+      setState(() {});
+      unawaited(_ensurePeerConnections());
     };
     _socket.onGroupCallEndedCallback = (data) {
       if (!_matchesCall(data) || !mounted) return;
@@ -402,32 +436,73 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
 
   void _handlePeerConnectionState(String key, WebRTCService peer) {
     if (!mounted || _ended) return;
-    final connected = peer.connectionState ==
+    final connectionConnected = peer.connectionState ==
         RTCPeerConnectionState.RTCPeerConnectionStateConnected;
+    final iceState = peer.iceConnectionState;
+    final iceConnected =
+        iceState == RTCIceConnectionState.RTCIceConnectionStateConnected ||
+        iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted;
+    final connected = connectionConnected && iceConnected;
     if (connected) {
+      _reconnectingPeers.remove(key);
       _connectedPeers.add(key);
-      if (!_hasConnectedPeer) {
+      _hasConnectedPeer = true;
+    } else {
+      final disconnected =
+          peer.connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
+          peer.connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          peer.connectionState ==
+              RTCPeerConnectionState.RTCPeerConnectionStateClosed ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateDisconnected ||
+          iceState == RTCIceConnectionState.RTCIceConnectionStateFailed;
+      if (disconnected && _hasConnectedPeer) {
+        _connectedPeers.remove(key);
+        _reconnectingPeers.add(key);
+      }
+    }
+    _syncReconnectState();
+  }
+
+  bool get _hasHealthyRemotePeer =>
+      _connectedPeers.any((key) => !_reconnectingPeers.contains(key));
+
+  void _syncReconnectState() {
+    if (!mounted || _ended || _leaving || !_hasConnectedPeer) return;
+    if (_hasHealthyRemotePeer) {
+      if (_isReconnecting) {
+        _reconnectGraceTimer?.cancel();
+        _reconnectGraceTimer = null;
         setState(() {
-          _hasConnectedPeer = true;
+          _isReconnecting = false;
           _error = null;
         });
         _startTimer();
-      } else if (_error != null) {
+      } else if (_error != null && _error!.startsWith('Reconnecting')) {
         setState(() => _error = null);
       }
-    } else if (peer.connectionState ==
-            RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
-        peer.connectionState ==
-            RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
-        peer.connectionState ==
-            RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
-      _connectedPeers.remove(key);
-      if (_connectedPeers.isEmpty && mounted) {
-        setState(() => _error = _hasConnectedPeer
-            ? 'Connection lost. Trying to reconnect…'
-            : 'Could not connect to the group call. Check your network.');
-      }
+      _refreshMiniOverlay();
+      return;
     }
+
+    final anyReconnectExpected =
+        _reconnectingPeers.isNotEmpty || _connectedPeers.isEmpty;
+    if (!anyReconnectExpected || _isReconnecting) return;
+    _timer?.cancel();
+    setState(() {
+      _isReconnecting = true;
+      _error = 'Reconnecting…';
+    });
+    _refreshMiniOverlay();
+    _reconnectGraceTimer?.cancel();
+    _reconnectGraceTimer = Timer(_reconnectGracePeriod, () {
+      if (!mounted || _ended || _leaving || !_isReconnecting ||
+          _hasHealthyRemotePeer) return;
+      unawaited(_finishFromServer(
+        'Connection lost. Group call ended after 15 seconds.',
+      ));
+    });
   }
 
   Future<void> _handleSignal(Map data) async {
@@ -478,7 +553,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _connectedPeers.remove(key);
     _remoteAudioEnabled.remove(key);
     _remoteVideoEnabled.remove(key);
+    _reconnectingPeers.remove(key);
     if (peer != null) await peer.dispose();
+    _syncReconnectState();
     if (mounted) setState(() {});
   }
 
@@ -891,8 +968,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     setState(() {
       _leaving = true;
       _ended = true;
+      _isReconnecting = false;
     });
     _timer?.cancel();
+    _reconnectGraceTimer?.cancel();
+    _reconnectGraceTimer = null;
     try {
       await _socket.leaveGroupCall(widget.groupCallId);
     } catch (_) {
@@ -913,7 +993,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   Future<void> _finishFromServer(String reason) async {
     if (_ended) return;
     _ended = true;
+    _isReconnecting = false;
     _timer?.cancel();
+    _reconnectGraceTimer?.cancel();
+    _reconnectGraceTimer = null;
     CallOverlayService.hide();
     await _cleanup();
     if (!mounted) return;
@@ -932,6 +1015,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     if (_cleaned) return;
     _cleaned = true;
     _timer?.cancel();
+    _reconnectGraceTimer?.cancel();
+    _reconnectGraceTimer = null;
+    _isReconnecting = false;
     NotificationService.setActiveCallActionHandler(null);
     unawaited(NotificationService.clearActiveCallNotification());
     final screen = _groupScreenStream;
@@ -965,6 +1051,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     }
     _peerListeners.clear();
     _connectedPeers.clear();
+    _reconnectingPeers.clear();
     _peers.clear();
     for (final peer in peers) {
       await peer.dispose();
@@ -1635,10 +1722,12 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                           Text(
                             _initializing
                                 ? 'Preparing call…'
-                                : _connectedPeers.isEmpty
-                                    ? 'Connecting audio…'
-                                    : _connectedPeers.length.toString() + ' connected · ' +
-                                        names.length.toString() + '/' + _maxParticipants.toString() + ' participants',
+                                : _isReconnecting
+                                    ? 'Reconnecting…'
+                                    : _connectedPeers.isEmpty
+                                        ? 'Connecting audio…'
+                                        : _connectedPeers.length.toString() + ' connected · ' +
+                                            names.length.toString() + '/' + _maxParticipants.toString() + ' participants',
                             style: const TextStyle(color: Colors.white70, fontSize: 12),
                           ),
                         ],
@@ -1647,14 +1736,44 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                     ValueListenableBuilder<int>(
                       valueListenable: _seconds,
                       builder: (context, value, _) => Text(
-                        _formatDuration(value),
+                        _isReconnecting ? 'Reconnecting…' : _formatDuration(value),
                         style: const TextStyle(color: Colors.white70),
                       ),
                     ),
                   ],
                 ),
               ),
-              if (_error != null)
+              if (_isReconnecting)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF27283A),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: Colors.white.withValues(alpha: .14)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Reconnecting…',
+                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (_error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
                   child: Row(
@@ -1720,11 +1839,15 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _reconnectGraceTimer?.cancel();
     _seconds.dispose();
     CallOverlayService.hide();
     _socket.onGroupCallSignalCallback = null;
     _socket.onGroupCallParticipantJoinedCallback = null;
     _socket.onGroupCallParticipantLeftCallback = null;
+    _socket.onGroupCallParticipantReconnectingCallback = null;
+    _socket.onGroupCallParticipantReconnectedCallback = null;
+    _socket.onGroupCallResumedCallback = null;
     _socket.onGroupCallEndedCallback = null;
     _socket.onGroupCallMediaStateCallback = null;
     _socket.onGroupCallScreenShareStateCallback = null;
