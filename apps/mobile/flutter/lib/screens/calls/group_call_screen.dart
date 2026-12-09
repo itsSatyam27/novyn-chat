@@ -180,8 +180,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     };
     _socket.onGroupCallParticipantReconnectedCallback = (data) {
       if (!_matchesCall(data) || !mounted) return;
-      // A socket reconnect does not prove that media is flowing again.
-      // Keep the indicator until this peer's ICE connection is healthy.
+      final username = data['participant']?.toString().trim() ?? '';
+      final peer = _peers[username.toLowerCase()];
+      if (peer != null) _handlePeerConnectionState(username.toLowerCase(), peer);
       _syncReconnectState();
     };
     _socket.onGroupCallResumedCallback = (data) {
