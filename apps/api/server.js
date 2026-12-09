@@ -6474,10 +6474,6 @@ function finalizeSocketAuthentication(socket, user) {
 
   const previousSocketId = onlineUsers.get(userKey);
   onlineUsers.set(userKey, socket.id);
-  // Keep a live one-to-one call when the user reconnects inside the grace
-  // window; the WebRTC peers can then complete their ICE restart.
-  callDisconnectGrace.resume(userKey);
-
   // Rejoining users resume their human turns in any active Raja Mantri room.
   for (const [sessionId, entry] of rajaMantriSessions) {
     const connection = setRajaMantriPlayerConnected(entry.game, userKey, true);
@@ -11737,6 +11733,7 @@ io.on("connection", (socket) => {
     normalizeName,
     onlineUsers,
     activeCalls,
+    callDisconnectGrace,
     isUserInGroupCall: (userKey) => groupCallRegistry.userSessions.has(userKey),
     setCallPair,
     clearCallPair,
