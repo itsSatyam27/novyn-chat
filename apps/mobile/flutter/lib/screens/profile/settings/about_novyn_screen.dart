@@ -778,27 +778,27 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: dark ? tint.withValues(alpha: .18) : tint,
-                    borderRadius: BorderRadius.circular(17),
+                    borderRadius: BorderRadius.circular(13),
                   ),
                   child: Icon(icon,
                     color: dark ? const Color(0xFFEDE9FF) : _aboutTintInk(icon),
-                    size: 21),
+                    size: 18),
                 ),
-                const SizedBox(width: 15),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Text(title, style: TextStyle(
-                    color: ink, fontSize: 15.5, fontWeight: FontWeight.w600,
+                    color: ink, fontSize: 14, fontWeight: FontWeight.w600,
                     letterSpacing: -.2)),
                 ),
-                Icon(Icons.chevron_right_rounded, color: muted, size: 24),
+                Icon(Icons.chevron_right_rounded, color: muted, size: 20),
               ],
             ),
           ),
@@ -848,7 +848,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
             ],
             ListView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
               children: [
                 Row(
                   children: [
@@ -859,126 +859,126 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         customBorder: const CircleBorder(),
                         onTap: () => Navigator.of(context).maybePop(),
                         child: Container(
-                          width: 54, height: 54,
+                          width: 44, height: 44,
                           decoration: BoxDecoration(shape: BoxShape.circle,
                             border: Border.all(color: border)),
-                          child: Icon(Icons.arrow_back_rounded, color: ink, size: 23),
+                          child: Icon(Icons.arrow_back_rounded, color: ink, size: 20),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Text('About', style: TextStyle(color: ink, fontSize: 23,
+                    const SizedBox(width: 12),
+                    Text('About', style: TextStyle(color: ink, fontSize: 20,
                       letterSpacing: -.5, fontWeight: FontWeight.w800)),
                   ],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 18),
                 Column(
                   children: [
                     Container(
-                      width: 132,
-                      height: 132,
-                      padding: const EdgeInsets.all(12),
+                      width: 92,
+                      height: 92,
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: primary.withValues(alpha: dark ? .14 : .10),
-                        borderRadius: BorderRadius.circular(38),
-                        border: Border.all(color: primary.withValues(alpha: .20), width: 1.5),
+                        borderRadius: BorderRadius.circular(25),
+                        border: Border.all(color: primary.withValues(alpha: .20), width: 1.2),
                       ),
                       child: Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
                           color: primary,
-                          borderRadius: BorderRadius.circular(31),
+                          borderRadius: BorderRadius.circular(21),
                           boxShadow: [BoxShadow(
                             color: primary.withValues(alpha: .22),
-                            blurRadius: 22, offset: const Offset(0, 8),
+                            blurRadius: 16, offset: const Offset(0, 5),
                           )],
                         ),
-                        child: const NovynBrandMark(size: 84),
+                        child: const NovynBrandMark(size: 58),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 12),
                     Text('Novyn', style: TextStyle(
-                      color: ink, fontSize: 42, height: 1,
+                      color: ink, fontSize: 32, height: 1,
                       fontWeight: FontWeight.w800, letterSpacing: -1.4)),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     Text('Your space, your people.', style: TextStyle(
-                      color: muted, fontSize: 16.5, fontWeight: FontWeight.w500)),
+                      color: muted, fontSize: 13, fontWeight: FontWeight.w500)),
                   ],
                 ),
-                const SizedBox(height: 34),
+                const SizedBox(height: 20),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
                   decoration: BoxDecoration(
                     color: surface.withValues(alpha: .94),
-                    borderRadius: BorderRadius.circular(27),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: border),
                   ),
                   child: Row(
                     children: [
                       Container(
-                        width: 58, height: 58,
+                        width: 42, height: 42,
                         decoration: BoxDecoration(
                           color: hasError
                               ? theme.colorScheme.errorContainer
                               : const Color(0xFFD7F5E9),
-                          borderRadius: BorderRadius.circular(19),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Icon(
                           _checking ? Icons.sync_rounded :
                           hasError ? Icons.error_outline_rounded :
                           Icons.check_circle_outline_rounded,
                           color: hasError ? theme.colorScheme.error : const Color(0xFF08734E),
-                          size: 29,
+                          size: 22,
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(statusTitle, maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: ink, fontSize: 16.5,
-                                fontWeight: FontWeight.w700, letterSpacing: -.25)),
+                              style: TextStyle(color: ink, fontSize: 14.2,
+                                fontWeight: FontWeight.w700, letterSpacing: -.2)),
                             const SizedBox(height: 3),
                             Text(statusSubtitle, maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: muted, fontSize: 13.5,
-                                height: 1.25, fontWeight: FontWeight.w500)),
+                              style: TextStyle(color: muted, fontSize: 12,
+                                height: 1.2, fontWeight: FontWeight.w500)),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       SizedBox(
-                        height: 48,
+                        height: 40,
                         child: FilledButton.icon(
                           onPressed: updateAction,
                           style: FilledButton.styleFrom(
                             backgroundColor: ink,
                             foregroundColor: Colors.white,
                             disabledBackgroundColor: ink.withValues(alpha: .55),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
                             shape: const StadiumBorder(),
                           ),
                           icon: _checking
                               ? const SizedBox(width: 16, height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2, color: Colors.white))
-                              : Icon(updateIcon, size: 18),
+                              : Icon(updateIcon, size: 16),
                           label: Text(updateLabel, style: const TextStyle(
-                            fontSize: 13.5, fontWeight: FontWeight.w700)),
+                            fontSize: 12.5, fontWeight: FontWeight.w700)),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 _buildDetailsCard(context, surface, border, ink, muted),
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
                 Container(
                   decoration: BoxDecoration(
                     color: surface.withValues(alpha: .96),
-                    borderRadius: BorderRadius.circular(27),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: border),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -1000,7 +1000,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 25),
+                const SizedBox(height: 16),
                 Center(
                   child: Column(
                     children: [
@@ -1008,7 +1008,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         key: const ValueKey('about-credit-footer'),
                         TextSpan(children: [
                           TextSpan(text: 'Made with ', style: TextStyle(
-                            fontFamily: 'PlaywriteFRTrad', fontSize: 15,
+                            fontFamily: 'PlaywriteFRTrad', fontSize: 13,
                             fontWeight: FontWeight.w500, color: primary)),
                           const WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
@@ -1016,7 +1016,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                               child: Text('💜', style: TextStyle(fontSize: 14))),
                           ),
                           TextSpan(text: ' by Team Novyn', style: TextStyle(
-                            fontFamily: 'PlaywriteFRTrad', fontSize: 15,
+                            fontFamily: 'PlaywriteFRTrad', fontSize: 13,
                             fontWeight: FontWeight.w500, color: primary)),
                         ]),
                         textAlign: TextAlign.center,
@@ -1024,7 +1024,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                       const SizedBox(height: 6),
                       Text('© 2026 Novyn. All rights reserved.',
                         style: TextStyle(color: muted.withValues(alpha: .8),
-                          fontSize: 12.5, fontWeight: FontWeight.w500)),
+                          fontSize: 11.5, fontWeight: FontWeight.w500)),
                     ],
                   ),
                 ),
@@ -1083,32 +1083,32 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
       ('RELEASED', _installedReleaseDateLabel()),
     ];
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
         color: surface.withValues(alpha: .96),
-        borderRadius: BorderRadius.circular(27),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: border),
       ),
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0)
-              Container(width: 1, height: 52,
+              Container(width: 1, height: 38,
                 color: border.withValues(alpha: .95)),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
                 child: Column(
                   children: [
                     Text(items[i].$1, maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: muted, fontSize: 10.5,
+                      style: TextStyle(color: muted, fontSize: 9.5,
                         fontWeight: FontWeight.w600, letterSpacing: .7)),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 4),
                     Text(items[i].$2, maxLines: 2,
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: ink, fontSize: 13.5,
+                      style: TextStyle(color: ink, fontSize: 12,
                         height: 1.15, fontWeight: FontWeight.w700)),
                   ],
                 ),

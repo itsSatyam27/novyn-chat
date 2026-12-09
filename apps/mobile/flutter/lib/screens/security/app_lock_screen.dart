@@ -325,126 +325,141 @@ class _AppLockScreenState extends State<AppLockScreen> {
           fit: StackFit.expand,
           children: [
             LayoutBuilder(
-          builder: (context, constraints) {
-            final contentWidth = (constraints.maxWidth - 40)
-                .clamp(280.0, 440.0)
-                .toDouble();
-            final keyDiameter =
-                ((contentWidth - (_keyGap * 4)) / 3).clamp(60.0, 82.0).toDouble();
-            final topSpacing =
-                (constraints.maxHeight * 0.055).clamp(18.0, 42.0).toDouble();
+              builder: (context, constraints) {
+                final contentWidth = (constraints.maxWidth - 40)
+                    .clamp(280.0, 440.0)
+                    .toDouble();
+                final keyDiameter = ((contentWidth - (_keyGap * 2)) / 3)
+                    .clamp(58.0, 72.0)
+                    .toDouble();
 
-            return SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, topSpacing + 12, 20, 20),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              accent,
-                              Color.lerp(accent, Colors.black, isDark ? .06 : .12)!,
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: [
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.22),
-                              blurRadius: 28,
-                              offset: const Offset(0, 10),
+                return SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Column(
+                              children: [
+                                Container(
+                                  width: 64,
+                                  height: 64,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        accent,
+                                        Color.lerp(
+                                          accent,
+                                          Colors.black,
+                                          isDark ? .06 : .12,
+                                        )!,
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: accent.withValues(alpha: 0.18),
+                                        blurRadius: 20,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.lock_outline_rounded,
+                                    color: Colors.white,
+                                    size: 30,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'Enter secure PIN',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
+                                    color: ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                _buildPinSlots(
+                                  accent: accent,
+                                  error: error,
+                                  neutralBorder: keyBorder,
+                                  ink: ink,
+                                  isDark: isDark,
+                                ),
+                                if (message != null) ...[
+                                  const SizedBox(height: 12),
+                                  _buildMessagePill(
+                                    message,
+                                    color: pinUnavailable || coolingDown || _showFailedPin
+                                        ? error
+                                        : accent,
+                                    isDark: isDark,
+                                  ),
+                                ],
+                              ],
+                            ),
+                            Column(
+                              children: [
+                                SizedBox(
+                                  width: contentWidth,
+                                  child: _buildNumPad(
+                                    keyWidth: keyDiameter,
+                                    keyHeight: keyDiameter,
+                                    disabled: disabled,
+                                    accent: accent,
+                                    keySurface: keySurface,
+                                    keyBorder: keyBorder,
+                                    backspaceSurface: backspaceSurface,
+                                    ink: ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextButton(
+                                  onPressed: _recovering ? null : _forgotPin,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: accent,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  child: _recovering
+                                      ? SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: accent,
+                                          ),
+                                        )
+                                      : const Text('Forgot PIN?'),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.lock_outline_rounded,
-                          color: Colors.white,
-                          size: 36,
-                        ),
                       ),
-                      const SizedBox(height: 22),
-                      Text(
-                        'Enter secure PIN',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.6,
-                          color: ink,
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      _buildPinSlots(
-                        accent: accent,
-                        error: error,
-                        neutralBorder: keyBorder,
-                        ink: ink,
-                        isDark: isDark,
-                      ),
-                      if (message != null) ...[
-                        const SizedBox(height: 16),
-                        _buildMessagePill(
-                          message,
-                          color: pinUnavailable || coolingDown || _showFailedPin
-                              ? error
-                              : accent,
-                          isDark: isDark,
-                        ),
-                      ],
-                      SizedBox(height: message == null ? 52 : 36),
-                      SizedBox(
-                        width: contentWidth,
-                        child: _buildNumPad(
-                          keyWidth: keyDiameter,
-                          keyHeight: keyDiameter,
-                          disabled: disabled,
-                          accent: accent,
-                          keySurface: keySurface,
-                          keyBorder: keyBorder,
-                          backspaceSurface: backspaceSurface,
-                          ink: ink,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      TextButton(
-                        onPressed: _recovering ? null : _forgotPin,
-                        style: TextButton.styleFrom(
-                          foregroundColor: accent,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 10,
-                          ),
-                          textStyle: const TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        child: _recovering
-                            ? SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: accent,
-                                ),
-                              )
-                            : const Text('Forgot PIN?'),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            );
-            },
+                );
+              },
             ),
             if (_showRecoveryConfirmation)
               _buildRecoveryConfirmation(context, accent),
