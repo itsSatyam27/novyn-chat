@@ -581,8 +581,8 @@ class _CallScreenState extends State<CallScreen>
     };
     socket.onCallPeerReconnectedCallback = (data) {
       if (!mounted || data['callId']?.toString() != _callId) return;
-      // Presence recovery is not media recovery. Keep the reconnect state
-      // until the WebRTC/ICE connection itself reports healthy.
+      // Only clear reconnecting when the media connection also reports healthy.
+      _handleWebRTCConnectionChanged();
     };
 
     socket.onGroupCallPromotedCallback = (data) {
