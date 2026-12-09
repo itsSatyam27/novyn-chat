@@ -76,6 +76,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   bool _hasConnectedPeer = false;
   bool _isReconnecting = false;
   Timer? _reconnectGraceTimer;
+  StreamSubscription<void>? _socketAuthenticatedSubscription;
   bool _leaving = false;
   bool _ended = false;
   bool _cleaned = false;
@@ -123,6 +124,13 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       'displayName': context.read<AuthService>().user?.name ?? _me,
     });
     _bindSocket();
+    _socketAuthenticatedSubscription = _socket.authenticatedEvents.listen((_) {
+      if (!mounted || _ended || _leaving) return;
+      if (_hasHealthyRemotePeer) {
+        _socket.resumeGroupCall(widget.groupCallId);
+      }
+      _syncReconnectState();
+    });
     NotificationService.setActiveCallActionHandler(_handleNotificationCallAction);
     unawaited(CallPlatformService.setCallActive(true));
     unawaited(_initializeCall());
@@ -452,6 +460,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       _connectedPeers.add(key);
       _hasConnectedPeer = true;
       if (!wasConnectedBefore) _startTimer();
+      if (_socket.isConnected && _socket.isAuthenticated) {
+        _socket.resumeGroupCall(widget.groupCallId);
+      }
     } else {
       final disconnected =
           peer.connectionState ==
@@ -481,6 +492,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   void _syncReconnectState() {
     if (!mounted || _ended || _leaving || !_hasConnectedPeer) return;
     if (_hasHealthyRemotePeer) {
+      if (_isReconnecting &&
+          (!_socket.isConnected || !_socket.isAuthenticated)) {
+        return;
+      }
       if (_isReconnecting) {
         _reconnectGraceTimer?.cancel();
         _reconnectGraceTimer = null;
@@ -983,6 +998,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _timer?.cancel();
     _reconnectGraceTimer?.cancel();
     _reconnectGraceTimer = null;
+    _socketAuthenticatedSubscription?.cancel();
     try {
       await _socket.leaveGroupCall(widget.groupCallId);
     } catch (_) {
@@ -1007,6 +1023,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _timer?.cancel();
     _reconnectGraceTimer?.cancel();
     _reconnectGraceTimer = null;
+    _socketAuthenticatedSubscription?.cancel();
     CallOverlayService.hide();
     await _cleanup();
     if (!mounted) return;
@@ -1880,6 +1897,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   void dispose() {
     _timer?.cancel();
     _reconnectGraceTimer?.cancel();
+    _socketAuthenticatedSubscription?.cancel();
     _seconds.dispose();
     CallOverlayService.hide();
     _socket.onGroupCallSignalCallback = null;
