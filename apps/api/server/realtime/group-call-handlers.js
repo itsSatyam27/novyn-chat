@@ -243,7 +243,8 @@ function registerGroupCallHandlers(socket, deps) {
       if (registry.sessions.get(session.groupCallId) !== session ||
           !session.participants.has(participantKey)) return;
       session.disconnectTimers.delete(participantKey);
-      if (onlineUsers.has(participantKey)) return;
+      // Logging in again is not enough; only group_call_reconnect from the
+      // live call screen cancels this grace timer.
       removeParticipant(session, participantKey, 'reconnect_timeout');
     }, GROUP_CALL_DISCONNECT_GRACE_MS);
     session.disconnectTimers.set(participantKey, timer);
