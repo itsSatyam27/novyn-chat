@@ -270,11 +270,23 @@ function registerGroupCallHandlers(socket, deps) {
     return true;
   };
 
-  const existingSessionId = registry.userSessions.get(userKey);
-  const existingSession = existingSessionId
-    ? registry.sessions.get(existingSessionId)
-    : null;
-  if (existingSession) resumeParticipant(existingSession);
+  socket.on('group_call_reconnect', (payload, ack) => {
+    const groupCallId = safeName(payload?.groupCallId || payload?.callId);
+    const session = getSession(payload);
+    if (!session) {
+      const result = { ok: false, message: 'This group call has already ended.' };
+      if (groupCallId) {
+        socket.emit('group_call_ended', {
+          groupCallId,
+          callId: safeName(payload?.callId),
+          reason: result.message,
+        });
+      }
+      return respond(ack, result);
+    }
+    resumeParticipant(session);
+    respond(ack, { ok: true, ...sessionView(session) });
+  });
 
   socket.on('group_call_promote', (payload, ack) => {
     const callId = safeName(payload?.callId);
