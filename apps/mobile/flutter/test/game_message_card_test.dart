@@ -265,6 +265,8 @@ void main() {
 
     final playAgain = find.widgetWithText(FilledButton, 'Play again');
     expect(playAgain, findsOneWidget);
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
     await tester.tap(playAgain);
     await tester.pumpAndSettle();
 
@@ -281,6 +283,8 @@ void main() {
 
     final playAgain = find.widgetWithText(FilledButton, 'Play again');
     expect(playAgain, findsOneWidget);
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
     await tester.tap(playAgain);
     await tester.pumpAndSettle();
 
@@ -359,22 +363,47 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
 
+    // Marks are drawn with a CustomPaint and keyed by symbol.
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('tic-tac-toe-cell-0')),
-        matching: find.text('X'),
+        matching: find.byKey(const ValueKey('ttt-mark-X')),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('tic-tac-toe-cell-4')),
-        matching: find.text('O'),
+        matching: find.byKey(const ValueKey('ttt-mark-O')),
       ),
       findsOneWidget,
     );
     expect(find.text('Your move'), findsOneWidget);
     expect(socket.openChatCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tic-Tac-Toe cells keep the same size when marks appear', (tester) async {
+    final socket = _FakeSocketService();
+    await tester.pumpWidget(offlineBotExitHost(socket, gameType: 'tictactoe'));
+    await tester.tap(find.text('Start practice'));
+    await tester.pumpAndSettle();
+
+    final cell = find.byKey(const ValueKey('tic-tac-toe-cell-0'));
+    final emptySize = tester.getSize(cell);
+
+    await tester.tap(cell);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.getSize(cell), emptySize);
+
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(tester.getSize(cell), emptySize);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('tic-tac-toe-cell-4'))),
+      emptySize,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -633,7 +662,10 @@ void main() {
     await tester.pumpWidget(gameCardHost(socket));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Play again'));
+    final playAgain = find.widgetWithText(FilledButton, 'Play again');
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
+    await tester.tap(playAgain);
     await tester.pumpAndSettle();
     expect(find.text('Cancel request'), findsOneWidget);
 
@@ -657,7 +689,10 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Play again'));
+    final playAgain = find.widgetWithText(FilledButton, 'Play again');
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
+    await tester.tap(playAgain);
     await tester.pumpAndSettle();
 
     expect(socket.sentRandomSessionId, 'random-session-1');
@@ -673,6 +708,8 @@ void main() {
 
     final playAgain = find.widgetWithText(FilledButton, 'Play again');
     expect(playAgain, findsOneWidget);
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
     await tester.tap(playAgain);
     await tester.pumpAndSettle();
 
