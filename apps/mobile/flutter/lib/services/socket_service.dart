@@ -103,6 +103,7 @@ class SocketService extends ChangeNotifier {
   final BackendContacts contacts = BackendContacts();
   io.Socket? _socket;
   bool _isConnected = false;
+  Stream<void> get authenticatedEvents => _authenticatedEventController.stream;
   bool _isConnecting = false;
   bool _manualDisconnect = false;
   bool _refreshingSocketSession = false;
@@ -328,6 +329,8 @@ class SocketService extends ChangeNotifier {
   final Map<String, List<Map<String, dynamic>>> _randomGameChats =
       <String, List<Map<String, dynamic>>>{};
   final List<Map<String, dynamic>> _pendingGroupCallSignals = [];
+  final StreamController<void> _authenticatedEventController =
+      StreamController<void>.broadcast();
   // Game moves can arrive before the corresponding chat history page.
   final Map<String, Map<String, dynamic>> _pendingGameUpdates =
       <String, Map<String, dynamic>>{};
@@ -335,6 +338,8 @@ class SocketService extends ChangeNotifier {
   Function(Map)? onCallAcceptedCallback;
   Function()? onCallRejectedCallback;
   Function(Map)? onCallEndedCallback;
+  Function(Map)? onCallPeerReconnectingCallback;
+  Function(Map)? onCallPeerReconnectedCallback;
   Function(Map)? onCallMediaUpgradeRequestCallback;
   Function(Map)? onCallMediaUpgradeResponseCallback;
   Function(Map)? onCallScreenShareChangedCallback;
@@ -348,6 +353,9 @@ class SocketService extends ChangeNotifier {
   Function(Map)? onGroupCallJoinedCallback;
   Function(Map)? onGroupCallParticipantJoinedCallback;
   Function(Map)? onGroupCallParticipantLeftCallback;
+  Function(Map)? onGroupCallParticipantReconnectingCallback;
+  Function(Map)? onGroupCallParticipantReconnectedCallback;
+  Function(Map)? onGroupCallResumedCallback;
   Function(Map)? onGroupCallEndedCallback;
   Function(Map)? onGroupCallSignalCallback;
   Function(Map)? onGroupCallMediaStateCallback;
@@ -2083,7 +2091,15 @@ class SocketService extends ChangeNotifier {
     });
 
     _socket!.on('call_ended', (data) {
-      onCallEndedCallback
+      final packet = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+      onCallEndedCallback?.call(packet);
+    });
+    _socket!.on('call_peer_reconnecting', (data) {
+      onCallPeerReconnectingCallback
+          ?.call(data is Map ? Map<String, dynamic>.from(data) : {});
+    });
+    _socket!.on('call_peer_reconnected', (data) {
+      onCallPeerReconnectedCallback
           ?.call(data is Map ? Map<String, dynamic>.from(data) : {});
     });
 
@@ -2115,8 +2131,24 @@ class SocketService extends ChangeNotifier {
     _socket!.on('group_call_participant_left', (data) {
       if (data is Map) onGroupCallParticipantLeftCallback?.call(Map<String, dynamic>.from(data));
     });
+    _socket!.on('group_call_participant_reconnecting', (data) {
+      if (data is Map) {
+        onGroupCallParticipantReconnectingCallback?.call(Map<String, dynamic>.from(data));
+      }
+    });
+    _socket!.on('group_call_participant_reconnected', (data) {
+      if (data is Map) {
+        onGroupCallParticipantReconnectedCallback?.call(Map<String, dynamic>.from(data));
+      }
+    });
+    _socket!.on('group_call_resumed', (data) {
+      if (data is Map) onGroupCallResumedCallback?.call(Map<String, dynamic>.from(data));
+    });
     _socket!.on('group_call_ended', (data) {
-      if (data is Map) onGroupCallEndedCallback?.call(Map<String, dynamic>.from(data));
+      if (data is Map) {
+        final packet = Map<String, dynamic>.from(data);
+        onGroupCallEndedCallback?.call(packet);
+      }
     });
     _socket!.on('group_call_invitation_declined', (data) {
       if (data is Map) onGroupCallInvitationDeclinedCallback?.call(Map<String, dynamic>.from(data));
@@ -2322,6 +2354,7 @@ class SocketService extends ChangeNotifier {
     _socketAuthRetryAttempt = 0;
     _transportReconnectAttempt = 0;
     _isAuthenticated = true;
+    _authenticatedEventController.add(null);
     SyncService().setOnlineStatus(true);
     _startPendingOutboxRetry();
     if (!_stealthPreferenceSynced) {
@@ -4831,6 +4864,12 @@ class SocketService extends ChangeNotifier {
     endCall(fromUsername, callId: callId, reason: 'Call declined');
   }
 
+  void resumeCall(String callId) {
+    final id = callId.trim();
+    if (id.isEmpty || _socket == null || !_isConnected || !_isAuthenticated) return;
+    _socket!.emit('call_reconnect', {'callId': id});
+  }
+
   void endCall(String peerUsername, {required String callId, String? reason}) {
     _socket?.emit('call_end', {
       'to': peerUsername,
@@ -4966,6 +5005,12 @@ class SocketService extends ChangeNotifier {
 
   Future<void> declineGroupCall(String groupCallId) async {
     _socket?.emit('group_call_decline', {'groupCallId': groupCallId});
+  }
+
+  void resumeGroupCall(String groupCallId) {
+    final id = groupCallId.trim();
+    if (id.isEmpty || _socket == null || !_isConnected || !_isAuthenticated) return;
+    _socket!.emit('group_call_reconnect', {'groupCallId': id});
   }
 
   Future<void> leaveGroupCall(String groupCallId) async {
@@ -5750,6 +5795,7 @@ class SocketService extends ChangeNotifier {
     unawaited(_gameInvitationTimeoutStreamController.close());
     unawaited(_gameInvitationResolvedStreamController.close());
     unawaited(_chessQuickSignalStreamController.close());
+    unawaited(_authenticatedEventController.close());
     super.dispose();
   }
 }

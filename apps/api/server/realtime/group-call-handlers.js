@@ -2,6 +2,7 @@
 
 const MAX_GROUP_CALL_PARTICIPANTS = 4;
 const GROUP_CALL_INVITE_TTL_MS = 45_000;
+const GROUP_CALL_DISCONNECT_GRACE_MS = 15_000;
 
 function createGroupCallRegistry() {
   return {
@@ -24,6 +25,12 @@ function registerGroupCallHandlers(socket, deps) {
     sendPushToUser,
     allowSocketAction,
   } = deps;
+  const scheduleDisconnectTimeout = deps.scheduleDisconnectTimeout || ((callback, delay) => {
+    const timer = setTimeout(callback, delay);
+    timer.unref?.();
+    return timer;
+  });
+  const clearDisconnectTimeout = deps.clearDisconnectTimeout || clearTimeout;
   const scheduleInviteTimeout = deps.scheduleInviteTimeout || ((callback, delay) => {
     const timer = setTimeout(callback, delay);
     timer.unref?.();
@@ -78,6 +85,9 @@ function registerGroupCallHandlers(socket, deps) {
       invitedBy: users.get(invite.invitedBy)?.username || invite.invitedBy,
       expiresAt: invite.expiresAt,
     })),
+    reconnectingParticipants: Array.from(session.disconnectTimers?.keys() || [], (key) => (
+      participantView(key)
+    )),
     capacity: MAX_GROUP_CALL_PARTICIPANTS,
   });
   const respond = (ack, result) => {
@@ -178,6 +188,10 @@ function registerGroupCallHandlers(socket, deps) {
   const endSession = (session, reason) => {
     if (!registry.sessions.has(session.groupCallId)) return;
     registry.sessions.delete(session.groupCallId);
+    for (const timer of session.disconnectTimers?.values() || []) {
+      clearDisconnectTimeout(timer);
+    }
+    session.disconnectTimers?.clear();
     for (const key of session.participants) {
       if (registry.userSessions.get(key) === session.groupCallId) {
         registry.userSessions.delete(key);
@@ -193,6 +207,9 @@ function registerGroupCallHandlers(socket, deps) {
   };
   const removeParticipant = (session, participantKey, reason) => {
     if (!session.participants.delete(participantKey)) return;
+    const disconnectTimer = session.disconnectTimers?.get(participantKey);
+    if (disconnectTimer) clearDisconnectTimeout(disconnectTimer);
+    session.disconnectTimers?.delete(participantKey);
     if (registry.userSessions.get(participantKey) === session.groupCallId) {
       registry.userSessions.delete(participantKey);
     }
@@ -217,6 +234,63 @@ function registerGroupCallHandlers(socket, deps) {
       endSession(session, 'The group call ended because fewer than two people remain.');
     }
   };
+
+  const scheduleParticipantDisconnect = (session, participantKey) => {
+    if (!session.participants.has(participantKey)) return;
+    const existing = session.disconnectTimers.get(participantKey);
+    if (existing) clearDisconnectTimeout(existing);
+    const timer = scheduleDisconnectTimeout(() => {
+      if (registry.sessions.get(session.groupCallId) !== session ||
+          !session.participants.has(participantKey) ||
+          session.disconnectTimers.get(participantKey) !== timer) return;
+      session.disconnectTimers.delete(participantKey);
+      // Logging in again is not enough; only group_call_reconnect from the
+      // live call screen cancels this grace timer.
+      removeParticipant(session, participantKey, 'reconnect_timeout');
+    }, GROUP_CALL_DISCONNECT_GRACE_MS);
+    session.disconnectTimers.set(participantKey, timer);
+    emitSession(session, 'group_call_participant_reconnecting', {
+      groupCallId: session.groupCallId,
+      callId: session.callId,
+      participant: users.get(participantKey)?.username || participantKey,
+      reconnectTimeoutMs: GROUP_CALL_DISCONNECT_GRACE_MS,
+    }, participantKey);
+  };
+
+  const resumeParticipant = (session) => {
+    const timer = session.disconnectTimers.get(userKey);
+    if (!timer) return false;
+    clearDisconnectTimeout(timer);
+    session.disconnectTimers.delete(userKey);
+    const payload = {
+      groupCallId: session.groupCallId,
+      callId: session.callId,
+      participant: users.get(userKey)?.username || userKey,
+    };
+    emitSession(session, 'group_call_participant_reconnected', payload, userKey);
+    socket.emit('group_call_resumed', sessionView(session));
+    return true;
+  };
+
+  socket.on('group_call_reconnect', (payload, ack) => {
+    const groupCallId = safeName(payload?.groupCallId || payload?.callId);
+    const session = onlineUsers.get(userKey) === socket.id
+      ? getSession(payload)
+      : null;
+    if (!session) {
+      const result = { ok: false, message: 'This group call has already ended.' };
+      if (groupCallId) {
+        socket.emit('group_call_ended', {
+          groupCallId,
+          callId: safeName(payload?.callId),
+          reason: result.message,
+        });
+      }
+      return respond(ack, result);
+    }
+    resumeParticipant(session);
+    respond(ack, { ok: true, ...sessionView(session) });
+  });
 
   socket.on('group_call_promote', (payload, ack) => {
     const callId = safeName(payload?.callId);
@@ -313,6 +387,7 @@ function registerGroupCallHandlers(socket, deps) {
       participants: new Set([userKey, peerKey]),
       pending: new Map(),
       mediaStates: new Map(),
+      disconnectTimers: new Map(),
       createdAt: Date.now(),
       screenSharer: null,
       screenStreamId: null,
@@ -548,12 +623,13 @@ function registerGroupCallHandlers(socket, deps) {
     if (currentSocketId && currentSocketId !== socket.id) return;
     const groupCallId = registry.userSessions.get(userKey);
     const session = groupCallId ? registry.sessions.get(groupCallId) : null;
-    if (session) removeParticipant(session, userKey, 'disconnected');
+    if (session) scheduleParticipantDisconnect(session, userKey);
   });
 }
 
 module.exports = {
   MAX_GROUP_CALL_PARTICIPANTS,
+  GROUP_CALL_DISCONNECT_GRACE_MS,
   createGroupCallRegistry,
   registerGroupCallHandlers,
 };

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   MAX_GROUP_CALL_PARTICIPANTS,
+  GROUP_CALL_DISCONNECT_GRACE_MS,
   createGroupCallRegistry,
   registerGroupCallHandlers,
 } = require('../server/realtime/group-call-handlers');
@@ -39,6 +40,7 @@ function makeFixture() {
   ]);
   const delivered = [];
   const scheduledInvites = [];
+  const scheduledDisconnects = [];
   const registry = createGroupCallRegistry();
   const deps = {
     registry,
@@ -71,6 +73,14 @@ function makeFixture() {
     clearInviteTimeout(timer) {
       if (timer) timer.cancelled = true;
     },
+    scheduleDisconnectTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false };
+      scheduledDisconnects.push(timer);
+      return timer;
+    },
+    clearDisconnectTimeout(timer) {
+      if (timer) timer.cancelled = true;
+    },
     allowSocketAction: () => true,
   };
   const sockets = new Map();
@@ -79,7 +89,7 @@ function makeFixture() {
     sockets.set(name, socket);
     registerGroupCallHandlers(socket, deps);
   }
-  return { ...deps, delivered, scheduledInvites, sockets };
+  return { ...deps, delivered, scheduledInvites, scheduledDisconnects, sockets };
 }
 
 function invoke(socket, event, payload = {}) {
@@ -551,5 +561,100 @@ test('group signaling rejects unsupported packet types and oversized SDP', () =>
   assert.equal(
     fixture.delivered.filter((entry) => entry.name === 'group_call_signal').length,
     0,
+  );
+});
+
+
+test('group participants get a 15-second reconnect grace and can rejoin', () => {
+  const fixture = makeFixture();
+  const promoted = invoke(fixture.sockets.get('alice'), 'group_call_promote', {
+    callId: 'call-1',
+  });
+  const session = fixture.registry.sessions.get(promoted.groupCallId);
+  const aliceSocket = fixture.sockets.get('alice');
+
+  aliceSocket.handlers.get('disconnect')();
+
+  const timer = fixture.scheduledDisconnects[0];
+  assert.equal(timer.delay, GROUP_CALL_DISCONNECT_GRACE_MS);
+  assert.equal(timer.delay, 15_000);
+  assert.equal(session.participants.has('alice'), true);
+  assert.equal(fixture.registry.sessions.has(promoted.groupCallId), true);
+  assert.equal(
+    fixture.delivered.some((entry) =>
+      entry.socketId === 'bob-socket' &&
+      entry.name === 'group_call_participant_reconnecting' &&
+      entry.payload.participant === 'alice',
+    ),
+    true,
+  );
+
+  const resumedSocket = makeSocket('alice');
+  resumedSocket.id = 'alice-reconnected-socket';
+  fixture.onlineUsers.set('alice', resumedSocket.id);
+  registerGroupCallHandlers(resumedSocket, fixture);
+
+  // A new authenticated socket alone must not restore a stale call.
+  assert.equal(timer.cancelled, false);
+  assert.equal(session.participants.has('alice'), true);
+  const resumed = invoke(resumedSocket, 'group_call_reconnect', {
+    groupCallId: promoted.groupCallId,
+  });
+  assert.equal(resumed.ok, true);
+  assert.equal(timer.cancelled, true);
+  assert.equal(
+    resumedSocket.events.some((entry) =>
+      entry.name === 'group_call_resumed' &&
+      entry.payload.groupCallId === promoted.groupCallId,
+    ),
+    true,
+  );
+  assert.equal(
+    fixture.delivered.some((entry) =>
+      entry.socketId === 'bob-socket' &&
+      entry.name === 'group_call_participant_reconnected' &&
+      entry.payload.participant === 'alice',
+    ),
+    true,
+  );
+
+  timer.callback();
+  assert.equal(fixture.registry.sessions.has(promoted.groupCallId), true);
+  assert.equal(session.participants.has('alice'), true);
+});
+
+test('a group participant is removed when the 15-second reconnect grace expires', () => {
+  const fixture = makeFixture();
+  const promoted = invoke(fixture.sockets.get('alice'), 'group_call_promote', {
+    callId: 'call-1',
+  });
+  const session = fixture.registry.sessions.get(promoted.groupCallId);
+
+  fixture.sockets.get('alice').handlers.get('disconnect')();
+  const timer = fixture.scheduledDisconnects[0];
+  // The account can be online again without rejoining the active call screen.
+  fixture.onlineUsers.set('alice', 'alice-relogged-without-call-screen');
+  timer.callback();
+
+  assert.equal(session.participants.has('alice'), false);
+  assert.equal(fixture.registry.userSessions.has('alice'), false);
+  assert.equal(fixture.registry.sessions.has(promoted.groupCallId), false);
+  assert.equal(timer.cancelled, false, 'expired timer is consumed once');
+  assert.equal(
+    fixture.delivered.some((entry) =>
+      entry.socketId === 'bob-socket' &&
+      entry.name === 'group_call_ended' &&
+      entry.payload.groupCallId === promoted.groupCallId,
+    ),
+    true,
+  );
+
+  timer.callback();
+  assert.equal(
+    fixture.delivered.filter((entry) =>
+      entry.name === 'group_call_ended' &&
+      entry.payload.groupCallId === promoted.groupCallId,
+    ).length,
+    1,
   );
 });

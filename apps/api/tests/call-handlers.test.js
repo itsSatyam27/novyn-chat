@@ -1,11 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { registerCallHandlers } = require('../server/realtime/call-handlers');
+const {
+  createCallDisconnectGrace,
+  registerCallHandlers,
+} = require('../server/realtime/call-handlers');
 
 function makeSocket(userKey) {
   const handlers = new Map();
   const events = [];
   return {
+    id: userKey + '-socket',
     data: { userKey },
     handlers,
     events,
@@ -259,4 +263,187 @@ test('screen-share state and WebRTC presentation signals reach the peer', () => 
     streamId: null,
     replacesVideoTrack: false,
   });
+});
+
+
+test('connected direct calls get a 15-second reconnect grace before ending', () => {
+  const deps = makeDeps();
+  deps.setCallPair('alice', 'bob', 'connected', 'reconnect-call', {
+    type: 'video',
+    callerKey: 'alice',
+  });
+  const scheduled = [];
+  const grace = createCallDisconnectGrace({
+    activeCalls: deps.activeCalls,
+    onlineUsers: deps.onlineUsers,
+    io: deps.io,
+    clearCallPair: deps.clearCallPair,
+    scheduleTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false, unref() {} };
+      scheduled.push(timer);
+      return timer;
+    },
+    cancelTimeout(timer) {
+      timer.cancelled = true;
+    },
+  });
+
+  assert.equal(grace.schedule('alice', deps.activeCalls.get('alice')), true);
+  assert.equal(scheduled[0].delay, 15_000);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_peer_reconnecting' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'reconnect-call',
+  ), true);
+
+  deps.onlineUsers.set('alice', 'alice-relogged-without-call-screen');
+  assert.equal(deps.activeCalls.size, 2, 'the pair remains reserved during recovery');
+  scheduled[0].callback();
+
+  assert.equal(deps.activeCalls.size, 0);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_ended' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'reconnect-call' &&
+    event.payload.reason === 'Connection lost',
+  ), true);
+});
+
+test('a direct call reconnect cancels the grace timeout and notifies the peer', () => {
+  const deps = makeDeps();
+  deps.setCallPair('alice', 'bob', 'connected', 'reconnect-resume', {
+    type: 'voice',
+    callerKey: 'alice',
+  });
+  const scheduled = [];
+  const grace = createCallDisconnectGrace({
+    activeCalls: deps.activeCalls,
+    onlineUsers: deps.onlineUsers,
+    io: deps.io,
+    clearCallPair: deps.clearCallPair,
+    scheduleTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false, unref() {} };
+      scheduled.push(timer);
+      return timer;
+    },
+    cancelTimeout(timer) {
+      timer.cancelled = true;
+    },
+  });
+
+  grace.schedule('alice', deps.activeCalls.get('alice'));
+  deps.onlineUsers.set('alice', 'alice-reconnected');
+  assert.equal(grace.resume('alice'), true);
+  assert.equal(scheduled[0].cancelled, true);
+  assert.equal(deps.activeCalls.size, 2);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_peer_reconnected' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'reconnect-resume',
+  ), true);
+
+  scheduled[0].callback();
+  assert.equal(deps.activeCalls.size, 2, 'a stale timeout cannot end a recovered call');
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_ended' && event.payload.callId === 'reconnect-resume',
+  ), false);
+});
+
+
+test('only an active authenticated call screen can cancel direct-call reconnect grace', () => {
+  const deps = makeDeps();
+  deps.setCallPair('alice', 'bob', 'connected', 'explicit-resume', {
+    type: 'video',
+    callerKey: 'alice',
+  });
+  const scheduled = [];
+  const grace = createCallDisconnectGrace({
+    activeCalls: deps.activeCalls,
+    onlineUsers: deps.onlineUsers,
+    io: deps.io,
+    clearCallPair: deps.clearCallPair,
+    scheduleTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false, unref() {} };
+      scheduled.push(timer);
+      return timer;
+    },
+    cancelTimeout(timer) {
+      timer.cancelled = true;
+    },
+  });
+  deps.callDisconnectGrace = grace;
+  grace.schedule('alice', deps.activeCalls.get('alice'));
+
+  const returningSocket = makeSocket('alice');
+  registerCallHandlers(returningSocket, deps);
+  // Registering the socket alone must not cancel the server-side grace.
+  assert.equal(scheduled[0].cancelled, false);
+
+  let acknowledgement = null;
+  returningSocket.handlers.get('call_reconnect')(
+    { callId: 'explicit-resume' },
+    (result) => { acknowledgement = result; },
+  );
+
+  assert.deepEqual(acknowledgement, { ok: true });
+  assert.equal(scheduled[0].cancelled, true);
+  assert.equal(deps.activeCalls.size, 2);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_peer_reconnected' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'explicit-resume',
+  ), true);
+});
+
+test('an explicit direct-call reconnect cannot revive an expired call', () => {
+  const deps = makeDeps();
+  const returningSocket = makeSocket('alice');
+  registerCallHandlers(returningSocket, deps);
+
+  let acknowledgement = null;
+  returningSocket.handlers.get('call_reconnect')(
+    { callId: 'already-ended' },
+    (result) => { acknowledgement = result; },
+  );
+
+  assert.equal(acknowledgement?.ok, false);
+  assert.equal(returningSocket.events.at(-1).name, 'call_ended');
+  assert.equal(returningSocket.events.at(-1).payload.callId, 'already-ended');
+  assert.equal(deps.activeCalls.size, 0);
+});
+
+
+test('a direct-call timeout is not cancelled by presence alone', () => {
+  const deps = makeDeps();
+  deps.setCallPair('alice', 'bob', 'connected', 'presence-is-not-recovery', {
+    type: 'voice',
+    callerKey: 'alice',
+  });
+  const scheduled = [];
+  const grace = createCallDisconnectGrace({
+    activeCalls: deps.activeCalls,
+    onlineUsers: deps.onlineUsers,
+    io: deps.io,
+    clearCallPair: deps.clearCallPair,
+    scheduleTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false, unref() {} };
+      scheduled.push(timer);
+      return timer;
+    },
+    cancelTimeout(timer) {
+      timer.cancelled = true;
+    },
+  });
+
+  grace.schedule('alice', deps.activeCalls.get('alice'));
+  // The account has logged in again, but has not explicitly resumed the call.
+  deps.onlineUsers.set('alice', 'alice-new-login');
+  scheduled[0].callback();
+
+  assert.equal(deps.activeCalls.size, 0);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_ended' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'presence-is-not-recovery',
+  ), true);
 });

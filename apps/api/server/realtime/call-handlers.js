@@ -1,5 +1,107 @@
 // Socket.IO WebRTC signaling handlers. Call state and authorization are injected from the server.
 const RING_TIMEOUT_MS = 45_000;
+const CALL_DISCONNECT_GRACE_MS = 15_000;
+
+function createCallDisconnectGrace({
+  activeCalls,
+  onlineUsers,
+  io,
+  clearCallPair,
+  graceMs = CALL_DISCONNECT_GRACE_MS,
+  scheduleTimeout = setTimeout,
+  cancelTimeout = clearTimeout,
+}) {
+  const timers = new Map();
+
+  const emitToPeer = (peerKey, event, payload) => {
+    const socketId = onlineUsers.get(peerKey);
+    if (socketId) io.to(socketId).emit(event, payload);
+  };
+
+  const cancel = (userKey) => {
+    const key = String(userKey || '').trim().toLowerCase();
+    const entry = timers.get(key);
+    if (!entry) return false;
+    cancelTimeout(entry.timer);
+    timers.delete(key);
+    return true;
+  };
+
+  const cancelPair = (userKey, peerKey = activeCalls.get(userKey)?.peerKey) => {
+    cancel(userKey);
+    if (peerKey) cancel(peerKey);
+  };
+
+  const schedule = (userKey, activeCall) => {
+    const key = String(userKey || '').trim().toLowerCase();
+    const peerKey = String(activeCall?.peerKey || '').trim().toLowerCase();
+    const callId = String(activeCall?.callId || '').trim();
+    if (!key || !peerKey || !callId || activeCall?.status !== 'connected') {
+      return false;
+    }
+
+    cancel(key);
+    emitToPeer(peerKey, 'call_peer_reconnecting', {
+      callId,
+      peer: key,
+      reconnectTimeoutMs: graceMs,
+    });
+
+    const timer = scheduleTimeout(() => {
+      const pending = timers.get(key);
+      if (!pending || pending.callId !== callId) return;
+      timers.delete(key);
+
+      const current = activeCalls.get(key);
+      // Only an explicit call_reconnect from the active call screen may
+      // cancel this timer. Presence/login by itself must not keep a ghost call.
+      if (!current ||
+          current.callId !== callId ||
+          current.status !== 'connected') {
+        return;
+      }
+
+      const currentPeerKey = current.peerKey;
+      cancel(currentPeerKey);
+      clearCallPair(key);
+      emitToPeer(currentPeerKey, 'call_ended', {
+        from: key,
+        callId,
+        reason: 'Connection lost',
+      });
+    }, graceMs);
+
+    timer?.unref?.();
+    timers.set(key, { timer, callId, peerKey });
+    return true;
+  };
+
+  const resume = (userKey) => {
+    const key = String(userKey || '').trim().toLowerCase();
+    const pending = timers.get(key);
+    if (!pending) return false;
+    cancel(key);
+    const active = activeCalls.get(key);
+    if (active && active.callId === pending.callId) {
+      emitToPeer(active.peerKey, 'call_peer_reconnected', {
+        callId: pending.callId,
+        peer: key,
+      });
+    }
+    return true;
+  };
+
+  return {
+    schedule,
+    cancel,
+    cancelPair,
+    resume,
+    get pendingCount() {
+      return timers.size;
+    },
+  };
+}
+
 const ringingTimers = new Map();
 function clearRingingTimer(callId) {
   const timer = ringingTimers.get(callId);
@@ -33,6 +135,7 @@ function registerCallHandlers(socket, deps) {
     normalizeName,
     onlineUsers,
     activeCalls,
+    callDisconnectGrace,
     isUserInGroupCall,
     setCallPair,
     clearCallPair,
@@ -73,6 +176,25 @@ function registerCallHandlers(socket, deps) {
     timer.unref?.();
     ringingTimers.set(callId, timer);
   }
+
+  socket.on("call_reconnect", (payload, ack) => {
+    const userKey = socket.data.userKey;
+    const callId = toDisplayName(payload?.callId).slice(0, 128);
+    const active = userKey ? activeCalls.get(userKey) : null;
+    if (!userKey || !callId || onlineUsers.get(userKey) !== socket.id || !active ||
+        active.status !== "connected" ||
+        active.callId !== callId) {
+      const result = { ok: false, message: "This call has already ended." };
+      if (callId) socket.emit("call_ended", {
+        callId,
+        reason: result.message,
+      });
+      if (typeof ack === "function") ack(result);
+      return;
+    }
+    callDisconnectGrace?.resume(userKey);
+    if (typeof ack === "function") ack({ ok: true });
+  });
 
   socket.on("call_start", (payload) => {
     const userKey = socket.data.userKey;
@@ -361,4 +483,4 @@ function registerCallHandlers(socket, deps) {
 
 }
 
-module.exports = { registerCallHandlers, cancelCallForUser };
+module.exports = { CALL_DISCONNECT_GRACE_MS, createCallDisconnectGrace, registerCallHandlers, cancelCallForUser };
