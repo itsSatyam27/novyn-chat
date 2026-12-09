@@ -210,8 +210,6 @@ void main() {
     expect(find.byKey(const ValueKey('last-played-tictactoe')), findsNothing);
     expect(tester.takeException(), isNull);
   });
-}
-
 
   testWidgets('unknown last-played preference is ignored safely', (tester) async {
     SharedPreferences.setMockInitialValues({'games_last_played_v1': 'unknown-game'});
@@ -227,3 +225,4 @@ void main() {
     expect(find.text('Tic-Tac-Toe'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
