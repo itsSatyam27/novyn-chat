@@ -173,8 +173,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       final username = data['participant']?.toString().trim() ?? '';
       if (username.isEmpty || username.toLowerCase() == _meKey) return;
       final key = username.toLowerCase();
-      _reconnectingPeers.add(key);
-      _connectedPeers.remove(key);
+      final changed = _reconnectingPeers.add(key);
+      final removedConnected = _connectedPeers.remove(key);
+      if ((changed || removedConnected) && mounted) setState(() {});
       _syncReconnectState();
     };
     _socket.onGroupCallParticipantReconnectedCallback = (data) {
@@ -442,8 +443,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         iceState == RTCIceConnectionState.RTCIceConnectionStateConnected ||
         iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted;
     final connected = connectionConnected && iceConnected;
+    final wasConnectedBefore = _hasConnectedPeer;
+    final wasPeerConnected = _connectedPeers.contains(key);
+    final wasPeerReconnecting = _reconnectingPeers.contains(key);
     if (connected) {
-      final wasConnectedBefore = _hasConnectedPeer;
       _reconnectingPeers.remove(key);
       _connectedPeers.add(key);
       _hasConnectedPeer = true;
@@ -462,6 +465,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         _connectedPeers.remove(key);
         _reconnectingPeers.add(key);
       }
+    }
+    if (mounted &&
+        (wasPeerConnected != _connectedPeers.contains(key) ||
+            wasPeerReconnecting != _reconnectingPeers.contains(key))) {
+      setState(() {});
     }
     _syncReconnectState();
   }
