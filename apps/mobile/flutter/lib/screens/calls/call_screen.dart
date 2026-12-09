@@ -77,6 +77,7 @@ class _CallScreenState extends State<CallScreen>
   late Future<void> _webrtcInit;
   Timer? _callTimeoutTimer;
   Timer? _reconnectGraceTimer;
+  StreamSubscription<void>? _socketAuthenticatedSubscription;
   bool _hasEstablishedWebRTCConnection = false;
   bool _isReconnecting = false;
   late String _callId;
@@ -173,6 +174,15 @@ class _CallScreenState extends State<CallScreen>
     });
     unawaited(CallPlatformService.setCallActive(true));
     _callId = widget.callId ?? '';
+    _socketAuthenticatedSubscription =
+        context.read<SocketService>().authenticatedEvents.listen((_) {
+      if (!mounted ||
+          _state != CallState.connected ||
+          !_hasEstablishedWebRTCConnection ||
+          !_isWebRTCConnectionHealthy) return;
+      context.read<SocketService>().resumeCall(_callId);
+      _recoverCallConnection();
+    });
     _webrtcInit = _initWebRTC();
     _listenToAudioRoutes();
     _playRingtone();
@@ -937,7 +947,12 @@ class _CallScreenState extends State<CallScreen>
   }
 
   void _recoverCallConnection() {
-    if (!mounted || !_isReconnecting) return;
+    final socket = context.read<SocketService>();
+    if (!mounted ||
+        !_isReconnecting ||
+        !socket.isConnected ||
+        !socket.isAuthenticated) return;
+    socket.resumeCall(_callId);
     _reconnectGraceTimer?.cancel();
     _reconnectGraceTimer = null;
     setState(() => _isReconnecting = false);
@@ -1377,6 +1392,7 @@ class _CallScreenState extends State<CallScreen>
     _timer?.cancel();
     _callTimeoutTimer?.cancel();
     _reconnectGraceTimer?.cancel();
+    _socketAuthenticatedSubscription?.cancel();
     _webrtc.removeListener(_handleWebRTCConnectionChanged);
     _pulseCtrl.dispose();
     _audioPlayer.dispose();
