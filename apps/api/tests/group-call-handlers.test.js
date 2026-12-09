@@ -594,8 +594,14 @@ test('group participants get a 15-second reconnect grace and can rejoin', () => 
   fixture.onlineUsers.set('alice', resumedSocket.id);
   registerGroupCallHandlers(resumedSocket, fixture);
 
-  assert.equal(timer.cancelled, true);
+  // A new authenticated socket alone must not restore a stale call.
+  assert.equal(timer.cancelled, false);
   assert.equal(session.participants.has('alice'), true);
+  const resumed = invoke(resumedSocket, 'group_call_reconnect', {
+    groupCallId: promoted.groupCallId,
+  });
+  assert.equal(resumed.ok, true);
+  assert.equal(timer.cancelled, true);
   assert.equal(
     resumedSocket.events.some((entry) =>
       entry.name === 'group_call_resumed' &&
