@@ -25,7 +25,7 @@ class AppLockScreen extends StatefulWidget {
 
 class _AppLockScreenState extends State<AppLockScreen> {
   static const int _pinLength = 4;
-  static const double _keyGap = 12;
+  static const double _keyGap = 10;
 
   String _inputPin = '';
   String? _errorMessage;
@@ -330,7 +330,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     .clamp(280.0, 440.0)
                     .toDouble();
                 final keyDiameter = ((contentWidth - (_keyGap * 2)) / 3)
-                    .clamp(58.0, 72.0)
+                    .clamp(52.0, 60.0)
                     .toDouble();
 
                 return SingleChildScrollView(
@@ -338,18 +338,18 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: constraints.maxHeight),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                       child: SizedBox(
                         width: double.infinity,
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Column(
                               children: [
                                 Container(
-                                  width: 64,
-                                  height: 64,
+                                  width: 56,
+                                  height: 56,
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       begin: Alignment.topLeft,
@@ -363,7 +363,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                         )!,
                                       ],
                                     ),
-                                    borderRadius: BorderRadius.circular(20),
+                                    borderRadius: BorderRadius.circular(18),
                                     boxShadow: [
                                       BoxShadow(
                                         color: accent.withValues(alpha: 0.18),
@@ -375,22 +375,22 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                   child: const Icon(
                                     Icons.lock_outline_rounded,
                                     color: Colors.white,
-                                    size: 30,
+                                    size: 27,
                                   ),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 12),
                                 Text(
                                   'Enter secure PIN',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: 'PlusJakartaSans',
-                                    fontSize: 20,
+                                    fontSize: 19,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.5,
                                     color: ink,
                                   ),
                                 ),
-                                const SizedBox(height: 18),
+                                const SizedBox(height: 16),
                                 _buildPinSlots(
                                   accent: accent,
                                   error: error,
@@ -410,6 +410,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                 ],
                               ],
                             ),
+                            SizedBox(height: constraints.maxHeight < 680 ? 20 : 40),
                             Column(
                               children: [
                                 SizedBox(
@@ -425,18 +426,18 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                     ink: ink,
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 4),
                                 TextButton(
                                   onPressed: _recovering ? null : _forgotPin,
                                   style: TextButton.styleFrom(
                                     foregroundColor: accent,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
-                                      vertical: 8,
+                                      vertical: 6,
                                     ),
                                     textStyle: const TextStyle(
                                       fontFamily: 'PlusJakartaSans',
-                                      fontSize: 14,
+                                      fontSize: 13,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -670,14 +671,14 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   : null,
             ),
             child: isBiometric
-                ? Icon(Icons.fingerprint_rounded, color: accent, size: 28)
+                ? Icon(Icons.fingerprint_rounded, color: accent, size: 25)
                 : isBackspace
-                    ? Icon(Icons.backspace_outlined, color: ink, size: 21)
+                    ? Icon(Icons.backspace_outlined, color: ink, size: 19)
                     : Text(
                         value,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 21,
+                          fontSize: 19,
                           fontWeight: FontWeight.w800,
                           color: ink,
                         ),
