@@ -180,8 +180,9 @@ class _CallScreenState extends State<CallScreen>
           _state != CallState.connected ||
           !_hasEstablishedWebRTCConnection ||
           !_isWebRTCConnectionHealthy) return;
-      context.read<SocketService>().resumeCall(_callId);
-      _recoverCallConnection();
+      final socket = context.read<SocketService>();
+      socket.resumeCall(_callId);
+      if (_isReconnecting) _recoverCallConnection();
     });
     _webrtcInit = _initWebRTC();
     _listenToAudioRoutes();
@@ -908,7 +909,11 @@ class _CallScreenState extends State<CallScreen>
         _webrtcDisposedForGroup) return;
     if (_isWebRTCConnectionHealthy) {
       _hasEstablishedWebRTCConnection = true;
-      _recoverCallConnection();
+      final socket = context.read<SocketService>();
+      if (_isReconnecting && socket.isConnected && socket.isAuthenticated) {
+        socket.resumeCall(_callId);
+        _recoverCallConnection();
+      }
       return;
     }
     if (!_hasEstablishedWebRTCConnection) return;
@@ -952,7 +957,6 @@ class _CallScreenState extends State<CallScreen>
         !_isReconnecting ||
         !socket.isConnected ||
         !socket.isAuthenticated) return;
-    socket.resumeCall(_callId);
     _reconnectGraceTimer?.cancel();
     _reconnectGraceTimer = null;
     setState(() => _isReconnecting = false);
