@@ -13257,6 +13257,25 @@ io.on("connection", (socket) => {
       // login can now register without this stale disconnect deleting it later.
       onlineUsers.delete(userKey);
 
+      // Notify the active call immediately; the remaining work in this
+      // disconnect handler may await game persistence or other services.
+      const activeCall = activeCalls.get(userKey);
+      if (activeCall?.status === "connected") {
+        callDisconnectGrace.schedule(userKey, activeCall);
+      } else if (activeCall?.status !== "ringing") {
+        const callPeerKey = clearCallPair(userKey);
+        if (callPeerKey) {
+          const peerSocketId = onlineUsers.get(callPeerKey);
+          if (peerSocketId) {
+            io.to(peerSocketId).emit("call_ended", {
+              from: users.get(userKey)?.username || userKey,
+              callId: activeCall?.callId,
+              reason: "Connection lost",
+            });
+          }
+        }
+      }
+
       // Keep Raja Mantri rooms alive while disconnected players are auto-controlled.
       for (const [sessionId, entry] of rajaMantriSessions) {
         const connection = setRajaMantriPlayerConnected(entry.game, userKey, false);
@@ -13321,26 +13340,6 @@ io.on("connection", (socket) => {
         }
 
         user.lastSeenAt = nowIso();
-      }
-
-      const activeCall = activeCalls.get(userKey);
-      // Keep ringing pairs alive until their server-owned 45-second timeout.
-      // Connected calls get a short reconnect window so ICE can recover after
-      // an app restart, network handoff, or a temporarily lost socket.
-      if (activeCall?.status === "connected") {
-        callDisconnectGrace.schedule(userKey, activeCall);
-      } else if (activeCall?.status !== "ringing") {
-        const callPeerKey = clearCallPair(userKey);
-        if (callPeerKey) {
-          const peerSocketId = onlineUsers.get(callPeerKey);
-          if (peerSocketId) {
-            io.to(peerSocketId).emit("call_ended", {
-              from: user?.username || userKey,
-              callId: activeCall?.callId,
-              reason: "Connection lost",
-            });
-          }
-        }
       }
 
       // Start the reconnect grace timer only after presence is removed, so the
