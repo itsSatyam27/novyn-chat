@@ -9,6 +9,7 @@ function makeSocket(userKey) {
   const handlers = new Map();
   const events = [];
   return {
+    id: userKey + '-socket',
     data: { userKey },
     handlers,
     events,
