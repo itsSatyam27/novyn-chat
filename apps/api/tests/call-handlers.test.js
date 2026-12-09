@@ -295,7 +295,7 @@ test('connected direct calls get a 15-second reconnect grace before ending', () 
     event.payload.callId === 'reconnect-call',
   ), true);
 
-  deps.onlineUsers.delete('alice');
+  deps.onlineUsers.set('alice', 'alice-relogged-without-call-screen');
   assert.equal(deps.activeCalls.size, 2, 'the pair remains reserved during recovery');
   scheduled[0].callback();
 
@@ -409,4 +409,40 @@ test('an explicit direct-call reconnect cannot revive an expired call', () => {
   assert.equal(returningSocket.events.at(-1).name, 'call_ended');
   assert.equal(returningSocket.events.at(-1).payload.callId, 'already-ended');
   assert.equal(deps.activeCalls.size, 0);
+});
+
+
+test('a direct-call timeout is not cancelled by presence alone', () => {
+  const deps = makeDeps();
+  deps.setCallPair('alice', 'bob', 'connected', 'presence-is-not-recovery', {
+    type: 'voice',
+    callerKey: 'alice',
+  });
+  const scheduled = [];
+  const grace = createCallDisconnectGrace({
+    activeCalls: deps.activeCalls,
+    onlineUsers: deps.onlineUsers,
+    io: deps.io,
+    clearCallPair: deps.clearCallPair,
+    scheduleTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false, unref() {} };
+      scheduled.push(timer);
+      return timer;
+    },
+    cancelTimeout(timer) {
+      timer.cancelled = true;
+    },
+  });
+
+  grace.schedule('alice', deps.activeCalls.get('alice'));
+  // The account has logged in again, but has not explicitly resumed the call.
+  deps.onlineUsers.set('alice', 'alice-new-login');
+  scheduled[0].callback();
+
+  assert.equal(deps.activeCalls.size, 0);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_ended' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'presence-is-not-recovery',
+  ), true);
 });
