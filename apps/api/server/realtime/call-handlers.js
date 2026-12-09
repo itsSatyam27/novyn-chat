@@ -134,6 +134,7 @@ function registerCallHandlers(socket, deps) {
     normalizeName,
     onlineUsers,
     activeCalls,
+    callDisconnectGrace,
     isUserInGroupCall,
     setCallPair,
     clearCallPair,
@@ -174,6 +175,25 @@ function registerCallHandlers(socket, deps) {
     timer.unref?.();
     ringingTimers.set(callId, timer);
   }
+
+  socket.on("call_reconnect", (payload, ack) => {
+    const userKey = socket.data.userKey;
+    const callId = toDisplayName(payload?.callId).slice(0, 128);
+    const active = userKey ? activeCalls.get(userKey) : null;
+    if (!userKey || !callId || !active ||
+        active.status !== "connected" ||
+        active.callId !== callId) {
+      const result = { ok: false, message: "This call has already ended." };
+      if (callId) socket.emit("call_ended", {
+        callId,
+        reason: result.message,
+      });
+      if (typeof ack === "function") ack(result);
+      return;
+    }
+    callDisconnectGrace?.resume(userKey);
+    if (typeof ack === "function") ack({ ok: true });
+  });
 
   socket.on("call_start", (payload) => {
     const userKey = socket.data.userKey;
