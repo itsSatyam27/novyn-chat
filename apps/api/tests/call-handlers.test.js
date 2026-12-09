@@ -347,3 +347,66 @@ test('a direct call reconnect cancels the grace timeout and notifies the peer', 
     event.name === 'call_ended' && event.payload.callId === 'reconnect-resume',
   ), false);
 });
+
+
+test('only an active authenticated call screen can cancel direct-call reconnect grace', () => {
+  const deps = makeDeps();
+  deps.setCallPair('alice', 'bob', 'connected', 'explicit-resume', {
+    type: 'video',
+    callerKey: 'alice',
+  });
+  const scheduled = [];
+  const grace = createCallDisconnectGrace({
+    activeCalls: deps.activeCalls,
+    onlineUsers: deps.onlineUsers,
+    io: deps.io,
+    clearCallPair: deps.clearCallPair,
+    scheduleTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false, unref() {} };
+      scheduled.push(timer);
+      return timer;
+    },
+    cancelTimeout(timer) {
+      timer.cancelled = true;
+    },
+  });
+  deps.callDisconnectGrace = grace;
+  grace.schedule('alice', deps.activeCalls.get('alice'));
+
+  const returningSocket = makeSocket('alice');
+  registerCallHandlers(returningSocket, deps);
+  // Registering the socket alone must not cancel the server-side grace.
+  assert.equal(scheduled[0].cancelled, false);
+
+  let acknowledgement = null;
+  returningSocket.handlers.get('call_reconnect')(
+    { callId: 'explicit-resume' },
+    (result) => { acknowledgement = result; },
+  );
+
+  assert.deepEqual(acknowledgement, { ok: true });
+  assert.equal(scheduled[0].cancelled, true);
+  assert.equal(deps.activeCalls.size, 2);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_peer_reconnected' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'explicit-resume',
+  ), true);
+});
+
+test('an explicit direct-call reconnect cannot revive an expired call', () => {
+  const deps = makeDeps();
+  const returningSocket = makeSocket('alice');
+  registerCallHandlers(returningSocket, deps);
+
+  let acknowledgement = null;
+  returningSocket.handlers.get('call_reconnect')(
+    { callId: 'already-ended' },
+    (result) => { acknowledgement = result; },
+  );
+
+  assert.equal(acknowledgement?.ok, false);
+  assert.equal(returningSocket.events.at(-1).name, 'call_ended');
+  assert.equal(returningSocket.events.at(-1).payload.callId, 'already-ended');
+  assert.equal(deps.activeCalls.size, 0);
+});
