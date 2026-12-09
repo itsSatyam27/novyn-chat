@@ -179,9 +179,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     };
     _socket.onGroupCallParticipantReconnectedCallback = (data) {
       if (!_matchesCall(data) || !mounted) return;
-      final username = data['participant']?.toString().trim() ?? '';
-      if (username.isEmpty) return;
-      _reconnectingPeers.remove(username.toLowerCase());
+      // A socket reconnect does not prove that media is flowing again.
+      // Keep the indicator until this peer's ICE connection is healthy.
       _syncReconnectState();
     };
     _socket.onGroupCallResumedCallback = (data) {
@@ -1184,6 +1183,36 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
             fit: StackFit.expand,
             children: [
               Container(color: const Color(0xFF25283A), child: video),
+              if (!isMe && _reconnectingPeers.contains(key))
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xE817192B),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 10,
+                          height: 10,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.6,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'Reconnecting',
+                          style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Positioned(
                 left: compact ? 7 : 10,
                 right: compact ? 7 : 10,
