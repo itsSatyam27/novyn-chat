@@ -53,10 +53,11 @@ function createCallDisconnectGrace({
       timers.delete(key);
 
       const current = activeCalls.get(key);
+      // Only an explicit call_reconnect from the active call screen may
+      // cancel this timer. Presence/login by itself must not keep a ghost call.
       if (!current ||
           current.callId !== callId ||
-          current.status !== 'connected' ||
-          onlineUsers.has(key)) {
+          current.status !== 'connected') {
         return;
       }
 
