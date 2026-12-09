@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { registerCallHandlers } = require('../server/realtime/call-handlers');
+const {
+  createCallDisconnectGrace,
+  registerCallHandlers,
+} = require('../server/realtime/call-handlers');
 
 function makeSocket(userKey) {
   const handlers = new Map();
@@ -259,4 +262,88 @@ test('screen-share state and WebRTC presentation signals reach the peer', () => 
     streamId: null,
     replacesVideoTrack: false,
   });
+});
+
+
+test('connected direct calls get a 15-second reconnect grace before ending', () => {
+  const deps = makeDeps();
+  deps.setCallPair('alice', 'bob', 'connected', 'reconnect-call', {
+    type: 'video',
+    callerKey: 'alice',
+  });
+  const scheduled = [];
+  const grace = createCallDisconnectGrace({
+    activeCalls: deps.activeCalls,
+    onlineUsers: deps.onlineUsers,
+    io: deps.io,
+    clearCallPair: deps.clearCallPair,
+    scheduleTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false, unref() {} };
+      scheduled.push(timer);
+      return timer;
+    },
+    cancelTimeout(timer) {
+      timer.cancelled = true;
+    },
+  });
+
+  assert.equal(grace.schedule('alice', deps.activeCalls.get('alice')), true);
+  assert.equal(scheduled[0].delay, 15_000);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_peer_reconnecting' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'reconnect-call',
+  ), true);
+
+  deps.onlineUsers.delete('alice');
+  assert.equal(deps.activeCalls.size, 2, 'the pair remains reserved during recovery');
+  scheduled[0].callback();
+
+  assert.equal(deps.activeCalls.size, 0);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_ended' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'reconnect-call' &&
+    event.payload.reason === 'Connection lost',
+  ), true);
+});
+
+test('a direct call reconnect cancels the grace timeout and notifies the peer', () => {
+  const deps = makeDeps();
+  deps.setCallPair('alice', 'bob', 'connected', 'reconnect-resume', {
+    type: 'voice',
+    callerKey: 'alice',
+  });
+  const scheduled = [];
+  const grace = createCallDisconnectGrace({
+    activeCalls: deps.activeCalls,
+    onlineUsers: deps.onlineUsers,
+    io: deps.io,
+    clearCallPair: deps.clearCallPair,
+    scheduleTimeout(callback, delay) {
+      const timer = { callback, delay, cancelled: false, unref() {} };
+      scheduled.push(timer);
+      return timer;
+    },
+    cancelTimeout(timer) {
+      timer.cancelled = true;
+    },
+  });
+
+  grace.schedule('alice', deps.activeCalls.get('alice'));
+  deps.onlineUsers.set('alice', 'alice-reconnected');
+  assert.equal(grace.resume('alice'), true);
+  assert.equal(scheduled[0].cancelled, true);
+  assert.equal(deps.activeCalls.size, 2);
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_peer_reconnected' &&
+    event.socketId === 'bob-socket' &&
+    event.payload.callId === 'reconnect-resume',
+  ), true);
+
+  scheduled[0].callback();
+  assert.equal(deps.activeCalls.size, 2, 'a stale timeout cannot end a recovered call');
+  assert.equal(deps.delivered.some((event) =>
+    event.name === 'call_ended' && event.payload.callId === 'reconnect-resume',
+  ), false);
 });
