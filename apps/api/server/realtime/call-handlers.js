@@ -181,7 +181,7 @@ function registerCallHandlers(socket, deps) {
     const userKey = socket.data.userKey;
     const callId = toDisplayName(payload?.callId).slice(0, 128);
     const active = userKey ? activeCalls.get(userKey) : null;
-    if (!userKey || !callId || !active ||
+    if (!userKey || !callId || onlineUsers.get(userKey) !== socket.id || !active ||
         active.status !== "connected" ||
         active.callId !== callId) {
       const result = { ok: false, message: "This call has already ended." };
