@@ -632,7 +632,8 @@ test('a group participant is removed when the 15-second reconnect grace expires'
 
   fixture.sockets.get('alice').handlers.get('disconnect')();
   const timer = fixture.scheduledDisconnects[0];
-  fixture.onlineUsers.delete('alice');
+  // The account can be online again without rejoining the active call screen.
+  fixture.onlineUsers.set('alice', 'alice-relogged-without-call-screen');
   timer.callback();
 
   assert.equal(session.participants.has('alice'), false);
