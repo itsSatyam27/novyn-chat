@@ -241,7 +241,8 @@ function registerGroupCallHandlers(socket, deps) {
     if (existing) clearDisconnectTimeout(existing);
     const timer = scheduleDisconnectTimeout(() => {
       if (registry.sessions.get(session.groupCallId) !== session ||
-          !session.participants.has(participantKey)) return;
+          !session.participants.has(participantKey) ||
+          session.disconnectTimers.get(participantKey) !== timer) return;
       session.disconnectTimers.delete(participantKey);
       // Logging in again is not enough; only group_call_reconnect from the
       // live call screen cancels this grace timer.
