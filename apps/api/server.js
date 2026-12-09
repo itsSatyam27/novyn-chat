@@ -17,7 +17,11 @@ const { createSocketAuthMiddleware } = require("./server/realtime/socket-auth");
 const { isAllowedSocketOrigin } = require("./server/security/origins");
 const { mediaNames, canReadMedia } = require("./server/security/media-access");
 const { registerMessageMutationHandlers } = require("./server/realtime/message-mutations");
-const { registerCallHandlers, cancelCallForUser } = require("./server/realtime/call-handlers");
+const {
+  registerCallHandlers,
+  cancelCallForUser,
+  createCallDisconnectGrace,
+} = require("./server/realtime/call-handlers");
 const { createGroupCallRegistry, registerGroupCallHandlers } = require("./server/realtime/group-call-handlers");
 const groupCallRegistry = createGroupCallRegistry();
 const { applyGameMove, createGameChallenge } = require("./server/realtime/game-rules");
@@ -4993,6 +4997,7 @@ function deliverGroupMessage(params = {}) {
 }
 
 function setCallPair(userKey, peerKey, status, callId, metadata = {}) {
+  callDisconnectGrace?.cancelPair(userKey, peerKey);
   const previous = activeCalls.get(userKey) || {};
   const details = { ...previous, ...metadata };
   activeCalls.set(userKey, { ...details, peerKey, status, callId });
@@ -5003,10 +5008,18 @@ function clearCallPair(userKey) {
   const state = activeCalls.get(userKey);
   if (!state) return null;
   const peerKey = state.peerKey;
+  callDisconnectGrace?.cancelPair(userKey, peerKey);
   activeCalls.delete(userKey);
   if (peerKey) activeCalls.delete(peerKey);
   return peerKey;
 }
+
+const callDisconnectGrace = createCallDisconnectGrace({
+  activeCalls,
+  onlineUsers,
+  io,
+  clearCallPair,
+});
 
 function applyUsernameChange(userKey, newUsername) {
   const oldKey = normalizeName(userKey);
@@ -6461,6 +6474,9 @@ function finalizeSocketAuthentication(socket, user) {
 
   const previousSocketId = onlineUsers.get(userKey);
   onlineUsers.set(userKey, socket.id);
+  // Keep a live one-to-one call when the user reconnects inside the grace
+  // window; the WebRTC peers can then complete their ICE restart.
+  callDisconnectGrace.resume(userKey);
 
   // Rejoining users resume their human turns in any active Raja Mantri room.
   for (const [sessionId, entry] of rajaMantriSessions) {
@@ -13309,8 +13325,11 @@ io.on("connection", (socket) => {
 
       const activeCall = activeCalls.get(userKey);
       // Keep ringing pairs alive until their server-owned 45-second timeout.
-      // This lets the timeout replace a stale incoming-call alert with "Missed call".
-      if (activeCall?.status !== "ringing") {
+      // Connected calls get a short reconnect window so ICE can recover after
+      // an app restart, network handoff, or a temporarily lost socket.
+      if (activeCall?.status === "connected") {
+        callDisconnectGrace.schedule(userKey, activeCall);
+      } else if (activeCall?.status !== "ringing") {
         const callPeerKey = clearCallPair(userKey);
         if (callPeerKey) {
           const peerSocketId = onlineUsers.get(callPeerKey);
