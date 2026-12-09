@@ -443,9 +443,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted;
     final connected = connectionConnected && iceConnected;
     if (connected) {
+      final wasConnectedBefore = _hasConnectedPeer;
       _reconnectingPeers.remove(key);
       _connectedPeers.add(key);
       _hasConnectedPeer = true;
+      if (!wasConnectedBefore) _startTimer();
     } else {
       final disconnected =
           peer.connectionState ==
