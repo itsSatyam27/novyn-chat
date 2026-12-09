@@ -581,7 +581,8 @@ class _CallScreenState extends State<CallScreen>
     };
     socket.onCallPeerReconnectedCallback = (data) {
       if (!mounted || data['callId']?.toString() != _callId) return;
-      _handleWebRTCConnectionChanged();
+      // Presence recovery is not media recovery. Keep the reconnect state
+      // until the WebRTC/ICE connection itself reports healthy.
     };
 
     socket.onGroupCallPromotedCallback = (data) {
@@ -796,6 +797,7 @@ class _CallScreenState extends State<CallScreen>
         webrtc: _webrtc,
         seconds: _seconds,
         state: _state,
+        reconnecting: _isReconnecting,
         muted: _muted,
         speakerOn: _speakerOn,
         cameraOff: _cameraOff,
@@ -1503,7 +1505,9 @@ class _CallScreenState extends State<CallScreen>
                       ValueListenableBuilder<int>(
                         valueListenable: _seconds,
                         builder: (_, value, __) => Text(
-                          _state == CallState.connected ? _formatDuration(value) : _statusText(value),
+                          _state == CallState.connected
+                              ? (_isReconnecting ? 'Reconnecting…' : _formatDuration(value))
+                              : _statusText(value),
                           style: const TextStyle(color: Colors.white70, fontSize: 11),
                         ),
                       ),
@@ -2992,6 +2996,7 @@ class _CallMiniWindow extends StatefulWidget {
     required this.webrtc,
     required this.seconds,
     required this.state,
+    required this.reconnecting,
     required this.muted,
     required this.speakerOn,
     required this.cameraOff,
@@ -3007,6 +3012,7 @@ class _CallMiniWindow extends StatefulWidget {
   final WebRTCService webrtc;
   final ValueListenable<int> seconds;
   final CallState state;
+  final bool reconnecting;
   final bool muted;
   final bool speakerOn;
   final bool cameraOff;
@@ -3383,7 +3389,9 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
       return ValueListenableBuilder<int>(
         valueListenable: widget.seconds,
         builder: (_, seconds, __) => Text(
-          widget.state == CallState.connected ? _format(seconds) : '00:00',
+          widget.state == CallState.connected
+              ? (widget.reconnecting ? 'Reconnecting…' : _format(seconds))
+              : '00:00',
           style: textStyle,
         ),
       );
@@ -3391,7 +3399,9 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
     return ValueListenableBuilder<int>(
       valueListenable: widget.seconds,
       builder: (_, seconds, __) => Text(
-        widget.state == CallState.connected ? _format(seconds) : 'Calling…',
+        widget.state == CallState.connected
+            ? (widget.reconnecting ? 'Reconnecting…' : _format(seconds))
+            : 'Calling…',
         maxLines: 1,
         style: textStyle,
       ),
