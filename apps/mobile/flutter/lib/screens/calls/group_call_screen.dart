@@ -524,6 +524,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _reconnectGraceTimer = Timer(_reconnectGracePeriod, () {
       if (!mounted || _ended || _leaving || !_isReconnecting ||
           _hasHealthyRemotePeer) return;
+      // Remove this still-authenticated participant from the server session
+      // before releasing local media. The server grace timer is a fallback
+      // when the transport itself is unavailable.
+      unawaited(_socket.leaveGroupCall(widget.groupCallId));
       unawaited(_finishFromServer(
         'Connection lost. Group call ended after 15 seconds.',
       ));
