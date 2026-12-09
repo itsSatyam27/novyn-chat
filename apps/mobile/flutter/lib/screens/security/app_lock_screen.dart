@@ -399,7 +399,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                           isDark: isDark,
                         ),
                       ],
-                      SizedBox(height: message == null ? 38 : 22),
+                      SizedBox(height: message == null ? 52 : 36),
                       SizedBox(
                         width: contentWidth,
                         child: _buildNumPad(
