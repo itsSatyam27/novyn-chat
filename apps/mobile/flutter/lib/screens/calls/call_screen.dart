@@ -76,6 +76,9 @@ class _CallScreenState extends State<CallScreen>
   late final WebRTCService _webrtc;
   late Future<void> _webrtcInit;
   Timer? _callTimeoutTimer;
+  Timer? _reconnectGraceTimer;
+  bool _hasEstablishedWebRTCConnection = false;
+  bool _isReconnecting = false;
   late String _callId;
   bool _hasLoggedCall = false;
   bool _isMinimized = false;
@@ -142,6 +145,7 @@ class _CallScreenState extends State<CallScreen>
     };
     _webrtc.onNetworkRecovered = () {
       if (mounted) {
+        _handleWebRTCConnectionChanged();
         SystemSound.play(SystemSoundType.alert);
         context.showNovynAlert(
           const SnackBar(content: Text('Call reconnected'), duration: Duration(seconds: 2)),
@@ -161,6 +165,7 @@ class _CallScreenState extends State<CallScreen>
       );
       _refreshMiniOverlay();
     };
+    _webrtc.addListener(_handleWebRTCConnectionChanged);
     CallPlatformService.setPipListener((inPip) {
       if (!mounted) return;
       setState(() => _isSystemPip = inPip);
@@ -568,6 +573,17 @@ class _CallScreenState extends State<CallScreen>
   void _listenToCallEvents() {
     final socket = context.read<SocketService>();
 
+    socket.onCallPeerReconnectingCallback = (data) {
+      if (!mounted ||
+          data['callId']?.toString() != _callId ||
+          _state != CallState.connected) return;
+      _beginCallReconnect();
+    };
+    socket.onCallPeerReconnectedCallback = (data) {
+      if (!mounted || data['callId']?.toString() != _callId) return;
+      _handleWebRTCConnectionChanged();
+    };
+
     socket.onGroupCallPromotedCallback = (data) {
       if (!mounted || _state != CallState.connected ||
           data['callId']?.toString() != _callId) return;
@@ -588,6 +604,7 @@ class _CallScreenState extends State<CallScreen>
       _refreshMiniOverlay();
       _pulseCtrl.stop();
       _startTimer();
+      _handleWebRTCConnectionChanged();
       if (_videoUpgradeQueued) {
         _videoUpgradeQueued = false;
         _requestVideoUpgrade();
@@ -731,6 +748,48 @@ class _CallScreenState extends State<CallScreen>
     });
   }
 
+  Widget _buildReconnectBanner() {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xE817192B),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withValues(alpha: .16)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .2),
+              blurRadius: 16,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 15,
+              height: 15,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+            ),
+            SizedBox(width: 9),
+            Text(
+              'Reconnecting…',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMiniCallWindow() => _CallMiniWindow(
         peer: widget.peer,
         isVideo: _isVideo,
@@ -820,12 +879,96 @@ class _CallScreenState extends State<CallScreen>
     });
   }
 
+  bool get _isWebRTCConnectionHealthy {
+    final connected = _webrtc.connectionState ==
+        RTCPeerConnectionState.RTCPeerConnectionStateConnected;
+    final iceState = _webrtc.iceConnectionState;
+    final iceConnected =
+        iceState == RTCIceConnectionState.RTCIceConnectionStateConnected ||
+        iceState == RTCIceConnectionState.RTCIceConnectionStateCompleted;
+    return connected && iceConnected;
+  }
+
+  void _handleWebRTCConnectionChanged() {
+    if (!mounted ||
+        _state != CallState.connected ||
+        _groupTransitioning ||
+        _webrtcDisposedForGroup) return;
+    if (_isWebRTCConnectionHealthy) {
+      _hasEstablishedWebRTCConnection = true;
+      _recoverCallConnection();
+      return;
+    }
+    if (!_hasEstablishedWebRTCConnection) return;
+
+    final connectionState = _webrtc.connectionState;
+    final iceState = _webrtc.iceConnectionState;
+    final disconnected =
+        connectionState ==
+            RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
+        connectionState ==
+            RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+        connectionState ==
+            RTCPeerConnectionState.RTCPeerConnectionStateClosed ||
+        iceState == RTCIceConnectionState.RTCIceConnectionStateDisconnected ||
+        iceState == RTCIceConnectionState.RTCIceConnectionStateFailed;
+    if (disconnected) _beginCallReconnect();
+  }
+
+  void _beginCallReconnect() {
+    if (!mounted ||
+        _state != CallState.connected ||
+        _isReconnecting ||
+        _hasLoggedCall ||
+        _groupTransitioning) return;
+    _timer?.cancel();
+    _reconnectGraceTimer?.cancel();
+    setState(() => _isReconnecting = true);
+    _refreshMiniOverlay();
+    _reconnectGraceTimer = Timer(const Duration(seconds: 15), () {
+      if (!mounted ||
+          _state != CallState.connected ||
+          !_isReconnecting ||
+          _hasLoggedCall) return;
+      _endCallAfterReconnectTimeout();
+    });
+  }
+
+  void _recoverCallConnection() {
+    if (!mounted || !_isReconnecting) return;
+    _reconnectGraceTimer?.cancel();
+    _reconnectGraceTimer = null;
+    setState(() => _isReconnecting = false);
+    _startTimer();
+    _refreshMiniOverlay();
+  }
+
+  void _endCallAfterReconnectTimeout() {
+    if (_state == CallState.ended || _hasLoggedCall) return;
+    const reason = 'Connection lost. Call ended after 15 seconds.';
+    _reconnectGraceTimer?.cancel();
+    _reconnectGraceTimer = null;
+    _timer?.cancel();
+    context.read<SocketService>().endCall(
+      _peerId,
+      callId: _callId,
+      reason: reason,
+    );
+    _handleCallEnded(
+      logStatus: widget.isIncoming ? 'incoming' : 'outgoing',
+      reason: reason,
+    );
+  }
+
   void _handleCallEnded({
     required String logStatus,
     String? reason,
     bool logCall = true,
   }) {
     _timer?.cancel();
+    _reconnectGraceTimer?.cancel();
+    _reconnectGraceTimer = null;
+    _isReconnecting = false;
     _audioRouteSubscription?.cancel();
     _callTimeoutTimer?.cancel();
     // Release the microphone/camera as soon as hang-up is observed; the call
@@ -1135,6 +1278,8 @@ class _CallScreenState extends State<CallScreen>
 
   void _endCall() {
     if (_state == CallState.ended || _hasLoggedCall) return;
+    _reconnectGraceTimer?.cancel();
+    _isReconnecting = false;
     HapticService.vibrate(NovynHapticType.medium, category: HapticCategory.calls);
     _stopRingtone();
     context.read<SocketService>().endCall(_peerId, callId: _callId);
@@ -1197,6 +1342,7 @@ class _CallScreenState extends State<CallScreen>
       _refreshMiniOverlay();
       _pulseCtrl.stop();
       _startTimer();
+      _handleWebRTCConnectionChanged();
     } catch (_) {
       if (!mounted) return;
       setState(() => _mediaError = 'Microphone/camera permission is required to answer this call.');
@@ -1228,6 +1374,8 @@ class _CallScreenState extends State<CallScreen>
     CallPlatformService.setPipListener(null);
     _timer?.cancel();
     _callTimeoutTimer?.cancel();
+    _reconnectGraceTimer?.cancel();
+    _webrtc.removeListener(_handleWebRTCConnectionChanged);
     _pulseCtrl.dispose();
     _audioPlayer.dispose();
     if (!_webrtcDisposedForGroup) _webrtc.dispose();
@@ -1248,6 +1396,8 @@ class _CallScreenState extends State<CallScreen>
     socket.onCallAcceptedCallback = null;
     socket.onCallRejectedCallback = null;
     socket.onCallEndedCallback = null;
+    socket.onCallPeerReconnectingCallback = null;
+    socket.onCallPeerReconnectedCallback = null;
     if (!_groupTransitioning) socket.onGroupCallPromotedCallback = null;
     super.dispose();
   }
@@ -1263,13 +1413,25 @@ class _CallScreenState extends State<CallScreen>
       },
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: _isSystemPip
-            ? _buildSystemPipContent()
-            : (_hasAnyScreenShare && _state == CallState.connected
-                ? _buildScreenShareCall()
-                : (_showVideo && _state == CallState.connected
-                    ? _buildVideoCall()
-                    : _buildVoiceCall())),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            _isSystemPip
+                ? _buildSystemPipContent()
+                : (_hasAnyScreenShare && _state == CallState.connected
+                    ? _buildScreenShareCall()
+                    : (_showVideo && _state == CallState.connected
+                        ? _buildVideoCall()
+                        : _buildVoiceCall())),
+            if (_isReconnecting && !_isSystemPip)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 66,
+                left: 20,
+                right: 20,
+                child: _buildReconnectBanner(),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1891,7 +2053,9 @@ class _CallScreenState extends State<CallScreen>
                           valueListenable: _seconds,
                           builder: (_, secs, __) => Text(
                             connected
-                                ? _formatDuration(secs)
+                                ? (_isReconnecting
+                                    ? 'Reconnecting…'
+                                    : _formatDuration(secs))
                                 : _statusText(secs),
                             style: const TextStyle(
                               color: Colors.white70,
@@ -2055,7 +2219,9 @@ class _CallScreenState extends State<CallScreen>
                             valueListenable: _seconds,
                             builder: (_, seconds, __) => Text(
                               connected
-                                  ? _formatDuration(seconds)
+                                  ? (_isReconnecting
+                                      ? 'Reconnecting…'
+                                      : _formatDuration(seconds))
                                   : incoming
                                       ? 'Incoming ${widget.callType} call'
                                       : calling ? 'Ringing' : (_endReason ?? 'Call ended'),
