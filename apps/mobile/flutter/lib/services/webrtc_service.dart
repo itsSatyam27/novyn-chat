@@ -62,6 +62,9 @@ class WebRTCService extends ChangeNotifier {
   // Connection state tracking
   RTCPeerConnectionState _connectionState = RTCPeerConnectionState.RTCPeerConnectionStateNew;
   RTCPeerConnectionState get connectionState => _connectionState;
+  RTCIceConnectionState _iceConnectionState =
+      RTCIceConnectionState.RTCIceConnectionStateNew;
+  RTCIceConnectionState get iceConnectionState => _iceConnectionState;
 
   // Network quality indicator
   String _networkQuality = 'good'; // excellent, good, poor
@@ -249,6 +252,7 @@ class WebRTCService extends ChangeNotifier {
     };
 
     _peerConnection!.onIceConnectionState = (state) {
+      _iceConnectionState = state;
       // Monitor connection quality
       if (state == RTCIceConnectionState.RTCIceConnectionStateConnected ||
           state == RTCIceConnectionState.RTCIceConnectionStateCompleted) {
