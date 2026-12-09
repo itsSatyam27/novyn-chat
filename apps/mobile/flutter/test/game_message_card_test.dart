@@ -265,6 +265,8 @@ void main() {
 
     final playAgain = find.widgetWithText(FilledButton, 'Play again');
     expect(playAgain, findsOneWidget);
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
     await tester.tap(playAgain);
     await tester.pumpAndSettle();
 
@@ -281,6 +283,8 @@ void main() {
 
     final playAgain = find.widgetWithText(FilledButton, 'Play again');
     expect(playAgain, findsOneWidget);
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
     await tester.tap(playAgain);
     await tester.pumpAndSettle();
 
@@ -658,7 +662,10 @@ void main() {
     await tester.pumpWidget(gameCardHost(socket));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Play again'));
+    final playAgain = find.widgetWithText(FilledButton, 'Play again');
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
+    await tester.tap(playAgain);
     await tester.pumpAndSettle();
     expect(find.text('Cancel request'), findsOneWidget);
 
@@ -682,7 +689,10 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Play again'));
+    final playAgain = find.widgetWithText(FilledButton, 'Play again');
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
+    await tester.tap(playAgain);
     await tester.pumpAndSettle();
 
     expect(socket.sentRandomSessionId, 'random-session-1');
@@ -698,6 +708,8 @@ void main() {
 
     final playAgain = find.widgetWithText(FilledButton, 'Play again');
     expect(playAgain, findsOneWidget);
+    await tester.ensureVisible(playAgain);
+    await tester.pumpAndSettle();
     await tester.tap(playAgain);
     await tester.pumpAndSettle();
 
