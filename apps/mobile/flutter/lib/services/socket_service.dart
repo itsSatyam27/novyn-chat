@@ -103,8 +103,6 @@ class SocketService extends ChangeNotifier {
   final BackendContacts contacts = BackendContacts();
   io.Socket? _socket;
   bool _isConnected = false;
-  bool get isConnected => _isConnected;
-  bool get isAuthenticated => _isAuthenticated;
   Stream<void> get authenticatedEvents => _authenticatedEventController.stream;
   bool _isConnecting = false;
   bool _manualDisconnect = false;
