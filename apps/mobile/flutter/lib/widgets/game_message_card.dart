@@ -646,7 +646,7 @@ bool _hasLiveRematchRequest(Map<String, dynamic> game) {
 
 void _showGameOverModal(
   BuildContext context, {
-  required String emoji,
+  required IconData icon,
   required String title,
   required String subtitle,
   required String score,
@@ -689,7 +689,7 @@ void _showGameOverModal(
                 status == 'pending' && !isLivePending ? 'expired' : status;
             final normalizedUser = currentUsername.trim().toLowerCase();
             return _GameOverModalContent(
-              emoji: emoji,
+              icon: icon,
               title: title,
               subtitle: subtitle,
               score: score,
@@ -719,7 +719,7 @@ void _showGameOverModal(
 
 class _GameOverModalContent extends StatefulWidget {
   const _GameOverModalContent({
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.score,
@@ -736,7 +736,7 @@ class _GameOverModalContent extends StatefulWidget {
     this.isOfflineBot = false,
   });
 
-  final String emoji;
+  final IconData icon;
   final String title;
   final String subtitle;
   final String score;
@@ -1028,214 +1028,242 @@ class _GameOverModalContentState extends State<_GameOverModalContent> {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final isDark = theme.brightness == Brightness.dark;
+    final danger = isDark ? const Color(0xFFFF7B80) : const Color(0xFFE5484D);
+    final ink = isDark ? Colors.white : const Color(0xFF1E1A33);
+    final meta = isDark ? Colors.white70 : const Color(0xFF7E7A9C);
+    final soft = isDark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA);
+    final heroIcon = _opponentWantsRematch
+        ? Icons.replay_rounded
+        : (_rematchRequested ? Icons.hourglass_top_rounded : widget.icon);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF201B36) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
       ),
       child: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _opponentWantsRematch ? '🤝' : (_rematchRequested ? '⏱' : widget.emoji),
-            style: const TextStyle(fontSize: 48),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            _opponentWantsRematch
-                ? 'Rematch Challenge!'
-                : (_rematchRequested ? 'Rematch Requested' : widget.title),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: isDark ? Colors.white : const Color(0xFF1E1A33),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _statusNote ??
-                (_opponentWantsRematch
-                    ? 'Opponent wants to play again! Accept within 15s'
-                    : (_rematchRequested
-                        ? 'Waiting for opponent to accept...'
-                        : widget.subtitle)),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: isDark ? Colors.white70 : const Color(0xFF7E7A9C),
-            ),
-          ),
-          const SizedBox(height: 18),
-          if (_opponentWantsRematch || _rematchRequested) ...[
+          children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              width: 40,
+              height: 4,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: isDark ? 0.2 : 0.1),
-                borderRadius: BorderRadius.circular(20),
+                color: isDark ? const Color(0xFF382F57) : const Color(0xFFE4E2F0),
+                borderRadius: BorderRadius.circular(2),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            ),
+            const SizedBox(height: 22),
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: isDark ? 0.18 : 0.1),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Icon(heroIcon, size: 32, color: accent),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _opponentWantsRematch
+                  ? 'Rematch Challenge!'
+                  : (_rematchRequested ? 'Rematch Requested' : widget.title),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -.4,
+                color: ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _statusNote ??
+                  (_opponentWantsRematch
+                      ? 'Opponent wants to play again! Accept within 15s'
+                      : (_rematchRequested
+                          ? 'Waiting for opponent to accept...'
+                          : widget.subtitle)),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: meta,
+              ),
+            ),
+            const SizedBox(height: 18),
+            if (_opponentWantsRematch || _rematchRequested) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                decoration: BoxDecoration(
+                  color: soft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.timer_outlined, size: 17, color: meta),
+                    const SizedBox(width: 7),
+                    Text(
+                      '${_secondsRemaining}s remaining',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              Column(
                 children: [
-                  Icon(Icons.timer_outlined, size: 16, color: accent),
-                  const SizedBox(width: 6),
                   Text(
-                    '${_secondsRemaining}s remaining',
+                    'MATCH SCORE',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w800,
-                      color: accent,
+                      letterSpacing: 1.1,
+                      color: meta,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 26, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: soft,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      widget.score,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: ink,
+                        letterSpacing: 1.2,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ] else ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                widget.score,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: isDark ? Colors.white : const Color(0xFF1E1A33),
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 24),
-          if (_opponentWantsRematch) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _loading ? null : _handleAccept,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+            ],
+            const SizedBox(height: 24),
+            if (_opponentWantsRematch) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _loading ? null : _handleAccept,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        minimumSize: const Size(double.infinity, 52),
+                        shape: shape,
                       ),
+                      child: _loading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              'Accept (${_secondsRemaining}s)',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                     ),
-                    child: _loading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            'Accept (${_secondsRemaining}s)',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _loading ? null : _handleDecline,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: isDark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA),
-                      foregroundColor: const Color(0xFFD81E5B),
-                      minimumSize: const Size(double.infinity, 52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _loading ? null : _handleDecline,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: soft,
+                        foregroundColor: danger,
+                        elevation: 0,
+                        minimumSize: const Size(double.infinity, 52),
+                        shape: shape,
                       ),
-                    ),
-                    child: const Text(
-                      'Decline',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFD81E5B),
+                      child: Text(
+                        'Decline',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: danger,
+                        ),
                       ),
                     ),
                   ),
+                ],
+              ),
+            ] else if (_rematchRequested) ...[
+              FilledButton(
+                onPressed: _loading ? null : _handleCancelRequest,
+                style: FilledButton.styleFrom(
+                  backgroundColor: soft,
+                  foregroundColor: isDark ? Colors.white70 : const Color(0xFF5A5579),
+                  elevation: 0,
+                  minimumSize: const Size(double.infinity, 52),
+                  shape: shape,
                 ),
-              ],
-            ),
-          ] else if (_rematchRequested) ...[
-            FilledButton(
-              onPressed: _loading ? null : _handleCancelRequest,
-              style: FilledButton.styleFrom(
-                backgroundColor: isDark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA),
-                foregroundColor: isDark ? Colors.white70 : const Color(0xFF5A5579),
-                minimumSize: const Size(double.infinity, 52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                child: const Text(
+                  'Cancel request',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              child: const Text(
-                'Cancel request',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+            ] else ...[
+              FilledButton(
+                onPressed: _handlePlayAgain,
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  minimumSize: const Size(double.infinity, 52),
+                  shape: shape,
+                ),
+                child: const Text(
+                  'Play again',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-          ] else ...[
-            FilledButton(
-              onPressed: _handlePlayAgain,
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _loading ? null : _handleCloseRoom,
+                style: FilledButton.styleFrom(
+                  backgroundColor: soft,
+                  foregroundColor: danger,
+                  elevation: 0,
+                  minimumSize: const Size(double.infinity, 52),
+                  shape: shape,
+                ),
+                child: Text(
+                  'Close room',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: danger,
+                  ),
                 ),
               ),
-              child: const Text(
-                'Play again',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _loading ? null : _handleCloseRoom,
-              style: FilledButton.styleFrom(
-                backgroundColor: isDark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA),
-                foregroundColor: const Color(0xFFD81E5B),
-                minimumSize: const Size(double.infinity, 52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: const Text(
-                'Close room',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFD81E5B),
-                ),
-              ),
-            ),
-          ],
+            ],
           ],
         ),
       ),
@@ -1599,6 +1627,15 @@ class _RpsMovePainter extends CustomPainter {
   bool shouldRepaint(covariant _RpsMovePainter oldDelegate) => oldDelegate.move != move || oldDelegate.color != color;
 }
 
+// ── Tic-Tac-Toe ──────────────────────────────────────────────────────────────
+
+/// Coral used for the opponent. Players are told apart by colour, marks are
+/// X for the host and O for the guest.
+Color _tttOpponentColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFFF7B80)
+        : const Color(0xFFE5484D);
+
 class _TicTacToeMatchPanel extends StatefulWidget {
   const _TicTacToeMatchPanel({
     required this.game,
@@ -1706,7 +1743,9 @@ class _TicTacToeMatchPanelState extends State<_TicTacToeMatchPanel> {
 
     _showGameOverModal(
       context,
-      emoji: tie ? '🤝' : (meWon ? '🏆' : '⚡'),
+      icon: tie
+          ? Icons.drag_handle_rounded
+          : (meWon ? Icons.emoji_events_rounded : Icons.flag_rounded),
       title: tie ? 'It’s a draw' : (meWon ? 'You won!' : '$opponentName wins!'),
       subtitle: tie
           ? 'Evenly matched. Want a rematch?'
@@ -1770,6 +1809,9 @@ class _TicTacToeMatchPanelState extends State<_TicTacToeMatchPanel> {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
+    final opponentColor = _tttOpponentColor(context);
+    final surface = dark ? const Color(0xFF201B36) : Colors.white;
+    final border = dark ? const Color(0xFF382F57) : const Color(0xFFEAE6F8);
     final opponentName = widget.opponentName.trim().isEmpty ? widget.opponentUsername : widget.opponentName.trim();
 
     final myStatus = _finished
@@ -1831,7 +1873,7 @@ class _TicTacToeMatchPanelState extends State<_TicTacToeMatchPanel> {
                 name: opponentName,
                 username: '@${widget.opponentUsername}',
                 mark: opponentSymbol,
-                accent: const Color(0xFFD81E5B),
+                accent: opponentColor,
                 active: !_finished && !isMyTurn,
                 status: opponentStatus,
                 isSolidPill: opponentPillSolid,
@@ -1850,86 +1892,76 @@ class _TicTacToeMatchPanelState extends State<_TicTacToeMatchPanel> {
           ),
         ),
         const SizedBox(height: 18),
-        AspectRatio(
-          aspectRatio: 1,
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: 9,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-            ),
-            itemBuilder: (context, index) {
-              final value = board[index]?.toString();
-              final winning = winningCells.contains(index);
-              final canTap = !_finished && !widget.sendingMove && isMyTurn && value == null;
-              return Semantics(
-                button: canTap,
-                label: value == null ? 'Empty cell' : '$value${winning ? ', winning tile' : ''}',
-                child: Material(
-                  key: ValueKey('tic-tac-toe-cell-$index'),
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: canTap ? () => _tapCell(index, board, playerX, playerO, mySymbol) : null,
-                    borderRadius: BorderRadius.circular(22),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF201B36) : Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
+        // The board tray and the grid have fixed proportions, so cells keep
+        // exactly the same size before and after marks are drawn.
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: dark ? .12 : .06),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: 9,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemBuilder: (context, index) {
+                final value = board[index]?.toString();
+                final winning = winningCells.contains(index);
+                final dimmed = _finished && winningCells.isNotEmpty && !winning;
+                final markColor = value == mySymbol ? accent : opponentColor;
+                final canTap = !_finished && !widget.sendingMove && isMyTurn && value == null;
+                return Semantics(
+                  button: canTap,
+                  label: value == null ? 'Empty cell' : '$value${winning ? ', winning tile' : ''}',
+                  child: Material(
+                    key: ValueKey('tic-tac-toe-cell-$index'),
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: canTap ? () => _tapCell(index, board, playerX, playerO, mySymbol) : null,
+                      borderRadius: BorderRadius.circular(16),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        decoration: BoxDecoration(
                           color: winning
-                              ? accent
-                              : (dark ? const Color(0xFF382F57) : const Color(0xFFEAE6F8)),
-                          width: winning ? 2.5 : 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: winning
-                                ? accent.withValues(alpha: 0.25)
-                                : Colors.black.withValues(alpha: 0.03),
-                            blurRadius: winning ? 14 : 8,
-                            offset: const Offset(0, 4),
+                              ? Color.alphaBlend(
+                                  markColor.withValues(alpha: .13),
+                                  surface,
+                                )
+                              : surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: winning ? markColor : border,
+                            width: winning ? 1.6 : 1,
                           ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        transitionBuilder: (child, animation) => ScaleTransition(
-                          scale: animation,
-                          child: child,
                         ),
-                        child: value == 'X'
-                            ? Text(
-                                'X',
-                                key: ValueKey('x'),
-                                style: TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  fontSize: 52,
-                                  fontWeight: FontWeight.w900,
-                                  color: accent,
+                        alignment: Alignment.center,
+                        child: AnimatedOpacity(
+                          opacity: dimmed ? .4 : 1,
+                          duration: const Duration(milliseconds: 300),
+                          child: value == null
+                              ? const SizedBox.expand()
+                              : FractionallySizedBox(
+                                  widthFactor: .6,
+                                  heightFactor: .6,
+                                  child: _TttMark(
+                                    key: ValueKey('ttt-mark-$value'),
+                                    symbol: value,
+                                    color: markColor,
+                                  ),
                                 ),
-                              )
-                            : value == 'O'
-                                ? const Text(
-                                    'O',
-                                    key: ValueKey('o'),
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 48,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFFD81E5B),
-                                    ),
-                                  )
-                                : const SizedBox.expand(key: ValueKey('empty')),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
         if (widget.sendingMove) ...[
@@ -1950,6 +1982,80 @@ class _TicTacToeMatchPanelState extends State<_TicTacToeMatchPanel> {
       ],
     );
   }
+}
+
+/// A hand-drawn style X or O. The strokes draw on over 380ms.
+class _TttMark extends StatelessWidget {
+  const _TttMark({super.key, required this.symbol, required this.color});
+
+  final String symbol;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, _) => CustomPaint(
+        size: Size.infinite,
+        painter: _TttMarkPainter(symbol: symbol, color: color, progress: t),
+      ),
+    );
+  }
+}
+
+class _TttMarkPainter extends CustomPainter {
+  const _TttMarkPainter({
+    required this.symbol,
+    required this.color,
+    required this.progress,
+    this.strokeFactor = .12,
+  });
+
+  final String symbol;
+  final Color color;
+  final double progress;
+  final double strokeFactor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = s * strokeFactor;
+    final offset = Offset(
+      (size.width - s) / 2,
+      (size.height - s) / 2,
+    );
+    if (symbol == 'X') {
+      final first = (progress / .6).clamp(0.0, 1.0);
+      final second = ((progress - .3) / .7).clamp(0.0, 1.0);
+      final a0 = offset + Offset(s * .12, s * .12);
+      final a1 = offset + Offset(s * .88, s * .88);
+      final b0 = offset + Offset(s * .88, s * .12);
+      final b1 = offset + Offset(s * .12, s * .88);
+      canvas.drawLine(a0, Offset.lerp(a0, a1, first)!, paint);
+      if (second > 0) {
+        canvas.drawLine(b0, Offset.lerp(b0, b1, second)!, paint);
+      }
+    } else {
+      final rect = Rect.fromCircle(
+        center: offset + Offset(s / 2, s / 2),
+        radius: s * .4,
+      );
+      canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TttMarkPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.symbol != symbol ||
+      oldDelegate.color != color ||
+      oldDelegate.strokeFactor != strokeFactor;
 }
 
 class _TttPlayerCard extends StatelessWidget {
@@ -1974,23 +2080,17 @@ class _TttPlayerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final surface = dark ? const Color(0xFF201B36) : Colors.white;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 220),
       padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF201B36) : Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: active ? accent : (dark ? const Color(0xFF382F57) : const Color(0xFFEAE6F8)),
-          width: active ? 2.0 : 1.2,
+          width: active ? 1.6 : 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: active ? accent.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         children: [
@@ -2015,33 +2115,23 @@ class _TttPlayerCard extends StatelessWidget {
                 ),
               ),
               Positioned(
-                right: -4,
-                bottom: -2,
+                right: -5,
+                bottom: -3,
                 child: Container(
-                  width: 20,
-                  height: 20,
+                  width: 22,
+                  height: 22,
+                  padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: surface,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: dark ? const Color(0xFF201B36) : const Color(0xFFEAE6F8),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    border: Border.all(color: accent, width: 1.4),
                   ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    mark,
-                    style: TextStyle(
+                  child: CustomPaint(
+                    painter: _TttMarkPainter(
+                      symbol: mark,
                       color: accent,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
+                      progress: 1,
+                      strokeFactor: .2,
                     ),
                   ),
                 ),
@@ -2075,7 +2165,7 @@ class _TttPlayerCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
               color: isSolidPill ? accent : (dark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA)),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
             child: Text(
@@ -2362,7 +2452,9 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
 
     _showGameOverModal(
       context,
-      emoji: tie ? '🤝' : (iWon ? '🏆' : '⚡'),
+      icon: tie
+          ? Icons.drag_handle_rounded
+          : (iWon ? Icons.emoji_events_rounded : Icons.flag_rounded),
       title: tie ? 'It’s a draw' : (iWon ? 'You won!' : '$_opponentFullName wins!'),
       subtitle: tie
           ? 'Evenly matched. Want a rematch?'
