@@ -328,6 +328,8 @@ class SocketService extends ChangeNotifier {
   final Map<String, List<Map<String, dynamic>>> _randomGameChats =
       <String, List<Map<String, dynamic>>>{};
   final List<Map<String, dynamic>> _pendingGroupCallSignals = [];
+  final Set<String> _pendingCallReconnects = <String>{};
+  final Set<String> _pendingGroupCallReconnects = <String>{};
   // Game moves can arrive before the corresponding chat history page.
   final Map<String, Map<String, dynamic>> _pendingGameUpdates =
       <String, Map<String, dynamic>>{};
@@ -2088,8 +2090,10 @@ class SocketService extends ChangeNotifier {
     });
 
     _socket!.on('call_ended', (data) {
-      onCallEndedCallback
-          ?.call(data is Map ? Map<String, dynamic>.from(data) : {});
+      final packet = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+      final callId = packet['callId']?.toString() ?? '';
+      if (callId.isNotEmpty) _pendingCallReconnects.remove(callId);
+      onCallEndedCallback?.call(packet);
     });
     _socket!.on('call_peer_reconnecting', (data) {
       onCallPeerReconnectingCallback
@@ -2142,7 +2146,12 @@ class SocketService extends ChangeNotifier {
       if (data is Map) onGroupCallResumedCallback?.call(Map<String, dynamic>.from(data));
     });
     _socket!.on('group_call_ended', (data) {
-      if (data is Map) onGroupCallEndedCallback?.call(Map<String, dynamic>.from(data));
+      if (data is Map) {
+        final packet = Map<String, dynamic>.from(data);
+        final groupCallId = packet['groupCallId']?.toString() ?? '';
+        if (groupCallId.isNotEmpty) _pendingGroupCallReconnects.remove(groupCallId);
+        onGroupCallEndedCallback?.call(packet);
+      }
     });
     _socket!.on('group_call_invitation_declined', (data) {
       if (data is Map) onGroupCallInvitationDeclinedCallback?.call(Map<String, dynamic>.from(data));
@@ -2348,6 +2357,16 @@ class SocketService extends ChangeNotifier {
     _socketAuthRetryAttempt = 0;
     _transportReconnectAttempt = 0;
     _isAuthenticated = true;
+    // Call recovery requests are deliberately replayed only after auth. A
+    // fresh login without a live call screen must not cancel the server grace.
+    for (final callId in _pendingCallReconnects) {
+      _socket?.emit('call_reconnect', {'callId': callId});
+    }
+    _pendingCallReconnects.clear();
+    for (final groupCallId in _pendingGroupCallReconnects) {
+      _socket?.emit('group_call_reconnect', {'groupCallId': groupCallId});
+    }
+    _pendingGroupCallReconnects.clear();
     SyncService().setOnlineStatus(true);
     _startPendingOutboxRetry();
     if (!_stealthPreferenceSynced) {
@@ -4857,7 +4876,19 @@ class SocketService extends ChangeNotifier {
     endCall(fromUsername, callId: callId, reason: 'Call declined');
   }
 
+  void resumeCall(String callId) {
+    final id = callId.trim();
+    if (id.isEmpty) return;
+    if (_socket == null || !_isConnected || !_isAuthenticated) {
+      _pendingCallReconnects.add(id);
+      return;
+    }
+    _pendingCallReconnects.remove(id);
+    _socket!.emit('call_reconnect', {'callId': id});
+  }
+
   void endCall(String peerUsername, {required String callId, String? reason}) {
+    _pendingCallReconnects.remove(callId);
     _socket?.emit('call_end', {
       'to': peerUsername,
       'callId': callId,
@@ -4994,7 +5025,19 @@ class SocketService extends ChangeNotifier {
     _socket?.emit('group_call_decline', {'groupCallId': groupCallId});
   }
 
+  void resumeGroupCall(String groupCallId) {
+    final id = groupCallId.trim();
+    if (id.isEmpty) return;
+    if (_socket == null || !_isConnected || !_isAuthenticated) {
+      _pendingGroupCallReconnects.add(id);
+      return;
+    }
+    _pendingGroupCallReconnects.remove(id);
+    _socket!.emit('group_call_reconnect', {'groupCallId': id});
+  }
+
   Future<void> leaveGroupCall(String groupCallId) async {
+    _pendingGroupCallReconnects.remove(groupCallId);
     _socket?.emit('group_call_leave', {'groupCallId': groupCallId});
     _pendingGroupCallSignals.removeWhere(
       (packet) => packet['groupCallId']?.toString() == groupCallId,
