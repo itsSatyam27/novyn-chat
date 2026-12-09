@@ -273,7 +273,9 @@ function registerGroupCallHandlers(socket, deps) {
 
   socket.on('group_call_reconnect', (payload, ack) => {
     const groupCallId = safeName(payload?.groupCallId || payload?.callId);
-    const session = getSession(payload);
+    const session = onlineUsers.get(userKey) === socket.id
+      ? getSession(payload)
+      : null;
     if (!session) {
       const result = { ok: false, message: 'This group call has already ended.' };
       if (groupCallId) {
