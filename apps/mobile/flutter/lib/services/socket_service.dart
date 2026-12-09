@@ -335,6 +335,8 @@ class SocketService extends ChangeNotifier {
   Function(Map)? onCallAcceptedCallback;
   Function()? onCallRejectedCallback;
   Function(Map)? onCallEndedCallback;
+  Function(Map)? onCallPeerReconnectingCallback;
+  Function(Map)? onCallPeerReconnectedCallback;
   Function(Map)? onCallMediaUpgradeRequestCallback;
   Function(Map)? onCallMediaUpgradeResponseCallback;
   Function(Map)? onCallScreenShareChangedCallback;
@@ -348,6 +350,9 @@ class SocketService extends ChangeNotifier {
   Function(Map)? onGroupCallJoinedCallback;
   Function(Map)? onGroupCallParticipantJoinedCallback;
   Function(Map)? onGroupCallParticipantLeftCallback;
+  Function(Map)? onGroupCallParticipantReconnectingCallback;
+  Function(Map)? onGroupCallParticipantReconnectedCallback;
+  Function(Map)? onGroupCallResumedCallback;
   Function(Map)? onGroupCallEndedCallback;
   Function(Map)? onGroupCallSignalCallback;
   Function(Map)? onGroupCallMediaStateCallback;
@@ -2086,6 +2091,14 @@ class SocketService extends ChangeNotifier {
       onCallEndedCallback
           ?.call(data is Map ? Map<String, dynamic>.from(data) : {});
     });
+    _socket!.on('call_peer_reconnecting', (data) {
+      onCallPeerReconnectingCallback
+          ?.call(data is Map ? Map<String, dynamic>.from(data) : {});
+    });
+    _socket!.on('call_peer_reconnected', (data) {
+      onCallPeerReconnectedCallback
+          ?.call(data is Map ? Map<String, dynamic>.from(data) : {});
+    });
 
     _socket!.on('call_media_upgrade_request', (data) {
       onCallMediaUpgradeRequestCallback
@@ -2114,6 +2127,19 @@ class SocketService extends ChangeNotifier {
     });
     _socket!.on('group_call_participant_left', (data) {
       if (data is Map) onGroupCallParticipantLeftCallback?.call(Map<String, dynamic>.from(data));
+    });
+    _socket!.on('group_call_participant_reconnecting', (data) {
+      if (data is Map) {
+        onGroupCallParticipantReconnectingCallback?.call(Map<String, dynamic>.from(data));
+      }
+    });
+    _socket!.on('group_call_participant_reconnected', (data) {
+      if (data is Map) {
+        onGroupCallParticipantReconnectedCallback?.call(Map<String, dynamic>.from(data));
+      }
+    });
+    _socket!.on('group_call_resumed', (data) {
+      if (data is Map) onGroupCallResumedCallback?.call(Map<String, dynamic>.from(data));
     });
     _socket!.on('group_call_ended', (data) {
       if (data is Map) onGroupCallEndedCallback?.call(Map<String, dynamic>.from(data));
