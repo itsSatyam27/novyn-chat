@@ -1271,6 +1271,8 @@ class _GameOverModalContentState extends State<_GameOverModalContent> {
   }
 }
 
+// ── Rock Paper Scissors ──────────────────────────────────────────────────────
+
 class _RpsPlayerCard extends StatelessWidget {
   const _RpsPlayerCard({
     required this.name,
@@ -1294,22 +1296,15 @@ class _RpsPlayerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 220),
       padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF201B36) : Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: active ? accent : (dark ? const Color(0xFF382F57) : const Color(0xFFEAE6F8)),
-          width: active ? 2.0 : 1.2,
+          width: active ? 1.6 : 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: active ? accent.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         children: [
@@ -1352,13 +1347,14 @@ class _RpsPlayerCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isSolidPill ? accent : (dark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA)),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               status,
@@ -1382,32 +1378,77 @@ class _RpsVsBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      width: 32,
-      height: 32,
+      width: 34,
+      height: 34,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF282046) : Colors.white,
+        color: dark ? const Color(0xFF201B36) : Colors.white,
         shape: BoxShape.circle,
         border: Border.all(
           color: dark ? const Color(0xFF382F57) : const Color(0xFFEAE6F8),
-          width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Text(
         'VS',
         style: TextStyle(
-          fontSize: 9,
+          fontSize: 10,
           fontWeight: FontWeight.w900,
           color: dark ? Colors.white70 : const Color(0xFF7E7A9C),
         ),
       ),
+    );
+  }
+}
+
+/// One small pill per played round: accent = you, coral = opponent, grey = tie.
+class _RpsRoundHistory extends StatelessWidget {
+  const _RpsRoundHistory({required this.entries, required this.opponentColor});
+
+  final List<String> entries;
+  final Color opponentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    if (entries.isEmpty) {
+      return Text(
+        'No rounds played yet',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: dark ? Colors.white60 : const Color(0xFF7E7A9C),
+        ),
+      );
+    }
+    final neutral = dark ? const Color(0xFF382F57) : const Color(0xFFE4E2F0);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final entry in entries)
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutBack,
+            builder: (context, t, child) =>
+                Transform.scale(scale: t.clamp(0.0, 1.2), child: child),
+            child: Container(
+              width: 22,
+              height: 8,
+              decoration: BoxDecoration(
+                color: switch (entry) {
+                  'w' => theme.colorScheme.primary,
+                  'l' => opponentColor,
+                  _ => neutral,
+                },
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1434,27 +1475,21 @@ class _RpsPad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final surface = dark ? const Color(0xFF201B36) : Colors.white;
     Widget pad = AnimatedContainer(
       duration: const Duration(milliseconds: 240),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF201B36) : Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        color: winner
+            ? Color.alphaBlend(accent.withValues(alpha: .11), surface)
+            : surface,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: winner ? accent : (dark ? const Color(0xFF382F57) : const Color(0xFFEAE6F8)),
-          width: winner ? 2.5 : 1.2,
+          width: winner ? 2 : 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: winner
-                ? accent.withValues(alpha: 0.22)
-                : Colors.black.withValues(alpha: 0.03),
-            blurRadius: winner ? 14 : 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: AnimatedOpacity(
-        opacity: loser ? .48 : 1.0,
+        opacity: loser ? .42 : 1.0,
         duration: const Duration(milliseconds: 250),
         child: Padding(
           padding: const EdgeInsets.all(22),
@@ -1520,6 +1555,7 @@ class _RpsMoveTile extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
+    final surface = dark ? const Color(0xFF201B36) : Colors.white;
     final label = switch (move) {
       'rock' => 'Rock',
       'paper' => 'Paper',
@@ -1533,26 +1569,19 @@ class _RpsMoveTile extends StatelessWidget {
           onTap: enabled ? onTap : null,
           borderRadius: BorderRadius.circular(18),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
+            duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF201B36) : Colors.white,
+              color: selected
+                  ? Color.alphaBlend(accent.withValues(alpha: .1), surface)
+                  : surface,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: selected
                     ? accent
                     : (dark ? const Color(0xFF382F57) : const Color(0xFFEAE6F8)),
-                width: selected ? 2.2 : 1.2,
+                width: selected ? 1.8 : 1.2,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: selected
-                      ? accent.withValues(alpha: 0.15)
-                      : Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
             ),
             child: Column(
               children: [
@@ -2243,6 +2272,9 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
   int _displayedP2Score = 0;
   int _displayedRound = 1;
 
+  // One entry per resolved round: 'w' (you), 'l' (opponent), 'd' (tie).
+  final List<String> _history = <String>[];
+
   Map<String, dynamic> get _data => widget.game['data'] is Map
       ? Map<String, dynamic>.from(widget.game['data'] as Map)
       : <String, dynamic>{};
@@ -2315,6 +2347,16 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
   void _syncGame() {
     final data = _data;
     final round = (data['round'] as num?)?.toInt() ?? 1;
+    if (round < _lastRound) {
+      // A rematch restarted the match: clear the round history and scores.
+      _lastRound = round;
+      _history.clear();
+      setState(() {
+        _displayedP1Score = (data['p1Score'] as num?)?.toInt() ?? 0;
+        _displayedP2Score = (data['p2Score'] as num?)?.toInt() ?? 0;
+        _displayedRound = round;
+      });
+    }
     if (round > _lastRound) {
       _lastRound = round;
       _shuffleTimer?.cancel();
@@ -2408,6 +2450,7 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
 
     // Update displayed scores and round exactly when cards reveal!
     setState(() {
+      _history.add(isTie ? 'd' : (iWon ? 'w' : 'l'));
       _displayedP1Score = (data['p1Score'] as num?)?.toInt() ?? 0;
       _displayedP2Score = (data['p2Score'] as num?)?.toInt() ?? 0;
       _displayedRound = round;
@@ -2526,6 +2569,7 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
+    final opponentColor = _tttOpponentColor(context);
     final myMove = _myMove;
     final opponentLocked = !_roundTransitioning &&
         !_isCountingDown &&
@@ -2617,7 +2661,7 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
                 name: _opponentFullName,
                 username: '@${widget.opponentUsername}',
                 mark: _initial(_opponentFullName),
-                accent: const Color(0xFFD81E5B),
+                accent: opponentColor,
                 status: otherTag,
                 active: !_finished && opponentLocked,
                 isSolidPill: otherPillSolid,
@@ -2635,7 +2679,9 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
             color: dark ? Colors.white : const Color(0xFF1E1A33),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 8),
+        _RpsRoundHistory(entries: _history, opponentColor: opponentColor),
+        const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
@@ -2656,7 +2702,7 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
             Expanded(
               child: _RpsPad(
                 move: rightMove,
-                accent: const Color(0xFFD81E5B),
+                accent: opponentColor,
                 shake: _isCountingDown,
                 pop: _revealed,
                 winner: rightWin,
