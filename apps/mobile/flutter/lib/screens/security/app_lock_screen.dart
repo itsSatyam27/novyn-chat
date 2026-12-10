@@ -25,7 +25,7 @@ class AppLockScreen extends StatefulWidget {
 
 class _AppLockScreenState extends State<AppLockScreen> {
   static const int _pinLength = 4;
-  static const double _keyGap = 10;
+  static const double _keyGap = 11;
 
   String _inputPin = '';
   String? _errorMessage;
@@ -330,7 +330,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     .clamp(280.0, 440.0)
                     .toDouble();
                 final keyDiameter = ((contentWidth - (_keyGap * 2)) / 3)
-                    .clamp(52.0, 60.0)
+                    .clamp(62.0, 68.0)
                     .toDouble();
 
                 return SingleChildScrollView(
@@ -348,8 +348,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
                             Column(
                               children: [
                                 Container(
-                                  width: 56,
-                                  height: 56,
+                                  width: 60,
+                                  height: 60,
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       begin: Alignment.topLeft,
@@ -363,7 +363,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                         )!,
                                       ],
                                     ),
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: BorderRadius.circular(19),
                                     boxShadow: [
                                       BoxShadow(
                                         color: accent.withValues(alpha: 0.18),
@@ -375,7 +375,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                   child: const Icon(
                                     Icons.lock_outline_rounded,
                                     color: Colors.white,
-                                    size: 27,
+                                    size: 28,
                                   ),
                                 ),
                                 const SizedBox(height: 12),
@@ -384,7 +384,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: 'PlusJakartaSans',
-                                    fontSize: 19,
+                                    fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.5,
                                     color: ink,
@@ -437,7 +437,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                     ),
                                     textStyle: const TextStyle(
                                       fontFamily: 'PlusJakartaSans',
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -671,14 +671,14 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   : null,
             ),
             child: isBiometric
-                ? Icon(Icons.fingerprint_rounded, color: accent, size: 25)
+                ? Icon(Icons.fingerprint_rounded, color: accent, size: 27)
                 : isBackspace
                     ? Icon(Icons.backspace_outlined, color: ink, size: 19)
                     : Text(
                         value,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 19,
+                          fontSize: 21,
                           fontWeight: FontWeight.w800,
                           color: ink,
                         ),
