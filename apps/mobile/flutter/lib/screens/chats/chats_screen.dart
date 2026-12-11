@@ -26,7 +26,6 @@ import '../people/received_friend_requests_screen.dart';
 import '../security/app_lock_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
-import '../../widgets/novyn_header_actions.dart';
 import '../../widgets/message_status_indicator.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:novyn/services/haptic_service.dart';
@@ -51,15 +50,9 @@ class ChatsScreen extends StatefulWidget {
 }
 
 class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
-  static const _newChatFabIdleDelay = Duration(seconds: 5);
-  Timer? _newChatFabTimer;
-  bool _showNewChatFab = true;
-  bool _newChatActionsExpanded = false;
-  bool? _homeTabIsActive;
   List<ChatPreview> _chats = [];
   List<ChatPreview> _filtered = [];
   bool _loading = true;
-  bool _isSearchVisible = false;
   Set<String> _pinnedChatUsernames = <String>{};
   Set<String> _hiddenChatUsernames = <String>{};
   Set<String> _archivedChatUsernames = <String>{};
@@ -74,7 +67,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   String _search = '';
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
-  final Object _searchTapRegionGroup = Object();
   AuthService? _authService;
   String? _observedUsername;
   int _loadGeneration = 0;
@@ -921,66 +913,17 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final isActive = TickerMode.of(context);
-    if (_homeTabIsActive == isActive) return;
-    _homeTabIsActive = isActive;
-    if (isActive && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-      _showNewChatFab = true;
-      _scheduleNewChatFabHide();
-    } else {
-      _newChatFabTimer?.cancel();
-    }
-  }
-
-  void _scheduleNewChatFabHide() {
-    _newChatFabTimer?.cancel();
-    if (_homeTabIsActive != true ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-      return;
-    }
-    _newChatFabTimer = Timer(_newChatFabIdleDelay, () {
-      if (!mounted || _homeTabIsActive != true) return;
-      // Keep the quick-action menu pinned open until the user dismisses it.
-      // The five-second idle timer starts again only after it is collapsed.
-      if (_newChatActionsExpanded) return;
-      if (_showNewChatFab) {
-        setState(() => _showNewChatFab = false);
-      }
-    });
-  }
-
-  void _revealNewChatFab() {
-    if (_homeTabIsActive != true ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-      return;
-    }
-    if (!_showNewChatFab && mounted) {
-      setState(() => _showNewChatFab = true);
-    }
-    _scheduleNewChatFabHide();
-  }
-
-  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      final username = _observedUsername;
-      if (username != null && username.isNotEmpty) {
-        unawaited(NotificationInboxService.instance.activate(username));
-      }
-      _revealNewChatFab();
-    } else if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
-      _newChatFabTimer?.cancel();
+    if (state != AppLifecycleState.resumed) return;
+    final username = _observedUsername;
+    if (username != null && username.isNotEmpty) {
+      unawaited(NotificationInboxService.instance.activate(username));
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _newChatFabTimer?.cancel();
     _authService?.removeListener(_handleAuthChanged);
     try {
       context.read<SocketService>().removeListener(_handleSocketUpdate);
@@ -1018,7 +961,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       _showingLockedChats = false;
       _selectionMode = false;
       _selectedChatIds.clear();
-      _isSearchVisible = false;
     });
     _applyFilters();
   }
@@ -1037,7 +979,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       _showingArchivedChats = false;
       _selectionMode = false;
       _selectedChatIds.clear();
-      _isSearchVisible = false;
     });
     _applyFilters();
   }
@@ -1239,21 +1180,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     _applyFilters();
   }
 
-  void _closeSearch() {
-    if (!_isSearchVisible &&
-        !_searchFocusNode.hasFocus &&
-        _search.isEmpty) {
-      return;
-    }
-    _searchFocusNode.unfocus();
-    _searchController.clear();
-    _search = '';
-    if (_isSearchVisible && mounted) {
-      setState(() => _isSearchVisible = false);
-    }
-    _applyFilters();
-  }
-
   void _openFriendRequests() {
     final myUid = context.read<AuthService>().user?.username.trim();
     if (myUid == null || myUid.isEmpty) return;
@@ -1265,7 +1191,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   }
 
   void _openDiscoverPeople() {
-    setState(() => _newChatActionsExpanded = false);
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const DiscoverScreen()),
     );
@@ -1280,9 +1205,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   }
 
   void _openBuddyPicker({String title = 'New chat'}) {
-    if (_newChatActionsExpanded) {
-      setState(() => _newChatActionsExpanded = false);
-    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1392,83 +1314,286 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildNewChatQuickAction({
+  Widget _buildHomeQuickAction({
     required String title,
     required IconData icon,
     required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      elevation: 4,
-      shadowColor: Colors.black.withValues(alpha: .12),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          HapticService.vibrate(
-            NovynHapticType.selection,
-            category: HapticCategory.chat,
-          );
-          onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(15, 8, 8, 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: theme.colorScheme.onSurface,
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
+    return Expanded(
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(17),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(17),
+          onTap: () {
+            HapticService.vibrate(
+              NovynHapticType.selection,
+              category: HapticCategory.chat,
+            );
+            onTap();
+          },
+          child: SizedBox(
+            height: 78,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 21, color: theme.colorScheme.primary),
+                  const SizedBox(height: 6),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 12.2,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 11),
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: theme.colorScheme.onPrimary, size: 20),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  Widget _buildHomeHeader() {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final headerColor = Color.lerp(
+      NovynTheme.pageBg(context),
+      theme.colorScheme.primary,
+      dark ? .15 : .20,
+    )!;
+    return ColoredBox(
+      color: headerColor,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(19, 9, 19, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    label: 'Novyn',
+                    image: true,
+                    child: Text(
+                      'novyn',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 28,
+                        height: 1.15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.1,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+                Material(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(22),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedBuilder(
+                        animation: context.read<SocketService>().contacts,
+                        builder: (context, _) => _buildHeaderAction(
+                          icon: Icons.person_add_alt_1_rounded,
+                          tooltip: 'Friend requests',
+                          badgeCount: context
+                              .read<SocketService>()
+                              .contacts
+                              .requests
+                              .length,
+                          onTap: _openFriendRequests,
+                        ),
+                      ),
+                      ChatOverflowMenu(
+                        archivedCount: _archivedChatUsernames.length,
+                        lockedCount: _lockedChatUsernames.length,
+                        messageRequestCount: context
+                            .watch<SocketService>()
+                            .incomingMessageRequests
+                            .length,
+                        onMessageRequests: _openMessageRequests,
+                        onCreateGroup: _openCreateGroup,
+                        onInviteFriends: _inviteFriends,
+                        onArchivedChats: _showArchivedChats,
+                        onLockedChats: _showLockedChats,
+                        onStarredMessages: _openStarredMessages,
+                        onSelectChats: _toggleSelectionMode,
+                        onMarkAllRead: _markAllChatsRead,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 13),
+            _buildSearch(),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _buildHomeQuickAction(
+                  title: 'New chat',
+                  icon: Icons.chat_bubble_outline_rounded,
+                  onTap: _openBuddyPicker,
+                ),
+                const SizedBox(width: 9),
+                _buildHomeQuickAction(
+                  title: 'New group',
+                  icon: Icons.group_outlined,
+                  onTap: _openCreateGroup,
+                ),
+                const SizedBox(width: 9),
+                _buildHomeQuickAction(
+                  title: 'Find people',
+                  icon: Icons.person_search_outlined,
+                  onTap: _openDiscoverPeople,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubpageHeader() {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final headerColor = Color.lerp(
+      NovynTheme.pageBg(context),
+      theme.colorScheme.primary,
+      dark ? .15 : .20,
+    )!;
+    final title = _selectionMode
+        ? 'Select chats'
+        : _showingArchivedChats
+            ? 'Archived chats'
+            : 'Locked chats';
+    return ColoredBox(
+      color: headerColor,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 9, 18, 14),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Material(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(15),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(15),
+                    onTap: _selectionMode
+                        ? _toggleSelectionMode
+                        : _returnToAllChats,
+                    child: const SizedBox(
+                      width: 42,
+                      height: 42,
+                      child: Icon(Icons.arrow_back_rounded, size: 21),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.45,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                if (_selectionMode)
+                  Material(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(15),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(15),
+                      onTap: _selectAllVisibleChats,
+                      child: const SizedBox(
+                        width: 42,
+                        height: 42,
+                        child: Icon(Icons.select_all_rounded, size: 21),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _buildSearch(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMessagesHeader(List<ChatPreview> chats) {
+    final unread = chats.fold<int>(
+      0,
+      (total, chat) => total + chat.unreadCount,
+    );
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(19, 17, 19, 9),
+      child: Row(
+        children: [
+          Text(
+            'Messages',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -.35,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            unread > 0 ? '$unread unread' : 'All caught up',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: unread > 0
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Read this above Scaffold: its FAB subtree may receive adjusted
-    // MediaQuery insets after Scaffold has consumed the keyboard inset.
-    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
     final isDecoy = context.watch<SettingsService>().decoyMode;
+    final isStandardHome =
+        !_selectionMode && !_showingArchivedChats && !_showingLockedChats;
     final allChats = isDecoy ? <ChatPreview>[] : _filtered;
     final activeChats = allChats;
     final pinnedChats = activeChats.where((chat) => chat.isPinned).toList();
     final recentChats = activeChats.where((chat) => !chat.isPinned).toList();
 
 
-    // Keep the + action in its normal dock position only. Hide it while
-    // the keyboard is visible instead of floating it above the keyboard.
-    final canShowNewChatFab = _showNewChatFab &&
-        keyboardInset <= 0 &&
-        !_selectionMode &&
-        !_showingArchivedChats &&
-        !_showingLockedChats;
+
 
     return WillPopScope(
       onWillPop: () async {
-        if (_newChatActionsExpanded) {
-          setState(() => _newChatActionsExpanded = false);
-          return false;
-        }
         if (_selectionMode || _showingArchivedChats || _showingLockedChats) {
           if (_selectionMode) {
             _toggleSelectionMode();
@@ -1484,319 +1609,67 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       // nested Scaffold from applying a second keyboard inset to its FAB.
       resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
-      body: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: (_) => _revealNewChatFab(),
-        child: SafeArea(
+      body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (_selectionMode || _showingArchivedChats || _showingLockedChats) ...[
-                    Material(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(17),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(17),
-                        onTap: _selectionMode ? _toggleSelectionMode : _returnToAllChats,
-                        child: const SizedBox(
-                          width: 46,
-                          height: 46,
-                          child: Icon(Icons.arrow_back_rounded, size: 22),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: (_selectionMode || _showingArchivedChats || _showingLockedChats)
-                        ? Text(
-                            _selectionMode
-                                ? 'Select chats'
-                                : _showingArchivedChats
-                                    ? 'Archived chats'
-                                    : 'Locked chats',
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 36,
-                              height: 1.12,
-                              letterSpacing: -1.25,
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          )
-                        : Align(
-                            alignment: Alignment.centerLeft,
-                            child: Semantics(
-                              label: 'Novyn',
-                              image: true,
-                              child: Text(
-                                'novyn',
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontFamily: 'PlaywriteFRTrad',
-                                  fontSize: 39,
-                                  height: 1.25,
-                                  fontWeight: FontWeight.w400,
-                                  letterSpacing: -1.15,
-                                  color: Theme.of(context).colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-                  if (_selectionMode)
-                    Material(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(17),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(17),
-                        onTap: _selectAllVisibleChats,
-                        child: const SizedBox(
-                          width: 46,
-                          height: 46,
-                          child: Icon(Icons.select_all_rounded, size: 23),
-                        ),
-                      ),
-                    )
-                  else
-                    NovynHeaderActions(
-                      searchVisible: _isSearchVisible,
-                      searchTapRegionGroupId: _searchTapRegionGroup,
-                      onSearchTap: () {
-                        if (_isSearchVisible) {
-                          _closeSearch();
-                          return;
-                        }
-                        setState(() => _isSearchVisible = true);
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted && _isSearchVisible) {
-                            _searchFocusNode.requestFocus();
-                          }
-                        });
-                      },
-                      trailingActions: (_showingArchivedChats || _showingLockedChats)
-                          ? const <Widget>[]
-                          : [
-                              AnimatedBuilder(
-                                animation: context.read<SocketService>().contacts,
-                                builder: (context, _) =>
-                                    _buildHeaderAction(
-                                  icon: Icons.person_add_alt_1_rounded,
-                                  tooltip: 'Friend requests',
-                                  badgeCount: context
-                                      .read<SocketService>()
-                                      .contacts
-                                      .requests
-                                      .length,
-                                  onTap: _openFriendRequests,
-                                ),
-                              ),
-                              ChatOverflowMenu(
-                                archivedCount: _archivedChatUsernames.length,
-                                lockedCount: _lockedChatUsernames.length,
-                                messageRequestCount: context.watch<SocketService>().incomingMessageRequests.length,
-                                onMessageRequests: _openMessageRequests,
-                                onCreateGroup: _openCreateGroup,
-                                onInviteFriends: _inviteFriends,
-                                onArchivedChats: _showArchivedChats,
-                                onLockedChats: _showLockedChats,
-                                onStarredMessages: _openStarredMessages,
-                                onSelectChats: _toggleSelectionMode,
-                                onMarkAllRead: _markAllChatsRead,
-                              ),
-                            ],
-                    ),
-                ],
-              ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeInOutCubic,
-              alignment: Alignment.topCenter,
-              child: _isSearchVisible
-                  ? TapRegion(
-                      groupId: _searchTapRegionGroup,
-                      onTapOutside: (_) {
-                        // Defer until the outside control has handled its tap.
-                        // This also prevents the header search button from
-                        // reopening search when it is used to close the field.
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted && _isSearchVisible) {
-                            _closeSearch();
-                          }
-                        });
-                      },
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween<double>(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOut,
-                        builder: (context, opacity, child) =>
-                            Opacity(opacity: opacity, child: child),
-                        child: _buildSearch(),
-                      ),
-                    )
-                  : const SizedBox(width: double.infinity, height: 0),
-            ),
+            if (isStandardHome) _buildHomeHeader() else _buildSubpageHeader(),
             if (_selectionMode) _buildSelectionToolbar(),
             Expanded(
-              child: _loading
-                  ? Center(child: CircularProgressIndicator(
-                      color: Theme.of(context).colorScheme.primary))
-                  : RefreshIndicator(
-                      color: Theme.of(context).colorScheme.primary,
-                      onRefresh: _loadChats,
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (notification) {
-                          if (notification is ScrollStartNotification ||
-                              notification is ScrollUpdateNotification ||
-                              notification is UserScrollNotification) {
-                            _revealNewChatFab();
-                            if (_newChatActionsExpanded) {
-                              setState(() => _newChatActionsExpanded = false);
-                            }
-                          }
-                          return false;
-                        },
-                        child: CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          if (pinnedChats.isNotEmpty) ...[
-                            SliverToBoxAdapter(
-                              child: _buildSectionLabel('PINNED'),
-                            ),
-                            _buildChatGroupSliver(pinnedChats),
-                          ],
-                          if (recentChats.isNotEmpty) ...[
-                            SliverToBoxAdapter(
-                              child: _buildSectionLabel('ALL CHATS'),
-                            ),
-                            _buildChatGroupSliver(recentChats),
-                          ],
-                          if (activeChats.isEmpty)
-                            SliverFillRemaining(child: _buildEmpty()),
-                          const SliverToBoxAdapter(child: SizedBox(height: 112)),
-                        ],
+              child: Container(
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(29),
+                  ),
+                ),
+                child: _loading
+                    ? Center(
+                        child: CircularProgressIndicator(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      )
+                    : RefreshIndicator(
+                        color: Theme.of(context).colorScheme.primary,
+                        onRefresh: _loadChats,
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (_) => false,
+                          child: CustomScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            slivers: [
+                              if (isStandardHome && !_selectionMode)
+                                SliverToBoxAdapter(
+                                  child: _buildMessagesHeader(activeChats),
+                                ),
+                              if (pinnedChats.isNotEmpty) ...[
+                                SliverToBoxAdapter(
+                                  child: _buildSectionLabel('PINNED'),
+                                ),
+                                _buildChatGroupSliver(pinnedChats),
+                              ],
+                              if (recentChats.isNotEmpty) ...[
+                                if (!isStandardHome)
+                                  SliverToBoxAdapter(
+                                    child: _buildSectionLabel('ALL CHATS'),
+                                  ),
+                                _buildChatGroupSliver(recentChats),
+                              ],
+                              if (activeChats.isEmpty)
+                                SliverFillRemaining(child: _buildEmpty()),
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 100),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      ),
-                    ),
+              ),
             ),
           ],
         ),
-        ),
       ),
-      floatingActionButton: AnimatedSlide(
-        offset: canShowNewChatFab ? Offset.zero : const Offset(1.35, 0),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: canShowNewChatFab ? 1 : 0,
-          duration: const Duration(milliseconds: 180),
-          child: IgnorePointer(
-            ignoring: !canShowNewChatFab,
-            child: Padding(
-              // Keep the FAB near the lower-right edge while the keyboard is open.
-              padding: EdgeInsets.only(
-                bottom: keyboardInset > 0 ? 8 : 100,
-              ),
-              child: TapRegion(
-                onTapOutside: (_) {
-                  if (_newChatActionsExpanded && mounted) {
-                    setState(() => _newChatActionsExpanded = false);
-                    _scheduleNewChatFabHide();
-                  }
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 210),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.bottomRight,
-                      child: _newChatActionsExpanded
-                          ? Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _buildNewChatQuickAction(
-                                    title: 'Discover people',
-                                    icon: Icons.explore_outlined,
-                                    onTap: _openDiscoverPeople,
-                                  ),
-                                  const SizedBox(height: 9),
-                                  _buildNewChatQuickAction(
-                                    title: 'New chat',
-                                    icon: Icons.add_comment_rounded,
-                                    onTap: _openBuddyPicker,
-                                  ),
-                                ],
-                              ),
-                            )
-                          : const SizedBox(width: 1, height: 1),
-                    ),
-                    FloatingActionButton(
-                      heroTag: 'novyn_new_chat_fab',
-                      tooltip: _newChatActionsExpanded
-                          ? 'Close quick actions'
-                          : 'New chat options',
-                      onPressed: () {
-                        HapticService.vibrate(
-                          NovynHapticType.medium,
-                          category: HapticCategory.chat,
-                        );
-                        final shouldExpand = !_newChatActionsExpanded;
-                        setState(() {
-                          _newChatActionsExpanded = shouldExpand;
-                        });
-                        if (shouldExpand) {
-                          _newChatFabTimer?.cancel();
-                        } else {
-                          _scheduleNewChatFabHide();
-                        }
-                      },
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 8,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        switchInCurve: Curves.easeOutBack,
-                        switchOutCurve: Curves.easeIn,
-                        transitionBuilder: (child, animation) =>
-                            ScaleTransition(
-                          scale: animation,
-                          child: FadeTransition(
-                            opacity: animation,
-                            child: child,
-                          ),
-                        ),
-                        child: Icon(
-                          _newChatActionsExpanded
-                              ? Icons.close_rounded
-                              : Icons.add_rounded,
-                          key: ValueKey<bool>(_newChatActionsExpanded),
-                          size: 27,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       ),
     );
   }
@@ -1840,66 +1713,66 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurfaceVariant;
     final accent = theme.colorScheme.primary;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Container(
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: BoxDecoration(
-          color: theme.brightness == Brightness.dark
-              ? theme.colorScheme.surface
-              : Colors.white,
-          borderRadius: BorderRadius.circular(25),
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: theme.brightness == Brightness.dark
+            ? theme.colorScheme.surfaceContainerHighest
+            : theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: .35),
         ),
-        child: Row(
-          children: [
-            Icon(Icons.search_rounded, size: 21, color: textColor),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: _searchController,
-                focusNode: _searchFocusNode,
-                onChanged: _onSearch,
-                maxLines: 1,
-                textAlignVertical: TextAlignVertical.center,
-                cursorColor: accent,
-                style: TextStyle(
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.search_rounded, size: 21, color: textColor),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              onChanged: _onSearch,
+              maxLines: 1,
+              textAlignVertical: TextAlignVertical.center,
+              cursorColor: accent,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 14.5,
+                color: theme.colorScheme.onSurface,
+              ),
+              decoration: InputDecoration(
+                filled: false,
+                isDense: true,
+                isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                hintText: 'Search chats or messages',
+                hintStyle: TextStyle(
                   fontFamily: 'PlusJakartaSans',
-                  fontSize: 15,
-                  color: theme.colorScheme.onSurface,
-                ),
-                decoration: InputDecoration(
-                  filled: false,
-                  isDense: true,
-                  isCollapsed: true,
-                  contentPadding: EdgeInsets.zero,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  hintText: 'Search chats ya messages',
-                  hintStyle: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 15,
-                    color: textColor,
-                  ),
+                  fontSize: 14.5,
+                  color: textColor,
                 ),
               ),
             ),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _searchController,
-              builder: (context, value, _) {
-                if (value.text.isEmpty) return const SizedBox.shrink();
-                return GestureDetector(
-                  onTap: () {
-                    _searchController.clear();
-                    _onSearch('');
-                  },
-                  child: Icon(Icons.close_rounded, size: 18, color: textColor),
-                );
-              },
-            ),
-          ],
-        ),
+          ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _searchController,
+            builder: (context, value, _) {
+              if (value.text.isEmpty) return const SizedBox.shrink();
+              return GestureDetector(
+                onTap: () {
+                  _searchController.clear();
+                  _onSearch('');
+                },
+                child: Icon(Icons.close_rounded, size: 18, color: textColor),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
