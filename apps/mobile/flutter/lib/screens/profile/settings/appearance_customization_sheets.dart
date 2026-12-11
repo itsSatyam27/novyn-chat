@@ -371,7 +371,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
             color: const Color(0xFFDEDBFF),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.grid_view_rounded, color: Color(0xFF211829), size: 22)),
+          child: Icon(Icons.grid_view_rounded, color: Theme.of(context).colorScheme.onSurface, size: 22)),
         const SizedBox(width: 12),
         Expanded(child: Text(selectedIds.length.toString() + '/' + SettingsService.maxQuickToggles.toString() + ' selected',
           style: TextStyle(color: NovynTheme.textPrimary(context), fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.3))),
@@ -397,7 +397,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
           _sheetSectionLabel(context, 'AVAILABLE SHORTCUTS'),
           const SizedBox(height: 9),
           if (available.isEmpty)
-            Text('All available shortcuts are selected.', style: TextStyle(color: const Color(0xFF514958), fontSize: 12.5))
+            Text('All available shortcuts are selected.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5))
           else
             GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: available.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -409,7 +409,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
         ]))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 7, 20, 18), child: SizedBox(width: double.infinity, height: 52,
         child: FilledButton(onPressed: () => Navigator.of(context).pop(),
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF211829),
+          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary,
             foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
           child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))))),
     ])));
@@ -439,8 +439,8 @@ class _SelectedToggleSlot extends StatelessWidget {
         const Spacer(),
         Row(children: [
           Expanded(child: Text(option.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Color(0xFF211829), fontSize: 14.5, height: 1.1, fontWeight: FontWeight.w800))),
-          const Icon(Icons.drag_handle_rounded, color: Color(0xFF514958), size: 21),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14.5, height: 1.1, fontWeight: FontWeight.w800))),
+          Icon(Icons.drag_handle_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 21),
         ]),
       ]));
     return DragTarget<String>(onWillAccept: (id) => id != null && id != option.id, onAccept: onAccept,
@@ -489,10 +489,10 @@ class _AvailableTogglePill extends StatelessWidget {
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(26),
           border: Border.all(color: const Color(0xFFE8DED5), width: 1.1)),
         child: Row(children: [
-          Icon(option.icon, color: const Color(0xFF211829), size: 17),
+          Icon(option.icon, color: Theme.of(context).colorScheme.onSurface, size: 17),
           const SizedBox(width: 8),
           Expanded(child: Text(option.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Color(0xFF211829), fontSize: 12.5, height: 1.1, fontWeight: FontWeight.w700))),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12.5, height: 1.1, fontWeight: FontWeight.w700))),
           const SizedBox(width: 3),
           const Icon(Icons.add_rounded, color: Color(0xFFB9654A), size: 18),
         ]))));

@@ -203,7 +203,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
           ignoring: !enabled || saving,
           child: _NotificationToggleRow(
             icon: icon,
-            iconColor: const Color(0xFF211829),
+            iconColor: Theme.of(context).colorScheme.onSurface,
             iconBgColor: iconBackground,
             title: title,
             value: value,
@@ -288,7 +288,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 child: groupedRows([
                   _NotificationToggleRow(
                     icon: Icons.visibility_outlined,
-                    iconColor: const Color(0xFF211829),
+                    iconColor: Theme.of(context).colorScheme.onSurface,
                     iconBgColor: lavender,
                     title: 'Message previews',
                     subtitle: appLockEnabled ? 'Hidden while App Lock is on' : null,
@@ -397,7 +397,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 child: groupedRows([
                   _NotificationToggleRow(
                     icon: Icons.bedtime_outlined,
-                    iconColor: const Color(0xFF211829),
+                    iconColor: Theme.of(context).colorScheme.onSurface,
                     iconBgColor: lavender,
                     title: 'Quiet hours',
                     value: settings.notificationPreference('quietHoursEnabled'),
@@ -443,7 +443,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     future: _mutedCountFuture,
                     builder: (context, snapshot) => _NavigationRow(
                       icon: Icons.notifications_off_outlined,
-                      iconColor: const Color(0xFF211829),
+                      iconColor: Theme.of(context).colorScheme.onSurface,
                       iconBgColor: pink,
                       title: 'Muted chats',
                       subtitle: snapshot.hasData
@@ -461,7 +461,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             groupedRows([
               _NavigationRow(
                 icon: Icons.preview_rounded,
-                iconColor: const Color(0xFF211829),
+                iconColor: Theme.of(context).colorScheme.onSurface,
                 iconBgColor: blue,
                 title: 'Preview notification styles',
                 subtitle: 'Try messages, calls, requests and game alerts',
@@ -491,7 +491,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   ),
                   _NavigationRow(
                     icon: Icons.tune_rounded,
-                    iconColor: const Color(0xFF211829),
+                    iconColor: Theme.of(context).colorScheme.onSurface,
                     iconBgColor: lavender,
                     title: 'Customize tones & haptics',
                     subtitle: null,
