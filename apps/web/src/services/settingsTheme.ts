@@ -240,17 +240,6 @@ export const FONT_PRESETS: FontOption[] = [
   },
 ];
 
-export const PRESET_AVATARS = [
-  '/avatars/avatar-1.png',
-  '/avatars/avatar-2.png',
-  '/avatars/avatar-3.png',
-  '/avatars/avatar-4.png',
-  '/avatars/avatar-5.png',
-  '/avatars/avatar-6.png',
-  '/avatars/avatar-7.png',
-  '/avatars/avatar-8.png',
-];
-
 export function applyThemeAccent(key: string): void {
   const theme = THEME_PRESETS[key] || THEME_PRESETS.purple;
   const root = document.documentElement;
