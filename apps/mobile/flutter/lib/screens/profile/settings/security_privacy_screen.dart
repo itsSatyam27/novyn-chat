@@ -58,7 +58,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
     Widget iconBox(IconData icon, Color tint, {Color? iconColor, double size = 38}) => Container(
       width: size, height: size,
       decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(14)),
-      child: Icon(icon, size: size * .52, color: iconColor ?? const Color(0xFF29243F)),
+      child: Icon(icon, size: size * .52, color: iconColor ?? (dark ? const Color(0xFFDCD3FF) : const Color(0xFF29243F))),
     );
     Widget row(String title, IconData icon, Color tint, VoidCallback onTap) => _SettingsRow(
       leading: iconBox(icon, tint), title: title,
@@ -80,7 +80,7 @@ class SecurityPrivacyScreen extends StatelessWidget {
               decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(26), border: Border.all(color: outline)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  iconBox(Icons.lock_outline_rounded, const Color(0xFFFFE7DA), iconColor: const Color(0xFFC43B08), size: 46),
+                  iconBox(Icons.lock_outline_rounded, const Color(0xFFFFE7DA), iconColor: dark ? const Color(0xFFFFB38C) : const Color(0xFFC43B08), size: 46),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('App lock', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink)),
@@ -115,10 +115,10 @@ class SecurityPrivacyScreen extends StatelessWidget {
                 height: 76, padding: const EdgeInsets.symmetric(horizontal: 15),
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: dark ? const Color(0xFF8D4540) : const Color(0xFFF3BDBD), width: 1.3)),
                 child: Row(children: [
-                  iconBox(Icons.delete_outline_rounded, Colors.white, iconColor: const Color(0xFFB42318)),
+                  iconBox(Icons.delete_outline_rounded, Colors.white, iconColor: dark ? const Color(0xFFFFAAA3) : const Color(0xFFB42318)),
                   const SizedBox(width: 12),
                   Expanded(child: Text('Delete account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: dark ? const Color(0xFFFFAAA3) : const Color(0xFFB42318)))),
-                  const Icon(Icons.chevron_right_rounded, color: Color(0xFFB42318), size: 24),
+                  Icon(Icons.chevron_right_rounded, color: dark ? const Color(0xFFFFAAA3) : const Color(0xFFB42318), size: 24),
                 ]),
               )),
             ),
@@ -685,7 +685,7 @@ class _PrivacyPreferenceRow extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark; final ink = Theme.of(context).colorScheme.onSurface;
     return Material(color: Colors.transparent, child: InkWell(onTap: onTap, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 66), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), child: Row(children: [
-      Container(width: 38, height: 38, decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 20, color: const Color(0xFF29243F))),
+      Container(width: 38, height: 38, decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurface)),
       const SizedBox(width: 14), Expanded(child: Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ink))), const SizedBox(width: 8), trailing
     ])))));
   }

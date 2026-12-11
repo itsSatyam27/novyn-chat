@@ -291,7 +291,7 @@ class _BlockedEmptyState extends StatelessWidget {
                   borderRadius: BorderRadius.circular(40),
                   boxShadow: const [BoxShadow(color: Color(0x225B4BDD), blurRadius: 28, offset: Offset(0, 12))],
                 ),
-                child: const Icon(Icons.verified_user_outlined, color: Color(0xFF5142D4), size: 61),
+                child: Icon(Icons.verified_user_outlined, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF5142D4), size: 61),
               ),
             ]),
           ),
