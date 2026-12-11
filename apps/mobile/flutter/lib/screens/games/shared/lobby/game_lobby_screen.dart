@@ -14,6 +14,16 @@ import '../../../../widgets/novyn_alert.dart';
 import '../../../../widgets/user_avatar.dart';
 import '../room/game_room_screen.dart';
 
+/// Opponent colour shared with the Tic-Tac-Toe and Rock Paper Scissors rooms.
+const Color _lobbyOpponentColor = Color(0xFFE5484D);
+
+Color _lobbySurface(bool isDark) =>
+    isDark ? const Color(0xFF201B36) : Colors.white;
+Color _lobbyBorder(bool isDark) =>
+    isDark ? const Color(0xFF382F57) : const Color(0xFFEAE6F8);
+Color _lobbySoft(bool isDark) =>
+    isDark ? const Color(0xFF2C2649) : const Color(0xFFF3F0FA);
+
 class GameLobbyScreen extends StatefulWidget {
   const GameLobbyScreen({
     super.key,
@@ -263,9 +273,13 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
         return;
       }
 
+      // The waiting room can only be left through its own buttons, so the
+      // pending invite can never be orphaned by swiping the sheet away.
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
         backgroundColor: Colors.transparent,
         builder: (sheetContext) {
           _friendWaitingSheetContext = sheetContext;
@@ -273,6 +287,8 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
             friend: friend,
             currentUser: _auth?.user,
             accepted: _friendInviteAccepted,
+            countdown: _friendInviteCountdown,
+            gameType: widget.gameType,
             onStart: _openPendingFriendGame,
             onCancel: () => _cancelPendingFriendInvite(leaveLobby: false),
           );
@@ -641,7 +657,8 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
       _searchingRandom = false;
       _queueDeadline = null;
     });
-    _showMatchTimeoutDialog(
+    _showMatchTimeoutSheet(
+      icon: Icons.search_off_rounded,
       title: 'No player found',
       message: data['message']?.toString() ?? 'No player joined in 60 seconds.',
       retryLabel: 'Search again',
@@ -649,28 +666,26 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
     );
   }
 
-  Future<void> _showMatchTimeoutDialog({
+  /// Shows the "no player found" / "invite expired" result as a bottom sheet.
+  /// Closing it keeps the player in the lobby; the retry button runs [onRetry].
+  Future<void> _showMatchTimeoutSheet({
+    required IconData icon,
     required String title,
     required String message,
     required String retryLabel,
     required VoidCallback onRetry,
   }) async {
-    final retry = await showDialog<bool>(
+    final retry = await showModalBottomSheet<bool>(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Close'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(retryLabel),
-          ),
-        ],
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => _LobbyResultSheet(
+        icon: icon,
+        title: title,
+        message: message,
+        retryLabel: retryLabel,
+        onClose: () => Navigator.of(sheetContext).pop(false),
+        onRetry: () => Navigator.of(sheetContext).pop(true),
       ),
     );
     if (!mounted) return;
@@ -678,11 +693,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
       _backgroundRouteOpen = false;
       Navigator.of(context).pop();
     }
-    if (retry == true) {
-      onRetry();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+    if (retry == true) onRetry();
   }
 
   void _handleGameInviteAccepted(Map data) {
@@ -720,7 +731,8 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
     _friendWaitingSheetContext = null;
     _clearPendingFriendInvite();
     if (friend == null) return;
-    _showMatchTimeoutDialog(
+    _showMatchTimeoutSheet(
+      icon: Icons.schedule_rounded,
       title: 'Invite expired',
       message: '@${friend.username} did not join within 60 seconds.',
       retryLabel: 'Invite again',
@@ -786,7 +798,8 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final socket = context.watch<SocketService>();
     final connectionReady = socket.isConnected && socket.isAuthenticated;
-    final surface = isDark ? const Color(0xFF201B36) : Colors.white;
+    final surface = _lobbySurface(isDark);
+    final border = _lobbyBorder(isDark);
     final foreground = isDark ? Colors.white : const Color(0xFF1E1A43);
     final muted = isDark ? Colors.white60 : const Color(0xFF625D8C);
 
@@ -804,43 +817,78 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
                 child: Row(
                   children: [
                     Material(
                       color: surface,
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        onPressed: _cancellingMatchmaking ? null : _handleBack,
-                        icon: Icon(Icons.arrow_back_rounded,
-                            color: foreground, size: 26),
-                        iconSize: 26,
-                        padding: const EdgeInsets.all(14),
-                        constraints: const BoxConstraints(),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: border),
                       ),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      child: Text(
-                        widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -.5,
-                          color: foreground,
+                      child: InkWell(
+                        onTap: _cancellingMatchmaking ? null : _handleBack,
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Icon(Icons.arrow_back_rounded,
+                              color: foreground, size: 20),
                         ),
                       ),
                     ),
-                    _buildHeaderGameMark(),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.4,
+                              color: foreground,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Level ${widget.playerLevel} · Choose how you want to play',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 12,
+                              color: muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: isDark ? .16 : .09),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: FittedBox(child: _buildHeaderGameMark()),
+                      ),
+                    ),
                   ],
                 ),
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -855,12 +903,12 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                         'Quick play',
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: muted,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(
@@ -868,9 +916,14 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                               title: 'Play vs Bot',
                               subtitle: 'Works offline',
                               icon: Icons.smart_toy_outlined,
-                              iconBackground: const Color(0xFFDDF3E9),
-                              iconColor: const Color(0xFF176B45),
+                              iconBackground: isDark
+                                  ? const Color(0xFF17352A)
+                                  : const Color(0xFFDDF3E9),
+                              iconColor: isDark
+                                  ? const Color(0xFF4ADE80)
+                                  : const Color(0xFF15803D),
                               background: surface,
+                              borderColor: border,
                               foreground: foreground,
                               subtitleColor: muted,
                               onTap: _pendingFriendInviteId == null
@@ -878,17 +931,19 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                                   : null,
                             ),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: _QuickPlayTile(
                               title: 'Random player',
                               subtitle: 'Find a match online',
                               icon: Icons.public_rounded,
-                              iconBackground: accent,
+                              iconBackground:
+                                  Colors.white.withValues(alpha: .2),
                               iconColor: Colors.white,
                               background: accent,
+                              borderColor: accent,
                               foreground: Colors.white,
-                              subtitleColor: Colors.white.withValues(alpha: .88),
+                              subtitleColor: Colors.white.withValues(alpha: .86),
                               onTap: connectionReady &&
                                       !_searchingRandom &&
                                       _pendingFriendInviteId == null
@@ -906,7 +961,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                               'Invite a friend',
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
-                                fontSize: 14,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: muted,
                               ),
@@ -916,14 +971,14 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                             '${_friends.length} friends',
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: muted,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Expanded(
                         child: _buildFriendPicker(theme, connectionReady),
                       ),
@@ -941,7 +996,8 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
   Widget _buildFriendPicker(ThemeData theme, bool connectionReady) {
     final isDark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
-    final surface = isDark ? const Color(0xFF201B36) : Colors.white;
+    final surface = _lobbySurface(isDark);
+    final border = _lobbyBorder(isDark);
     final foreground = isDark ? Colors.white : const Color(0xFF1E1A43);
     final muted = isDark ? Colors.white60 : const Color(0xFF625D8C);
     final filtered = _filteredFriends;
@@ -957,21 +1013,21 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
           decoration: InputDecoration(
             hintText: 'Search by username',
             hintStyle: TextStyle(color: muted, fontSize: 15),
-            prefixIcon: Icon(Icons.search_rounded, color: muted, size: 24),
+            prefixIcon: Icon(Icons.search_rounded, color: muted, size: 22),
             filled: true,
             fillColor: surface,
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(28),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(28),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(color: accent, width: 1.5),
             ),
             suffixIcon: _searchQuery.isEmpty
@@ -985,7 +1041,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                   ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Expanded(
           child: _loadingFriends
               ? const Center(
@@ -1031,105 +1087,104 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                             final name = friend.name.isEmpty
                                 ? friend.username
                                 : friend.name;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    UserAvatar(
-                                      name: name,
-                                      photoUrl: friend.photoUrl,
-                                      radius: 23,
-                                      isOnline: friend.isOnline,
-                                      presence: friend.status,
-                                      showOnlineIndicator: true,
+                            return Container(
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              decoration: BoxDecoration(
+                                border: index == 0
+                                    ? null
+                                    : Border(top: BorderSide(color: border)),
+                              ),
+                              child: Row(
+                                children: [
+                                  UserAvatar(
+                                    name: name,
+                                    photoUrl: friend.photoUrl,
+                                    radius: 23,
+                                    isOnline: friend.isOnline,
+                                    presence: friend.status,
+                                    showOnlineIndicator: true,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: 'PlusJakartaSans',
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                            color: foreground,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '@${friend.username} · ${_presence(friend)}',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: muted,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontFamily: 'PlusJakartaSans',
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                              color: foreground,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            '@${friend.username} · ${_presence(friend)}',
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              color: muted,
-                                            ),
-                                          ),
-                                        ],
+                                  ),
+                                  if (isInvitedFriend)
+                                    ValueListenableBuilder<bool>(
+                                      valueListenable: _friendInviteAccepted,
+                                      builder: (context, accepted, _) =>
+                                          _InviteStatusPill(
+                                        accepted: accepted,
                                       ),
-                                    ),
-                                    if (isInvitedFriend)
-                                      ValueListenableBuilder<bool>(
-                                        valueListenable: _friendInviteAccepted,
-                                        builder: (context, accepted, _) =>
-                                            _InviteStatusPill(
-                                          accepted: accepted,
+                                    )
+                                  else
+                                    OutlinedButton(
+                                      onPressed: canInvite
+                                          ? () => _playWithFriend(friend)
+                                          : null,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: accent,
+                                        disabledForegroundColor: muted,
+                                        backgroundColor: surface,
+                                        side: BorderSide(color: border),
+                                        minimumSize: Size(
+                                          isSendingToFriend ? 100 : 78,
+                                          38,
                                         ),
-                                      )
-                                    else
-                                      FilledButton(
-                                        onPressed: canInvite
-                                            ? () => _playWithFriend(friend)
-                                            : null,
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor:
-                                              accent.withValues(alpha: .12),
-                                          foregroundColor: accent,
-                                          disabledBackgroundColor: isDark
-                                              ? const Color(0xFF332A57)
-                                              : const Color(0xFFF1EFF7),
-                                          disabledForegroundColor: muted,
-                                          minimumSize: Size(
-                                            isSendingToFriend ? 96 : 82,
-                                            40,
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                          ),
-                                          shape: const StadiumBorder(),
-                                          textStyle: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w800,
-                                          ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
                                         ),
-                                        child: isSendingToFriend
-                                            ? const Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  SizedBox(
-                                                    width: 13,
-                                                    height: 13,
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                    ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        textStyle: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      child: isSendingToFriend
+                                          ? const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                SizedBox(
+                                                  width: 13,
+                                                  height: 13,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
                                                   ),
-                                                  SizedBox(width: 6),
-                                                  Text('Sending'),
-                                                ],
-                                              )
-                                            : const Text('Invite'),
-                                      ),
-                                  ],
-                                ),
+                                                ),
+                                                SizedBox(width: 6),
+                                                Text('Sending'),
+                                              ],
+                                            )
+                                          : const Text('Invite'),
+                                    ),
+                                ],
                               ),
                             );
                           },
@@ -1142,7 +1197,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
 
   Widget _buildHeaderGameMark() {
     if (widget.gameType != 'tictactoe') {
-      return Icon(widget.icon, color: const Color(0xFFB9B2E9), size: 38);
+      return Icon(widget.icon, color: const Color(0xFF6D5DFC), size: 38);
     }
     return SizedBox(
       width: 46,
@@ -1162,8 +1217,8 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
           const Positioned(
             left: 25,
             top: 16,
-            child:
-                Icon(Icons.circle_outlined, color: Color(0xFFD92E69), size: 15),
+            child: Icon(Icons.circle_outlined,
+                color: _lobbyOpponentColor, size: 15),
           ),
         ],
       ),
@@ -1176,7 +1231,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
       padding: const EdgeInsets.fromLTRB(15, 13, 10, 13),
       decoration: BoxDecoration(
         color: colors.errorContainer.withValues(alpha: .62),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.error.withValues(alpha: .2)),
       ),
       child: Row(children: [
@@ -1204,7 +1259,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: theme.colorScheme.tertiaryContainer.withValues(alpha: .55),
-          borderRadius: BorderRadius.circular(17),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(children: [
           Icon(Icons.info_outline_rounded, color: theme.colorScheme.tertiary),
@@ -1220,50 +1275,11 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
   Future<void> _playWithAiBot() async {
     var difficulty = 'medium';
     if (widget.gameType == 'chess') {
-      final selected = await showDialog<String>(
+      final selected = await showModalBottomSheet<String>(
         context: context,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (dialogContext, setDialogState) {
-            final accent = Theme.of(dialogContext).colorScheme.primary;
-            Widget option(String value, String label, String description, IconData icon) {
-              final active = difficulty == value;
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                leading: Icon(
-                  active ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                  color: active ? accent : null,
-                ),
-                title: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text(description),
-                selected: active,
-                onTap: () => setDialogState(() => difficulty = value),
-                trailing: Icon(icon, color: active ? accent : null),
-              );
-            }
-
-            return AlertDialog(
-              title: const Text('Choose Chess difficulty'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  option('easy', 'Easy', 'A relaxed game to learn the basics.', Icons.sentiment_satisfied_alt_rounded),
-                  option('medium', 'Medium', 'Balanced moves and tactical challenges.', Icons.psychology_alt_rounded),
-                  option('hard', 'Hard', 'Looks deeper ahead and punishes mistakes.', Icons.local_fire_department_rounded),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(difficulty),
-                  child: const Text('Start game'),
-                ),
-              ],
-            );
-          },
-        ),
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => const _DifficultySheet(initial: 'medium'),
       );
       if (selected == null || !mounted) return;
       difficulty = selected;
@@ -1275,6 +1291,276 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
       gameType: widget.gameType,
       title: widget.title,
       botDifficulty: difficulty,
+    );
+  }
+}
+
+// ── Shared bottom-sheet pieces ───────────────────────────────────────────────
+
+BoxDecoration _sheetDecoration(bool isDark) => BoxDecoration(
+      color: _lobbySurface(isDark),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      boxShadow: const [
+        BoxShadow(
+            color: Colors.black26, blurRadius: 24, offset: Offset(0, -4)),
+      ],
+    );
+
+class _SheetHandle extends StatelessWidget {
+  const _SheetHandle();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Center(
+      child: Container(
+        width: 42,
+        height: 5,
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white24 : const Color(0xFFE4E2F0),
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+    );
+  }
+}
+
+/// "No player found" and "Invite expired": icon, message and two buttons.
+class _LobbyResultSheet extends StatelessWidget {
+  const _LobbyResultSheet({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.retryLabel,
+    required this.onClose,
+    required this.onRetry,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String retryLabel;
+  final VoidCallback onClose;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final isDark = theme.brightness == Brightness.dark;
+    final foreground = isDark ? Colors.white : const Color(0xFF1E1A43);
+    final muted = isDark ? Colors.white70 : const Color(0xFF625D8C);
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(22, 10, 22, 20),
+        decoration: _sheetDecoration(isDark),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const _SheetHandle(),
+            const SizedBox(height: 22),
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: _lobbySoft(isDark),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(icon, size: 28, color: muted),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.4,
+                color: foreground,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.5, height: 1.5, color: muted),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onClose,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _lobbySoft(isDark),
+                      foregroundColor: accent,
+                      elevation: 0,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: shape,
+                    ),
+                    child: const Text('Close',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onRetry,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: shape,
+                    ),
+                    child: Text(retryLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Chess bot difficulty. Pops the chosen value ('easy', 'medium', 'hard').
+class _DifficultySheet extends StatefulWidget {
+  const _DifficultySheet({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_DifficultySheet> createState() => _DifficultySheetState();
+}
+
+class _DifficultySheetState extends State<_DifficultySheet> {
+  late String _value = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final isDark = theme.brightness == Brightness.dark;
+    final foreground = isDark ? Colors.white : const Color(0xFF1E1A43);
+    final muted = isDark ? Colors.white70 : const Color(0xFF625D8C);
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+
+    Widget option(String value, String label, String description) {
+      final active = _value == value;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _value = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: active ? _lobbySoft(isDark) : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: active ? accent : _lobbyBorder(isDark),
+              width: active ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                active
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_off_rounded,
+                color: active ? accent : muted,
+                size: 22,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: foreground)),
+                    const SizedBox(height: 2),
+                    Text(description,
+                        style: TextStyle(fontSize: 12, color: muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(22, 10, 22, 20),
+        decoration: _sheetDecoration(isDark),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SheetHandle(),
+            const SizedBox(height: 18),
+            Text('Choose difficulty',
+                style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.3,
+                    color: foreground)),
+            const SizedBox(height: 2),
+            Text('Chess practice match',
+                style: TextStyle(fontSize: 12.5, color: muted)),
+            const SizedBox(height: 6),
+            option('easy', 'Easy', 'A relaxed game to learn the basics.'),
+            option('medium', 'Medium', 'Balanced moves and tactical challenges.'),
+            option('hard', 'Hard', 'Looks deeper ahead and punishes mistakes.'),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _lobbySoft(isDark),
+                      foregroundColor: accent,
+                      elevation: 0,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: shape,
+                    ),
+                    child: const Text('Cancel',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(_value),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: shape,
+                    ),
+                    child: const Text('Start game',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1448,6 +1734,7 @@ class _QuickPlayTile extends StatelessWidget {
     required this.iconBackground,
     required this.iconColor,
     required this.background,
+    required this.borderColor,
     required this.foreground,
     required this.subtitleColor,
     required this.onTap,
@@ -1459,72 +1746,71 @@ class _QuickPlayTile extends StatelessWidget {
   final Color iconBackground;
   final Color iconColor;
   final Color background;
+  final Color borderColor;
   final Color foreground;
   final Color subtitleColor;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: SizedBox(
-            height: 154,
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: iconBackground,
-                      borderRadius: BorderRadius.circular(16),
+    return AnimatedOpacity(
+      opacity: onTap == null ? .5 : 1,
+      duration: const Duration(milliseconds: 200),
+      child: Container(
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: borderColor),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: 132,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: iconBackground,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(icon, color: iconColor, size: 22),
                     ),
-                    child: Icon(icon, color: iconColor, size: 24),
-                  ),
-                  const Spacer(),
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: foreground,
+                    const Spacer(),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: foreground,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: subtitleColor,
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: subtitleColor,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1588,12 +1874,12 @@ class _RandomMatchmakingScreen extends StatelessWidget {
             width: size * .33,
             height: size * .33,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: .14),
+              color: accent,
               shape: BoxShape.circle,
-              border: Border.all(color: accent, width: 5),
-              boxShadow: [
-                BoxShadow(color: accent.withValues(alpha: .20), blurRadius: 18),
-              ],
+              border: Border.all(
+                color: accent.withValues(alpha: .22),
+                width: 6,
+              ),
             ),
             alignment: Alignment.center,
             child: Text(
@@ -1621,7 +1907,8 @@ class _RandomMatchmakingScreen extends StatelessWidget {
         isDark ? const Color(0xFF141026) : const Color(0xFFF6F5FD);
     final foreground = isDark ? Colors.white : const Color(0xFF1E1A43);
     final muted = isDark ? Colors.white60 : const Color(0xFF625D8C);
-    final surface = isDark ? const Color(0xFF201B36) : Colors.white;
+    final surface = _lobbySurface(isDark);
+    final border = _lobbyBorder(isDark);
 
     return PopScope<void>(
       canPop: false,
@@ -1631,19 +1918,27 @@ class _RandomMatchmakingScreen extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: Row(
                   children: [
                     Material(
                       color: surface,
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        onPressed: onCancel,
-                        icon: Icon(Icons.close_rounded,
-                            color: foreground, size: 27),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: border),
+                      ),
+                      child: InkWell(
+                        onTap: onCancel,
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Icon(Icons.close_rounded,
+                              color: foreground, size: 20),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         gameTitle,
@@ -1659,17 +1954,17 @@ class _RandomMatchmakingScreen extends StatelessWidget {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 13, vertical: 7),
+                          horizontal: 11, vertical: 6),
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         'Random player',
                         style: TextStyle(
                           color: accent,
                           fontWeight: FontWeight.w700,
-                          fontSize: 12,
+                          fontSize: 11.5,
                         ),
                       ),
                     ),
@@ -1700,8 +1995,9 @@ class _RandomMatchmakingScreen extends StatelessWidget {
                               'Finding a player',
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
-                                fontSize: 28,
+                                fontSize: 26,
                                 fontWeight: FontWeight.w800,
+                                letterSpacing: -.6,
                                 color: foreground,
                               ),
                             ),
@@ -1709,26 +2005,27 @@ class _RandomMatchmakingScreen extends StatelessWidget {
                             Text(
                               'Matching you with someone at your level',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 15, color: muted),
+                              style: TextStyle(fontSize: 14, color: muted),
                             ),
                             const SizedBox(height: 20),
                             ValueListenableBuilder<int>(
                               valueListenable: countdown,
                               builder: (context, seconds, _) => Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 22,
-                                  vertical: 12,
+                                  horizontal: 20,
+                                  vertical: 11,
                                 ),
                                 decoration: BoxDecoration(
                                   color: surface,
-                                  borderRadius: BorderRadius.circular(28),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: border),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.access_time_rounded,
-                                        color: muted, size: 20),
-                                    const SizedBox(width: 10),
+                                        color: muted, size: 19),
+                                    const SizedBox(width: 9),
                                     Text(
                                       '0:${(60 - seconds).clamp(0, 60).toString().padLeft(2, '0')}',
                                       style: TextStyle(
@@ -1749,23 +2046,24 @@ class _RandomMatchmakingScreen extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: SizedBox(
-                  height: 64,
+                  height: 56,
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: onCancel,
                     style: FilledButton.styleFrom(
-                      backgroundColor: isDark
-                          ? const Color(0xFF282046)
-                          : accent.withValues(alpha: .12),
+                      backgroundColor: _lobbySoft(isDark),
                       foregroundColor: accent,
-                      shape: const StadiumBorder(),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
                     child: const Text(
                       'Cancel search',
                       style:
-                          TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                          TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -1842,7 +2140,8 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
         isDark ? const Color(0xFF141026) : const Color(0xFFF6F5FD);
     final foreground = isDark ? Colors.white : const Color(0xFF1E1A43);
     final muted = isDark ? Colors.white60 : const Color(0xFF625D8C);
-    final surface = isDark ? const Color(0xFF201B36) : Colors.white;
+    final surface = _lobbySurface(isDark);
+    final border = _lobbyBorder(isDark);
 
     return PopScope<void>(
       canPop: false,
@@ -1852,19 +2151,27 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: Row(
                   children: [
                     Material(
                       color: surface,
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        onPressed: widget.onLeave,
-                        icon: Icon(Icons.close_rounded,
-                            color: foreground, size: 27),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: border),
+                      ),
+                      child: InkWell(
+                        onTap: widget.onLeave,
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Icon(Icons.close_rounded,
+                              color: foreground, size: 20),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         widget.gameTitle,
@@ -1880,17 +2187,17 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 13, vertical: 7),
+                          horizontal: 11, vertical: 6),
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         'Random player',
                         style: TextStyle(
                           color: accent,
                           fontWeight: FontWeight.w700,
-                          fontSize: 12,
+                          fontSize: 11.5,
                         ),
                       ),
                     ),
@@ -1915,15 +2222,19 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 7),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFDDF3E9),
-                                borderRadius: BorderRadius.circular(22),
+                                color: isDark
+                                    ? const Color(0xFF17352A)
+                                    : const Color(0xFFDDF3E9),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Match found',
                                 style: TextStyle(
-                                  color: Color(0xFF176B45),
+                                  color: isDark
+                                      ? const Color(0xFF4ADE80)
+                                      : const Color(0xFF15803D),
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 14,
+                                  fontSize: 13,
                                 ),
                               ),
                             ),
@@ -1932,8 +2243,9 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
                               'Get ready!',
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
-                                fontSize: 28,
+                                fontSize: 26,
                                 fontWeight: FontWeight.w800,
+                                letterSpacing: -.6,
                                 color: foreground,
                               ),
                             ),
@@ -1956,13 +2268,13 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
                               style: TextStyle(
                                 color: muted,
                                 fontWeight: FontWeight.w900,
-                                fontSize: 20,
+                                fontSize: 18,
                               ),
                             ),
                             _MatchPlayerBadge(
                               name: widget.opponentName,
                               level: widget.opponentLevel,
-                              color: const Color(0xFFE32C62),
+                              color: _lobbyOpponentColor,
                               symbol: widget.gameType == 'tictactoe'
                                   ? (widget.currentSymbol == 'X' ? 'O' : 'X')
                                   : null,
@@ -1979,8 +2291,8 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
                                 borderRadius: BorderRadius.circular(12),
                                 child: LinearProgressIndicator(
                                   value: _seconds / 3,
-                                  minHeight: 8,
-                                  backgroundColor: accent.withValues(alpha: .14),
+                                  minHeight: 7,
+                                  backgroundColor: _lobbySoft(isDark),
                                   valueColor: AlwaysStoppedAnimation<Color>(accent),
                                 ),
                               ),
@@ -1989,7 +2301,7 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
                                 'Starting in $_seconds ${_seconds == 1 ? 'second' : 'seconds'}',
                                 style: TextStyle(
                                   fontFamily: 'PlusJakartaSans',
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: muted,
                                 ),
@@ -2003,21 +2315,24 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: SizedBox(
-                  height: 64,
+                  height: 56,
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: widget.onLeave,
                     style: FilledButton.styleFrom(
-                      backgroundColor: accent.withValues(alpha: .12),
+                      backgroundColor: _lobbySoft(isDark),
                       foregroundColor: accent,
-                      shape: const StadiumBorder(),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
                     child: const Text(
                       'Leave match',
                       style:
-                          TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                          TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -2063,13 +2378,6 @@ class _MatchPlayerBadge extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: color, width: 3),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: .12),
-                  blurRadius: 12,
-                  spreadRadius: 2,
-                ),
-              ],
             ),
             child: Padding(
               padding: const EdgeInsets.all(4),
@@ -2077,7 +2385,6 @@ class _MatchPlayerBadge extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 4),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -2100,7 +2407,7 @@ class _MatchPlayerBadge extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: 'PlusJakartaSans',
-              fontSize: 17,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
               color: foreground,
             ),
@@ -2111,7 +2418,7 @@ class _MatchPlayerBadge extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 'Level $level',
@@ -2129,7 +2436,7 @@ class _MatchPlayerBadge extends StatelessWidget {
               symbol!,
               style: TextStyle(
                 color: color,
-                fontSize: 23,
+                fontSize: 22,
                 fontWeight: FontWeight.w900,
                 height: 1,
               ),
@@ -2141,11 +2448,15 @@ class _MatchPlayerBadge extends StatelessWidget {
   }
 }
 
+/// Waiting room shown after a friend invite is sent. It can only be closed
+/// with its own buttons, so the pending invite can never be left behind.
 class _FriendInviteWaitingSheet extends StatelessWidget {
   const _FriendInviteWaitingSheet({
     required this.friend,
     required this.currentUser,
     required this.accepted,
+    required this.countdown,
+    required this.gameType,
     required this.onStart,
     required this.onCancel,
   });
@@ -2153,6 +2464,8 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
   final UserModel friend;
   final NovynUser? currentUser;
   final ValueListenable<bool> accepted;
+  final ValueListenable<int> countdown;
+  final String gameType;
   final VoidCallback onStart;
   final VoidCallback onCancel;
 
@@ -2166,15 +2479,15 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF28223F) : const Color(0xFFF6F5FD),
-        borderRadius: BorderRadius.circular(18),
+        color: _lobbySoft(isDark),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
           UserAvatar(
               name: name,
               photoUrl: photoUrl,
-              radius: 19,
+              radius: 18,
               showOnlineIndicator: false),
           const SizedBox(width: 12),
           Expanded(
@@ -2183,7 +2496,7 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  color: foreground, fontSize: 14, fontWeight: FontWeight.w800),
+                  color: foreground, fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
           ValueListenableBuilder<bool>(
@@ -2192,22 +2505,22 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
               final joined = isHost || isAccepted;
               return Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(
                   color: joined
                       ? const Color(0xFFDDF3E9)
                       : const Color(0xFFFFF0C2),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.circle,
-                        size: 9,
+                        size: 8,
                         color: joined
                             ? const Color(0xFF18A05E)
                             : const Color(0xFFE9A400)),
-                    const SizedBox(width: 7),
+                    const SizedBox(width: 6),
                     Text(
                       joined ? 'Joined' : 'Joining…',
                       style: TextStyle(
@@ -2215,7 +2528,7 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
                             ? const Color(0xFF176B45)
                             : const Color(0xFF8A5B00),
                         fontWeight: FontWeight.w800,
-                        fontSize: 12,
+                        fontSize: 11.5,
                       ),
                     ),
                   ],
@@ -2236,122 +2549,196 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
     final foreground = isDark ? Colors.white : const Color(0xFF1E1A43);
     final muted = isDark ? Colors.white60 : const Color(0xFF625D8C);
     final friendName = friend.name.isEmpty ? friend.username : friend.name;
+    final firstName = friendName.trim().split(' ').first;
     final myName = currentUser?.displayName.isNotEmpty == true
         ? currentUser!.displayName
         : (currentUser?.username ?? 'You');
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+    final rule = gameType == 'tictactoe'
+        ? 'You play X · $firstName plays O'
+        : 'The match starts when $firstName joins';
 
-    return FractionallySizedBox(
-      heightFactor: .56,
-      alignment: Alignment.bottomCenter,
+    return PopScope<void>(
+      canPop: false,
       child: SafeArea(
         top: false,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF201B36) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            boxShadow: const [
-              BoxShadow(
-                  color: Colors.black26, blurRadius: 24, offset: Offset(0, -4)),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : const Color(0xFFD4CEEF),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('In this room',
+          padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
+          decoration: _sheetDecoration(isDark),
+          child: ValueListenableBuilder<bool>(
+            valueListenable: accepted,
+            builder: (context, isAccepted, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _SheetHandle(),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isAccepted
+                                ? '$firstName joined'
+                                : 'Waiting for $firstName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                color: foreground,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w900)),
-                        const SizedBox(height: 3),
-                        ValueListenableBuilder<bool>(
-                          valueListenable: accepted,
-                          builder: (context, isAccepted, _) => Text(
-                            isAccepted ? '2 of 2 joined' : '1 of 2 joined',
-                            style: TextStyle(
-                                color: muted,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700),
+                              fontFamily: 'PlusJakartaSans',
+                              color: foreground,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.3,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          isAccepted
+                              ? Text(
+                                  'Everyone is here. Start when you are ready.',
+                                  style: TextStyle(
+                                    color: muted,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                )
+                              : ValueListenableBuilder<int>(
+                                  valueListenable: countdown,
+                                  builder: (context, seconds, _) => Text(
+                                    'Invite expires in ${seconds}s',
+                                    style: TextStyle(
+                                      color: muted,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    if (isAccepted)
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF17352A)
+                              : const Color(0xFFDDF3E9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.check_rounded,
+                          color: isDark
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFF15803D),
+                          size: 26,
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: countdown,
+                          builder: (context, seconds, _) => Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              SizedBox.expand(
+                                child: CircularProgressIndicator(
+                                  value: (seconds / 60).clamp(0.0, 1.0),
+                                  strokeWidth: 3.5,
+                                  strokeCap: StrokeCap.round,
+                                  backgroundColor: _lobbyBorder(isDark),
+                                  valueColor:
+                                      AlwaysStoppedAnimation<Color>(accent),
+                                ),
+                              ),
+                              Text(
+                                '$seconds',
+                                style: TextStyle(
+                                  color: foreground,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                        color: accent.withValues(alpha: .12), shape: BoxShape.circle),
-                    child: Icon(Icons.person_add_alt_1_rounded,
-                        color: accent),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _memberRow(
-                  name: myName,
-                  photoUrl: currentUser?.avatarId ?? '',
-                  isHost: true,
-                  isDark: isDark),
-              const SizedBox(height: 9),
-              _memberRow(
-                  name: friendName,
-                  photoUrl: friend.photoUrl,
-                  isHost: false,
-                  isDark: isDark),
-              const Spacer(),
-              ValueListenableBuilder<bool>(
-                valueListenable: accepted,
-                builder: (context, isAccepted, _) => SizedBox(
-                  width: double.infinity,
-                  height: 58,
-                  child: FilledButton.icon(
-                    onPressed: isAccepted ? onStart : null,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 23),
-                    label: Text(
-                      isAccepted ? 'Start match' : 'Waiting for friend',
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w900),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFE7E2F8),
-                      disabledForegroundColor: const Color(0xFF625D8C),
-                      shape: const StadiumBorder(),
-                    ),
-                  ),
+                      ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 5),
-              Center(
-                child: TextButton(
-                  onPressed: onCancel,
-                  child: Text('Cancel invite',
-                      style:
-                          TextStyle(color: muted, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 14),
+                _memberRow(
+                    name: myName,
+                    photoUrl: currentUser?.avatarId ?? '',
+                    isHost: true,
+                    isDark: isDark),
+                const SizedBox(height: 8),
+                _memberRow(
+                    name: friendName,
+                    photoUrl: friend.photoUrl,
+                    isHost: false,
+                    isDark: isDark),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded, size: 16, color: muted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        rule,
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: onCancel,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _lobbySoft(isDark),
+                          foregroundColor: accent,
+                          elevation: 0,
+                          minimumSize: const Size.fromHeight(50),
+                          shape: shape,
+                        ),
+                        child: const Text('Cancel invite',
+                            style: TextStyle(fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: isAccepted ? onStart : null,
+                        icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                        label: Text(
+                          isAccepted ? 'Start match' : 'Waiting…',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: _lobbySoft(isDark),
+                          disabledForegroundColor: muted,
+                          elevation: 0,
+                          minimumSize: const Size.fromHeight(50),
+                          shape: shape,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
