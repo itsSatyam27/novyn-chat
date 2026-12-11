@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { User, ChevronLeft, Copy, Download, Share2, ShieldCheck, ImagePlus, Upload, Sparkles } from 'lucide-react';
+import { ChevronLeft, Copy, Download, Share2, ShieldCheck, ImagePlus, Upload } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { saveAccountSettings } from '../../services/accountSettings';
-import { PRESET_AVATARS } from '../../services/settingsTheme';
 import type { SettingsMainCategory, SettingsSubSection } from './SettingsPanel';
 import { SettingsToast, type SettingsNotice } from './SettingsToast';
 import { uploadMediaFile } from '../../services/api';
@@ -19,7 +18,8 @@ export function ProfileDashboard({ onBack, onSelectSection }: {
   onSelectSection?: (category: SettingsMainCategory, section: SettingsSubSection) => void;
 }) {
   const { user, setUser } = useAuth();
-  const saved = { name: user?.displayName || user?.username || '', bio: user?.bio || '', avatar: user?.avatarId || '' };
+  const normalizeAvatar = (value?: string) => /^\/avatars\/avatar-\d+\.png$/i.test(value || '') ? '' : (value || '');
+  const saved = { name: user?.displayName || user?.username || '', bio: user?.bio || '', avatar: normalizeAvatar(user?.avatarId) };
   const previous = useRef(saved);
   const [name, setName] = useState(saved.name);
   const [bio, setBio] = useState(saved.bio);
@@ -42,7 +42,7 @@ export function ProfileDashboard({ onBack, onSelectSection }: {
   // updates must not overwrite an unfinished name, bio or avatar edit.
   useEffect(() => {
     const before = previous.current;
-    const next = { name: user?.displayName || user?.username || '', bio: user?.bio || '', avatar: user?.avatarId || '' };
+    const next = { name: user?.displayName || user?.username || '', bio: user?.bio || '', avatar: normalizeAvatar(user?.avatarId) };
     setName(value => value === before.name ? next.name : value);
     setBio(value => value === before.bio ? next.bio : value);
     setAvatar(value => value === before.avatar ? next.avatar : value);
@@ -173,18 +173,17 @@ export function ProfileDashboard({ onBack, onSelectSection }: {
             <div className="profile-avatar-title-block">
               <div className="profile-avatar-badge-row">
                 <h2>Avatar</h2>
-                <span className="profile-avatar-badge"><Sparkles size={11} aria-hidden="true" /> 8 Styles</span>
               </div>
-              <p className="profile-avatar-desc">Studio Ghibli presets, initials or custom</p>
+              <p className="profile-avatar-desc">Use your initials or upload a profile photo.</p>
             </div>
             <button type="button" className="profile-avatar-upload" disabled={saving || uploadingAvatar} onClick={() => avatarFileInput.current?.click()} title="Upload custom photo">
               {avatar && <img className="profile-avatar-upload-preview" src={avatar} alt="Current profile photo" />}
               <Upload size={13} aria-hidden="true" />
-              <span>{uploadingAvatar ? 'Uploading…' : avatar && !PRESET_AVATARS.includes(avatar) ? 'Change' : 'Upload'}</span>
+              <span>{uploadingAvatar ? 'Uploading…' : avatar ? 'Change' : 'Upload'}</span>
             </button>
           </div>
           <input ref={avatarFileInput} className="profile-avatar-file-input" type="file" accept="image/*" aria-label="Choose a profile photo" disabled={saving || uploadingAvatar} onChange={event => void uploadAvatar(event.currentTarget.files?.[0])} />
-          <div className="profile-avatar-grid" role="group" aria-label="Profile avatar">
+          <div className="profile-avatar-grid profile-avatar-simple-grid" role="group" aria-label="Profile avatar">
             <button
               type="button"
               disabled={saving || uploadingAvatar}
@@ -197,21 +196,7 @@ export function ProfileDashboard({ onBack, onSelectSection }: {
               <span className="profile-avatar-initials-letter">{initials}</span>
               <span className="profile-avatar-initials-sub">Default</span>
             </button>
-            {PRESET_AVATARS.map((url, index) => (
-              <button
-                key={url}
-                type="button"
-                disabled={saving || uploadingAvatar}
-                aria-label={'Avatar ' + (index + 1)}
-                aria-pressed={avatar === url}
-                onClick={() => setAvatar(url)}
-                className="profile-avatar-preset-tile"
-                title={'Avatar ' + (index + 1)}
-              >
-                <img src={url} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} />
-              </button>
-            ))}
-            {avatar && !PRESET_AVATARS.includes(avatar) ? (
+            {avatar ? (
               <button
                 type="button"
                 className="profile-avatar-custom"
