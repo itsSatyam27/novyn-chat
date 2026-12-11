@@ -75,3 +75,6 @@ apps/mobile/flutter/.flutter-plugins-dependencies
 apps/web/public/downloads/*.apk
 apps/web/public/downloads/*.aab
 .firebase/
+
+# Generated Vite/Capacitor web bundle; recreated by npm run build.
+apps/web/dist/
