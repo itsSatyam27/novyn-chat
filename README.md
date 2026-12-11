@@ -230,15 +230,15 @@ The project includes an **Android Capacitor shell** ready to be compiled into an
 npm run build
 
 # 2. Sync web bundle and plugins to native Android folder
-npm run android:sync
+npm run cap:sync:android
 
 # 3. Open Android Studio to build APK or run on emulator
-npm run android:open
+npm run cap:android
 ```
 
 *Tip: You can also run directly from the terminal if you have Android SDK tools installed:*
 ```bash
-npm run android:run
+npm run cap:run:android
 ```
 
 ---

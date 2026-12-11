@@ -72,7 +72,7 @@ class AppearanceScreen extends StatelessWidget {
             const SizedBox(height: 10),
 
             // THEME Section
-            _sectionHeader('THEME'),
+            _sectionHeader(context, 'THEME'),
             Row(
               children: [
                 _ThemeChoiceCard(
@@ -106,7 +106,7 @@ class AppearanceScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // ACCENT COLOUR Section
-            _sectionHeader('ACCENT COLOUR'),
+            _sectionHeader(context, 'ACCENT COLOUR'),
             _groupedCard(
               context,
               children: [
@@ -178,7 +178,7 @@ class AppearanceScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // QUICK CUSTOMIZATION Section
-            _sectionHeader('QUICK CUSTOMIZATION'),
+            _sectionHeader(context, 'QUICK CUSTOMIZATION'),
             _groupedCard(
               context,
               children: [
@@ -221,7 +221,7 @@ class AppearanceScreen extends StatelessWidget {
     );
   }
 
-  static Widget _sectionHeader(String title) {
+  static Widget _sectionHeader(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 9),
       child: Text(
@@ -230,7 +230,7 @@ class AppearanceScreen extends StatelessWidget {
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
-          color: Color(0xFF797382),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );

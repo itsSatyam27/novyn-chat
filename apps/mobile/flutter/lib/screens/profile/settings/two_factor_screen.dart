@@ -408,7 +408,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(17)),
+            decoration: BoxDecoration(color: dark ? const Color(0xFF302B40) : const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(17)),
             child: Icon(Icons.description_outlined, color: muted, size: 25),
           ),
           const SizedBox(width: 13),
@@ -420,7 +420,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
           ])),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-            decoration: BoxDecoration(color: const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(22)),
+            decoration: BoxDecoration(color: dark ? const Color(0xFF302B40) : const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(22)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (!_enabled) Icon(Icons.lock_outline_rounded, color: muted, size: 16),
               if (!_enabled) const SizedBox(width: 6),
@@ -452,7 +452,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: dark ? const Color(0xFF2B2738) : const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(18)),
             child: Text(
               'If Novyn is open on this phone, use another device to scan the QR code or copy the setup key below.',
               style: TextStyle(color: ink, fontSize: 12, height: 1.45),
@@ -522,8 +522,8 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                     : Icon(_setupToken == null ? Icons.qr_code_2_rounded : Icons.verified_user_rounded, size: 22),
                 label: Text(_working ? 'Please wait…' : label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF211B2F),
-                  foregroundColor: Colors.white,
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: theme.colorScheme.onPrimary,
                   shape: const StadiumBorder(),
                 ),
               ),

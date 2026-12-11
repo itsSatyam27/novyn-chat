@@ -360,7 +360,7 @@ class _PairWebDeviceCard extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: BoxDecoration(color: dark ? const Color(0xFF39324D) : Colors.white, borderRadius: BorderRadius.circular(19)),
-              child: const Icon(Icons.qr_code_2_rounded, color: Color(0xFF5142D4), size: 29),
+              child: Icon(Icons.qr_code_2_rounded, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF5142D4), size: 29),
             ),
             const SizedBox(width: 15),
             Expanded(child: Text('Pair a web device',

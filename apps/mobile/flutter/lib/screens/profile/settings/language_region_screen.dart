@@ -260,7 +260,7 @@ class LanguageRegionScreen extends StatelessWidget {
                 Text(
                   'Choose app language',
                   style: TextStyle(
-                    color: const Color(0xFF211829),
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 21,
                     fontWeight: FontWeight.w900,
                   ),
@@ -331,7 +331,7 @@ class LanguageRegionScreen extends StatelessWidget {
                 Text(
                   'Select Region',
                   style: TextStyle(
-                    color: const Color(0xFF211829),
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 21,
                     fontWeight: FontWeight.w900,
                   ),

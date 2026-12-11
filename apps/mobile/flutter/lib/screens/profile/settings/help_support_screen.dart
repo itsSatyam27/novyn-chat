@@ -315,8 +315,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           decoration: InputDecoration(
             hintText: 'Search help topics',
             hintStyle: TextStyle(color: muted, fontSize: 14.5),
-            prefixIcon: const Icon(Icons.search_rounded,
-                color: Color(0xFF211728), size: 20),
+            prefixIcon: Icon(Icons.search_rounded,
+                color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
@@ -500,7 +500,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         ),
                         child: Icon(
                           expanded ? Icons.remove_rounded : Icons.add_rounded,
-                          color: expanded ? Theme.of(context).colorScheme.onPrimary : const Color(0xFF211728),
+                          color: expanded ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurface,
                           size: 19,
                         ),
                       ),
@@ -669,7 +669,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   _actionCard(
                     title: 'Contact support',
                     icon: Icons.headset_mic_rounded,
-                    iconColor: const Color(0xFF211D35),
+                    iconColor: dark ? Colors.white : const Color(0xFF211D35),
                     cardColor: dark ? const Color(0xFF353047) : const Color(0xFFE4DFFF),
                     onTap: () => _openIssues(), external: true, ink: ink,
                   ),
@@ -677,7 +677,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   _actionCard(
                     title: 'Report a bug',
                     icon: Icons.bug_report_rounded,
-                    iconColor: const Color(0xFF211D35),
+                    iconColor: dark ? Colors.white : const Color(0xFF211D35),
                     cardColor: dark ? const Color(0xFF453137) : const Color(0xFFF8DDE9),
                     onTap: () => _openIssues(newBug: true), external: true, ink: ink,
                   ),
@@ -685,7 +685,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   _actionCard(
                     title: 'Send feedback',
                     icon: Icons.chat_bubble_outline_rounded,
-                    iconColor: const Color(0xFF211D35),
+                    iconColor: dark ? Colors.white : const Color(0xFF211D35),
                     cardColor: dark ? const Color(0xFF4C422E) : const Color(0xFFFFEFB9),
                     onTap: _openFeedback, ink: ink,
                   ),
