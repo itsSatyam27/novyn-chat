@@ -83,7 +83,7 @@ test("community input restricts categories and bounds public fields", () => {
     isPrivate: true,
   });
   assert.match(normalizeCommunityInput({ name: "A", description: "x", category: "Gaming" }).error, /3 characters/);
-  assert.match(normalizeCommunityInput({ name: "Valid name", description: "x", category: "Unknown" }).error, /valid category/);
+  assert.match(normalizeCommunityInput({ name: "Valid name", description: "x", category: "Unknown" }).error, /valid community category/);
 });
 
 test("post serialization exposes viewer-specific reaction and poll state", () => {
