@@ -67,7 +67,6 @@ class DiscoverService {
     required String description,
     required String category,
     required bool isPrivate,
-    String emoji = '🌍',
   }) async {
     final response = await ApiService.discoverPost(
       '/api/discover/communities',
@@ -75,7 +74,6 @@ class DiscoverService {
         'name': name,
         'description': description,
         'category': category,
-        'emoji': emoji,
         'isPrivate': isPrivate,
       },
     );
