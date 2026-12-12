@@ -83,6 +83,28 @@ class DiscoverService {
     };
   }
 
+  Future<Map<String, dynamic>> updateCommunity({
+    required String communityId,
+    required String name,
+    required String description,
+    required String category,
+    required bool isPrivate,
+  }) async {
+    final response = await ApiService.discoverPost(
+      '/api/discover/communities/' + communityId + '/settings',
+      body: <String, dynamic>{
+        'name': name,
+        'description': description,
+        'category': category,
+        'isPrivate': isPrivate,
+      },
+    );
+    return <String, dynamic>{
+      ..._map(response['community']),
+      if (response['inviteCode'] != null) 'inviteCode': response['inviteCode'],
+    };
+  }
+
   Future<Map<String, dynamic>> joinCommunity(String communityId) async {
     final response = await ApiService.discoverPost(
       '/api/discover/communities/' + communityId + '/join',
