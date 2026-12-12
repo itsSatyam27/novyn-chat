@@ -11,9 +11,10 @@ import 'discover_screen.dart' as people;
 import 'discover_room_screen.dart';
 
 class SocialDiscoverScreen extends StatefulWidget {
-  const SocialDiscoverScreen({super.key, this.service});
+  const SocialDiscoverScreen({super.key, this.service, this.isActiveListenable});
 
   final DiscoverService? service;
+  final ValueListenable<bool>? isActiveListenable;
 
   @override
   State<SocialDiscoverScreen> createState() => _SocialDiscoverScreenState();
@@ -26,33 +27,34 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       id: 'global',
       title: 'Global Lounge',
       subtitle: 'One room for the whole Novyn community.',
-      emoji: '🌍',
+      icon: Icons.public_rounded,
       tag: 'WORLDWIDE',
     ),
     _DiscoverRoomInfo(
       id: 'gaming',
       title: 'Gaming Live',
       subtitle: 'Games, squads, wins and recommendations.',
-      emoji: '🎮',
+      icon: Icons.sports_esports_rounded,
       tag: 'GAMING',
     ),
     _DiscoverRoomInfo(
       id: 'tech',
       title: 'Tech Talk',
       subtitle: 'Technology, programming and building things.',
-      emoji: '💻',
+      icon: Icons.code_rounded,
       tag: 'TECH',
     ),
     _DiscoverRoomInfo(
       id: 'casual',
       title: 'Casual Talks',
       subtitle: 'Meet people and talk about anything.',
-      emoji: '💬',
+      icon: Icons.forum_outlined,
       tag: 'ANYTHING',
     ),
   ];
 
   late final DiscoverService _service = widget.service ?? DiscoverService();
+  final GlobalKey<NavigatorState> _discoverNavigatorKey = GlobalKey<NavigatorState>();
   late final TabController _tabs = TabController(length: 3, vsync: this);
   final TextEditingController _searchController = TextEditingController();
 
@@ -278,7 +280,6 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
         description: draft['description'].toString(),
         category: draft['category'].toString(),
         isPrivate: draft['isPrivate'] == true,
-        emoji: draft['emoji']?.toString() ?? '🌍',
       );
       if (!mounted) return;
       await _loadCommunities();
@@ -407,35 +408,54 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
   void _openCommunityChat(Map<String, dynamic> community) {
     final id = community['id']?.toString() ?? '';
     if (id.isEmpty) return;
-    Navigator.of(context).push<void>(
+    _discoverNavigatorKey.currentState?.push<void>(
       MaterialPageRoute<void>(
         builder: (_) => DiscoverRoomScreen(
           roomId: 'community:' + id,
           title: community['name']?.toString() ?? 'Community',
           subtitle: 'Community chat',
-          emoji: community['emoji']?.toString() ?? '💬',
+          icon: _communityIcon(community['category']?.toString() ?? ''),
         ),
       ),
     );
   }
 
   void _openRoom(_DiscoverRoomInfo room) {
-    Navigator.of(context).push<void>(
+    _discoverNavigatorKey.currentState?.push<void>(
       MaterialPageRoute<void>(
         builder: (_) => DiscoverRoomScreen(
           roomId: room.id,
           title: room.title,
           subtitle: room.subtitle,
-          emoji: room.emoji,
+          icon: room.icon,
         ),
       ),
     );
   }
 
   void _openPeopleFinder() {
-    Navigator.of(context).push<void>(
+    _discoverNavigatorKey.currentState?.push<void>(
       MaterialPageRoute<void>(builder: (_) => const people.DiscoverScreen()),
     );
+  }
+
+  IconData _communityIcon(String category) {
+    switch (category.toLowerCase()) {
+      case 'gaming':
+        return Icons.sports_esports_outlined;
+      case 'technology':
+        return Icons.code_rounded;
+      case 'anime':
+        return Icons.movie_outlined;
+      case 'music':
+        return Icons.headphones_rounded;
+      case 'students':
+        return Icons.school_outlined;
+      case 'photography':
+        return Icons.photo_camera_outlined;
+      default:
+        return Icons.groups_outlined;
+    }
   }
 
   void _showError(Object error) {
@@ -448,6 +468,29 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
 
   @override
   Widget build(BuildContext context) {
+    final listenable = widget.isActiveListenable;
+    if (listenable == null) return _buildDiscoverNavigator(true);
+    return ValueListenableBuilder<bool>(
+      valueListenable: listenable,
+      builder: (context, isActive, _) => _buildDiscoverNavigator(isActive),
+    );
+  }
+
+  Widget _buildDiscoverNavigator(bool isActive) {
+    return NavigatorPopHandler<void>(
+      enabled: isActive,
+      onPop: () => _discoverNavigatorKey.currentState?.pop(),
+      child: Navigator(
+        key: _discoverNavigatorKey,
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'discover-home'),
+          builder: _buildDiscoverHome,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDiscoverHome(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final user = context.watch<AuthService?>()?.user;
@@ -460,7 +503,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 10),
+              padding: const EdgeInsets.fromLTRB(18, 9, 18, 8),
               child: Row(
                 children: [
                   Expanded(
@@ -471,14 +514,14 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                           'Discover',
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: 27,
+                            fontSize: 24,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -.8,
                             color: scheme.onSurface,
                           ),
                         ),
                         Text(
-                          'Find your people, spaces and conversations.',
+                          'Explore posts, communities and live conversations.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                             fontSize: 11.5,
@@ -501,12 +544,12 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
               child: Container(
-                height: 46,
+                height: 44,
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: scheme.outlineVariant.withValues(alpha: .65)),
                 ),
                 child: TextField(
@@ -585,7 +628,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       onRefresh: _loadPosts,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 104),
         children: [
           Material(
             color: scheme.surface,
@@ -609,7 +652,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                     const SizedBox(width: 11),
                     Expanded(
                       child: Text(
-                        'Share something with the community...',
+                        'Share an update with the community...',
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
                           fontSize: 12.5,
@@ -638,7 +681,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
               Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 17),
               const SizedBox(width: 7),
               Text(
-                'Community feed',
+                'Latest posts',
                 style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
               const Spacer(),
@@ -710,7 +753,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       onRefresh: _loadCommunities,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 104),
         children: [
           Container(
             padding: const EdgeInsets.all(14),
@@ -767,7 +810,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
           const SizedBox(height: 17),
           Row(
             children: [
-              Text('Popular communities', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text('Community directory', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
               const Spacer(),
               Text(_communities.length.toString(), style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
             ],
@@ -789,8 +832,10 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
           else if (communities.isEmpty)
             _DiscoverEmptyState(
               icon: Icons.search_off_rounded,
-              title: 'No communities found',
-              message: 'Try a different search or create a community of your own.',
+              title: _query.isEmpty ? 'No communities yet' : 'No communities found',
+              message: _query.isEmpty
+                  ? 'No communities have been created yet. Start one and give people a place to connect.'
+                  : 'Try another search or create a community of your own.',
               actionLabel: 'Create community',
               onAction: _createCommunity,
             )
@@ -815,7 +860,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 104),
       children: [
         Container(
           padding: const EdgeInsets.all(16),
@@ -833,13 +878,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                   const SizedBox(width: 8),
                   Text('Live around Novyn', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
                   const Spacer(),
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(color: Color(0xFF18A765), shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 6),
-                  Text('LIVE ROOMS', style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w800, letterSpacing: .5)),
+                  Text('PUBLIC ROOMS', style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w800, letterSpacing: .5)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -891,14 +930,14 @@ class _DiscoverRoomInfo {
     required this.id,
     required this.title,
     required this.subtitle,
-    required this.emoji,
+    required this.icon,
     required this.tag,
   });
 
   final String id;
   final String title;
   final String subtitle;
-  final String emoji;
+  final IconData icon;
   final String tag;
 }
 
@@ -1216,7 +1255,7 @@ class _DiscoverCommunityCard extends StatelessWidget {
               color: scheme.primary.withValues(alpha: .1),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Text(community['emoji']?.toString() ?? '🌍', style: const TextStyle(fontSize: 23)),
+            child: Icon(_communityIcon(community['category']?.toString() ?? ''), color: scheme.primary, size: 22),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -1325,7 +1364,7 @@ class _DiscoverRoomCard extends StatelessWidget {
                 height: 46,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .1), borderRadius: BorderRadius.circular(14)),
-                child: Text(room.emoji, style: const TextStyle(fontSize: 22)),
+                child: Icon(room.icon, color: scheme.primary, size: 22),
               ),
               const SizedBox(width: 11),
               Expanded(
