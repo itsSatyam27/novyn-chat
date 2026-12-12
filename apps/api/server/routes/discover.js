@@ -2,16 +2,6 @@
 
 const crypto = require("node:crypto");
 
-const DEFAULT_COMMUNITIES = [
-  { _id: "gaming-zone", name: "Gaming Zone", description: "Find teammates, share clips and talk about the games you love.", category: "Gaming", emoji: "🎮" },
-  { _id: "developers-hub", name: "Developers Hub", description: "Build in public, ask questions and share what you are learning.", category: "Technology", emoji: "💻" },
-  { _id: "anime-universe", name: "Anime Universe", description: "Anime, manga, theories and recommendations. Keep spoilers tagged.", category: "Anime", emoji: "🌸" },
-  { _id: "music-lounge", name: "Music Lounge", description: "Share discoveries, playlists and what is on repeat.", category: "Music", emoji: "🎧" },
-  { _id: "student-corner", name: "Student Corner", description: "College life, study groups, projects and placement prep.", category: "Students", emoji: "📚" },
-  { _id: "photo-walks", name: "Photo Walks", description: "Photography, travel frames and everyday moments.", category: "Photography", emoji: "📷" },
-  { _id: "casual-talks", name: "Casual Talks", description: "A friendly place for random conversations and new perspectives.", category: "Casual", emoji: "💬" },
-];
-
 const COMMUNITY_CATEGORIES = new Set([
   "Gaming", "Technology", "Anime", "Music", "Students", "Photography", "Casual",
 ]);
@@ -39,11 +29,10 @@ function normalizeCommunityInput(body = {}) {
   const name = cleanText(body.name, 36);
   const description = cleanText(body.description, 180);
   const category = cleanText(body.category, 30);
-  const emoji = cleanText(body.emoji, 8) || "🌍";
   if (name.length < 3) return { error: "Community names need at least 3 characters." };
   if (!description) return { error: "Add a short community description." };
   if (!COMMUNITY_CATEGORIES.has(category)) return { error: "Choose a valid community category." };
-  return { name, description, category, emoji, isPrivate: body.isPrivate === true };
+  return { name, description, category, isPrivate: body.isPrivate === true };
 }
 
 function serializePost(post, viewerKey, isBlocked = () => false) {
@@ -88,7 +77,6 @@ function serializeCommunity(community, userKey) {
     name: String(community.name || ""),
     description: String(community.description || ""),
     category: String(community.category || "Casual"),
-    emoji: String(community.emoji || "🌍"),
     isPrivate: community.isPrivate === true,
     memberCount: members.length,
     isMember: members.includes(userKey),
@@ -112,6 +100,7 @@ function registerDiscoverRoutes(options) {
   const memoryCommunities = new Map();
   const memoryReports = [];
   const actionBuckets = new Map();
+  let legacySeedCleanupComplete = false;
 
   function allowAction(userKey, action, maximum, windowMs) {
     const key = String(userKey || "").toLowerCase() + ":" + action;
@@ -142,23 +131,14 @@ function registerDiscoverRoutes(options) {
     };
   }
 
-  async function ensureSeedCommunities() {
+  async function removeLegacySeedCommunities() {
+    if (legacySeedCleanupComplete) return;
     const collection = getCommunitiesCollection();
-    if (!collection) {
-      for (const seed of DEFAULT_COMMUNITIES) {
-        if (!memoryCommunities.has(seed._id)) {
-          memoryCommunities.set(seed._id, {
-            ...seed, isPrivate: false, ownerKey: "", members: [], createdAt: 0, isSeed: true,
-          });
-        }
-      }
-      return;
+    if (!collection) return;
+    if (typeof collection.deleteMany === "function") {
+      await collection.deleteMany({ isSeed: true });
     }
-    await Promise.all(DEFAULT_COMMUNITIES.map((seed) => collection.updateOne(
-      { _id: seed._id },
-      { $setOnInsert: { ...seed, isPrivate: false, ownerKey: "", members: [], createdAt: 0, isSeed: true } },
-      { upsert: true },
-    )));
+    legacySeedCleanupComplete = true;
   }
 
   app.get("/api/discover/posts", requireUser, async (req, res) => {
@@ -323,16 +303,19 @@ function registerDiscoverRoutes(options) {
 
   app.get("/api/discover/communities", requireUser, async (req, res) => {
     try {
-      await ensureSeedCommunities();
+      await removeLegacySeedCommunities();
       const collection = getCommunitiesCollection();
       const search = cleanText(req.query.q, 80).toLowerCase();
       const communities = collection
         ? await collection.find({
+            isSeed: { $ne: true },
             $or: [{ isPrivate: { $ne: true } }, { ownerKey: req.userKey }, { members: req.userKey }],
-          }).sort({ isSeed: -1, name: 1 }).limit(80).toArray()
+          }).sort({ createdAt: -1, name: 1 }).limit(80).toArray()
         : Array.from(memoryCommunities.values()).filter((community) =>
-            community.isPrivate !== true || community.ownerKey === req.userKey ||
-            (community.members || []).includes(req.userKey),
+            community.isSeed !== true && (
+              community.isPrivate !== true || community.ownerKey === req.userKey ||
+              (community.members || []).includes(req.userKey)
+            ),
           );
       const visible = communities.filter((community) =>
         !search || (community.name + " " + community.description + " " + community.category).toLowerCase().includes(search),
@@ -475,7 +458,6 @@ function registerDiscoverRoutes(options) {
 }
 
 module.exports = {
-  DEFAULT_COMMUNITIES,
   COMMUNITY_CATEGORIES,
   normalizePostInput,
   normalizeCommunityInput,

@@ -79,7 +79,6 @@ test("community input restricts categories and bounds public fields", () => {
     name: "Game Builders",
     description: "Build together.",
     category: "Gaming",
-    emoji: "🌍",
     isPrivate: true,
   });
   assert.match(normalizeCommunityInput({ name: "A", description: "x", category: "Gaming" }).error, /3 characters/);
@@ -116,7 +115,6 @@ test("community serialization keeps membership and ownership private to the view
     name: "Gaming",
     description: "Play together",
     category: "Gaming",
-    emoji: "🎮",
     isPrivate: true,
     ownerKey: "satyam",
     members: ["satyam", "friend"],
@@ -124,6 +122,7 @@ test("community serialization keeps membership and ownership private to the view
   assert.equal(serializeCommunity(community, "satyam").isOwner, true);
   assert.equal(serializeCommunity(community, "satyam").isMember, true);
   assert.equal(serializeCommunity(community, "other").isMember, false);
+  assert.equal(Object.hasOwn(serializeCommunity(community, "satyam"), "emoji"), false);
 });
 
 test("discover room normalization accepts known global rooms and safe community IDs only", () => {
@@ -180,11 +179,10 @@ test("feed, reactions, comments and polls work through authenticated route handl
   assert.equal(vote.body.post.options[1].selected, true);
 });
 
-test("seed communities are discoverable; public join and private invite codes are enforced", async () => {
+test("only user-created communities are discoverable; public join and private invite codes are enforced", async () => {
   const call = createRouteHarness();
   const initial = await call("GET", "/api/discover/communities");
-  assert.ok(initial.body.communities.length >= 7);
-  assert.ok(initial.body.communities.some((item) => item.name === "Gaming Zone"));
+  assert.deepEqual(initial.body.communities, []);
 
   const created = await call("POST", "/api/discover/communities", {
     body: {

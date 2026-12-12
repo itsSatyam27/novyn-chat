@@ -57,6 +57,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   IncomingShareService? _incomingShareService;
   SettingsService? _shareSettingsService;
   bool _sharePickerVisible = false;
+  final GlobalKey<NavigatorState> _discoverNavigatorKey = GlobalKey<NavigatorState>();
 
   late final List<Widget> _screens;
 
@@ -106,7 +107,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // Main navigation: Messages, Discover, Games, Calls and Settings.
     _screens = [
       const ChatsScreen(),
-      const SocialDiscoverScreen(),
+      SocialDiscoverScreen(navigatorKey: _discoverNavigatorKey),
       const GamesScreen(),
       const CallsScreen(),
       const RepaintBoundary(child: ProfileScreen()),
@@ -480,6 +481,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       canPop: _selectedIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || _selectedIndex == 0 || !mounted) return;
+        if (_selectedIndex == 1 && _discoverNavigatorKey.currentState?.canPop() == true) {
+          _discoverNavigatorKey.currentState?.pop();
+          return;
+        }
         _setSelectedTab(0);
       },
       child: Scaffold(
