@@ -1,6 +1,17 @@
 "use strict";
 
 const memoryMessages = new Map();
+const DISCOVER_CHAT_RETENTION_MS = 24 * 60 * 60 * 1000;
+
+function uses24HourRetention(room) {
+  return room === "global" || room.startsWith("community:");
+}
+
+function pruneRoomMessages(room, messages, now = Date.now()) {
+  if (!uses24HourRetention(room)) return messages;
+  const cutoff = now - DISCOVER_CHAT_RETENTION_MS;
+  return messages.filter((message) => Number(message.createdAt) > cutoff);
+}
 
 function normalizeRoom(value) {
   const room = String(value || "").trim().toLowerCase();
@@ -71,9 +82,20 @@ function registerDiscoverGlobalChatHandlers(options) {
       await socket.join(socketRoom(room));
       socket.data.discoverRooms.add(room);
       const collection = getMessagesCollection();
+      const now = Date.now();
+      const historyQuery = { room };
+      if (uses24HourRetention(room)) {
+        historyQuery.createdAt = { $gt: now - DISCOVER_CHAT_RETENTION_MS };
+      }
+      const inMemoryMessages = pruneRoomMessages(
+        room,
+        memoryMessages.get(room) || [],
+        now,
+      );
+      if (uses24HourRetention(room)) memoryMessages.set(room, inMemoryMessages);
       const messages = collection
-        ? await collection.find({ room }).sort({ createdAt: -1 }).limit(60).toArray()
-        : (memoryMessages.get(room) || []).slice(-60).reverse();
+        ? await collection.find(historyQuery).sort({ createdAt: -1 }).limit(60).toArray()
+        : inMemoryMessages.slice(-60).reverse();
       const visibleMessages = messages.filter((message) =>
         !usersAreBlocked(message.authorKey, userKey) &&
         !usersAreBlocked(userKey, message.authorKey),
@@ -121,19 +143,27 @@ function registerDiscoverGlobalChatHandlers(options) {
     if (!text || text.length > 500) {
       return respond(callback, { ok: false, message: "Messages must be between 1 and 500 characters." });
     }
+    const createdAt = Date.now();
     const message = {
       _id: require("node:crypto").randomUUID(),
       room,
       authorKey: userKey,
       author: profileFor(userKey, user),
       text,
-      createdAt: Date.now(),
+      createdAt,
+      ...(uses24HourRetention(room)
+        ? { expiresAt: new Date(createdAt + DISCOVER_CHAT_RETENTION_MS) }
+        : {}),
     };
     try {
       const collection = getMessagesCollection();
       if (collection) await collection.insertOne(message);
       else {
-        const list = memoryMessages.get(room) || [];
+        const list = pruneRoomMessages(
+          room,
+          memoryMessages.get(room) || [],
+          createdAt,
+        );
         list.push(message);
         memoryMessages.set(room, list.slice(-120));
       }
