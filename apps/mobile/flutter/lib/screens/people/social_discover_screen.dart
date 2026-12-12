@@ -485,13 +485,20 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
     final name = user?.displayName.trim().isNotEmpty == true
         ? user!.displayName.trim()
         : (user?.username ?? 'there');
+    final pageBackground = Color.alphaBlend(
+      scheme.primary.withValues(
+        alpha: theme.brightness == Brightness.light ? .075 : .025,
+      ),
+      theme.scaffoldBackgroundColor,
+    );
+
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: pageBackground,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 9, 18, 8),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
               child: Row(
                 children: [
                   Expanded(
@@ -502,43 +509,46 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                           'Discover',
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: 24,
+                            fontSize: 30,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -.8,
+                            letterSpacing: -1.15,
+                            height: 1.08,
                             color: scheme.onSurface,
                           ),
                         ),
+                        const SizedBox(height: 4),
                         Text(
                           'Explore posts, communities and live conversations.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
-                            fontSize: 11.5,
+                            fontSize: 12.5,
+                            height: 1.3,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Find people',
-                    onPressed: _openPeopleFinder,
-                    icon: const Icon(Icons.person_search_rounded),
-                    style: IconButton.styleFrom(
-                      backgroundColor: scheme.surfaceContainerHigh,
-                      foregroundColor: scheme.primary,
-                      minimumSize: const Size(42, 42),
+                  Material(
+                    color: scheme.surface,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: 'Find people',
+                      onPressed: _openPeopleFinder,
+                      icon: const Icon(Icons.person_search_rounded, size: 23),
+                      color: scheme.primary,
+                      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                     ),
                   ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
               child: Container(
-                height: 44,
+                height: 50,
                 decoration: BoxDecoration(
-                  color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: scheme.outlineVariant.withValues(alpha: .65)),
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(28),
                 ),
                 child: TextField(
                   controller: _searchController,
@@ -546,8 +556,16 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Search posts and communities',
-                    hintStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-                    prefixIcon: Icon(Icons.search_rounded, color: scheme.onSurfaceVariant, size: 20),
+                    hintStyle: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: scheme.onSurfaceVariant,
+                      size: 22,
+                    ),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
@@ -556,21 +574,21 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                               _searchController.clear();
                               _onSearchChanged('');
                             },
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon: const Icon(Icons.close_rounded, size: 19),
                           ),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(15),
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(28),
                 ),
                 child: TabBar(
                   controller: _tabs,
@@ -578,12 +596,18 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                   indicatorSize: TabBarIndicatorSize.tab,
                   indicator: BoxDecoration(
                     color: scheme.primary,
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(24),
                   ),
                   labelColor: scheme.onPrimary,
                   unselectedLabelColor: scheme.onSurfaceVariant,
-                  labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                  unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  labelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                   tabs: const [
                     Tab(text: 'For You'),
                     Tab(text: 'Communities'),
@@ -616,71 +640,79 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       onRefresh: _loadPosts,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 104),
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
         children: [
           Material(
             color: scheme.surface,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(25),
             child: InkWell(
               onTap: _creatingPost ? null : _showCreatePost,
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: scheme.outlineVariant.withValues(alpha: .7)),
-                ),
+              borderRadius: BorderRadius.circular(25),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
                 child: Row(
                   children: [
                     UserAvatar(
                       name: name,
                       photoUrl: user?.avatarId ?? '',
-                      radius: 18,
+                      radius: 22,
                     ),
-                    const SizedBox(width: 11),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         'Share an update with the community...',
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
-                          fontSize: 12.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
+                          height: 1.25,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 9),
                     Container(
-                      width: 35,
-                      height: 35,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         color: scheme.primary.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(19),
                       ),
-                      child: Icon(Icons.add_rounded, color: scheme.primary, size: 22),
+                      child: Icon(
+                        Icons.add_rounded,
+                        color: scheme.primary,
+                        size: 26,
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
           Row(
             children: [
-              Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 17),
-              const SizedBox(width: 7),
+              Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 18),
+              const SizedBox(width: 8),
               Text(
                 'Latest posts',
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
               ),
               const Spacer(),
               if (_creatingPost)
-                const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)),
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           if (_postsLoading && _posts.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 46),
+              padding: EdgeInsets.symmetric(vertical: 48),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_postsError != null && _posts.isEmpty)
@@ -693,7 +725,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
             )
           else if (filtered.isEmpty)
             _DiscoverEmptyState(
-              icon: Icons.forum_outlined,
+              icon: Icons.forum_rounded,
               title: _query.isEmpty ? 'Start the conversation' : 'No matching posts',
               message: _query.isEmpty
                   ? 'Share an idea, ask a question or start a quick poll.'
@@ -714,11 +746,32 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                 ),
               ),
             ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _openPeopleFinder,
-            icon: const Icon(Icons.person_search_rounded, size: 18),
-            label: const Text('Discover people on Novyn'),
+          const SizedBox(height: 12),
+          Material(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(28),
+            child: InkWell(
+              onTap: _openPeopleFinder,
+              borderRadius: BorderRadius.circular(28),
+              child: SizedBox(
+                height: 50,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.person_search_rounded, color: scheme.primary, size: 21),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Discover people on Novyn',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -737,76 +790,126 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       ].join(' ').toLowerCase();
       return text.contains(_query.toLowerCase());
     }).toList();
+
     return RefreshIndicator(
       onRefresh: _loadCommunities,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 104),
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
         children: [
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Color.alphaBlend(scheme.primary.withValues(alpha: .09), scheme.surface),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: scheme.primary.withValues(alpha: .18)),
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(25),
             ),
             child: Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: .13),
-                    borderRadius: BorderRadius.circular(13),
+                    color: scheme.primary.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(19),
                   ),
-                  child: Icon(Icons.groups_rounded, color: scheme.primary, size: 23),
+                  child: Icon(
+                    Icons.groups_2_rounded,
+                    color: scheme.primary,
+                    size: 28,
+                  ),
                 ),
-                const SizedBox(width: 11),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Find your corner of Novyn', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 3),
-                      Text('Join public spaces or create a private one.', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 11.5)),
+                      Text(
+                        'Find your corner of Novyn',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Join public spaces or create a private one.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                          height: 1.3,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 13),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _creatingCommunity ? null : _joinPrivateCommunity,
-                  icon: const Icon(Icons.key_rounded, size: 17),
+                  icon: const Icon(Icons.vpn_key_rounded, size: 18),
                   label: const Text('Join with code'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: scheme.primary,
+                    backgroundColor: scheme.surface,
+                    side: BorderSide.none,
+                    minimumSize: const Size(0, 50),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: 11),
               Expanded(
                 child: FilledButton.icon(
                   onPressed: _creatingCommunity ? null : _createCommunity,
-                  icon: const Icon(Icons.add_rounded, size: 18),
+                  icon: const Icon(Icons.add_rounded, size: 20),
                   label: const Text('Create group'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 50),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 17),
+          const SizedBox(height: 21),
           Row(
             children: [
-              Text('Community directory', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                'Community directory',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
+              ),
               const Spacer(),
-              Text(_communities.length.toString(), style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+              Text(
+                communities.length.toString(),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 14,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           if (_communitiesLoading && _communities.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 38),
+              padding: EdgeInsets.symmetric(vertical: 42),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_communitiesError != null && _communities.isEmpty)
@@ -819,7 +922,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
             )
           else if (communities.isEmpty)
             _DiscoverEmptyState(
-              icon: Icons.search_off_rounded,
+              icon: Icons.travel_explore_rounded,
               title: _query.isEmpty ? 'No communities yet' : 'No communities found',
               message: _query.isEmpty
                   ? 'No communities have been created yet. Start one and give people a place to connect.'
@@ -848,47 +951,82 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 104),
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
       children: [
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(17),
           decoration: BoxDecoration(
-            color: Color.alphaBlend(scheme.primary.withValues(alpha: .12), scheme.surface),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: scheme.primary.withValues(alpha: .22)),
+            color: Color.alphaBlend(
+              scheme.primary.withValues(alpha: .12),
+              scheme.surface,
+            ),
+            borderRadius: BorderRadius.circular(25),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(Icons.public_rounded, color: scheme.primary, size: 22),
-                  const SizedBox(width: 8),
-                  Text('Live around Novyn', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
-                  const Spacer(),
-                  Text('PUBLIC ROOMS', style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w800, letterSpacing: .5)),
+                  Icon(Icons.public_rounded, color: scheme.primary, size: 24),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Live around Novyn',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'PUBLIC ROOMS',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .55,
+                      fontSize: 10.5,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
                 'Drop into a public room and join the conversation in real time.',
-                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 13,
+                  height: 1.35,
+                ),
               ),
-              const SizedBox(height: 13),
+              const SizedBox(height: 15),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => _openRoom(_rooms.first),
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 19),
                   label: const Text('Enter Global Lounge'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 17),
-        Text('Topic rooms', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
+        const SizedBox(height: 20),
+        Text(
+          'Topic rooms',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 11),
         ..._rooms.skip(1).map(
           (room) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -897,13 +1035,18 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
         ),
         const SizedBox(height: 5),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.shield_outlined, color: scheme.onSurfaceVariant, size: 17),
-            const SizedBox(width: 8),
+            Icon(Icons.shield_outlined, color: scheme.onSurfaceVariant, size: 19),
+            const SizedBox(width: 9),
             Expanded(
               child: Text(
                 'Keep it kind. Spam, harassment and unsafe content can be reported.',
-                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 12.5,
+                  height: 1.4,
+                ),
               ),
             ),
           ],
@@ -911,6 +1054,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       ],
     );
   }
+
 }
 
 class _DiscoverRoomInfo {
@@ -946,25 +1090,60 @@ class _DiscoverEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      padding: const EdgeInsets.fromLTRB(22, 27, 22, 24),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .7)),
+        borderRadius: BorderRadius.circular(27),
       ),
       child: Column(
         children: [
-          Icon(icon, size: 30, color: scheme.primary),
-          const SizedBox(height: 10),
-          Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4)),
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: .12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 27, color: scheme.primary),
+          ),
+          const SizedBox(height: 15),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontSize: 14,
+              height: 1.35,
+            ),
+          ),
           if (onAction != null && actionLabel != null) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+            const SizedBox(height: 17),
+            FilledButton(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(174, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              child: Text(actionLabel!),
+            ),
           ],
         ],
       ),
@@ -1335,37 +1514,54 @@ class _DiscoverRoomCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Material(
       color: scheme.surface,
-      borderRadius: BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(17),
-        child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: scheme.outlineVariant.withValues(alpha: .72)),
-          ),
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 52,
+                height: 52,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .1), borderRadius: BorderRadius.circular(14)),
-                child: Icon(room.icon, color: scheme.primary, size: 22),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(room.icon, color: scheme.primary, size: 25),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 13),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(room.title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      room.title,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text(room.subtitle, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 11, height: 1.3)),
+                    Text(
+                      room.subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 12.5,
+                        height: 1.3,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSurfaceVariant,
+                size: 23,
+              ),
             ],
           ),
         ),
