@@ -998,13 +998,21 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                   height: 1.35,
                 ),
               ),
+              const SizedBox(height: 6),
+              Text(
+                'Global Lounge messages disappear after 24 hours.',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 10.5,
+                ),
+              ),
               const SizedBox(height: 15),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => _openRoom(_rooms.first),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                  label: const Text('Enter Global Lounge'),
+                  label: const Text('Open Global Chat'),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(44),
                     shape: const StadiumBorder(),
@@ -1466,7 +1474,14 @@ class _DiscoverCommunityCard extends StatelessWidget {
                   child: FilledButton(
                     onPressed: onOpen,
                     style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), visualDensity: VisualDensity.compact),
-                    child: const Text('Open', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.chat_bubble_outline_rounded, size: 14),
+                        SizedBox(width: 5),
+                        Text('Chat', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                      ],
+                    ),
                   ),
                 ),
                 if (!isOwner)
