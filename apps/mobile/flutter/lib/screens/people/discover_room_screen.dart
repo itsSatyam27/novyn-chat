@@ -36,6 +36,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
   bool _joining = true;
   bool _joined = false;
   bool _sending = false;
+  bool _joinRequestInFlight = false;
   String? _error;
   int _onlineCount = 0;
 
@@ -43,6 +44,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
   void initState() {
     super.initState();
     _socket = context.read<SocketService>();
+    _socket!.addListener(_handleSocketStateChanged);
     _eventsSubscription = _socket!.discoverGlobalEvents.listen(_onRoomEvent);
     _authenticatedSubscription = _socket!.authenticatedEvents.listen((_) => _joinRoom());
     WidgetsBinding.instance.addPostFrameCallback((_) => _joinRoom());
@@ -50,6 +52,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
 
   @override
   void dispose() {
+    _socket?.removeListener(_handleSocketStateChanged);
     _eventsSubscription?.cancel();
     _authenticatedSubscription?.cancel();
     if (_joined) _socket?.leaveDiscoverRoom(widget.roomId);
@@ -58,9 +61,27 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
     super.dispose();
   }
 
+  void _handleSocketStateChanged() {
+    final socket = _socket;
+    if (!mounted || socket == null) return;
+    if (!socket.isConnected || !socket.isAuthenticated) {
+      if (_joined || _joining) {
+        setState(() {
+          _joined = false;
+          _joining = false;
+          _error = 'Connection lost. Reconnecting to this room...';
+        });
+      }
+      return;
+    }
+    if (!_joined && !_joinRequestInFlight) {
+      unawaited(_joinRoom());
+    }
+  }
+
   Future<void> _joinRoom() async {
     final socket = _socket;
-    if (!mounted || socket == null || _joined) return;
+    if (!mounted || socket == null || _joinRequestInFlight) return;
     if (!socket.isConnected || !socket.isAuthenticated) {
       setState(() {
         _joining = false;
@@ -68,23 +89,29 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
       });
       return;
     }
+    _joinRequestInFlight = true;
     setState(() {
       _joining = true;
       _error = null;
     });
-    final result = await socket.joinDiscoverRoom(widget.roomId);
-    if (!mounted) return;
-    if (result['ok'] == true) {
-      setState(() {
-        _joined = true;
-        _joining = false;
-        _error = null;
-      });
-    } else {
-      setState(() {
-        _joining = false;
-        _error = result['message']?.toString() ?? 'This room could not be opened.';
-      });
+    try {
+      final result = await socket.joinDiscoverRoom(widget.roomId);
+      if (!mounted) return;
+      if (result['ok'] == true) {
+        setState(() {
+          _joined = true;
+          _joining = false;
+          _error = null;
+        });
+      } else {
+        setState(() {
+          _joined = false;
+          _joining = false;
+          _error = result['message']?.toString() ?? 'This room could not be opened.';
+        });
+      }
+    } finally {
+      _joinRequestInFlight = false;
     }
   }
 
