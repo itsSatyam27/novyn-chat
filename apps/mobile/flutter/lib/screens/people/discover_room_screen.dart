@@ -13,13 +13,13 @@ class DiscoverRoomScreen extends StatefulWidget {
     required this.roomId,
     required this.title,
     required this.subtitle,
-    required this.emoji,
+    required this.icon,
   });
 
   final String roomId;
   final String title;
   final String subtitle;
-  final String emoji;
+  final IconData icon;
 
   @override
   State<DiscoverRoomScreen> createState() => _DiscoverRoomScreenState();
@@ -228,7 +228,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                 color: scheme.primary.withValues(alpha: .11),
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Text(widget.emoji, style: const TextStyle(fontSize: 19)),
+              child: Icon(widget.icon, color: scheme.primary, size: 20),
             ),
             const SizedBox(width: 9),
             Expanded(
@@ -303,7 +303,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(widget.emoji, style: const TextStyle(fontSize: 34)),
+                                    Icon(widget.icon, size: 34, color: scheme.primary),
                                     const SizedBox(height: 10),
                                     Text(
                                       'You are in ' + widget.title,
