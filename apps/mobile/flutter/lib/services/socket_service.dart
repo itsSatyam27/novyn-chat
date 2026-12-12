@@ -298,9 +298,21 @@ class SocketService extends ChangeNotifier {
       StreamController<String>.broadcast();
   final StreamController<Map<String, dynamic>> _chessQuickSignalStreamController =
       StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _discoverGlobalStreamController =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<Map<String, dynamic>> get chessQuickSignalStream =>
       _chessQuickSignalStreamController.stream;
+  Stream<Map<String, dynamic>> get discoverGlobalEvents =>
+      _discoverGlobalStreamController.stream;
+
+  void _publishDiscoverGlobalEvent(String event, dynamic data) {
+    if (_discoverGlobalStreamController.isClosed || data is! Map) return;
+    _discoverGlobalStreamController.add({
+      "event": event,
+      ...Map<String, dynamic>.from(data),
+    });
+  }
   Stream<Map<String, dynamic>> get gameInvitationStream =>
       _gameInvitationStreamController.stream;
   Stream<Map<String, dynamic>> get gameUpdateStream =>
@@ -1156,6 +1168,12 @@ class SocketService extends ChangeNotifier {
     ]) {
       _socket!.on(event, (data) => contacts.applyEvent(event, data));
     }
+    _socket!.on('discover_global_history', (data) =>
+        _publishDiscoverGlobalEvent('history', data));
+    _socket!.on('discover_global_message', (data) =>
+        _publishDiscoverGlobalEvent('message', data));
+    _socket!.on('discover_global_presence', (data) =>
+        _publishDiscoverGlobalEvent('presence', data));
     _socket!.on('register_success', (data) {
       // Mark the accepted session first so a hiddenChats snapshot can be
       // applied by ChatsScreen immediately, before preview decryption awaits.
@@ -4788,6 +4806,53 @@ class SocketService extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> joinDiscoverRoom(String room) async {
+    _requireConnection();
+    final socket = _socket!;
+    final completer = Completer<Map<String, dynamic>>();
+    socket.emitWithAck(
+      'discover_global_join',
+      {'room': room},
+      ack: (dynamic data) {
+        if (completer.isCompleted) return;
+        completer.complete(data is Map
+            ? Map<String, dynamic>.from(data)
+            : <String, dynamic>{'ok': false, 'message': 'The room did not respond.'});
+      },
+    );
+    return completer.future.timeout(
+      const Duration(seconds: 8),
+      onTimeout: () => <String, dynamic>{'ok': false, 'message': 'Joining the room timed out.'},
+    );
+  }
+
+  void leaveDiscoverRoom(String room) {
+    if (_socket == null || !_isConnected || !_isAuthenticated) return;
+    _socket!.emit('discover_global_leave', {'room': room});
+  }
+
+  Future<Map<String, dynamic>> sendDiscoverRoomMessage(
+    String room,
+    String text,
+  ) async {
+    _requireConnection();
+    final completer = Completer<Map<String, dynamic>>();
+    _socket!.emitWithAck(
+      'discover_global_send',
+      {'room': room, 'text': text},
+      ack: (dynamic data) {
+        if (completer.isCompleted) return;
+        completer.complete(data is Map
+            ? Map<String, dynamic>.from(data)
+            : <String, dynamic>{'ok': false, 'message': 'Your message was not confirmed.'});
+      },
+    );
+    return completer.future.timeout(
+      const Duration(seconds: 8),
+      onTimeout: () => <String, dynamic>{'ok': false, 'message': 'Sending the message timed out.'},
+    );
+  }
+
   void _requireConnection() {
     if (!_isConnected || _socket == null) {
       throw StateError(
@@ -5795,6 +5860,7 @@ class SocketService extends ChangeNotifier {
     unawaited(_gameInvitationTimeoutStreamController.close());
     unawaited(_gameInvitationResolvedStreamController.close());
     unawaited(_chessQuickSignalStreamController.close());
+    unawaited(_discoverGlobalStreamController.close());
     unawaited(_authenticatedEventController.close());
     super.dispose();
   }

@@ -1158,6 +1158,41 @@ class ApiService {
   }
 
   /// Fetch cloud-backed completed human matches for the signed-in account.
+  static Future<Map<String, dynamic>> discoverGet(String endpoint) async {
+    final response = await http
+        .get(Uri.parse('$baseUrl$endpoint'), headers: _authHeaders)
+        .timeout(const Duration(seconds: 15));
+    return _decodeDiscoverResponse(response);
+  }
+
+  static Future<Map<String, dynamic>> discoverPost(
+    String endpoint, {
+    Map<String, dynamic> body = const <String, dynamic>{},
+  }) async {
+    final response = await http
+        .post(
+          Uri.parse('$baseUrl$endpoint'),
+          headers: await _csrfHeaders(),
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 20));
+    return _decodeDiscoverResponse(response);
+  }
+
+  static Map<String, dynamic> _decodeDiscoverResponse(http.Response response) {
+    Map<String, dynamic> payload = <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) payload = Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(
+        payload['error']?.toString() ?? 'Discover is temporarily unavailable.',
+      );
+    }
+    return payload;
+  }
+
   static Future<List<Map<String, dynamic>>?> getGameHistory() async {
     await initializeSessionStorage();
     if (_cookieHeader.isEmpty) return null;

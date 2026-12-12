@@ -11,6 +11,10 @@ function createMongoStorage(options = {}) {
   const messagesCollectionName = String(options.messagesCollectionName || "messages").trim() || "messages";
   const pendingMessagesCollectionName = String(options.pendingMessagesCollectionName || "pending_messages").trim() || "pending_messages";
   const gameHistoryCollectionName = String(options.gameHistoryCollectionName || "game_history").trim() || "game_history";
+  const discoverPostsCollectionName = String(options.discoverPostsCollectionName || "discover_posts").trim() || "discover_posts";
+  const discoverCommunitiesCollectionName = String(options.discoverCommunitiesCollectionName || "discover_communities").trim() || "discover_communities";
+  const discoverMessagesCollectionName = String(options.discoverMessagesCollectionName || "discover_messages").trim() || "discover_messages";
+  const discoverReportsCollectionName = String(options.discoverReportsCollectionName || "discover_reports").trim() || "discover_reports";
   const MongoClientClass = options.MongoClientClass || MongoClient;
 
   let client = null;
@@ -26,7 +30,11 @@ function createMongoStorage(options = {}) {
       collections?.pending_messages &&
       collections?.auth_sessions &&
       collections?.media &&
-      collections?.game_history
+      collections?.game_history &&
+      collections?.discover_posts &&
+      collections?.discover_communities &&
+      collections?.discover_messages &&
+      collections?.discover_reports
     );
   }
 
@@ -53,6 +61,12 @@ function createMongoStorage(options = {}) {
         { name: "pending_message_idempotency", unique: true }
       ),
       collections.media.createIndex({ ownerKey: 1 }, { name: "media_owner_idx" }),
+      collections.discover_posts.createIndex({ createdAt: -1 }, { name: "discover_posts_created_at" }),
+      collections.discover_posts.createIndex({ authorKey: 1, createdAt: -1 }, { name: "discover_posts_author_created" }),
+      collections.discover_communities.createIndex({ isPrivate: 1, name: 1 }, { name: "discover_communities_visibility_name" }),
+      collections.discover_communities.createIndex({ inviteCode: 1 }, { name: "discover_communities_invite_code", unique: true, sparse: true }),
+      collections.discover_messages.createIndex({ room: 1, createdAt: -1 }, { name: "discover_messages_room_created" }),
+      collections.discover_reports.createIndex({ reporterKey: 1, targetType: 1, targetId: 1 }, { name: "discover_reports_reporter_target", unique: true }),
     ]);
   }
 
@@ -82,6 +96,10 @@ function createMongoStorage(options = {}) {
         feedback: db.collection("feedback"),
         media: db.collection(options.mediaCollectionName || "media_metadata"),
         game_history: db.collection(gameHistoryCollectionName),
+        discover_posts: db.collection(discoverPostsCollectionName),
+        discover_communities: db.collection(discoverCommunitiesCollectionName),
+        discover_messages: db.collection(discoverMessagesCollectionName),
+        discover_reports: db.collection(discoverReportsCollectionName),
       };
       await ensureIndexes();
       return true;

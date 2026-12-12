@@ -58,7 +58,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
         bottomNavigationBar: NovynDock(
-          selectedIndex: 3,
+          selectedIndex: 4,
           onSelected: _ignoreDockSelection,
           updateAvailable: true,
           style: 'slide_pill',
@@ -70,7 +70,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('four dock tabs remain tappable and message badge stays visible',
+  testWidgets('five dock tabs remain tappable and message badge stays visible',
       (tester) async {
     var selected = 0;
     await tester.pumpWidget(MaterialApp(
@@ -87,11 +87,17 @@ void main() {
       ),
     ));
 
-    final calls = find.byKey(const ValueKey('dock-tab-2'));
+    expect(find.byKey(const ValueKey('dock-tab-1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dock-tab-1')));
+    await tester.pumpAndSettle();
+    expect(selected, 1);
+    expect(find.text('Discover'), findsOneWidget);
+
+    final calls = find.byKey(const ValueKey('dock-tab-3'));
     expect(calls, findsOneWidget);
     await tester.tap(calls);
     await tester.pumpAndSettle();
-    expect(selected, 2);
+    expect(selected, 3);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('Buddy'), findsNothing);
     expect(tester.takeException(), isNull);

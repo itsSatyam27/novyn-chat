@@ -45,6 +45,7 @@ class NovynDock extends StatelessWidget {
 
   static const labels = <String>[
     'Messages',
+    'Discover',
     'Games',
     'Calls',
     'Settings',
@@ -52,6 +53,7 @@ class NovynDock extends StatelessWidget {
 
   static const icons = <IconData>[
     LucideIcons.messageCircle,
+    LucideIcons.compass,
     Icons.sports_esports_rounded,
     LucideIcons.phone,
     LucideIcons.userRound,
@@ -708,7 +710,7 @@ class NovynDock extends StatelessWidget {
     double size = 22,
     required Color avatarBorder,
   }) {
-    final Widget icon = index == 3
+    final Widget icon = index == 4
         ? UserAvatar(
             name: profileName,
             photoUrl: profilePhotoUrl,
@@ -730,7 +732,7 @@ class NovynDock extends StatelessWidget {
               value: unreadCount > 99 ? '99+' : '$unreadCount',
             ),
           ),
-        if (index == 3 && updateAvailable)
+        if (index == 4 && updateAvailable)
           Positioned(
             key: const ValueKey('dock-update-badge'),
             top: -5,

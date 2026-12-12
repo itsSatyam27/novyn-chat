@@ -1,0 +1,1786 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+import '../../services/auth_service.dart';
+import '../../services/discover_service.dart';
+import '../../widgets/user_avatar.dart';
+import 'discover_screen.dart' as people;
+import 'discover_room_screen.dart';
+
+class SocialDiscoverScreen extends StatefulWidget {
+  const SocialDiscoverScreen({super.key, this.service});
+
+  final DiscoverService? service;
+
+  @override
+  State<SocialDiscoverScreen> createState() => _SocialDiscoverScreenState();
+}
+
+class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
+    with SingleTickerProviderStateMixin {
+  static const _rooms = <_DiscoverRoomInfo>[
+    _DiscoverRoomInfo(
+      id: 'global',
+      title: 'Global Lounge',
+      subtitle: 'One room for the whole Novyn community.',
+      emoji: '🌍',
+      tag: 'WORLDWIDE',
+    ),
+    _DiscoverRoomInfo(
+      id: 'gaming',
+      title: 'Gaming Live',
+      subtitle: 'Games, squads, wins and recommendations.',
+      emoji: '🎮',
+      tag: 'GAMING',
+    ),
+    _DiscoverRoomInfo(
+      id: 'tech',
+      title: 'Tech Talk',
+      subtitle: 'Technology, programming and building things.',
+      emoji: '💻',
+      tag: 'TECH',
+    ),
+    _DiscoverRoomInfo(
+      id: 'casual',
+      title: 'Casual Talks',
+      subtitle: 'Meet people and talk about anything.',
+      emoji: '💬',
+      tag: 'ANYTHING',
+    ),
+  ];
+
+  late final DiscoverService _service = widget.service ?? DiscoverService();
+  late final TabController _tabs = TabController(length: 3, vsync: this);
+  final TextEditingController _searchController = TextEditingController();
+
+  List<Map<String, dynamic>> _posts = <Map<String, dynamic>>[];
+  List<Map<String, dynamic>> _communities = <Map<String, dynamic>>[];
+  bool _postsLoading = true;
+  bool _communitiesLoading = true;
+  bool _creatingPost = false;
+  bool _creatingCommunity = false;
+  String? _postsError;
+  String? _communitiesError;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPosts());
+    unawaited(_loadCommunities());
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadPosts() async {
+    if (mounted) setState(() {
+      _postsLoading = true;
+      _postsError = null;
+    });
+    try {
+      final posts = await _service.loadPosts();
+      if (!mounted) return;
+      setState(() {
+        _posts = posts;
+        _postsLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _postsLoading = false;
+        _postsError = error.toString().replaceFirst('Bad state: ', '');
+      });
+    }
+  }
+
+  Future<void> _loadCommunities() async {
+    if (mounted) setState(() {
+      _communitiesLoading = true;
+      _communitiesError = null;
+    });
+    try {
+      final communities = await _service.loadCommunities(query: _query);
+      if (!mounted) return;
+      setState(() {
+        _communities = communities;
+        _communitiesLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _communitiesLoading = false;
+        _communitiesError = error.toString().replaceFirst('Bad state: ', '');
+      });
+    }
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _query = value.trim());
+    unawaited(_loadCommunities());
+  }
+
+  bool _matchesPost(Map<String, dynamic> post) {
+    if (_query.isEmpty) return true;
+    final author = post['author'] is Map ? Map<String, dynamic>.from(post['author']) : <String, dynamic>{};
+    final searchable = [
+      post['text']?.toString() ?? '',
+      author['displayName']?.toString() ?? '',
+      author['username']?.toString() ?? '',
+    ].join(' ').toLowerCase();
+    return searchable.contains(_query.toLowerCase());
+  }
+
+  Future<void> _showCreatePost() async {
+    final draft = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _CreatePostSheet(),
+    );
+    if (draft == null || !mounted) return;
+    setState(() => _creatingPost = true);
+    try {
+      final post = await _service.createPost(
+        type: draft['type']?.toString() ?? 'text',
+        text: draft['text']?.toString() ?? '',
+        options: (draft['options'] as List? ?? const <String>[])
+            .map((item) => item.toString())
+            .toList(),
+      );
+      if (!mounted) return;
+      setState(() => _posts = [post, ..._posts]);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your post is live.')),
+      );
+      _tabs.animateTo(0);
+    } catch (error) {
+      _showError(error);
+    } finally {
+      if (mounted) setState(() => _creatingPost = false);
+    }
+  }
+
+  Future<void> _toggleLike(Map<String, dynamic> post) async {
+    final id = post['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    final index = _posts.indexWhere((item) => item['id'] == id);
+    if (index < 0) return;
+    final likedBefore = post['likedByMe'] == true;
+    setState(() {
+      _posts[index] = {
+        ..._posts[index],
+        'likedByMe': !likedBefore,
+        'likeCount': ((post['likeCount'] as num?)?.toInt() ?? 0) + (likedBefore ? -1 : 1),
+      };
+    });
+    try {
+      final result = await _service.toggleLike(id);
+      if (!mounted) return;
+      setState(() {
+        final current = _posts.indexWhere((item) => item['id'] == id);
+        if (current >= 0) {
+          _posts[current] = {
+            ..._posts[current],
+            'likedByMe': result['liked'] == true,
+            'likeCount': result['likeCount'] ?? _posts[current]['likeCount'],
+          };
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        final current = _posts.indexWhere((item) => item['id'] == id);
+        if (current >= 0) _posts[current] = post;
+      });
+      _showError(error);
+    }
+  }
+
+  Future<void> _vote(Map<String, dynamic> post, int optionIndex) async {
+    final id = post['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    try {
+      final updated = await _service.votePoll(id, optionIndex);
+      if (!mounted) return;
+      setState(() {
+        final index = _posts.indexWhere((item) => item['id'] == id);
+        if (index >= 0) _posts[index] = updated;
+      });
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  Future<void> _openComments(Map<String, dynamic> post) async {
+    final id = post['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _CommentsSheet(service: _service, postId: id),
+    );
+    unawaited(_loadPosts());
+  }
+
+  Future<void> _reportPost(Map<String, dynamic> post) async {
+    final reason = await _chooseReportReason();
+    if (reason == null || !mounted) return;
+    try {
+      await _service.report(
+        targetType: 'post',
+        targetId: post['id']?.toString() ?? '',
+        reason: reason,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thanks. The post has been reported for review.')),
+      );
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  Future<String?> _chooseReportReason() async {
+    return showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => _ReportReasonSheet(
+        onSelect: (reason) => Navigator.of(sheetContext).pop(reason),
+      ),
+    );
+  }
+
+  Future<void> _createCommunity() async {
+    final draft = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _CreateCommunitySheet(),
+    );
+    if (draft == null || !mounted) return;
+    setState(() => _creatingCommunity = true);
+    try {
+      final community = await _service.createCommunity(
+        name: draft['name'].toString(),
+        description: draft['description'].toString(),
+        category: draft['category'].toString(),
+        isPrivate: draft['isPrivate'] == true,
+        emoji: draft['emoji']?.toString() ?? '🌍',
+      );
+      if (!mounted) return;
+      await _loadCommunities();
+      final inviteCode = community['inviteCode']?.toString();
+      if (inviteCode != null && inviteCode.isNotEmpty) {
+        await _showInviteCode(inviteCode);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Your community has been created.')),
+        );
+      }
+    } catch (error) {
+      _showError(error);
+    } finally {
+      if (mounted) setState(() => _creatingCommunity = false);
+    }
+  }
+
+  Future<void> _showInviteCode(String code) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Private community created'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Share this invite code with the people you want to let in.'),
+            const SizedBox(height: 14),
+            SelectableText(
+              code,
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Done'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: code));
+              Navigator.pop(dialogContext);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Invite code copied.')),
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 17),
+            label: const Text('Copy code'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _joinPrivateCommunity() async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Join with invite code'),
+        content: TextField(
+          controller: controller,
+          textCapitalization: TextCapitalization.characters,
+          maxLength: 20,
+          decoration: const InputDecoration(hintText: 'Enter invite code'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Join'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (code == null || code.trim().isEmpty || !mounted) return;
+    try {
+      await _service.joinPrivateCommunity(code);
+      await _loadCommunities();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You joined the private community.')),
+      );
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  Future<void> _joinCommunity(Map<String, dynamic> community) async {
+    final id = community['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    try {
+      await _service.joinCommunity(id);
+      await _loadCommunities();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Joined ' + (community['name']?.toString() ?? 'community') + '.')),
+      );
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  Future<void> _leaveCommunity(Map<String, dynamic> community) async {
+    final id = community['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    try {
+      await _service.leaveCommunity(id);
+      await _loadCommunities();
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
+  void _openCommunityChat(Map<String, dynamic> community) {
+    final id = community['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => DiscoverRoomScreen(
+          roomId: 'community:' + id,
+          title: community['name']?.toString() ?? 'Community',
+          subtitle: 'Community chat',
+          emoji: community['emoji']?.toString() ?? '💬',
+        ),
+      ),
+    );
+  }
+
+  void _openRoom(_DiscoverRoomInfo room) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => DiscoverRoomScreen(
+          roomId: room.id,
+          title: room.title,
+          subtitle: room.subtitle,
+          emoji: room.emoji,
+        ),
+      ),
+    );
+  }
+
+  void _openPeopleFinder() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const people.DiscoverScreen()),
+    );
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    final message = error.toString().replaceFirst('Bad state: ', '');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final user = context.watch<AuthService?>()?.user;
+    final name = user?.displayName.trim().isNotEmpty == true
+        ? user!.displayName.trim()
+        : (user?.username ?? 'there');
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Discover',
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 27,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -.8,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        Text(
+                          'Find your people, spaces and conversations.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Find people',
+                    onPressed: _openPeopleFinder,
+                    icon: const Icon(Icons.person_search_rounded),
+                    style: IconButton.styleFrom(
+                      backgroundColor: scheme.surfaceContainerHigh,
+                      foregroundColor: scheme.primary,
+                      minimumSize: const Size(42, 42),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+              child: Container(
+                height: 46,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: scheme.outlineVariant.withValues(alpha: .65)),
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: _onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search posts and communities',
+                    hintStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+                    prefixIcon: Icon(Icons.search_rounded, color: scheme.onSurfaceVariant, size: 20),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              _onSearchChanged('');
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: TabBar(
+                  controller: _tabs,
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  labelColor: scheme.onPrimary,
+                  unselectedLabelColor: scheme.onSurfaceVariant,
+                  labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  tabs: const [
+                    Tab(text: 'For You'),
+                    Tab(text: 'Communities'),
+                    Tab(text: 'Global'),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: _tabs,
+                children: [
+                  _buildFeedTab(name, user),
+                  _buildCommunitiesTab(),
+                  _buildGlobalTab(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeedTab(String name, NovynUser? user) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final filtered = _posts.where(_matchesPost).toList();
+    return RefreshIndicator(
+      onRefresh: _loadPosts,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
+        children: [
+          Material(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              onTap: _creatingPost ? null : _showCreatePost,
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: scheme.outlineVariant.withValues(alpha: .7)),
+                ),
+                child: Row(
+                  children: [
+                    UserAvatar(
+                      name: name,
+                      photoUrl: user?.avatarId ?? '',
+                      radius: 18,
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Text(
+                        'Share something with the community...',
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 35,
+                      height: 35,
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(Icons.add_rounded, color: scheme.primary, size: 22),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 17),
+              const SizedBox(width: 7),
+              Text(
+                'Community feed',
+                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const Spacer(),
+              if (_creatingPost)
+                const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_postsLoading && _posts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 46),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_postsError != null && _posts.isEmpty)
+            _DiscoverEmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: 'Feed could not load',
+              message: _postsError!,
+              actionLabel: 'Try again',
+              onAction: _loadPosts,
+            )
+          else if (filtered.isEmpty)
+            _DiscoverEmptyState(
+              icon: Icons.forum_outlined,
+              title: _query.isEmpty ? 'Start the conversation' : 'No matching posts',
+              message: _query.isEmpty
+                  ? 'Share an idea, ask a question or start a quick poll.'
+                  : 'Try another search, or create a new post.',
+              actionLabel: 'Create post',
+              onAction: _showCreatePost,
+            )
+          else
+            ...filtered.map(
+              (post) => Padding(
+                padding: const EdgeInsets.only(bottom: 11),
+                child: _DiscoverPostCard(
+                  post: post,
+                  onLike: () => _toggleLike(post),
+                  onComment: () => _openComments(post),
+                  onVote: (index) => _vote(post, index),
+                  onReport: () => _reportPost(post),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _openPeopleFinder,
+            icon: const Icon(Icons.person_search_rounded, size: 18),
+            label: const Text('Discover people on Novyn'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommunitiesTab() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final communities = _communities.where((community) {
+      if (_query.isEmpty) return true;
+      final text = [
+        community['name']?.toString() ?? '',
+        community['description']?.toString() ?? '',
+        community['category']?.toString() ?? '',
+      ].join(' ').toLowerCase();
+      return text.contains(_query.toLowerCase());
+    }).toList();
+    return RefreshIndicator(
+      onRefresh: _loadCommunities,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(scheme.primary.withValues(alpha: .09), scheme.surface),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: scheme.primary.withValues(alpha: .18)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: .13),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(Icons.groups_rounded, color: scheme.primary, size: 23),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Find your corner of Novyn', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 3),
+                      Text('Join public spaces or create a private one.', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 11.5)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _creatingCommunity ? null : _joinPrivateCommunity,
+                  icon: const Icon(Icons.key_rounded, size: 17),
+                  label: const Text('Join with code'),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _creatingCommunity ? null : _createCommunity,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Create group'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 17),
+          Row(
+            children: [
+              Text('Popular communities', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              const Spacer(),
+              Text(_communities.length.toString(), style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_communitiesLoading && _communities.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 38),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_communitiesError != null && _communities.isEmpty)
+            _DiscoverEmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: 'Communities could not load',
+              message: _communitiesError!,
+              actionLabel: 'Try again',
+              onAction: _loadCommunities,
+            )
+          else if (communities.isEmpty)
+            _DiscoverEmptyState(
+              icon: Icons.search_off_rounded,
+              title: 'No communities found',
+              message: 'Try a different search or create a community of your own.',
+              actionLabel: 'Create community',
+              onAction: _createCommunity,
+            )
+          else
+            ...communities.map(
+              (community) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _DiscoverCommunityCard(
+                  community: community,
+                  onJoin: () => _joinCommunity(community),
+                  onLeave: () => _leaveCommunity(community),
+                  onOpen: () => _openCommunityChat(community),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGlobalTab() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(scheme.primary.withValues(alpha: .12), scheme.surface),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: scheme.primary.withValues(alpha: .22)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.public_rounded, color: scheme.primary, size: 22),
+                  const SizedBox(width: 8),
+                  Text('Live around Novyn', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                  const Spacer(),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(color: Color(0xFF18A765), shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  Text('LIVE ROOMS', style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w800, letterSpacing: .5)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Drop into a public room and join the conversation in real time.',
+                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+              ),
+              const SizedBox(height: 13),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _openRoom(_rooms.first),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: const Text('Enter Global Lounge'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 17),
+        Text('Topic rooms', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        ..._rooms.skip(1).map(
+          (room) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _DiscoverRoomCard(room: room, onTap: () => _openRoom(room)),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            Icon(Icons.shield_outlined, color: scheme.onSurfaceVariant, size: 17),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Keep it kind. Spam, harassment and unsafe content can be reported.',
+                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _DiscoverRoomInfo {
+  const _DiscoverRoomInfo({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.emoji,
+    required this.tag,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final String emoji;
+  final String tag;
+}
+
+class _DiscoverEmptyState extends StatelessWidget {
+  const _DiscoverEmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .7)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 30, color: scheme.primary),
+          const SizedBox(height: 10),
+          Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4)),
+          if (onAction != null && actionLabel != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DiscoverPostCard extends StatelessWidget {
+  const _DiscoverPostCard({
+    required this.post,
+    required this.onLike,
+    required this.onComment,
+    required this.onVote,
+    required this.onReport,
+  });
+
+  final Map<String, dynamic> post;
+  final VoidCallback onLike;
+  final VoidCallback onComment;
+  final ValueChanged<int> onVote;
+  final VoidCallback onReport;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final author = post['author'] is Map
+        ? Map<String, dynamic>.from(post['author'])
+        : <String, dynamic>{};
+    final name = author['displayName']?.toString().trim().isNotEmpty == true
+        ? author['displayName'].toString()
+        : (author['username']?.toString() ?? 'Novyn user');
+    final username = author['username']?.toString() ?? '';
+    final avatar = author['avatarId']?.toString() ?? '';
+    final comments = post['comments'] is List ? post['comments'] as List : const [];
+    final options = post['options'] is List ? post['options'] as List : const [];
+    final isPoll = post['type'] == 'poll';
+    final hasVoted = post['hasVoted'] == true;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 11),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .72)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              UserAvatar(name: name, photoUrl: avatar, radius: 18),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(
+                      (username.isNotEmpty ? '@' + username + ' · ' : '') + _relativeTime(post['createdAt']),
+                      style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 10.5),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Post options',
+                onSelected: (value) {
+                  if (value == 'report') onReport();
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'report', child: Text('Report post')),
+                ],
+                icon: Icon(Icons.more_horiz_rounded, color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            post['text']?.toString() ?? '',
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.45, fontSize: 13),
+          ),
+          if (isPoll && options.isNotEmpty) ...[
+            const SizedBox(height: 13),
+            ...List.generate(options.length, (index) {
+              final option = options[index] is Map
+                  ? Map<String, dynamic>.from(options[index] as Map)
+                  : <String, dynamic>{};
+              final percent = ((option['percent'] as num?)?.toDouble() ?? 0).clamp(0, 100).toDouble();
+              final selected = option['selected'] == true;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: InkWell(
+                  onTap: hasVoted ? null : () => onVote(index),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    height: 42,
+                    padding: const EdgeInsets.symmetric(horizontal: 11),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected ? scheme.primary : scheme.outlineVariant.withValues(alpha: .7),
+                        width: selected ? 1.4 : 1,
+                      ),
+                    ),
+                    child: Stack(
+                      children: [
+                        if (hasVoted)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: percent / 100,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: scheme.primary.withValues(alpha: .11),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(option['text']?.toString() ?? '',
+                                style: theme.textTheme.bodySmall?.copyWith(fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
+                            ),
+                            if (hasVoted)
+                              Text(
+                                percent.round().toString() + '%',
+                                style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w800),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+            Text(
+              (post['totalVotes']?.toString() ?? '0') + ' votes',
+              style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+          if (comments.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ...comments.take(2).map((commentValue) {
+              final comment = commentValue is Map
+                  ? Map<String, dynamic>.from(commentValue as Map)
+                  : <String, dynamic>{};
+              final commentAuthor = comment['author'] is Map
+                  ? Map<String, dynamic>.from(comment['author'])
+                  : <String, dynamic>{};
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Text(
+                  (commentAuthor['displayName']?.toString() ?? 'Someone') + ': ' + (comment['text']?.toString() ?? ''),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 11.5),
+                ),
+              );
+            }),
+          ],
+          const Divider(height: 18),
+          Row(
+            children: [
+              _PostAction(
+                icon: post['likedByMe'] == true ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                label: (post['likeCount']?.toString() ?? '0'),
+                active: post['likedByMe'] == true,
+                onTap: onLike,
+              ),
+              const SizedBox(width: 19),
+              _PostAction(
+                icon: Icons.mode_comment_outlined,
+                label: (post['commentCount']?.toString() ?? '0'),
+                onTap: onComment,
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: onComment,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                ),
+                child: const Text('Join discussion', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _relativeTime(Object? raw) {
+    final milliseconds = (raw as num?)?.toInt() ?? 0;
+    if (milliseconds <= 0) return 'just now';
+    final difference = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(milliseconds));
+    if (difference.inMinutes < 1) return 'just now';
+    if (difference.inHours < 1) return difference.inMinutes.toString() + 'm ago';
+    if (difference.inDays < 1) return difference.inHours.toString() + 'h ago';
+    return difference.inDays.toString() + 'd ago';
+  }
+}
+
+class _PostAction extends StatelessWidget {
+  const _PostAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: active ? scheme.primary : scheme.onSurfaceVariant),
+            const SizedBox(width: 5),
+            Text(label, style: TextStyle(fontSize: 11.5, color: active ? scheme.primary : scheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DiscoverCommunityCard extends StatelessWidget {
+  const _DiscoverCommunityCard({
+    required this.community,
+    required this.onJoin,
+    required this.onLeave,
+    required this.onOpen,
+  });
+
+  final Map<String, dynamic> community;
+  final VoidCallback onJoin;
+  final VoidCallback onLeave;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isMember = community['isMember'] == true;
+    final isOwner = community['isOwner'] == true;
+    final isPrivate = community['isPrivate'] == true;
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .72)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: .1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(community['emoji']?.toString() ?? '🌍', style: const TextStyle(fontSize: 23)),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(community['name']?.toString() ?? 'Community', maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    ),
+                    if (isPrivate) ...[
+                      const SizedBox(width: 5),
+                      Icon(Icons.lock_rounded, size: 12, color: scheme.onSurfaceVariant),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  community['description']?.toString() ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 11, height: 1.3),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  (community['memberCount']?.toString() ?? '0') + ' members · ' + (community['category']?.toString() ?? 'Community'),
+                  style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 9.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (isMember)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 32,
+                  child: FilledButton(
+                    onPressed: onOpen,
+                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), visualDensity: VisualDensity.compact),
+                    child: const Text('Open', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                if (!isOwner)
+                  PopupMenuButton<String>(
+                    tooltip: 'Community options',
+                    onSelected: (value) {
+                      if (value == 'leave') onLeave();
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'leave', child: Text('Leave community')),
+                    ],
+                    padding: EdgeInsets.zero,
+                    iconSize: 18,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 30),
+                  ),
+              ],
+            )
+          else if (!isPrivate)
+            SizedBox(
+              height: 34,
+              child: OutlinedButton(
+                onPressed: onJoin,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('Join', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DiscoverRoomCard extends StatelessWidget {
+  const _DiscoverRoomCard({required this.room, required this.onTap});
+
+  final _DiscoverRoomInfo room;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(17),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(17),
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: scheme.outlineVariant.withValues(alpha: .72)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .1), borderRadius: BorderRadius.circular(14)),
+                child: Text(room.emoji, style: const TextStyle(fontSize: 22)),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(room.title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 3),
+                    Text(room.subtitle, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 11, height: 1.3)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CreatePostSheet extends StatefulWidget {
+  const _CreatePostSheet();
+
+  @override
+  State<_CreatePostSheet> createState() => _CreatePostSheetState();
+}
+
+class _CreatePostSheetState extends State<_CreatePostSheet> {
+  final _text = TextEditingController();
+  final List<TextEditingController> _options = [
+    TextEditingController(),
+    TextEditingController(),
+  ];
+  bool _isPoll = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    for (final option in _options) {
+      option.dispose();
+    }
+    super.dispose();
+  }
+
+  void _addOption() {
+    if (_options.length >= 4) return;
+    setState(() => _options.add(TextEditingController()));
+  }
+
+  void _removeOption(int index) {
+    if (_options.length <= 2) return;
+    setState(() {
+      _options.removeAt(index).dispose();
+    });
+  }
+
+  void _submit() {
+    final text = _text.text.trim();
+    if (text.isEmpty) return;
+    final options = _options.map((controller) => controller.text.trim()).where((value) => value.isNotEmpty).toList();
+    if (_isPoll && options.length < 2) return;
+    Navigator.of(context).pop(<String, dynamic>{
+      'type': _isPoll ? 'poll' : 'text',
+      'text': text,
+      'options': options,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(width: 38, height: 4, decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(4))),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(child: Text('Create something', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Post'), icon: Icon(Icons.edit_note_rounded)),
+                  ButtonSegment(value: true, label: Text('Poll'), icon: Icon(Icons.poll_rounded)),
+                ],
+                selected: <bool>{_isPoll},
+                onSelectionChanged: (value) => setState(() => _isPoll = value.first),
+                showSelectedIcon: false,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _text,
+                autofocus: true,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: _isPoll ? 220 : 1200,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: _isPoll ? 'Ask the community a question...' : 'What would you like to share?',
+                  filled: true,
+                  fillColor: scheme.surfaceContainerLow,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: scheme.outlineVariant)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: scheme.outlineVariant)),
+                ),
+              ),
+              if (_isPoll) ...[
+                const SizedBox(height: 5),
+                Text('Poll options', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                ...List.generate(_options.length, (index) => Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _options[index],
+                          onChanged: (_) => setState(() {}),
+                          maxLength: 70,
+                          decoration: InputDecoration(
+                            counterText: '',
+                            hintText: 'Option ' + (index + 1).toString(),
+                            isDense: true,
+                            filled: true,
+                            fillColor: scheme.surfaceContainerLow,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.outlineVariant)),
+                          ),
+                        ),
+                      ),
+                      if (_options.length > 2)
+                        IconButton(onPressed: () => _removeOption(index), icon: const Icon(Icons.remove_circle_outline_rounded)),
+                    ],
+                  ),
+                )),
+                if (_options.length < 4)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(onPressed: _addOption, icon: const Icon(Icons.add_rounded, size: 17), label: const Text('Add option')),
+                  ),
+              ],
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _text.text.trim().isEmpty ? null : _submit,
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  label: const Text('Publish'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CreateCommunitySheet extends StatefulWidget {
+  const _CreateCommunitySheet();
+
+  @override
+  State<_CreateCommunitySheet> createState() => _CreateCommunitySheetState();
+}
+
+class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
+  final _name = TextEditingController();
+  final _description = TextEditingController();
+  String _category = 'Casual';
+  bool _private = false;
+
+  static const categories = ['Gaming', 'Technology', 'Anime', 'Music', 'Students', 'Photography', 'Casual'];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_name.text.trim().length < 3 || _description.text.trim().isEmpty) return;
+    Navigator.of(context).pop(<String, dynamic>{
+      'name': _name.text.trim(),
+      'description': _description.text.trim(),
+      'category': _category,
+      'isPrivate': _private,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+        decoration: BoxDecoration(color: scheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(4)))),
+              const SizedBox(height: 14),
+              Text('Create a community', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+              const SizedBox(height: 12),
+              TextField(controller: _name, maxLength: 36, decoration: const InputDecoration(labelText: 'Community name', hintText: 'e.g. Indie Game Builders')),
+              const SizedBox(height: 8),
+              TextField(controller: _description, maxLength: 180, minLines: 2, maxLines: 3, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Description', hintText: 'What will people find here?')),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _category,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: categories.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+                onChanged: (value) => setState(() => _category = value ?? 'Casual'),
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: _private,
+                onChanged: (value) => setState(() => _private = value),
+                title: const Text('Private community'),
+                subtitle: const Text('Only people with an invite code can join.'),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(width: double.infinity, child: FilledButton.icon(
+                onPressed: _name.text.trim().length < 3 || _description.text.trim().isEmpty ? null : _submit,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Create community'),
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CommentsSheet extends StatefulWidget {
+  const _CommentsSheet({required this.service, required this.postId});
+
+  final DiscoverService service;
+  final String postId;
+
+  @override
+  State<_CommentsSheet> createState() => _CommentsSheetState();
+}
+
+class _CommentsSheetState extends State<_CommentsSheet> {
+  final _controller = TextEditingController();
+  List<Map<String, dynamic>> _comments = <Map<String, dynamic>>[];
+  bool _loading = true;
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final comments = await widget.service.loadComments(widget.postId);
+      if (!mounted) return;
+      setState(() {
+        _comments = comments;
+        _loading = false;
+        _error = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error.toString().replaceFirst('Bad state: ', '');
+      });
+    }
+  }
+
+  Future<void> _send() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      final comment = await widget.service.addComment(widget.postId, text);
+      if (!mounted) return;
+      _controller.clear();
+      setState(() => _comments.add(comment));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        height: MediaQuery.sizeOf(context).height * .72,
+        decoration: BoxDecoration(color: scheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Discussion', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null && _comments.isEmpty
+                      ? Center(child: Text(_error!, textAlign: TextAlign.center))
+                      : _comments.isEmpty
+                          ? Center(child: Text('No comments yet. Start the discussion.', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)))
+                          : ListView.separated(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: _comments.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 13),
+                              itemBuilder: (context, index) {
+                                final comment = _comments[index];
+                                final author = comment['author'] is Map ? Map<String, dynamic>.from(comment['author']) : <String, dynamic>{};
+                                final name = author['displayName']?.toString() ?? author['username']?.toString() ?? 'Novyn user';
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    UserAvatar(name: name, photoUrl: author['avatarId']?.toString() ?? '', radius: 15),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(name, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800)),
+                                          const SizedBox(height: 3),
+                                          Text(comment['text']?.toString() ?? '', style: theme.textTheme.bodySmall?.copyWith(height: 1.4)),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      maxLength: 500,
+                      minLines: 1,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        counterText: '',
+                        hintText: 'Write a comment...',
+                        filled: true,
+                        fillColor: scheme.surfaceContainerLow,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+                      ),
+                      onSubmitted: (_) => _send(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: _sending ? null : _send,
+                    icon: _sending
+                        ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.send_rounded, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReportReasonSheet extends StatelessWidget {
+  const _ReportReasonSheet({required this.onSelect});
+
+  final ValueChanged<String> onSelect;
+
+  static const reasons = [
+    ('spam', 'Spam or misleading'),
+    ('harassment', 'Harassment or bullying'),
+    ('hate', 'Hateful content'),
+    ('unsafe', 'Unsafe content'),
+    ('other', 'Something else'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: Theme.of(context).colorScheme.outlineVariant, borderRadius: BorderRadius.circular(4)))),
+            const SizedBox(height: 14),
+            Text('Report this content', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            ...reasons.map((item) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(item.$2, style: theme.textTheme.bodyMedium),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => onSelect(item.$1),
+            )),
+          ],
+        ),
+      ),
+    );
+  }
+}
