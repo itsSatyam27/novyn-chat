@@ -425,6 +425,38 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
     }
   }
 
+  Future<void> _editCommunitySettings(Map<String, dynamic> community) async {
+    final draft = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EditCommunitySheet(community: community),
+    );
+    if (draft == null || !mounted) return;
+    try {
+      final updated = await _service.updateCommunity(
+        communityId: community['id']?.toString() ?? '',
+        name: draft['name'].toString(),
+        description: draft['description'].toString(),
+        category: draft['category'].toString(),
+        isPrivate: draft['isPrivate'] == true,
+      );
+      await _loadCommunities();
+      if (!mounted) return;
+      final inviteCode = updated['inviteCode']?.toString();
+      if (inviteCode != null && inviteCode.isNotEmpty) {
+        await _showInviteCode(inviteCode);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Community settings saved.')),
+        );
+      }
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
   void _openCommunityChat(Map<String, dynamic> community) {
     final id = community['id']?.toString() ?? '';
     if (id.isEmpty) return;
@@ -781,7 +813,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
   Widget _buildCommunitiesTab() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final communities = _communities.where((community) {
+    final filtered = _communities.where((community) {
       if (_query.isEmpty) return true;
       final text = [
         community['name']?.toString() ?? '',
@@ -790,6 +822,13 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       ].join(' ').toLowerCase();
       return text.contains(_query.toLowerCase());
     }).toList();
+    final yourCommunities = filtered
+        .where((community) => community['isMember'] == true)
+        .toList();
+    final directory = filtered
+        .where((community) => community['isMember'] != true)
+        .toList();
+    final loading = _communitiesLoading && _communities.isEmpty;
 
     return RefreshIndicator(
       onRefresh: _loadCommunities,
@@ -890,7 +929,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
           Row(
             children: [
               Text(
-                'Community directory',
+                'Your communities',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   fontSize: 17,
@@ -898,7 +937,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
               ),
               const Spacer(),
               Text(
-                communities.length.toString(),
+                yourCommunities.length.toString(),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                   fontSize: 14,
@@ -907,31 +946,31 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
             ],
           ),
           const SizedBox(height: 11),
-          if (_communitiesLoading && _communities.isEmpty)
+          if (loading)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 42),
+              padding: EdgeInsets.symmetric(vertical: 25),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_communitiesError != null && _communities.isEmpty)
             _DiscoverEmptyState(
               icon: Icons.cloud_off_rounded,
-              title: 'Communities could not load',
+              title: 'Your communities could not load',
               message: _communitiesError!,
               actionLabel: 'Try again',
               onAction: _loadCommunities,
             )
-          else if (communities.isEmpty)
+          else if (yourCommunities.isEmpty)
             _DiscoverEmptyState(
-              icon: Icons.travel_explore_rounded,
-              title: _query.isEmpty ? 'No communities yet' : 'No communities found',
+              icon: Icons.forum_outlined,
+              title: _query.isEmpty ? 'No communities joined yet' : 'No matching communities',
               message: _query.isEmpty
-                  ? 'No communities have been created yet. Start one and give people a place to connect.'
-                  : 'Try another search or create a community of your own.',
-              actionLabel: 'Create community',
-              onAction: _createCommunity,
+                  ? 'Communities you join or create will appear here. Admin and member labels make ownership clear.'
+                  : 'Try another search to find one of your communities.',
+              actionLabel: _query.isEmpty ? 'Create community' : null,
+              onAction: _query.isEmpty ? _createCommunity : null,
             )
           else
-            ...communities.map(
+            ...yourCommunities.map(
               (community) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _DiscoverCommunityCard(
@@ -939,6 +978,58 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                   onJoin: () => _joinCommunity(community),
                   onLeave: () => _leaveCommunity(community),
                   onOpen: () => _openCommunityChat(community),
+                  onSettings: () => _editCommunitySettings(community),
+                ),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Text(
+                'Community directory',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                directory.length.toString(),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          if (loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 25),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_communitiesError != null && _communities.isEmpty)
+            const SizedBox.shrink()
+          else if (directory.isEmpty)
+            _DiscoverEmptyState(
+              icon: Icons.travel_explore_rounded,
+              title: _query.isEmpty ? 'No other communities' : 'No communities found',
+              message: _query.isEmpty
+                  ? 'You are already part of every community in the directory.'
+                  : 'Try another search or create a community of your own.',
+              actionLabel: _query.isEmpty ? 'Create community' : null,
+              onAction: _query.isEmpty ? _createCommunity : null,
+            )
+          else
+            ...directory.map(
+              (community) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _DiscoverCommunityCard(
+                  community: community,
+                  onJoin: () => _joinCommunity(community),
+                  onLeave: () => _leaveCommunity(community),
+                  onOpen: () => _openCommunityChat(community),
+                  onSettings: () => _editCommunitySettings(community),
                 ),
               ),
             ),
@@ -998,13 +1089,21 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                   height: 1.35,
                 ),
               ),
+              const SizedBox(height: 6),
+              Text(
+                'Global Lounge messages disappear after 24 hours.',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 10.5,
+                ),
+              ),
               const SizedBox(height: 15),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => _openRoom(_rooms.first),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                  label: const Text('Enter Global Lounge'),
+                  label: const Text('Open Global Chat'),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(44),
                     shape: const StadiumBorder(),
@@ -1391,12 +1490,14 @@ class _DiscoverCommunityCard extends StatelessWidget {
     required this.onJoin,
     required this.onLeave,
     required this.onOpen,
+    required this.onSettings,
   });
 
   final Map<String, dynamic> community;
   final VoidCallback onJoin;
   final VoidCallback onLeave;
   final VoidCallback onOpen;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -1450,38 +1551,77 @@ class _DiscoverCommunityCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  (community['memberCount']?.toString() ?? '0') + ' members · ' + (community['category']?.toString() ?? 'Community'),
-                  style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 9.5),
+                  (isMember ? (isOwner ? 'Admin' : 'Member') + ' · ' : '') +
+                      (community['memberCount']?.toString() ?? '0') +
+                      ' members · ' +
+                      (community['category']?.toString() ?? 'Community'),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: isOwner ? scheme.primary : scheme.onSurfaceVariant,
+                    fontSize: 9.5,
+                    fontWeight: isOwner ? FontWeight.w800 : FontWeight.w500,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
           if (isMember)
-            Column(
+            Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
                   height: 32,
                   child: FilledButton(
                     onPressed: onOpen,
-                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), visualDensity: VisualDensity.compact),
-                    child: const Text('Open', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.chat_bubble_outline_rounded, size: 14),
+                        SizedBox(width: 5),
+                        Text('Chat', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                      ],
+                    ),
                   ),
                 ),
-                if (!isOwner)
-                  PopupMenuButton<String>(
-                    tooltip: 'Community options',
-                    onSelected: (value) {
-                      if (value == 'leave') onLeave();
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'leave', child: Text('Leave community')),
-                    ],
-                    padding: EdgeInsets.zero,
-                    iconSize: 18,
-                    constraints: const BoxConstraints(minWidth: 36, minHeight: 30),
-                  ),
+                PopupMenuButton<String>(
+                  tooltip: isOwner ? 'Community settings' : 'Community options',
+                  onSelected: (value) {
+                    if (value == 'settings' && isOwner) onSettings();
+                    if (value == 'leave' && !isOwner) onLeave();
+                  },
+                  itemBuilder: (_) => isOwner
+                      ? const [
+                          PopupMenuItem(
+                            value: 'settings',
+                            child: Row(
+                              children: [
+                                Icon(Icons.settings_outlined, size: 18),
+                                SizedBox(width: 9),
+                                Text('Community settings'),
+                              ],
+                            ),
+                          ),
+                        ]
+                      : const [
+                          PopupMenuItem(
+                            value: 'leave',
+                            child: Row(
+                              children: [
+                                Icon(Icons.logout_rounded, size: 18),
+                                SizedBox(width: 9),
+                                Text('Leave community'),
+                              ],
+                            ),
+                          ),
+                        ],
+                  padding: EdgeInsets.zero,
+                  iconSize: 19,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                ),
               ],
             )
           else if (!isPrivate)
@@ -1495,7 +1635,7 @@ class _DiscoverCommunityCard extends StatelessWidget {
                 ),
                 child: const Text('Join', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
               ),
-            ),
+            )
         ],
       ),
     );
@@ -1716,6 +1856,140 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EditCommunitySheet extends StatefulWidget {
+  const _EditCommunitySheet({required this.community});
+
+  final Map<String, dynamic> community;
+
+  @override
+  State<_EditCommunitySheet> createState() => _EditCommunitySheetState();
+}
+
+class _EditCommunitySheetState extends State<_EditCommunitySheet> {
+  late final TextEditingController _name = TextEditingController(
+    text: widget.community['name']?.toString() ?? '',
+  );
+  late final TextEditingController _description = TextEditingController(
+    text: widget.community['description']?.toString() ?? '',
+  );
+  late String _category = widget.community['category']?.toString() ?? 'Casual';
+  late bool _private = widget.community['isPrivate'] == true;
+  bool _saving = false;
+
+  static const categories = ['Gaming', 'Technology', 'Anime', 'Music', 'Students', 'Photography', 'Casual'];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_name.text.trim().length < 3 || _description.text.trim().isEmpty || _saving) return;
+    Navigator.of(context).pop(<String, dynamic>{
+      'name': _name.text.trim(),
+      'description': _description.text.trim(),
+      'category': _category,
+      'isPrivate': _private,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: scheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Community settings',
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close settings',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _name,
+                  maxLength: 36,
+                  decoration: const InputDecoration(labelText: 'Community name'),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _description,
+                  maxLength: 180,
+                  minLines: 2,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: _category,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: categories
+                      .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+                      .toList(),
+                  onChanged: (value) => setState(() => _category = value ?? 'Casual'),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: _private,
+                  onChanged: (value) => setState(() => _private = value),
+                  title: const Text('Private community'),
+                  subtitle: const Text('Only people with an invite code can join.'),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _name.text.trim().length < 3 || _description.text.trim().isEmpty
+                        ? null
+                        : _submit,
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Save changes'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

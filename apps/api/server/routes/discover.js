@@ -422,6 +422,51 @@ function registerDiscoverRoutes(options) {
     }
   });
 
+  app.post("/api/discover/communities/:communityId/settings", requireUser, requireCsrf, async (req, res) => {
+    const input = normalizeCommunityInput(req.body);
+    if (input.error) return res.status(400).json({ error: input.error });
+    try {
+      const collection = getCommunitiesCollection();
+      let community = collection
+        ? await collection.findOne({ _id: req.params.communityId })
+        : memoryCommunities.get(req.params.communityId);
+      if (!community) return res.status(404).json({ error: "Community not found." });
+      if (community.ownerKey !== req.userKey) {
+        return res.status(403).json({ error: "Only this community's admin can change its settings." });
+      }
+
+      const generatedInviteCode = input.isPrivate && !community.inviteCode
+        ? crypto.randomBytes(5).toString("hex").toUpperCase()
+        : "";
+      const inviteCode = input.isPrivate
+        ? (community.inviteCode || generatedInviteCode)
+        : "";
+      const updatedAt = Date.now();
+
+      if (collection) {
+        const result = await collection.updateOne(
+          { _id: community._id, ownerKey: req.userKey },
+          { $set: { ...input, inviteCode, updatedAt } },
+        );
+        if (!result.matchedCount) {
+          return res.status(403).json({ error: "Only this community's admin can change its settings." });
+        }
+        community = await collection.findOne({ _id: community._id });
+      } else {
+        Object.assign(community, input, { inviteCode, updatedAt });
+      }
+
+      res.json({
+        ok: true,
+        community: serializeCommunity(community, req.userKey),
+        ...(generatedInviteCode ? { inviteCode: generatedInviteCode } : {}),
+      });
+    } catch (error) {
+      console.warn("[NovynDiscover] Community settings update failed:", error?.message || error);
+      res.status(503).json({ error: "Community settings could not be saved." });
+    }
+  });
+
   app.post("/api/discover/reports", requireUser, requireCsrf, async (req, res) => {
     const targetType = cleanText(req.body?.targetType, 20);
     const targetId = cleanText(req.body?.targetId, 100);

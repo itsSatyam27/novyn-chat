@@ -66,8 +66,31 @@ function createMongoStorage(options = {}) {
       collections.discover_communities.createIndex({ isPrivate: 1, name: 1 }, { name: "discover_communities_visibility_name" }),
       collections.discover_communities.createIndex({ inviteCode: 1 }, { name: "discover_communities_invite_code", unique: true, sparse: true }),
       collections.discover_messages.createIndex({ room: 1, createdAt: -1 }, { name: "discover_messages_room_created" }),
+      collections.discover_messages.createIndex(
+        { expiresAt: 1 },
+        { name: "discover_messages_expiry", expireAfterSeconds: 0 }
+      ),
       collections.discover_reports.createIndex({ reporterKey: 1, targetType: 1, targetId: 1 }, { name: "discover_reports_reporter_target", unique: true }),
     ]);
+
+    // Backfill expiry for existing Global Lounge and community messages.
+    // Their original creation timestamp determines the 24-hour cutoff.
+    await collections.discover_messages.updateMany(
+      {
+        expiresAt: { $exists: false },
+        createdAt: { $type: "number" },
+        $or: [{ room: "global" }, { room: { $regex: "^community:" } }],
+      },
+      [
+        {
+          $set: {
+            expiresAt: {
+              $add: [{ $toDate: "$createdAt" }, 24 * 60 * 60 * 1000],
+            },
+          },
+        },
+      ]
+    );
   }
 
   async function connect() {
