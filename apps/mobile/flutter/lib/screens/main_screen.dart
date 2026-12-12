@@ -57,6 +57,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   IncomingShareService? _incomingShareService;
   SettingsService? _shareSettingsService;
   bool _sharePickerVisible = false;
+  final ValueNotifier<bool> _discoverTabActive = ValueNotifier<bool>(false);
 
   late final List<Widget> _screens;
 
@@ -106,7 +107,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // Main navigation: Messages, Discover, Games, Calls and Settings.
     _screens = [
       const ChatsScreen(),
-      const SocialDiscoverScreen(),
+      SocialDiscoverScreen(isActiveListenable: _discoverTabActive),
       const GamesScreen(),
       const CallsScreen(),
       const RepaintBoundary(child: ProfileScreen()),
@@ -425,6 +426,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       socket.onUserStatusChanged = null;
     } catch (_) {}
     widget.onCallHostExit?.call();
+    _discoverTabActive.dispose();
     super.dispose();
   }
 
@@ -435,6 +437,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       _tabTransitionDirection = index > _selectedIndex ? 1 : -1;
       _selectedIndex = index;
     });
+    _discoverTabActive.value = index == 1;
   }
 
   void _onTabTap(int index) => _setSelectedTab(index);
