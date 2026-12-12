@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/discover_service.dart';
 import '../../services/socket_service.dart';
+import '../../widgets/user_avatar.dart';
 
 class DiscoverRoomScreen extends StatefulWidget {
   const DiscoverRoomScreen({
@@ -37,6 +38,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
   bool _joined = false;
   bool _sending = false;
   bool _joinRequestInFlight = false;
+  Timer? _retentionTimer;
   String? _error;
   int _onlineCount = 0;
 
@@ -47,11 +49,32 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
     _socket!.addListener(_handleSocketStateChanged);
     _eventsSubscription = _socket!.discoverGlobalEvents.listen(_onRoomEvent);
     _authenticatedSubscription = _socket!.authenticatedEvents.listen((_) => _joinRoom());
+    if (_uses24HourRetention) {
+      _retentionTimer = Timer.periodic(
+        const Duration(minutes: 1),
+        (_) => _pruneExpiredMessages(),
+      );
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _joinRoom());
+  }
+
+  bool get _uses24HourRetention =>
+      widget.roomId == 'global' || widget.roomId.startsWith('community:');
+
+  void _pruneExpiredMessages() {
+    if (!_uses24HourRetention || !mounted) return;
+    final cutoff = DateTime.now().millisecondsSinceEpoch -
+        const Duration(hours: 24).inMilliseconds;
+    final previousLength = _messages.length;
+    _messages.removeWhere(
+      (message) => ((message['createdAt'] as num?)?.toInt() ?? 0) <= cutoff,
+    );
+    if (_messages.length != previousLength) setState(() {});
   }
 
   @override
   void dispose() {
+    _retentionTimer?.cancel();
     _socket?.removeListener(_handleSocketStateChanged);
     _eventsSubscription?.cancel();
     _authenticatedSubscription?.cancel();
@@ -207,67 +230,110 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final username = context.watch<AuthService?>()?.user?.username.toLowerCase() ?? '';
+    final background = Color.alphaBlend(
+      scheme.primary.withValues(alpha: theme.brightness == Brightness.light ? .045 : .02),
+      theme.scaffoldBackgroundColor,
+    );
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: theme.scaffoldBackgroundColor,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        titleSpacing: 0,
-        title: Row(
+      backgroundColor: background,
+      body: SafeArea(
+        child: Column(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: .11),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(widget.icon, color: scheme.primary, size: 20),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 18, 14),
+              child: Row(
                 children: [
-                  Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
-                  Text(
-                    _onlineCount > 0 ? '$_onlineCount active here' : 'Public live conversation',
-                    style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 10),
+                  Material(
+                    color: scheme.surface,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 25),
+                      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 56,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Icon(widget.icon, color: scheme.primary, size: 29),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 22,
+                            letterSpacing: -.45,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF18A66A),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              _onlineCount == 1
+                                  ? '1 active here'
+                                  : '$_onlineCount active here',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
             Container(
               width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(14, 2, 14, 10),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: scheme.outlineVariant.withValues(alpha: .6)),
+                color: Color.alphaBlend(
+                  scheme.primary.withValues(alpha: .085),
+                  scheme.surface,
+                ),
+                borderRadius: BorderRadius.circular(25),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline_rounded, color: scheme.primary, size: 17),
-                  const SizedBox(width: 8),
+                  Icon(Icons.info_outline_rounded, color: scheme.primary, size: 23),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Text(widget.subtitle, style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant, fontSize: 11, height: 1.35,
-                    )),
+                    child: Text(
+                      widget.roomId == 'global'
+                          ? 'One room for the whole Novyn community.'
+                          : widget.subtitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 14,
+                        height: 1.35,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -284,8 +350,11 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                               children: [
                                 Icon(Icons.cloud_off_rounded, size: 34, color: scheme.onSurfaceVariant),
                                 const SizedBox(height: 10),
-                                Text(_error!, textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                                Text(
+                                  _error!,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                                ),
                                 const SizedBox(height: 12),
                                 FilledButton.icon(
                                   onPressed: _joinRoom,
@@ -314,7 +383,10 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                                     Text(
                                       'Start a friendly conversation. Keep it respectful and welcoming.',
                                       textAlign: TextAlign.center,
-                                      style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                        height: 1.4,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -322,14 +394,15 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                             )
                           : ListView.builder(
                               controller: _scrollController,
-                              padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+                              padding: const EdgeInsets.fromLTRB(17, 10, 17, 14),
                               itemCount: _messages.length,
                               itemBuilder: (context, index) {
                                 final message = _messages[index];
                                 final author = message['author'] is Map
                                     ? Map<String, dynamic>.from(message['author'])
                                     : <String, dynamic>{};
-                                final authorName = author['displayName']?.toString() ?? author['username']?.toString() ?? 'Novyn user';
+                                final authorName = author['displayName']?.toString() ??
+                                    author['username']?.toString() ?? 'Novyn user';
                                 final authorKey = author['username']?.toString().toLowerCase() ?? '';
                                 return _GlobalChatBubble(
                                   name: authorName,
@@ -344,10 +417,11 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                             ),
             ),
             Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: scheme.surface,
-                border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: .5))),
+                borderRadius: BorderRadius.circular(32),
               ),
               child: Row(
                 children: [
@@ -360,23 +434,45 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       maxLength: 500,
                       decoration: InputDecoration(
                         counterText: '',
-                        hintText: _joined ? 'Message the room...' : 'Joining room...',
-                        filled: true,
-                        fillColor: scheme.surfaceContainerLow,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+                        hintText: _joined
+                            ? 'Message ' + (widget.roomId == 'global' ? 'Global Lounge' : widget.title)
+                            : 'Joining room...',
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                        hintStyle: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 15,
+                        ),
                       ),
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _sendMessage(),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'Send message',
-                    onPressed: !_joined || _sending ? null : _sendMessage,
-                    icon: _sending
-                        ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.send_rounded, size: 18),
+                  const SizedBox(width: 4),
+                  SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: IconButton.filled(
+                      tooltip: 'Send message',
+                      onPressed: !_joined || _sending ? null : _sendMessage,
+                      style: IconButton.styleFrom(
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
+                        shape: const CircleBorder(),
+                      ),
+                      icon: _sending
+                          ? SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: scheme.onPrimary,
+                              ),
+                            )
+                          : const Icon(Icons.arrow_upward_rounded, size: 23),
+                    ),
                   ),
                 ],
               ),
@@ -409,50 +505,95 @@ class _GlobalChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final time = createdAt <= 0
         ? ''
         : TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch(createdAt)).format(context);
-    return Align(
-      alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
-      child: GestureDetector(
-        onLongPress: isMine ? null : onLongPress,
-        child: Container(
-          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.fromLTRB(11, 9, 11, 8),
-          decoration: BoxDecoration(
-            color: isMine ? scheme.primary.withValues(alpha: .12) : scheme.surface,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(15),
-              topRight: const Radius.circular(15),
-              bottomLeft: Radius.circular(isMine ? 15 : 4),
-              bottomRight: Radius.circular(isMine ? 4 : 15),
-            ),
-            border: Border.all(color: scheme.outlineVariant.withValues(alpha: .55)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!isMine)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    name + (username.isNotEmpty ? '  @' + username : ''),
-                    style: TextStyle(fontSize: 10.5, color: scheme.primary, fontWeight: FontWeight.w800),
-                  ),
-                ),
-              Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13, height: 1.35)),
-              if (time.isNotEmpty) ...[
-                const SizedBox(height: 3),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(time, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant, fontSize: 9)),
-                ),
-              ],
-            ],
+
+    final bubble = GestureDetector(
+      onLongPress: isMine ? null : onLongPress,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .76),
+        padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
+        decoration: BoxDecoration(
+          color: isMine ? scheme.primary.withValues(alpha: .12) : scheme.surface,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(isMine ? 18 : 5),
+            bottomRight: Radius.circular(isMine ? 5 : 18),
           ),
         ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!isMine)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: RichText(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: name,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                      if (username.isNotEmpty)
+                        TextSpan(
+                          text: '  @$username',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            Text(
+              text,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: 15,
+                height: 1.35,
+              ),
+            ),
+            if (time.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  time,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (!isMine) ...[
+            UserAvatar(name: name, photoUrl: avatarId, radius: 18),
+            const SizedBox(width: 9),
+          ],
+          Flexible(child: bubble),
+        ],
       ),
     );
   }
