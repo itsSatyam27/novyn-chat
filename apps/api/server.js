@@ -13,6 +13,8 @@ const {
   buildMessageExpiryFields,
 } = require("./server/db/mongo-snapshot");
 const { registerHealthRoutes } = require("./server/routes/health");
+const { registerDiscoverRoutes } = require("./server/routes/discover");
+const { registerDiscoverGlobalChatHandlers } = require("./server/realtime/discover-global-chat");
 const { createSocketAuthMiddleware } = require("./server/realtime/socket-auth");
 const { isAllowedSocketOrigin } = require("./server/security/origins");
 const { mediaNames, canReadMedia } = require("./server/security/media-access");
@@ -2149,6 +2151,10 @@ let mongoAuthSessionsCollection = null;
 let mongoMediaCollection = null;
 let mongoGameHistoryCollection = null;
 let mongoGameSessionsCollection = null;
+let mongoDiscoverPostsCollection = null;
+let mongoDiscoverCommunitiesCollection = null;
+let mongoDiscoverMessagesCollection = null;
+let mongoDiscoverReportsCollection = null;
 const gameSessionPersistenceQueues = new Map();
 const mediaMetadataCache = new Map();
 
@@ -2563,6 +2569,17 @@ function isSameOriginRequest(req) {
 function requireCsrf(req, res, next) {
   return csrfProtection.middleware(req, res, next);
 }
+
+registerDiscoverRoutes({
+  app,
+  requireUser,
+  requireCsrf,
+  getPostsCollection: () => mongoDiscoverPostsCollection,
+  getCommunitiesCollection: () => mongoDiscoverCommunitiesCollection,
+  getReportsCollection: () => mongoDiscoverReportsCollection,
+  getUser: (userKey) => users.get(userKey),
+  usersAreBlocked,
+});
 
 function createUserRecord(username) {
   return {
@@ -4159,6 +4176,10 @@ async function initializeMongo() {
     mongoMediaCollection = mongoStorage.getCollection("media");
     mongoGameHistoryCollection = mongoStorage.getCollection("game_history");
     mongoGameSessionsCollection = mongoStorage.getCollection("active_game_sessions");
+    mongoDiscoverPostsCollection = mongoStorage.getCollection("discover_posts");
+    mongoDiscoverCommunitiesCollection = mongoStorage.getCollection("discover_communities");
+    mongoDiscoverMessagesCollection = mongoStorage.getCollection("discover_messages");
+    mongoDiscoverReportsCollection = mongoStorage.getCollection("discover_reports");
     try { await mongoGameSessionsCollection.createIndex({ expiresAt: 1 }, { name: "active_game_session_expiry" }); } catch (e) { console.warn("[NovynGames] Active-session index deferred:", e?.message || e); }
     if (mongoGameHistoryCollection?.createIndex) {
       try {
@@ -9387,6 +9408,16 @@ io.on("connection", (socket) => {
     socket.emit("discover_online", {
       users: buildDiscoverOnlineList(userKey),
     });
+  });
+
+  registerDiscoverGlobalChatHandlers({
+    socket,
+    io,
+    getMessagesCollection: () => mongoDiscoverMessagesCollection,
+    getCommunitiesCollection: () => mongoDiscoverCommunitiesCollection,
+    getUser: (userKey) => users.get(userKey),
+    usersAreBlocked,
+    allowSocketAction,
   });
 
   socket.on("resume_session", (payload = {}) => {

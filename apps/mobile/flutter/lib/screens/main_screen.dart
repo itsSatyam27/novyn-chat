@@ -7,6 +7,7 @@ import 'chats/chats_screen.dart';
 import 'calls/calls_screen.dart';
 import 'auth/auth_screen.dart';
 import 'people/received_friend_requests_screen.dart';
+import 'people/social_discover_screen.dart';
 import 'games/home/games_screen.dart';
 import 'profile/profile_screen.dart';
 import '../services/auth_service.dart';
@@ -102,10 +103,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       AppUpdateService.backgroundCheckFrequency,
       (_) => _runUpdateCheck(force: true),
     );
-    // Main navigation: Chats, Games, Calls, Settings.
-    // Buddy discovery and selection are opened from the Chats screen.
+    // Main navigation: Messages, Discover, Games, Calls and Settings.
     _screens = [
       const ChatsScreen(),
+      const SocialDiscoverScreen(),
       const GamesScreen(),
       const CallsScreen(),
       const RepaintBoundary(child: ProfileScreen()),
