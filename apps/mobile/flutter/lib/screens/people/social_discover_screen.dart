@@ -10,6 +10,25 @@ import '../../widgets/user_avatar.dart';
 import 'discover_screen.dart' as people;
 import 'discover_room_screen.dart';
 
+IconData _communityIconForCategory(String category) {
+  switch (category.toLowerCase()) {
+    case 'gaming':
+      return Icons.sports_esports_outlined;
+    case 'technology':
+      return Icons.code_rounded;
+    case 'anime':
+      return Icons.movie_outlined;
+    case 'music':
+      return Icons.headphones_rounded;
+    case 'students':
+      return Icons.school_outlined;
+    case 'photography':
+      return Icons.photo_camera_outlined;
+    default:
+      return Icons.groups_outlined;
+  }
+}
+
 class SocialDiscoverScreen extends StatefulWidget {
   const SocialDiscoverScreen({super.key, this.service, this.isActiveListenable});
 
@@ -414,7 +433,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
           roomId: 'community:' + id,
           title: community['name']?.toString() ?? 'Community',
           subtitle: 'Community chat',
-          icon: _communityIcon(community['category']?.toString() ?? ''),
+          icon: _communityIconForCategory(community['category']?.toString() ?? ''),
         ),
       ),
     );
@@ -437,25 +456,6 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
     _discoverNavigatorKey.currentState?.push<void>(
       MaterialPageRoute<void>(builder: (_) => const people.DiscoverScreen()),
     );
-  }
-
-  IconData _communityIcon(String category) {
-    switch (category.toLowerCase()) {
-      case 'gaming':
-        return Icons.sports_esports_outlined;
-      case 'technology':
-        return Icons.code_rounded;
-      case 'anime':
-        return Icons.movie_outlined;
-      case 'music':
-        return Icons.headphones_rounded;
-      case 'students':
-        return Icons.school_outlined;
-      case 'photography':
-        return Icons.photo_camera_outlined;
-      default:
-        return Icons.groups_outlined;
-    }
   }
 
   void _showError(Object error) {
@@ -1239,23 +1239,23 @@ class _DiscoverCommunityCard extends StatelessWidget {
     final isOwner = community['isOwner'] == true;
     final isPrivate = community['isPrivate'] == true;
     return Container(
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: .72)),
       ),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 42,
+            height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: scheme.primary.withValues(alpha: .1),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(_communityIcon(community['category']?.toString() ?? ''), color: scheme.primary, size: 22),
+            child: Icon(_communityIconForCategory(community['category']?.toString() ?? ''), color: scheme.primary, size: 22),
           ),
           const SizedBox(width: 11),
           Expanded(
