@@ -135,6 +135,48 @@ test("discover room normalization accepts known global rooms and safe community 
   assert.equal(normalizeRoom("admin"), "");
 });
 
+test("community settings are editable only by the community owner", async () => {
+  const call = createRouteHarness();
+  const created = await call("POST", "/api/discover/communities", {
+    body: {
+      name: "Game Friends",
+      description: "Play and build together.",
+      category: "Gaming",
+      isPrivate: false,
+    },
+  });
+  assert.equal(created.statusCode, 201);
+  const communityId = created.body.community.id;
+
+  const updated = await call("POST", "/api/discover/communities/:communityId/settings", {
+    params: { communityId },
+    body: {
+      name: "Game Friends Plus",
+      description: "A private place to play and build together.",
+      category: "Gaming",
+      isPrivate: true,
+    },
+  });
+  assert.equal(updated.statusCode, 200);
+  assert.equal(updated.body.community.name, "Game Friends Plus");
+  assert.equal(updated.body.community.isPrivate, true);
+  assert.equal(updated.body.community.isOwner, true);
+  assert.match(updated.body.inviteCode, /^[A-F0-9]{10}$/);
+
+  const denied = await call("POST", "/api/discover/communities/:communityId/settings", {
+    userKey: "another-user",
+    params: { communityId },
+    body: {
+      name: "Hijacked community",
+      description: "This should not be saved.",
+      category: "Gaming",
+      isPrivate: false,
+    },
+  });
+  assert.equal(denied.statusCode, 403);
+  assert.equal(denied.body.error, "Only this community's admin can change its settings.");
+});
+
 test("feed, reactions, comments and polls work through authenticated route handlers", async () => {
   const call = createRouteHarness();
   const create = await call("POST", "/api/discover/posts", {
