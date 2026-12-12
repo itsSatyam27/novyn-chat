@@ -74,9 +74,13 @@ function registerDiscoverGlobalChatHandlers(options) {
       const messages = collection
         ? await collection.find({ room }).sort({ createdAt: -1 }).limit(60).toArray()
         : (memoryMessages.get(room) || []).slice(-60).reverse();
+      const visibleMessages = messages.filter((message) =>
+        !usersAreBlocked(message.authorKey, userKey) &&
+        !usersAreBlocked(userKey, message.authorKey),
+      );
       socket.emit("discover_global_history", {
         room,
-        messages: messages.reverse().map((message) => ({
+        messages: visibleMessages.reverse().map((message) => ({
           id: String(message._id || message.id),
           room,
           author: message.author,

@@ -111,6 +111,27 @@ function registerDiscoverRoutes(options) {
   const memoryPosts = new Map();
   const memoryCommunities = new Map();
   const memoryReports = [];
+  const actionBuckets = new Map();
+
+  function allowAction(userKey, action, maximum, windowMs) {
+    const key = String(userKey || "").toLowerCase() + ":" + action;
+    const now = Date.now();
+    const windowDuration = Math.max(1000, Number(windowMs) || 1000);
+    const max = Math.max(1, Number(maximum) || 1);
+    let bucket = actionBuckets.get(key);
+    if (!bucket || now - bucket.startedAt >= windowDuration) {
+      bucket = { startedAt: now, count: 0 };
+      actionBuckets.set(key, bucket);
+    }
+    if (bucket.count >= max) return false;
+    bucket.count += 1;
+    if (actionBuckets.size > 5000) {
+      for (const [storedKey, stored] of actionBuckets) {
+        if (now - stored.startedAt >= windowDuration) actionBuckets.delete(storedKey);
+      }
+    }
+    return true;
+  }
 
   function authorFor(userKey) {
     const user = getUser(userKey) || {};
@@ -160,6 +181,9 @@ function registerDiscoverRoutes(options) {
   app.post("/api/discover/posts", requireUser, requireCsrf, async (req, res) => {
     const input = normalizePostInput(req.body);
     if (input.error) return res.status(400).json({ error: input.error });
+    if (!allowAction(req.userKey, "create-post", 4, 60_000)) {
+      return res.status(429).json({ error: "You are posting too quickly. Please try again shortly." });
+    }
     const post = {
       _id: crypto.randomUUID(),
       type: input.type,
@@ -272,6 +296,9 @@ function registerDiscoverRoutes(options) {
   app.post("/api/discover/posts/:postId/comments", requireUser, requireCsrf, async (req, res) => {
     const text = cleanText(req.body?.text, 500);
     if (!text) return res.status(400).json({ error: "Write a comment first." });
+    if (!allowAction(req.userKey, "create-comment", 12, 60_000)) {
+      return res.status(429).json({ error: "You are commenting too quickly. Please try again shortly." });
+    }
     const comment = {
       id: crypto.randomUUID(), authorKey: req.userKey, author: authorFor(req.userKey), text, createdAt: Date.now(),
     };
@@ -320,6 +347,9 @@ function registerDiscoverRoutes(options) {
   app.post("/api/discover/communities", requireUser, requireCsrf, async (req, res) => {
     const input = normalizeCommunityInput(req.body);
     if (input.error) return res.status(400).json({ error: input.error });
+    if (!allowAction(req.userKey, "create-community", 3, 10 * 60_000)) {
+      return res.status(429).json({ error: "Please wait before creating another community." });
+    }
     const inviteCode = input.isPrivate ? crypto.randomBytes(5).toString("hex").toUpperCase() : "";
     const community = {
       _id: "community-" + crypto.randomUUID(),
@@ -417,6 +447,9 @@ function registerDiscoverRoutes(options) {
     const allowedReasons = new Set(["spam", "harassment", "hate", "unsafe", "other"]);
     if (!allowedTypes.has(targetType) || !targetId || !allowedReasons.has(reason)) {
       return res.status(400).json({ error: "Choose a valid report reason." });
+    }
+    if (!allowAction(req.userKey, "create-report", 10, 60_000)) {
+      return res.status(429).json({ error: "You have sent too many reports. Please try again later." });
     }
     const report = {
       _id: crypto.randomUUID(),
