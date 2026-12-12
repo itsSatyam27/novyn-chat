@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/discover_service.dart';
 import '../../widgets/user_avatar.dart';
@@ -578,7 +577,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
     );
   }
 
-  Widget _buildFeedTab(String name, UserModel? user) {
+  Widget _buildFeedTab(String name, NovynUser? user) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final filtered = _posts.where(_matchesPost).toList();
@@ -604,7 +603,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                   children: [
                     UserAvatar(
                       name: name,
-                      photoUrl: user?.photoUrl ?? '',
+                      photoUrl: user?.avatarId ?? '',
                       radius: 18,
                     ),
                     const SizedBox(width: 11),

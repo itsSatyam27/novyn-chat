@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/discover_service.dart';
 import '../../services/socket_service.dart';
-import '../../widgets/user_avatar.dart';
 
 class DiscoverRoomScreen extends StatefulWidget {
   const DiscoverRoomScreen({
