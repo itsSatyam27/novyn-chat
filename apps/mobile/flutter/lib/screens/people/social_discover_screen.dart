@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -31,10 +30,10 @@ IconData _communityIconForCategory(String category) {
 }
 
 class SocialDiscoverScreen extends StatefulWidget {
-  const SocialDiscoverScreen({super.key, this.service, this.isActiveListenable});
+  const SocialDiscoverScreen({super.key, this.service, this.navigatorKey});
 
   final DiscoverService? service;
-  final ValueListenable<bool>? isActiveListenable;
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   State<SocialDiscoverScreen> createState() => _SocialDiscoverScreenState();
@@ -74,7 +73,8 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
   ];
 
   late final DiscoverService _service = widget.service ?? DiscoverService();
-  final GlobalKey<NavigatorState> _discoverNavigatorKey = GlobalKey<NavigatorState>();
+  late final GlobalKey<NavigatorState> _discoverNavigatorKey =
+      widget.navigatorKey ?? GlobalKey<NavigatorState>();
   late final TabController _tabs = TabController(length: 3, vsync: this);
   final TextEditingController _searchController = TextEditingController();
 
@@ -469,24 +469,11 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
 
   @override
   Widget build(BuildContext context) {
-    final listenable = widget.isActiveListenable;
-    if (listenable == null) return _buildDiscoverNavigator(true);
-    return ValueListenableBuilder<bool>(
-      valueListenable: listenable,
-      builder: (context, isActive, _) => _buildDiscoverNavigator(isActive),
-    );
-  }
-
-  Widget _buildDiscoverNavigator(bool isActive) {
-    return NavigatorPopHandler<void>(
-      enabled: isActive,
-      onPop: () => _discoverNavigatorKey.currentState?.pop(),
-      child: Navigator(
-        key: _discoverNavigatorKey,
-        onGenerateRoute: (_) => MaterialPageRoute<void>(
-          settings: const RouteSettings(name: 'discover-home'),
-          builder: _buildDiscoverHome,
-        ),
+    return Navigator(
+      key: _discoverNavigatorKey,
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'discover-home'),
+        builder: _buildDiscoverHome,
       ),
     );
   }
