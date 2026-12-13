@@ -2234,6 +2234,20 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         description: 'There are no conversations in this view.',
       );
     }
+    if (_chatFilter == 'unread') {
+      return const NovynEmptyState(
+        icon: Icons.mark_chat_read_outlined,
+        title: 'No unread chats',
+        description: 'You are all caught up.',
+      );
+    }
+    if (_chatFilter == 'groups') {
+      return const NovynEmptyState(
+        icon: Icons.groups_outlined,
+        title: 'No group chats',
+        description: 'Your group conversations will appear here.',
+      );
+    }
     if (_search.trim().isNotEmpty) {
       return NovynEmptyState(
         icon: Icons.search_off_rounded,
