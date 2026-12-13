@@ -1588,6 +1588,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         photoUrl: auth.user?.photoUrl ?? '',
                         onTap: widget.onOpenSettings!,
                       ),
+                    ],
                   ],
                 ],
               ),
