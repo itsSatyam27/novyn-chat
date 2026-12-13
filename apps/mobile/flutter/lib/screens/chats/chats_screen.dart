@@ -1452,7 +1452,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     // Read this above Scaffold: its FAB subtree may receive adjusted
     // MediaQuery insets after Scaffold has consumed the keyboard inset.
-    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
     final isDecoy = context.watch<SettingsService>().decoyMode;
     final allChats = isDecoy ? <ChatPreview>[] : _filtered;
     final activeChats = allChats;
@@ -1710,7 +1709,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         onNotification: (notification) {
                           if (notification.metrics.axis == Axis.vertical) {
                             _headerCollapseProgress.value =
-                                (notification.metrics.pixels / 70).clamp(0.0, 1.0);
+                                (notification.metrics.pixels / 70).clamp(0.0, 1.0).toDouble();
                           }
                           if (notification is ScrollStartNotification ||
                               notification is ScrollUpdateNotification ||
