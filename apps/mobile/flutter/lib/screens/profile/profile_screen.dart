@@ -187,6 +187,7 @@ class ProfileScreen extends StatelessWidget {
     );
     final ink = colors.onSurface;
     final muted = colors.onSurfaceVariant;
+    final topInset = MediaQuery.paddingOf(context).top;
 
     Widget featureCard({
       required String title,
@@ -299,7 +300,13 @@ class ProfileScreen extends StatelessWidget {
         ? muted
         : const Color(0xFF42644F);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
       backgroundColor: Colors.transparent,
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -314,13 +321,14 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         child: SafeArea(
+          top: false,
           bottom: false,
           child: ListView(
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
             children: [
               SizedBox(
-                height: 330,
+                height: 330 + topInset,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -328,14 +336,14 @@ class ProfileScreen extends StatelessWidget {
                       top: 0,
                       left: -18,
                       right: -18,
-                      height: 180,
+                      height: 180 + topInset,
                       child: _SettingsHeroBanner(
                         onBack: onBack ?? () => Navigator.maybePop(context),
                         onSearch: () => _showSettingsSearch(context, settings),
                       ),
                     ),
                     Positioned(
-                      top: 112,
+                      top: 112 + topInset,
                       left: 0,
                       right: 0,
                       child: _NovynSettingsProfileCard(
@@ -681,6 +689,7 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
