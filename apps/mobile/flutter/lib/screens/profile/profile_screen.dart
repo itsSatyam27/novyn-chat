@@ -904,17 +904,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
                               ),
-                              if (AppUpdateService.instance.hasAvailableUpdate) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFE5484D),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ],
+                              AnimatedBuilder(
+                                animation: AppUpdateService.instance,
+                                builder: (context, _) =>
+                                    AppUpdateService.instance.hasAvailableUpdate
+                                        ? Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                width: 7,
+                                                height: 7,
+                                                decoration: const BoxDecoration(
+                                                  color: Color(0xFFE5484D),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                            ],
+                                          )
+                                        : const SizedBox.shrink(),
+                              ),
                             ],
                           ),
                         ),
@@ -1266,17 +1275,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
           required String title,
           required String subtitle,
           required VoidCallback onTap,
+          bool showDot = false,
         }) {
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-            leading: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: .11),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(icon, color: colors.primary, size: 20),
+            leading: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: .11),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icon, color: colors.primary, size: 20),
+                ),
+                if (showDot)
+                  AnimatedBuilder(
+                    animation: AppUpdateService.instance,
+                    builder: (context, _) =>
+                        AppUpdateService.instance.hasAvailableUpdate
+                            ? Positioned(
+                                right: -2,
+                                top: -2,
+                                child: Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFE5484D),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                  ),
+              ],
             ),
             title: Text(
               title,
@@ -1348,6 +1382,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: Icons.info_outline_rounded,
                 title: 'About Novyn',
                 subtitle: 'App version, updates and credits',
+                showDot: AppUpdateService.instance.hasAvailableUpdate,
                 onTap: () => open(const AboutNovynScreen()),
               ),
             ],
