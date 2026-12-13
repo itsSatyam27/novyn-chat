@@ -130,9 +130,6 @@ class NovynDock extends StatelessWidget {
                   index,
                   iconColor,
                   size: 22,
-                  avatarBorder: pill && active
-                      ? colors.onPrimary.withValues(alpha: .9)
-                      : inactive.withValues(alpha: .45),
                 ),
               ),
               if (!compact) ...[
@@ -240,7 +237,6 @@ class NovynDock extends StatelessWidget {
                                 index,
                                 active ? accent : inactive,
                                 size: 22,
-                                avatarBorder: inactive.withValues(alpha: .45),
                               ),
                             ),
                             ClipRect(
@@ -363,7 +359,6 @@ class NovynDock extends StatelessWidget {
                                   index,
                                   active ? accent : inactive,
                                   size: 24,
-                                  avatarBorder: inactive.withValues(alpha: .45),
                                 ),
                               ),
                             ),
@@ -455,7 +450,6 @@ class NovynDock extends StatelessWidget {
                                           index,
                                           active ? accent : inactive,
                                           size: 23,
-                                          avatarBorder: inactive.withValues(alpha: .45),
                                         ),
                                       ),
                                       const SizedBox(height: 4),
@@ -539,7 +533,6 @@ class NovynDock extends StatelessWidget {
                             index,
                             inactive,
                             size: 22,
-                            avatarBorder: inactive.withValues(alpha: .45),
                           ),
                           back: Container(
                             width: 38,
@@ -560,7 +553,6 @@ class NovynDock extends StatelessWidget {
                               index,
                               colors.onPrimary,
                               size: 22,
-                              avatarBorder: colors.onPrimary,
                             ),
                           ),
                         ),
@@ -624,7 +616,6 @@ class NovynDock extends StatelessWidget {
                                   index,
                                   active ? accent : inactive,
                                   size: 22,
-                                  avatarBorder: inactive.withValues(alpha: .45),
                                 ),
                               ),
                             ],
@@ -680,7 +671,6 @@ class NovynDock extends StatelessWidget {
     int index,
     Color color, {
     double size = 22,
-    required Color avatarBorder,
   }) {
     return Stack(
       clipBehavior: Clip.none,
