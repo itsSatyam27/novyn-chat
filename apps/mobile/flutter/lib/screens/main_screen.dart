@@ -104,9 +104,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       AppUpdateService.backgroundCheckFrequency,
       (_) => _runUpdateCheck(force: true),
     );
-    // Main navigation: Messages, Discover, Games, Calls and Settings.
+    // Settings stays a root destination, opened from the Chats header avatar.
+    // The bottom dock is reserved for Messages, Discover, Games and Calls.
     _screens = [
-      const ChatsScreen(),
+      ChatsScreen(onOpenSettings: () => _onTabTap(4)),
       SocialDiscoverScreen(navigatorKey: _discoverNavigatorKey),
       const GamesScreen(),
       const CallsScreen(),
@@ -583,8 +584,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                             selectedIndex: _selectedIndex,
                             onSelected: _onTabTap,
                             unreadCount: unreadCount,
-                            updateAvailable:
-                                AppUpdateService.instance.hasAvailableUpdate,
                             style: dockStyle,
                           ),
                         ),

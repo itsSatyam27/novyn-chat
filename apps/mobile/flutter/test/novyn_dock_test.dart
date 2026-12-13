@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/widgets/novyn_dock.dart';
 
-void _ignoreDockSelection(int _) {}
-
 void main() {
   const styles = [
     'slide_pill',
@@ -53,24 +51,52 @@ void main() {
     }
   });
 
-  testWidgets('update badge appears on Settings avatar when a build is available',
+  testWidgets('dock contains only Messages, Discover, Games and Calls',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
         bottomNavigationBar: NovynDock(
-          selectedIndex: 4,
+          selectedIndex: 0,
           onSelected: _ignoreDockSelection,
-          updateAvailable: true,
           style: 'slide_pill',
         ),
       ),
     ));
 
-    expect(find.byKey(const ValueKey('dock-update-badge')), findsOneWidget);
+    for (var index = 0; index < 4; index++) {
+      expect(find.byKey(ValueKey('dock-tab-$index')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('dock-tab-4')), findsNothing);
+    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('Games'), findsOneWidget);
+    expect(find.text('Calls'), findsOneWidget);
+    expect(find.text('Settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('five dock tabs remain tappable and message badge stays visible',
+  testWidgets('dock remains valid with no selected item while Settings is open',
+      (tester) async {
+    for (final style in styles) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: NovynDock(
+            selectedIndex: 4,
+            onSelected: _ignoreDockSelection,
+            style: style,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('novyn-dock-shell')), findsOneWidget);
+      expect(find.byKey(const ValueKey('dock-tab-0')), findsOneWidget,
+          reason: style);
+      expect(find.text('Settings'), findsNothing, reason: style);
+      expect(tester.takeException(), isNull, reason: style);
+    }
+  });
+
+  testWidgets('four dock tabs remain tappable and message badge stays visible',
       (tester) async {
     var selected = 0;
     await tester.pumpWidget(MaterialApp(
@@ -99,7 +125,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 3);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('Buddy'), findsNothing);
+    expect(find.text('Settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
+
+void _ignoreDockSelection(int _) {}

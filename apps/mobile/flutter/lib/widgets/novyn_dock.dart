@@ -2,12 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:novyn/services/haptic_service.dart';
 
-import '../services/auth_service.dart';
-import 'user_avatar.dart';
 
 /// The eight animated dock styles available in Novyn's appearance settings.
 ///
@@ -19,7 +16,6 @@ class NovynDock extends StatelessWidget {
     required this.onSelected,
     this.unreadCount = 0,
     this.requestCount = 0,
-    this.updateAvailable = false,
     this.style = 'slide_pill',
     this.preview = false,
   });
@@ -28,7 +24,6 @@ class NovynDock extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final int unreadCount;
   final int requestCount;
-  final bool updateAvailable;
   final String style;
   final bool preview;
 
@@ -48,7 +43,6 @@ class NovynDock extends StatelessWidget {
     'Discover',
     'Games',
     'Calls',
-    'Settings',
   ];
 
   static const icons = <IconData>[
@@ -56,19 +50,17 @@ class NovynDock extends StatelessWidget {
     LucideIcons.compass,
     Icons.sports_esports_rounded,
     LucideIcons.phone,
-    LucideIcons.userRound,
   ];
 
   @override
   Widget build(BuildContext context) {
     final safeStyle = styleIds.contains(style) ? style : 'slide_pill';
-    final selected = selectedIndex.clamp(0, labels.length - 1).toInt();
+    final selected = selectedIndex >= 0 && selectedIndex < labels.length
+        ? selectedIndex
+        : -1;
     final theme = Theme.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = Duration(milliseconds: reduceMotion ? 0 : 420);
-    final user = context.watch<AuthService?>()?.user;
-    final profileName = user?.displayName ?? 'Profile';
-    final profilePhotoUrl = user?.photoUrl ?? '';
 
     final Widget dock = SizedBox(
       key: const ValueKey('novyn-dock-shell'),
@@ -93,8 +85,6 @@ class NovynDock extends StatelessWidget {
               selected: selected,
               duration: duration,
               reduceMotion: reduceMotion,
-              profileName: profileName,
-              profilePhotoUrl: profilePhotoUrl,
             ),
           ),
         ),
@@ -114,8 +104,6 @@ class NovynDock extends StatelessWidget {
     required int selected,
     required Duration duration,
     required bool reduceMotion,
-    required String profileName,
-    required String profilePhotoUrl,
   }) {
     final colors = Theme.of(context).colorScheme;
     final accent = colors.primary;
@@ -141,12 +129,7 @@ class NovynDock extends StatelessWidget {
                 child: _glyph(
                   index,
                   iconColor,
-                  profileName,
-                  profilePhotoUrl,
                   size: 22,
-                  avatarBorder: pill && active
-                      ? colors.onPrimary.withValues(alpha: .9)
-                      : inactive.withValues(alpha: .45),
                 ),
               ),
               if (!compact) ...[
@@ -222,7 +205,7 @@ class NovynDock extends StatelessWidget {
           decoration: _shell(context, 30),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final unit = constraints.maxWidth / 6;
+              final unit = constraints.maxWidth / (selected < 0 ? labels.length : labels.length + 1);
               return Row(
                 children: List.generate(labels.length, (index) {
                   final active = index == selected;
@@ -253,10 +236,7 @@ class NovynDock extends StatelessWidget {
                               child: _glyph(
                                 index,
                                 active ? accent : inactive,
-                                profileName,
-                                profilePhotoUrl,
                                 size: 22,
-                                avatarBorder: inactive.withValues(alpha: .45),
                               ),
                             ),
                             ClipRect(
@@ -378,10 +358,7 @@ class NovynDock extends StatelessWidget {
                                 child: _glyph(
                                   index,
                                   active ? accent : inactive,
-                                  profileName,
-                                  profilePhotoUrl,
                                   size: 24,
-                                  avatarBorder: inactive.withValues(alpha: .45),
                                 ),
                               ),
                             ),
@@ -472,10 +449,7 @@ class NovynDock extends StatelessWidget {
                                         child: _glyph(
                                           index,
                                           active ? accent : inactive,
-                                          profileName,
-                                          profilePhotoUrl,
                                           size: 23,
-                                          avatarBorder: inactive.withValues(alpha: .45),
                                         ),
                                       ),
                                       const SizedBox(height: 4),
@@ -558,10 +532,7 @@ class NovynDock extends StatelessWidget {
                           front: _glyph(
                             index,
                             inactive,
-                            profileName,
-                            profilePhotoUrl,
                             size: 22,
-                            avatarBorder: inactive.withValues(alpha: .45),
                           ),
                           back: Container(
                             width: 38,
@@ -581,10 +552,7 @@ class NovynDock extends StatelessWidget {
                             child: _glyph(
                               index,
                               colors.onPrimary,
-                              profileName,
-                              profilePhotoUrl,
                               size: 22,
-                              avatarBorder: colors.onPrimary,
                             ),
                           ),
                         ),
@@ -647,10 +615,7 @@ class NovynDock extends StatelessWidget {
                                 child: _glyph(
                                   index,
                                   active ? accent : inactive,
-                                  profileName,
-                                  profilePhotoUrl,
                                   size: 22,
-                                  avatarBorder: inactive.withValues(alpha: .45),
                                 ),
                               ),
                             ],
@@ -704,50 +669,19 @@ class NovynDock extends StatelessWidget {
 
   Widget _glyph(
     int index,
-    Color color,
-    String profileName,
-    String profilePhotoUrl, {
+    Color color, {
     double size = 22,
-    required Color avatarBorder,
   }) {
-    final Widget icon = index == 4
-        ? UserAvatar(
-            name: profileName,
-            photoUrl: profilePhotoUrl,
-            radius: 12,
-            borderWidth: 1.6,
-            borderColor: avatarBorder,
-          )
-        : Icon(icons[index], size: size, color: color);
-
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        icon,
+        Icon(icons[index], size: size, color: color),
         if (index == 0 && unreadCount > 0)
           Positioned(
             top: -8,
             right: -13,
             child: PositionedBadge(
               value: unreadCount > 99 ? '99+' : '$unreadCount',
-            ),
-          ),
-        if (index == 4 && updateAvailable)
-          Positioned(
-            key: const ValueKey('dock-update-badge'),
-            top: -5,
-            right: -6,
-            child: Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE34D73),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white,
-                  width: 1.5,
-                ),
-              ),
             ),
           ),
       ],
