@@ -71,7 +71,9 @@ class ProfileScreen extends StatelessWidget {
       required String tooltip,
       required VoidCallback onTap,
     }) {
-      return Material(
+      return Tooltip(
+        message: tooltip,
+        child: Material(
         color: surface,
         shape: const CircleBorder(),
         child: InkWell(
@@ -86,6 +88,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             child: Icon(icon, color: ink, size: 20),
           ),
+        ),
         ),
       );
     }
@@ -3326,7 +3329,6 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final muted = dark ? const Color(0xFFAAA8C6) : const Color(0xFF817888);
     final accent = Theme.of(context).colorScheme.primary;
     final inactiveCircle = dark
         ? const Color(0xFF2B293B)
