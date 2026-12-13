@@ -75,6 +75,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   String _chatFilter = 'all';
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
+  final ValueNotifier<double> _headerCollapseProgress = ValueNotifier<double>(0);
   final Object _searchTapRegionGroup = Object();
   AuthService? _authService;
   String? _observedUsername;
@@ -988,6 +989,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     } catch (_) {}
     _searchFocusNode.dispose();
     _searchController.dispose();
+    _headerCollapseProgress.dispose();
     super.dispose();
   }
 
@@ -1497,24 +1499,32 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                     const SizedBox(width: 4),
                   ],
                   Expanded(
-                    child: Text(
-                      _selectionMode
-                          ? 'Select chats'
-                          : _showingArchivedChats
-                              ? 'Archived chats'
-                              : _showingLockedChats
-                                  ? 'Locked chats'
-                                  : 'Chats',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 36,
-                        height: 1.08,
-                        letterSpacing: -1.25,
-                        fontWeight: FontWeight.w800,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: _headerCollapseProgress,
+                      builder: (context, progress, _) {
+                        final isDefaultTitle = !_selectionMode &&
+                            !_showingArchivedChats &&
+                            !_showingLockedChats;
+                        return Text(
+                          _selectionMode
+                              ? 'Select chats'
+                              : _showingArchivedChats
+                                  ? 'Archived chats'
+                                  : _showingLockedChats
+                                      ? 'Locked chats'
+                                      : 'Chats',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: isDefaultTitle ? 38 - (16 * progress) : 30,
+                            height: 1,
+                            letterSpacing: isDefaultTitle ? -1.4 + (progress * 1.0) : -1,
+                            fontWeight: FontWeight.w800,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        );
+                      },
                     ),
                   ),
                   if (_selectionMode)
@@ -1526,6 +1536,8 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                   else ...[
                     IconButton(
                       tooltip: _isSearchVisible ? 'Close search' : 'Search chats',
+                      constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                      padding: EdgeInsets.zero,
                       onPressed: () {
                         if (_isSearchVisible) {
                           _closeSearch();
@@ -1537,13 +1549,15 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         }
                       },
                       icon: Icon(
-                        _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
-                        size: 23,
+                        _isSearchVisible ? Icons.close_rounded : Icons.search_outlined,
+                        size: 22,
                       ),
                     ),
                     PopupMenuButton<String>(
                       tooltip: 'New and more',
-                      icon: const Icon(Icons.add_rounded, size: 27),
+                      icon: const Icon(Icons.add, size: 24),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(width: 42, height: 42),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                       color: Theme.of(context).colorScheme.surface,
                       onSelected: (value) {
@@ -1561,21 +1575,39 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                           case 'invite': _inviteFriends(); break;
                         }
                       },
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(value: 'new_chat', child: Text('New chat')),
-                        PopupMenuItem(value: 'new_group', child: Text('New group')),
-                        PopupMenuItem(value: 'discover', child: Text('Discover people')),
-                        PopupMenuDivider(),
-                        PopupMenuItem(value: 'friend_requests', child: Text('Friend requests')),
-                        PopupMenuItem(value: 'message_requests', child: Text('Message requests')),
-                        PopupMenuItem(value: 'archived', child: Text('Archived chats')),
-                        PopupMenuItem(value: 'locked', child: Text('Locked chats')),
-                        PopupMenuItem(value: 'starred', child: Text('Starred messages')),
-                        PopupMenuDivider(),
-                        PopupMenuItem(value: 'select', child: Text('Select chats')),
-                        PopupMenuItem(value: 'read', child: Text('Mark all as read')),
-                        PopupMenuItem(value: 'invite', child: Text('Invite friends')),
-                      ],
+                      itemBuilder: (context) {
+                        final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+                        PopupMenuItem<String> menuItem(
+                          String value,
+                          String label,
+                          IconData icon,
+                        ) => PopupMenuItem<String>(
+                          value: value,
+                          height: 46,
+                          child: Row(
+                            children: [
+                              Icon(icon, size: 19, color: muted),
+                              const SizedBox(width: 12),
+                              Text(label),
+                            ],
+                          ),
+                        );
+                        return [
+                          menuItem('new_chat', 'New chat', Icons.chat_bubble_outline_rounded),
+                          menuItem('new_group', 'New group', Icons.group_add_outlined),
+                          menuItem('discover', 'Discover people', Icons.explore_outlined),
+                          const PopupMenuDivider(),
+                          menuItem('friend_requests', 'Friend requests', Icons.person_add_alt_1_outlined),
+                          menuItem('message_requests', 'Requests', Icons.mail_outline_rounded),
+                          menuItem('archived', 'Archived chats', Icons.archive_outlined),
+                          menuItem('locked', 'Locked chats', Icons.lock_outline_rounded),
+                          menuItem('starred', 'Starred messages', Icons.star_outline_rounded),
+                          const PopupMenuDivider(),
+                          menuItem('select', 'Select chats', Icons.checklist_rounded),
+                          menuItem('read', 'Mark all as read', Icons.mark_chat_read_outlined),
+                          menuItem('invite', 'Invite friends', Icons.person_add_alt_1_outlined),
+                        ];
+                      },
                     ),
                   ],
                 ],
@@ -1676,6 +1708,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       onRefresh: _loadChats,
                       child: NotificationListener<ScrollNotification>(
                         onNotification: (notification) {
+                          if (notification.metrics.axis == Axis.vertical) {
+                            _headerCollapseProgress.value =
+                                (notification.metrics.pixels / 70).clamp(0.0, 1.0);
+                          }
                           if (notification is ScrollStartNotification ||
                               notification is ScrollUpdateNotification ||
                               notification is UserScrollNotification) {
@@ -2383,7 +2419,7 @@ class _ChatCard extends StatelessWidget {
       return UserAvatar(
         name: displayName,
         photoUrl: preview.peer.photoUrl.trim(),
-        radius: 24,
+        radius: 26,
         showOnlineIndicator: false,
         isOnline: preview.peer.isOnline,
         presence: preview.peer.status,
@@ -2391,8 +2427,8 @@ class _ChatCard extends StatelessWidget {
     }
 
     return Container(
-      width: 48,
-      height: 48,
+      width: 52,
+      height: 52,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color,
@@ -2448,7 +2484,7 @@ class _ChatCard extends StatelessWidget {
       },
       onLongPress: onOptions == null ? null : () => onOptions!(context),
       child: Padding(
-        padding: const EdgeInsets.only(left: 10, right: 16, top: 10, bottom: 10),
+        padding: const EdgeInsets.only(left: 10, right: 16, top: 12, bottom: 12),
         child: Row(
           children: [
             if (selectionMode) ...[
@@ -2495,7 +2531,7 @@ class _ChatCard extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontSize: 16.5,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: hasUnread ? FontWeight.w800 : FontWeight.w600,
                             letterSpacing: -.25,
                             color: titleColor,
                           ),
@@ -2547,9 +2583,7 @@ class _ChatCard extends StatelessWidget {
                                 : hasUnread
                                     ? titleColor
                                     : metaColor,
-                            fontWeight: isTyping || hasUnread
-                                ? FontWeight.w500
-                                : FontWeight.w400,
+                            fontWeight: isTyping ? FontWeight.w600 : FontWeight.w400,
                           ),
                         ),
                       ),
