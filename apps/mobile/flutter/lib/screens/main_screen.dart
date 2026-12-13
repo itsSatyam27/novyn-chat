@@ -475,6 +475,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // out of that resized area while typing instead of letting it ride above it.
     final rootViewInsets = MediaQuery.viewInsetsOf(context);
     final keyboardVisible = rootViewInsets.bottom > 0;
+    // Settings is a focused destination; keep its content unobstructed by the
+    // floating dock. Restore the dock when navigating back to any main tab.
+    final dockHidden = keyboardVisible || _selectedIndex == 4;
 
     return PopScope(
       // Let Android close the app only from the Chats tab. From every other
@@ -563,13 +566,13 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             right: 0,
             bottom: 0,
             child: AnimatedSlide(
-              offset: keyboardVisible ? const Offset(0, 1.15) : Offset.zero,
+              offset: dockHidden ? const Offset(0, 1.15) : Offset.zero,
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeInOutCubic,
               child: IgnorePointer(
-                ignoring: keyboardVisible,
+                ignoring: dockHidden,
                 child: AnimatedOpacity(
-                  opacity: keyboardVisible ? 0 : 1,
+                  opacity: dockHidden ? 0 : 1,
                   duration: const Duration(milliseconds: 160),
                   child: Selector<SettingsService, String>(
                     selector: (_, service) => service.dockStyle,
