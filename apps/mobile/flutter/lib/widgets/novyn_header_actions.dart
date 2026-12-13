@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_update_service.dart';
+import 'user_avatar.dart';
+
 /// Joined search and overflow controls used by the Messages and Buddy headers.
 class NovynHeaderActions extends StatelessWidget {
   const NovynHeaderActions({
@@ -88,6 +91,92 @@ class NovynHeaderActions extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Profile/settings shortcut shared by the main tab headers.
+class NovynHeaderAvatarAction extends StatelessWidget {
+  const NovynHeaderAvatarAction({
+    super.key,
+    required this.name,
+    required this.photoUrl,
+    required this.onTap,
+  });
+
+  final String name;
+  final String photoUrl;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: 'Settings',
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: colors.primary.withValues(alpha: .22),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: ClipOval(
+                    child: UserAvatar(
+                      name: name,
+                      photoUrl: photoUrl,
+                      radius: 18,
+                      borderWidth: 1,
+                      borderColor: colors.surface,
+                    ),
+                  ),
+                ),
+                AnimatedBuilder(
+                  animation: AppUpdateService.instance,
+                  builder: (context, _) {
+                    if (!AppUpdateService.instance.hasAvailableUpdate) {
+                      return const SizedBox.shrink();
+                    }
+                    return Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE34D73),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: colors.surface,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
