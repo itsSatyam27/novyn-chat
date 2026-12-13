@@ -19,7 +19,9 @@ import '../leaderboard/leaderboard_screen.dart';
 import '../invitations/game_invitations_screen.dart';
 
 class GamesScreen extends StatefulWidget {
-  const GamesScreen({super.key});
+  const GamesScreen({super.key, this.onOpenSettings});
+
+  final VoidCallback? onOpenSettings;
 
   @override
   State<GamesScreen> createState() => _GamesScreenState();
@@ -488,6 +490,14 @@ class _GamesScreenState extends State<GamesScreen> {
                           },
                         ),
                       ),
+                      if (widget.onOpenSettings != null) ...[
+                        const SizedBox(width: 8),
+                        NovynHeaderAvatarAction(
+                          name: user?.displayName ?? 'Settings',
+                          photoUrl: user?.photoUrl ?? '',
+                          onTap: widget.onOpenSettings!,
+                        ),
+                      ],
                     ],
                   ),
                 ),
