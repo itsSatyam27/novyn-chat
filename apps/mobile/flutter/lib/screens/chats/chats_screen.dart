@@ -1386,7 +1386,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                           color: Colors.white,
                           fontSize: 9,
                           height: 1,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -1430,7 +1430,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                   color: theme.colorScheme.onSurface,
                   fontFamily: 'PlusJakartaSans',
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(width: 11),
@@ -1483,8 +1483,12 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       body: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _revealNewChatFab(),
-        child: SafeArea(
-        child: Column(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const _ChatsAmbientBackground(),
+            SafeArea(
+              child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
@@ -1521,7 +1525,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                             fontSize: isDefaultTitle ? 38 - (16 * progress) : 30,
                             height: 1,
                             letterSpacing: isDefaultTitle ? -1.4 + (progress * 1.0) : -1,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         );
@@ -1535,23 +1539,28 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       icon: const Icon(Icons.select_all_rounded),
                     )
                   else ...[
-                    IconButton(
-                      tooltip: _isSearchVisible ? 'Close search' : 'Search chats',
-                      constraints: const BoxConstraints.tightFor(width: 42, height: 42),
-                      padding: EdgeInsets.zero,
-                      onPressed: () {
-                        if (_isSearchVisible) {
-                          _closeSearch();
-                        } else {
-                          setState(() => _isSearchVisible = true);
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted && _isSearchVisible) _searchFocusNode.requestFocus();
-                          });
-                        }
-                      },
-                      icon: Icon(
-                        _isSearchVisible ? Icons.close_rounded : Icons.search_outlined,
-                        size: 22,
+                    TapRegion(
+                      groupId: _searchTapRegionGroup,
+                      child: IconButton(
+                        tooltip: _isSearchVisible ? 'Close search' : 'Search chats',
+                        constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                        padding: EdgeInsets.zero,
+                        onPressed: () {
+                          if (_isSearchVisible) {
+                            _closeSearch();
+                          } else {
+                            setState(() => _isSearchVisible = true);
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (mounted && _isSearchVisible) {
+                                _searchFocusNode.requestFocus();
+                              }
+                            });
+                          }
+                        },
+                        icon: Icon(
+                          _isSearchVisible ? Icons.close_rounded : Icons.search_outlined,
+                          size: 22,
+                        ),
                       ),
                     ),
                     SizedBox(
@@ -1621,11 +1630,12 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                                         fontFamily: 'PlusJakartaSans',
                                         fontSize: 14,
                                         fontWeight: _chatFilter == option.$1
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
                                         color: _chatFilter == option.$1
-                                            ? Theme.of(context).colorScheme.onSurface
-                                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                                            ? Theme.of(context).colorScheme.primary
+                                            : Theme.of(context).colorScheme.onSurfaceVariant
+                                                .withValues(alpha: 0.58),
                                       ),
                                     ),
                                     const SizedBox(height: 5),
@@ -1715,7 +1725,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                     ),
             ),
           ],
-        ),
+              ),
+            ),
+          ],
         ),
       ),
       ),
@@ -1740,7 +1752,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               '$selectedCount selected',
               style: TextStyle(
                 color: colors.onSurface,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1810,12 +1822,16 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               valueListenable: _searchController,
               builder: (context, value, _) {
                 if (value.text.isEmpty) return const SizedBox.shrink();
-                return GestureDetector(
-                  onTap: () {
+                return IconButton(
+                  tooltip: 'Clear search',
+                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  padding: EdgeInsets.zero,
+                  onPressed: () {
                     _searchController.clear();
                     _onSearch('');
+                    _searchFocusNode.requestFocus();
                   },
-                  child: Icon(Icons.close_rounded, size: 18, color: textColor),
+                  icon: Icon(Icons.close_rounded, size: 18, color: textColor),
                 );
               },
             ),
@@ -1929,6 +1945,8 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     required List<_ChatsMenuEntry> entries,
     ChatPreview? highlightedChat,
     bool highlightedChatIsFavorite = false,
+    Map<String, List<_ChatsMenuEntry>> submenus =
+        const <String, List<_ChatsMenuEntry>>{},
   }) async {
     final anchorBox = anchorContext.findRenderObject() as RenderBox?;
     if (anchorBox == null || !anchorBox.hasSize) return null;
@@ -1938,184 +1956,201 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final screenSize = MediaQuery.sizeOf(context);
     final safePadding = MediaQuery.paddingOf(context);
     const menuWidth = 244.0;
-    final preferredHeight = 12.0 +
-        entries.fold<double>(
-          0,
-          (height, entry) => height + (entry.divider ? 9.0 : 44.0),
-        );
-    final maxMenuHeight =
-        screenSize.height - safePadding.top - safePadding.bottom - 24;
-    final menuHeight = preferredHeight > maxMenuHeight
-        ? maxMenuHeight
-        : preferredHeight;
-    final maxMenuTop =
-        screenSize.height - safePadding.bottom - menuHeight - 12;
     final maxMenuLeft = screenSize.width - menuWidth - 12;
-
     final preferredLeft = highlightedChat != null
         ? anchorRect.left + 14
         : anchorRect.right - menuWidth;
-    final menuLeft =
-        preferredLeft.clamp(12.0, maxMenuLeft).toDouble();
-
-    double menuTop;
-    if (highlightedChat != null) {
-      final below = anchorRect.bottom + 10;
-      menuTop = below + menuHeight <=
-              screenSize.height - safePadding.bottom - 12
-          ? below
-          : anchorRect.top - menuHeight - 10;
-      menuTop = menuTop
-          .clamp(safePadding.top + 12, maxMenuTop)
-          .toDouble();
-    } else {
-      menuTop = (anchorRect.bottom + 8)
-          .clamp(safePadding.top + 8, maxMenuTop)
-          .toDouble();
-    }
-
+    final menuLeft = preferredLeft.clamp(12.0, maxMenuLeft).toDouble();
     final colors = Theme.of(context).colorScheme;
+
     return showGeneralDialog<String>(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Close menu',
       barrierColor: Colors.black.withValues(alpha: .34),
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: const Duration(milliseconds: 180),
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
-        final menu = Material(
-          color: colors.surface,
-          elevation: 16,
-          shadowColor: Colors.black.withValues(alpha: .24),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: colors.outlineVariant.withValues(alpha: .55),
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final entry in entries)
-                    if (entry.divider)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Container(
-                          height: 1,
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                          color: colors.outlineVariant.withValues(alpha: .72),
-                        ),
-                      )
-                    else
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(13),
-                          onTap: () =>
-                              Navigator.of(dialogContext).pop(entry.value),
-                          child: SizedBox(
-                            height: 44,
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 12),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    entry.icon,
-                                    size: 19,
-                                    color: entry.destructive
-                                        ? colors.error
-                                        : entry.selected
-                                            ? colors.primary
-                                            : colors.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      entry.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily: 'PlusJakartaSans',
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w600,
+        List<_ChatsMenuEntry> visibleEntries = entries;
+
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            final preferredHeight = 12.0 +
+                visibleEntries.fold<double>(
+                  0,
+                  (height, entry) =>
+                      height + (entry.divider ? 9.0 : 44.0),
+                );
+            final maxMenuHeight =
+                screenSize.height - safePadding.top - safePadding.bottom - 24;
+            final menuHeight = preferredHeight > maxMenuHeight
+                ? maxMenuHeight
+                : preferredHeight;
+            final maxMenuTop =
+                screenSize.height - safePadding.bottom - menuHeight - 12;
+
+            double menuTop;
+            if (highlightedChat != null) {
+              final below = anchorRect.bottom + 10;
+              menuTop = below + menuHeight <=
+                      screenSize.height - safePadding.bottom - 12
+                  ? below
+                  : anchorRect.top - menuHeight - 10;
+              menuTop = menuTop
+                  .clamp(safePadding.top + 12, maxMenuTop)
+                  .toDouble();
+            } else {
+              menuTop = (anchorRect.bottom + 8)
+                  .clamp(safePadding.top + 8, maxMenuTop)
+                  .toDouble();
+            }
+
+            final menu = Material(
+              color: colors.surface,
+              elevation: 16,
+              shadowColor: Colors.black.withValues(alpha: .24),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: colors.outlineVariant.withValues(alpha: .55),
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final entry in visibleEntries)
+                        if (entry.divider)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Container(
+                              height: 1,
+                              margin: const EdgeInsets.symmetric(horizontal: 8),
+                              color: colors.outlineVariant.withValues(alpha: .72),
+                            ),
+                          )
+                        else
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(13),
+                              onTap: () {
+                                final submenu = submenus[entry.value];
+                                if (submenu != null) {
+                                  setDialogState(() {
+                                    visibleEntries = submenu;
+                                  });
+                                } else if (entry.value == '__menu_back') {
+                                  setDialogState(() {
+                                    visibleEntries = entries;
+                                  });
+                                } else {
+                                  Navigator.of(dialogContext).pop(entry.value);
+                                }
+                              },
+                              child: SizedBox(
+                                height: 44,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        entry.icon,
+                                        size: 19,
                                         color: entry.destructive
                                             ? colors.error
-                                            : colors.onSurface,
+                                            : entry.selected
+                                                ? colors.primary
+                                                : colors.onSurfaceVariant,
                                       ),
-                                    ),
-                                  ),
-                                  if (entry.badge != null)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colors.primary,
-                                        borderRadius: BorderRadius.circular(9),
-                                      ),
-                                      child: Text(
-                                        entry.badge!,
-                                        style: TextStyle(
-                                          color: colors.onPrimary,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          entry.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: 'PlusJakartaSans',
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: entry.destructive
+                                                ? colors.error
+                                                : colors.onSurface,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  if (entry.chevron)
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 17,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                ],
+                                      if (entry.badge != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: colors.primary,
+                                            borderRadius: BorderRadius.circular(9),
+                                          ),
+                                          child: Text(
+                                            entry.badge!,
+                                            style: TextStyle(
+                                              color: colors.onPrimary,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      if (entry.chevron)
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 17,
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                ],
-              ),
-            ),
-          ),
-        );
-
-        return Stack(
-          children: [
-            if (highlightedChat != null)
-              Positioned.fromRect(
-                rect: anchorRect,
-                child: IgnorePointer(
-                  child: Material(
-                    color: colors.surface,
-                    elevation: 14,
-                    borderRadius: BorderRadius.circular(22),
-                    clipBehavior: Clip.antiAlias,
-                    child: _ChatCard(
-                      preview: highlightedChat,
-                      onTap: () {},
-                      isFavorite: highlightedChatIsFavorite,
-                      isSelected: false,
-                      selectionMode: false,
-                    ),
+                    ],
                   ),
                 ),
               ),
-            Positioned(
-              left: menuLeft,
-              top: menuTop,
-              width: menuWidth,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: menuHeight),
-                child: menu,
-              ),
-            ),
-          ],
+            );
+
+            return Stack(
+              children: [
+                if (highlightedChat != null)
+                  Positioned.fromRect(
+                    rect: anchorRect,
+                    child: IgnorePointer(
+                      child: Material(
+                        color: colors.surface,
+                        elevation: 14,
+                        borderRadius: BorderRadius.circular(22),
+                        clipBehavior: Clip.antiAlias,
+                        child: _ChatCard(
+                          preview: highlightedChat,
+                          onTap: () {},
+                          isFavorite: highlightedChatIsFavorite,
+                          isSelected: false,
+                          selectionMode: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  left: menuLeft,
+                  top: menuTop,
+                  width: menuWidth,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: menuHeight),
+                    child: menu,
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
       transitionBuilder: (dialogContext, animation, secondaryAnimation, child) {
@@ -2126,7 +2161,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(
-            scale: Tween<double>(begin: .96, end: 1).animate(curved),
+            scale: Tween<double>(begin: .97, end: 1).animate(curved),
             alignment: highlightedChat == null
                 ? Alignment.topRight
                 : Alignment.topLeft,
@@ -2160,9 +2195,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         _ChatsMenuEntry.action(
           'pin',
           chat.isPinned ? 'Unpin chat' : 'Pin chat',
-          chat.isPinned
-              ? Icons.push_pin_rounded
-              : Icons.push_pin_outlined,
+          chat.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
           selected: chat.isPinned,
         ),
         _ChatsMenuEntry.action(
@@ -2198,17 +2231,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           destructive: true,
         ),
       ],
-    );
-
-    if (!mounted || action == null) return;
-    if (action == 'more') {
-      final moreAction = await _showReferenceMenu(
-        anchorContext: tileContext,
-        highlightedChat: chat,
-        highlightedChatIsFavorite: isFavorite,
-        entries: [
+      submenus: {
+        'more': [
           const _ChatsMenuEntry.action(
-            'back',
+            '__menu_back',
             'Back',
             Icons.chevron_left_rounded,
           ),
@@ -2239,17 +2265,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             destructive: true,
           ),
         ],
-      );
+      },
+    );
 
-      if (!mounted || moreAction == null) return;
-      if (moreAction == 'back') {
-        await _showChatOptions(chat, tileContext);
-      } else {
-        await _handleChatMenuAction(moreAction, chat);
-      }
-      return;
-    }
-
+    if (!mounted || action == null) return;
     await _handleChatMenuAction(action, chat);
   }
 
@@ -2553,6 +2572,82 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
 
 }
 
+class _ChatsAmbientBackground extends StatelessWidget {
+  const _ChatsAmbientBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return IgnorePointer(
+      child: CustomPaint(
+        painter: _ChatsAmbientPainter(
+          primary: scheme.primary,
+          secondary: scheme.tertiary,
+          isDark: isDark,
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+class _ChatsAmbientPainter extends CustomPainter {
+  final Color primary;
+  final Color secondary;
+  final bool isDark;
+
+  const _ChatsAmbientPainter({
+    required this.primary,
+    required this.secondary,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = size.shortestSide;
+
+    void drawGlow(Offset center, double scale, Color color, double opacity) {
+      final glowRadius = radius * scale;
+      final rect = Rect.fromCircle(center: center, radius: glowRadius);
+      final shader = RadialGradient(
+        colors: [
+          color.withValues(alpha: opacity),
+          color.withValues(alpha: opacity * .34),
+          color.withValues(alpha: 0),
+        ],
+        stops: const [0, .46, 1],
+      ).createShader(rect);
+      canvas.drawCircle(center, glowRadius, Paint()..shader = shader);
+    }
+
+    drawGlow(
+      Offset(size.width * .96, size.height * .10),
+      .76,
+      primary,
+      isDark ? .17 : .105,
+    );
+    drawGlow(
+      Offset(size.width * .02, size.height * .48),
+      .64,
+      secondary,
+      isDark ? .105 : .065,
+    );
+    drawGlow(
+      Offset(size.width * .78, size.height * .98),
+      .70,
+      primary,
+      isDark ? .09 : .055,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChatsAmbientPainter oldDelegate) =>
+      oldDelegate.primary != primary ||
+      oldDelegate.secondary != secondary ||
+      oldDelegate.isDark != isDark;
+}
+
 class _ChatsMenuEntry {
   final String value;
   final String label;
@@ -2635,7 +2730,7 @@ class _ChatSummaryTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.05)),
+                  Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.05)),
                   const SizedBox(height: 3),
                   Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: NovynText.body(10, color: NovynColors.textMuted)),
@@ -2810,7 +2905,7 @@ class _ChatCard extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
                             fontSize: 16.5,
-                            fontWeight: hasUnread ? FontWeight.w800 : FontWeight.w600,
+                            fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500,
                             letterSpacing: -.25,
                             color: titleColor,
                           ),
@@ -2911,7 +3006,7 @@ class _ChatCard extends StatelessWidget {
                           fontFamily: 'PlusJakartaSans',
                           color: Colors.white,
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
