@@ -64,6 +64,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   Set<String> _hiddenChatUsernames = <String>{};
   Set<String> _archivedChatUsernames = <String>{};
   Set<String> _lockedChatUsernames = <String>{};
+  final Set<String> _mutedChatIds = <String>{};
   bool _showingArchivedChats = false;
   bool _showingLockedChats = false;
   bool _selectionMode = false;
@@ -75,6 +76,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   String _chatFilter = 'all';
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
+  final GlobalKey _plusButtonKey = GlobalKey();
   final ValueNotifier<double> _headerCollapseProgress = ValueNotifier<double>(0);
   final Object _searchTapRegionGroup = Object();
   AuthService? _authService;
@@ -1552,61 +1554,23 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         size: 22,
                       ),
                     ),
-                    PopupMenuButton<String>(
-                      tooltip: 'New and more',
-                      icon: const Icon(Icons.add, size: 24),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(width: 42, height: 42),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                      color: Theme.of(context).colorScheme.surface,
-                      onSelected: (value) {
-                        switch (value) {
-                          case 'new_chat': _openBuddyPicker(); break;
-                          case 'new_group': _openCreateGroup(); break;
-                          case 'discover': _openDiscoverPeople(); break;
-                          case 'friend_requests': _openFriendRequests(); break;
-                          case 'message_requests': _openMessageRequests(); break;
-                          case 'archived': _showArchivedChats(); break;
-                          case 'locked': _showLockedChats(); break;
-                          case 'starred': _openStarredMessages(); break;
-                          case 'select': _toggleSelectionMode(); break;
-                          case 'read': _markAllChatsRead(); break;
-                          case 'invite': _inviteFriends(); break;
-                        }
-                      },
-                      itemBuilder: (context) {
-                        final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-                        PopupMenuItem<String> menuItem(
-                          String value,
-                          String label,
-                          IconData icon,
-                        ) => PopupMenuItem<String>(
-                          value: value,
-                          height: 46,
-                          child: Row(
-                            children: [
-                              Icon(icon, size: 19, color: muted),
-                              const SizedBox(width: 12),
-                              Text(label),
-                            ],
-                          ),
-                        );
-                        return [
-                          menuItem('new_chat', 'New chat', Icons.chat_bubble_outline_rounded),
-                          menuItem('new_group', 'New group', Icons.group_add_outlined),
-                          menuItem('discover', 'Discover people', Icons.explore_outlined),
-                          const PopupMenuDivider(),
-                          menuItem('friend_requests', 'Friend requests', Icons.person_add_alt_1_outlined),
-                          menuItem('message_requests', 'Requests', Icons.mail_outline_rounded),
-                          menuItem('archived', 'Archived chats', Icons.archive_outlined),
-                          menuItem('locked', 'Locked chats', Icons.lock_outline_rounded),
-                          menuItem('starred', 'Starred messages', Icons.star_outline_rounded),
-                          const PopupMenuDivider(),
-                          menuItem('select', 'Select chats', Icons.checklist_rounded),
-                          menuItem('read', 'Mark all as read', Icons.mark_chat_read_outlined),
-                          menuItem('invite', 'Invite friends', Icons.person_add_alt_1_outlined),
-                        ];
-                      },
+                    SizedBox(
+                      key: _plusButtonKey,
+                      width: 42,
+                      height: 42,
+                      child: IconButton(
+                        tooltip: 'New and more',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 42,
+                          height: 42,
+                        ),
+                        onPressed: () {
+                          final anchor = _plusButtonKey.currentContext;
+                          if (anchor != null) _showNewActionsMenu(anchor);
+                        },
+                        icon: const Icon(Icons.add, size: 24),
+                      ),
                     ),
                   ],
                 ],
@@ -1623,45 +1587,62 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       ('groups', 'Groups'),
                     ])
                       Padding(
-                        padding: const EdgeInsets.only(right: 24),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () {
-                            if (_chatFilter == option.$1) return;
-                            setState(() => _chatFilter = option.$1);
-                            _applyFilters();
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 8, bottom: 9),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  option.$2,
-                                  style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 14,
-                                    fontWeight: _chatFilter == option.$1
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                    color: _chatFilter == option.$1
-                                        ? Theme.of(context).colorScheme.onSurface
-                                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                                  ),
+                        padding: const EdgeInsets.only(right: 14),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () {
+                              if (_chatFilter == option.$1) return;
+                              HapticService.vibrate(
+                                NovynHapticType.selection,
+                                category: HapticCategory.chat,
+                              );
+                              setState(() => _chatFilter = option.$1);
+                              _applyFilters();
+                            },
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
                                 ),
-                                const SizedBox(height: 5),
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  width: 5,
-                                  height: 5,
-                                  decoration: BoxDecoration(
-                                    color: _chatFilter == option.$1
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Colors.transparent,
-                                    shape: BoxShape.circle,
-                                  ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      option.$2,
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        fontSize: 14,
+                                        fontWeight: _chatFilter == option.$1
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: _chatFilter == option.$1
+                                            ? Theme.of(context).colorScheme.onSurface
+                                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    AnimatedContainer(
+                                      duration: const Duration(milliseconds: 180),
+                                      width: 5,
+                                      height: 5,
+                                      decoration: BoxDecoration(
+                                        color: _chatFilter == option.$1
+                                            ? Theme.of(context).colorScheme.primary
+                                            : Colors.transparent,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1882,6 +1863,280 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _showNewActionsMenu(BuildContext anchorContext) async {
+    final action = await _showReferenceMenu(
+      anchorContext: anchorContext,
+      entries: const [
+        _ChatsMenuEntry.action(
+          'new_chat',
+          'New chat',
+          Icons.chat_bubble_outline_rounded,
+        ),
+        _ChatsMenuEntry.action(
+          'new_group',
+          'New group',
+          Icons.group_add_outlined,
+        ),
+        _ChatsMenuEntry.action(
+          'discover',
+          'Discover people',
+          Icons.explore_outlined,
+        ),
+        _ChatsMenuEntry.divider(),
+        _ChatsMenuEntry.action(
+          'requests',
+          'Requests',
+          Icons.person_add_alt_1_outlined,
+        ),
+        _ChatsMenuEntry.action(
+          'archived',
+          'Archived chats',
+          Icons.archive_outlined,
+        ),
+        _ChatsMenuEntry.action(
+          'read_all',
+          'Mark all as read',
+          Icons.mark_chat_read_outlined,
+        ),
+      ],
+    );
+
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'new_chat':
+        _openBuddyPicker();
+        break;
+      case 'new_group':
+        _openCreateGroup();
+        break;
+      case 'discover':
+        _openDiscoverPeople();
+        break;
+      case 'requests':
+        _openFriendRequests();
+        break;
+      case 'archived':
+        await _showArchivedChats();
+        break;
+      case 'read_all':
+        await _markAllChatsRead();
+        break;
+    }
+  }
+
+  Future<String?> _showReferenceMenu({
+    required BuildContext anchorContext,
+    required List<_ChatsMenuEntry> entries,
+    ChatPreview? highlightedChat,
+    bool highlightedChatIsFavorite = false,
+  }) async {
+    final anchorBox = anchorContext.findRenderObject() as RenderBox?;
+    if (anchorBox == null || !anchorBox.hasSize) return null;
+
+    final anchorTopLeft = anchorBox.localToGlobal(Offset.zero);
+    final anchorRect = anchorTopLeft & anchorBox.size;
+    final screenSize = MediaQuery.sizeOf(context);
+    final safePadding = MediaQuery.paddingOf(context);
+    const menuWidth = 244.0;
+    final preferredHeight = 12.0 +
+        entries.fold<double>(
+          0,
+          (height, entry) => height + (entry.divider ? 9.0 : 44.0),
+        );
+    final maxMenuHeight =
+        screenSize.height - safePadding.top - safePadding.bottom - 24;
+    final menuHeight = preferredHeight > maxMenuHeight
+        ? maxMenuHeight
+        : preferredHeight;
+    final maxMenuTop =
+        screenSize.height - safePadding.bottom - menuHeight - 12;
+    final maxMenuLeft = screenSize.width - menuWidth - 12;
+
+    final preferredLeft = highlightedChat != null
+        ? anchorRect.left + 14
+        : anchorRect.right - menuWidth;
+    final menuLeft =
+        preferredLeft.clamp(12.0, maxMenuLeft).toDouble();
+
+    double menuTop;
+    if (highlightedChat != null) {
+      final below = anchorRect.bottom + 10;
+      menuTop = below + menuHeight <=
+              screenSize.height - safePadding.bottom - 12
+          ? below
+          : anchorRect.top - menuHeight - 10;
+      menuTop = menuTop
+          .clamp(safePadding.top + 12, maxMenuTop)
+          .toDouble();
+    } else {
+      menuTop = (anchorRect.bottom + 8)
+          .clamp(safePadding.top + 8, maxMenuTop)
+          .toDouble();
+    }
+
+    final colors = Theme.of(context).colorScheme;
+    return showGeneralDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close menu',
+      barrierColor: Colors.black.withValues(alpha: .34),
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        final menu = Material(
+          color: colors.surface,
+          elevation: 16,
+          shadowColor: Colors.black.withValues(alpha: .24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: colors.outlineVariant.withValues(alpha: .55),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final entry in entries)
+                    if (entry.divider)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Container(
+                          height: 1,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          color: colors.outlineVariant.withValues(alpha: .72),
+                        ),
+                      )
+                    else
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: () =>
+                              Navigator.of(dialogContext).pop(entry.value),
+                          child: SizedBox(
+                            height: 44,
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    entry.icon,
+                                    size: 19,
+                                    color: entry.destructive
+                                        ? colors.error
+                                        : entry.selected
+                                            ? colors.primary
+                                            : colors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      entry.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: entry.destructive
+                                            ? colors.error
+                                            : colors.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                  if (entry.badge != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colors.primary,
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                      child: Text(
+                                        entry.badge!,
+                                        style: TextStyle(
+                                          color: colors.onPrimary,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  if (entry.chevron)
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 17,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        return Stack(
+          children: [
+            if (highlightedChat != null)
+              Positioned.fromRect(
+                rect: anchorRect,
+                child: IgnorePointer(
+                  child: Material(
+                    color: colors.surface,
+                    elevation: 14,
+                    borderRadius: BorderRadius.circular(22),
+                    clipBehavior: Clip.antiAlias,
+                    child: _ChatCard(
+                      preview: highlightedChat,
+                      onTap: () {},
+                      isFavorite: highlightedChatIsFavorite,
+                      isSelected: false,
+                      selectionMode: false,
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: menuLeft,
+              top: menuTop,
+              width: menuWidth,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: menuHeight),
+                child: menu,
+              ),
+            ),
+          ],
+        );
+      },
+      transitionBuilder: (dialogContext, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: .96, end: 1).animate(curved),
+            alignment: highlightedChat == null
+                ? Alignment.topRight
+                : Alignment.topLeft,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showChatOptions(
     ChatPreview chat,
     BuildContext tileContext,
@@ -1889,178 +2144,122 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final settings = context.read<SettingsService>();
     final socket = context.read<SocketService>();
     final isFavorite = settings.favoriteChatIds.contains(chat.chatId);
-    final isLocked = _lockedChatUsernames.contains(chat.peer.username.trim().toLowerCase());
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final tileBox = tileContext.findRenderObject() as RenderBox?;
-    final overlayBox =
-        Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (tileBox == null || overlayBox == null ||
-        !tileBox.hasSize || !overlayBox.hasSize) {
-      return;
-    }
+    final isLocked =
+        _lockedChatUsernames.contains(chat.peer.username.trim().toLowerCase());
+    final muteTarget =
+        chat.isGroup ? chat.peerUid : chat.peer.username;
+    final isMuted =
+        (socket.notificationsMuted?.call(muteTarget) ?? false) ||
+            _mutedChatIds.contains(chat.chatId);
 
-    final tileTopLeft =
-        tileBox.localToGlobal(Offset.zero, ancestor: overlayBox);
-    final tileCenterY = tileTopLeft.dy + tileBox.size.height / 2;
-    final menuHeight = (overlayBox.size.height - 24)
-        .clamp(240.0, 460.0)
-        .toDouble();
-    final maxMenuTop = (overlayBox.size.height - menuHeight - 12)
-        .clamp(12.0, double.infinity)
-        .toDouble();
-    final menuTop = (tileCenterY - menuHeight / 2)
-        .clamp(12.0, maxMenuTop)
-        .toDouble();
-    final anchorRect = Rect.fromLTWH(
-      overlayBox.size.width - 8,
-      menuTop,
-      1,
-      1,
-    );
-    final position = RelativeRect.fromRect(
-      anchorRect,
-      Offset.zero & overlayBox.size,
-    );
-
-    PopupMenuItem<String> option(
-      IconData icon,
-      String label,
-      String value, {
-      Color? color,
-    }) {
-      final foreground = color ?? colors.onSurface;
-      return PopupMenuItem<String>(
-        value: value,
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            Icon(icon, size: 19, color: color ?? colors.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final action = await showMenu<String>(
-      context: context,
-      position: position,
-      popUpAnimationStyle: const AnimationStyle(
-        duration: Duration(milliseconds: 180),
-        reverseDuration: Duration(milliseconds: 130),
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      ),
-      elevation: 14,
-      color: colors.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
-      items: [
-        PopupMenuItem<String>(
-          enabled: false,
-          height: 46,
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  chat.peer.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (chat.isGroup)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Text(
-                    'GROUP',
-                    style: TextStyle(
-                      color: colors.primary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .7,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const PopupMenuDivider(height: 1),
-        option(
-          chat.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-          chat.isPinned ? 'Unpin chat' : 'Pin chat',
+    final action = await _showReferenceMenu(
+      anchorContext: tileContext,
+      highlightedChat: chat,
+      highlightedChatIsFavorite: isFavorite,
+      entries: [
+        _ChatsMenuEntry.action(
           'pin',
-          color: chat.isPinned ? colors.primary : null,
+          chat.isPinned ? 'Unpin chat' : 'Pin chat',
+          chat.isPinned
+              ? Icons.push_pin_rounded
+              : Icons.push_pin_outlined,
+          selected: chat.isPinned,
         ),
-        option(Icons.notifications_off_outlined, 'Mute notifications', 'mute'),
-        option(
-          isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-          isFavorite ? 'Remove from favorites' : 'Add to favorites',
-          'favorite',
-          color: isFavorite ? const Color(0xFFFFB300) : null,
+        _ChatsMenuEntry.action(
+          'mute',
+          isMuted ? 'Unmute' : 'Mute notifications',
+          isMuted
+              ? Icons.notifications_active_outlined
+              : Icons.notifications_off_outlined,
+          selected: isMuted,
         ),
         if (chat.unreadCount > 0)
-          option(
-            Icons.mark_chat_read_outlined,
-            'Mark as read',
+          const _ChatsMenuEntry.action(
             'read',
+            'Mark as read',
+            Icons.mark_chat_read_outlined,
           ),
-        option(
-          chat.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
-          chat.isArchived ? 'Unarchive chat' : 'Archive chat',
+        _ChatsMenuEntry.action(
           'archive',
+          chat.isArchived ? 'Unarchive chat' : 'Archive',
+          chat.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
         ),
-        option(
-          isLocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
-          isLocked ? 'Unlock chat' : 'Lock chat',
-          'lock',
-          color: isLocked ? colors.primary : null,
+        const _ChatsMenuEntry.action(
+          'more',
+          'More',
+          Icons.more_horiz_rounded,
+          chevron: true,
         ),
-        const PopupMenuDivider(height: 1),
-        if (!chat.isGroup)
-          option(
-            Icons.block_outlined,
-            'Block user',
-            'block',
-            color: colors.error,
-          ),
-        option(
-          Icons.cleaning_services_outlined,
-          'Clear chat',
-          'clear',
-          color: colors.error,
-        ),
-        option(
-          chat.isGroup ? Icons.logout_rounded : Icons.delete_outline_rounded,
-          chat.isGroup ? 'Exit group' : 'Delete chat',
+        const _ChatsMenuEntry.divider(),
+        _ChatsMenuEntry.action(
           'delete',
-          color: colors.error,
+          chat.isGroup ? 'Exit group' : 'Delete chat',
+          chat.isGroup ? Icons.logout_rounded : Icons.delete_outline_rounded,
+          destructive: true,
         ),
       ],
     );
-    if (!mounted || action == null) return;
 
-    // Only expose actions that the mobile client can currently execute safely.
+    if (!mounted || action == null) return;
+    if (action == 'more') {
+      final moreAction = await _showReferenceMenu(
+        anchorContext: tileContext,
+        highlightedChat: chat,
+        highlightedChatIsFavorite: isFavorite,
+        entries: [
+          const _ChatsMenuEntry.action(
+            'back',
+            'Back',
+            Icons.chevron_left_rounded,
+          ),
+          _ChatsMenuEntry.action(
+            'favorite',
+            isFavorite ? 'Remove favorite' : 'Add to favorites',
+            isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+            selected: isFavorite,
+          ),
+          _ChatsMenuEntry.action(
+            'lock',
+            isLocked ? 'Unlock chat' : 'Lock chat',
+            isLocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+            selected: isLocked,
+          ),
+          const _ChatsMenuEntry.divider(),
+          if (!chat.isGroup)
+            const _ChatsMenuEntry.action(
+              'block',
+              'Block user',
+              Icons.block_outlined,
+              destructive: true,
+            ),
+          const _ChatsMenuEntry.action(
+            'clear',
+            'Clear chat',
+            Icons.cleaning_services_outlined,
+            destructive: true,
+          ),
+        ],
+      );
+
+      if (!mounted || moreAction == null) return;
+      if (moreAction == 'back') {
+        await _showChatOptions(chat, tileContext);
+      } else {
+        await _handleChatMenuAction(moreAction, chat);
+      }
+      return;
+    }
+
+    await _handleChatMenuAction(action, chat);
+  }
+
+  Future<void> _handleChatMenuAction(
+    String action,
+    ChatPreview chat,
+  ) async {
+    final settings = context.read<SettingsService>();
+    final socket = context.read<SocketService>();
+
     switch (action) {
       case 'pin':
         await _togglePinChat(chat);
@@ -2069,11 +2268,35 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         await settings.toggleFavoriteChat(chat.chatId);
         break;
       case 'mute':
+        final peer = chat.isGroup ? chat.peerUid : chat.peer.username;
+        final wasMuted =
+            (socket.notificationsMuted?.call(peer) ?? false) ||
+                _mutedChatIds.contains(chat.chatId);
         try {
-          socket.setMute(chat.peer.username, muted: true);
-          _showNovynAlert('Notifications muted');
+          final result = await socket.setMute(
+            peer,
+            muted: !wasMuted,
+            isGroup: chat.isGroup,
+          );
+          if (result['ok'] != true) {
+            _showNovynAlert(
+              result['message']?.toString() ?? 'Could not update notifications.',
+            );
+            break;
+          }
+          if (!mounted) return;
+          setState(() {
+            if (wasMuted) {
+              _mutedChatIds.remove(chat.chatId);
+            } else {
+              _mutedChatIds.add(chat.chatId);
+            }
+          });
+          _showNovynAlert(
+            wasMuted ? 'Notifications unmuted' : 'Notifications muted',
+          );
         } catch (error) {
-          _showNovynAlert(error.toString());
+          _showNovynAlert('Could not update notifications: $error');
         }
         break;
       case 'read':
@@ -2083,20 +2306,30 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             isGroup: chat.isGroup,
           );
           if (result['ok'] != true) {
-            _showNovynAlert(result['message']?.toString() ?? 'Could not mark this chat as read.');
+            _showNovynAlert(
+              result['message']?.toString() ??
+                  'Could not mark this chat as read.',
+            );
             break;
           }
-          final updated = _chats.map((item) => item.chatId == chat.chatId
-              ? item.copyWith(unreadCount: 0)
-              : item).toList();
+          final updated = _chats
+              .map((item) => item.chatId == chat.chatId
+                  ? item.copyWith(unreadCount: 0)
+                  : item)
+              .toList();
           setState(() {
             _chats = updated;
-            _filtered = _filtered.map((item) => item.chatId == chat.chatId
-                ? item.copyWith(unreadCount: 0)
-                : item).toList();
+            _filtered = _filtered
+                .map((item) => item.chatId == chat.chatId
+                    ? item.copyWith(unreadCount: 0)
+                    : item)
+                .toList();
           });
           ChatsScreen.cachedChats = List<ChatPreview>.from(updated);
-          ChatsScreen.totalUnread = updated.fold(0, (total, item) => total + item.unreadCount);
+          ChatsScreen.totalUnread = updated.fold(
+            0,
+            (total, item) => total + item.unreadCount,
+          );
           _showNovynAlert('Chat marked as read');
         } catch (error) {
           _showNovynAlert('Could not mark chat as read: $error');
@@ -2115,9 +2348,14 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             title: const Text('Clear chat?'),
             content: Text('Messages with ${chat.peer.name} will be cleared.'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                ),
                 onPressed: () => Navigator.pop(dialogContext, true),
                 child: const Text('Clear'),
               ),
@@ -2136,18 +2374,27 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         break;
       case 'delete':
         if (chat.isGroup) {
-          _showNovynAlert('Exit group is not yet supported in the mobile client.');
+          _showNovynAlert(
+            'Exit group is not yet supported in the mobile client.',
+          );
           break;
         }
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Delete chat?'),
-            content: Text('Remove this conversation from your chat list? ${chat.peer.name} will remain your friend, and new messages will bring the chat back.'),
+            content: Text(
+              'Remove this conversation from your chat list? ${chat.peer.name} will remain your friend, and new messages will bring the chat back.',
+            ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                ),
                 onPressed: () => Navigator.pop(dialogContext, true),
                 child: const Text('Delete'),
               ),
@@ -2159,7 +2406,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         }
         break;
       case 'block':
-        _showNovynAlert('Blocking is managed from Contacts and Security settings.');
+        _showNovynAlert(
+          'Blocking is managed from Contacts and Security settings.',
+        );
         break;
     }
   }
@@ -2302,6 +2551,37 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   }
 
 
+}
+
+class _ChatsMenuEntry {
+  final String value;
+  final String label;
+  final IconData? icon;
+  final bool divider;
+  final bool destructive;
+  final bool selected;
+  final bool chevron;
+  final String? badge;
+
+  const _ChatsMenuEntry.action(
+    this.value,
+    this.label,
+    this.icon, {
+    this.destructive = false,
+    this.selected = false,
+    this.chevron = false,
+    this.badge,
+  }) : divider = false;
+
+  const _ChatsMenuEntry.divider()
+      : value = '',
+        label = '',
+        icon = null,
+        divider = true,
+        destructive = false,
+        selected = false,
+        chevron = false,
+        badge = null;
 }
 
 class _ChatSummaryTile extends StatelessWidget {
