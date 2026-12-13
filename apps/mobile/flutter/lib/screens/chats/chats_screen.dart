@@ -1975,8 +1975,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
 
     final colors = Theme.of(context).colorScheme;
-    final favoriteSettings = context.read<SettingsService>();
-
     return showGeneralDialog<String>(
       context: context,
       barrierDismissible: true,
@@ -2150,8 +2148,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         _lockedChatUsernames.contains(chat.peer.username.trim().toLowerCase());
     final muteTarget =
         chat.isGroup ? chat.peerUid : chat.peer.username;
-    final isMuted = socket.notificationsMuted?.call(muteTarget) ??
-        _mutedChatIds.contains(chat.chatId);
+    final isMuted =
+        (socket.notificationsMuted?.call(muteTarget) ?? false) ||
+            _mutedChatIds.contains(chat.chatId);
 
     final action = await _showReferenceMenu(
       anchorContext: tileContext,
@@ -2270,8 +2269,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         break;
       case 'mute':
         final peer = chat.isGroup ? chat.peerUid : chat.peer.username;
-        final wasMuted = socket.notificationsMuted?.call(peer) ??
-            _mutedChatIds.contains(chat.chatId);
+        final wasMuted =
+            (socket.notificationsMuted?.call(peer) ?? false) ||
+                _mutedChatIds.contains(chat.chatId);
         try {
           final result = await socket.setMute(
             peer,
