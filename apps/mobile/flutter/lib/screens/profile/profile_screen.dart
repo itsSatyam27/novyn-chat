@@ -701,6 +701,19 @@ Container(
                     ),
                   ),
                   _SettingsListTile(
+                    title: 'Sound & vibration',
+                    subtitle: 'Ringtones, in-app sounds & haptics',
+                    icon: Icons.volume_up_outlined,
+                    tint: const Color(0xFFE8DFFF),
+                    onTap: () => Navigator.push(
+                      context,
+                      NovynPageRoute<void>(
+                        child: const SoundVibrationScreen(),
+                        settingsPage: true,
+                      ),
+                    ),
+                  ),
+                  _SettingsListTile(
                     title: l10n.languageRegion,
                     icon: Icons.language_rounded,
                     tint: const Color(0xFFCDEEE2),
