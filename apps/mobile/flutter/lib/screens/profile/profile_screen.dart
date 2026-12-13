@@ -587,7 +587,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Stack(
             children: [
               ListView(
-            physics: const BouncingScrollPhysics(),
+                controller: _scrollController,
+                physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
             children: [
               SizedBox(
