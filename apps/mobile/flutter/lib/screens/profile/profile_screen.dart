@@ -137,12 +137,16 @@ class _SettingsProfileHeader extends StatelessWidget {
     final end = Color.lerp(colors.primary, Colors.black, dark ? .34 : .24)!;
     final actionSize = _settingsLerp(46, 38, progress);
     final radius = _settingsLerp(34, 20, progress);
-    return ClipRRect(
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          Positioned.fill(
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: _settingsLerp(180 + topInset, topInset + 64, progress),
+          child: ClipRRect(
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -151,34 +155,40 @@ class _SettingsProfileHeader extends StatelessWidget {
                   colors: [start, end],
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            top: _settingsLerp(-118, -66, progress),
-            right: _settingsLerp(-56, -22, progress),
-            child: Container(
-              width: _settingsLerp(270, 150, progress),
-              height: _settingsLerp(270, 150, progress),
-              decoration: BoxDecoration(
-                color: content.withValues(alpha: dark ? .08 : .13),
-                shape: BoxShape.circle,
+              child: Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Positioned(
+                    top: _settingsLerp(-118, -66, progress),
+                    right: _settingsLerp(-56, -22, progress),
+                    child: Container(
+                      width: _settingsLerp(270, 150, progress),
+                      height: _settingsLerp(270, 150, progress),
+                      decoration: BoxDecoration(
+                        color: content.withValues(alpha: dark ? .08 : .13),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  if (progress < .98)
+                    Positioned(
+                      top: 72,
+                      left: -102,
+                      child: Container(
+                        width: 215,
+                        height: 215,
+                        decoration: BoxDecoration(
+                          color: content.withValues(alpha: dark ? .07 : .11),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
-          if (progress < .98)
-            Positioned(
-              top: 72,
-              left: -102,
-              child: Container(
-                width: 215,
-                height: 215,
-                decoration: BoxDecoration(
-                  color: content.withValues(alpha: dark ? .07 : .11),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-          Positioned.fill(child: profile),
+        ),
+        Positioned.fill(child: profile),
           Positioned(
             top: topInset + 8,
             left: 18,
@@ -244,8 +254,7 @@ class _SettingsProfileHeader extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
+      );
   }
 }
 
