@@ -1456,14 +1456,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final activeChats = allChats;
 
 
-    // Keep the + action in its normal dock position only. Hide it while
-    // the keyboard is visible instead of floating it above the keyboard.
-    final canShowNewChatFab = _showNewChatFab &&
-        keyboardInset <= 0 &&
-        !_selectionMode &&
-        !_showingArchivedChats &&
-        !_showingLockedChats;
-
     return WillPopScope(
       onWillPop: () async {
         if (_newChatActionsExpanded) {
@@ -1710,113 +1702,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         ),
         ),
       ),
-      floatingActionButton: AnimatedSlide(
-        offset: canShowNewChatFab ? Offset.zero : const Offset(1.35, 0),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: canShowNewChatFab ? 1 : 0,
-          duration: const Duration(milliseconds: 180),
-          child: IgnorePointer(
-            ignoring: !canShowNewChatFab,
-            child: Padding(
-              // Keep the FAB near the lower-right edge while the keyboard is open.
-              padding: EdgeInsets.only(
-                bottom: keyboardInset > 0 ? 8 : 100,
-              ),
-              child: TapRegion(
-                onTapOutside: (_) {
-                  if (_newChatActionsExpanded && mounted) {
-                    setState(() => _newChatActionsExpanded = false);
-                    _scheduleNewChatFabHide();
-                  }
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 210),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.bottomRight,
-                      child: _newChatActionsExpanded
-                          ? Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _buildNewChatQuickAction(
-                                    title: 'Discover people',
-                                    icon: Icons.explore_outlined,
-                                    onTap: _openDiscoverPeople,
-                                  ),
-                                  const SizedBox(height: 9),
-                                  _buildNewChatQuickAction(
-                                    title: 'New chat',
-                                    icon: Icons.add_comment_rounded,
-                                    onTap: _openBuddyPicker,
-                                  ),
-                                ],
-                              ),
-                            )
-                          : const SizedBox(width: 1, height: 1),
-                    ),
-                    FloatingActionButton(
-                      heroTag: 'novyn_new_chat_fab',
-                      tooltip: _newChatActionsExpanded
-                          ? 'Close quick actions'
-                          : 'New chat options',
-                      onPressed: () {
-                        HapticService.vibrate(
-                          NovynHapticType.medium,
-                          category: HapticCategory.chat,
-                        );
-                        final shouldExpand = !_newChatActionsExpanded;
-                        setState(() {
-                          _newChatActionsExpanded = shouldExpand;
-                        });
-                        if (shouldExpand) {
-                          _newChatFabTimer?.cancel();
-                        } else {
-                          _scheduleNewChatFabHide();
-                        }
-                      },
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 8,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        switchInCurve: Curves.easeOutBack,
-                        switchOutCurve: Curves.easeIn,
-                        transitionBuilder: (child, animation) =>
-                            ScaleTransition(
-                          scale: animation,
-                          child: FadeTransition(
-                            opacity: animation,
-                            child: child,
-                          ),
-                        ),
-                        child: Icon(
-                          _newChatActionsExpanded
-                              ? Icons.close_rounded
-                              : Icons.add_rounded,
-                          key: ValueKey<bool>(_newChatActionsExpanded),
-                          size: 27,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       ),
     );
   }
