@@ -305,11 +305,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       required VoidCallback onTap,
     }) {
       final top = isDark
-          ? Color.lerp(surface, tint, .18)!
-          : Color.lerp(tint, Colors.white, .16)!;
+          ? Color.lerp(surface, tint, .72)!
+          : Color.lerp(tint, Colors.white, .06)!;
       final bottom = isDark
-          ? Color.lerp(surface, tint, .11)!
-          : Color.lerp(tint, Colors.white, .02)!;
+          ? Color.lerp(surface, tint, .62)!
+          : tint;
       return Expanded(
         child: Material(
           color: Colors.transparent,
@@ -347,7 +347,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Icon(
                           icon,
                           size: 19,
-                          color: Color.lerp(tint, Colors.black, isDark ? .12 : .30)!,
+                          color: isDark
+                              ? Color.lerp(tint, Colors.white, .55)!
+                              : Color.lerp(tint, Colors.black, .30)!,
                         ),
                       ),
                       const Spacer(),
@@ -402,11 +404,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     final securityTint = isDark
-        ? Color.lerp(surface, colors.primary, .16)!
-        : Color.lerp(const Color(0xFFCBEFDE), colors.primary, .12)!;
+        ? const Color(0xFF3E3159)
+        : const Color(0xFFD5C5F5);
     final securitySubtitle = isDark
-        ? muted
-        : const Color(0xFF42644F);
+        ? const Color(0xFFC8B9E8)
+        : const Color(0xFF59408B);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -646,7 +648,9 @@ Container(
                     title: 'Data & storage',
                     subtitle: 'Files, cache & backups',
                     icon: Icons.storage_rounded,
-                    tint: const Color(0xFFFFE09A),
+                    tint: isDark
+                        ? const Color(0xFF244C3B)
+                        : const Color(0xFFB9DFCE),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -660,7 +664,9 @@ Container(
                     title: l10n.appearance,
                     subtitle: _getThemeLabel(settings.themeMode) + ' · Personalize',
                     icon: Icons.palette_outlined,
-                    tint: const Color(0xFFDBD0FF),
+                    tint: isDark
+                        ? const Color(0xFF5A3C2E)
+                        : const Color(0xFFF3C7AD),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(

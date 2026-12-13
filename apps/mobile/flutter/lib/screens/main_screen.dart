@@ -57,6 +57,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   IncomingShareService? _incomingShareService;
   SettingsService? _shareSettingsService;
   bool _sharePickerVisible = false;
+  int _settingsReturnIndex = 0;
   final GlobalKey<NavigatorState> _discoverNavigatorKey = GlobalKey<NavigatorState>();
 
   late final List<Widget> _screens;
@@ -107,14 +108,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // Settings stays a root destination, opened from any main-tab header avatar.
     // The bottom dock is reserved for Messages, Discover, Games and Calls.
     _screens = [
-      ChatsScreen(onOpenSettings: () => _onTabTap(4)),
+      ChatsScreen(onOpenSettings: _openSettingsFromCurrentTab),
       SocialDiscoverScreen(
         navigatorKey: _discoverNavigatorKey,
-        onOpenSettings: () => _onTabTap(4),
+        onOpenSettings: _openSettingsFromCurrentTab,
       ),
-      GamesScreen(onOpenSettings: () => _onTabTap(4)),
-      CallsScreen(onOpenSettings: () => _onTabTap(4)),
-      RepaintBoundary(child: ProfileScreen(onBack: () => _onTabTap(0))),
+      GamesScreen(onOpenSettings: _openSettingsFromCurrentTab),
+      CallsScreen(onOpenSettings: _openSettingsFromCurrentTab),
+      RepaintBoundary(child: ProfileScreen(onBack: _returnFromSettings)),
     ];
 
     // Auth can change without MainScreen being recreated (logout -> login).
@@ -444,6 +445,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   void _onTabTap(int index) => _setSelectedTab(index);
 
+  void _openSettingsFromCurrentTab() {
+    if (_selectedIndex != 4) {
+      _settingsReturnIndex = _selectedIndex.clamp(0, 3).toInt();
+    }
+    _setSelectedTab(4);
+  }
+
+  void _returnFromSettings() {
+    _setSelectedTab(_settingsReturnIndex);
+  }
+
   void _onMainSwipeStart(DragStartDetails details) {
     _horizontalDragDistance = 0;
   }
@@ -487,7 +499,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       // main tab, the first Back press returns to Chats instead.
       canPop: _selectedIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop || _selectedIndex == 0 || !mounted) return;
+        if (didPop || !mounted) return;
+        if (_selectedIndex == 4) {
+          _returnFromSettings();
+          return;
+        }
+        if (_selectedIndex == 0) return;
         if (_selectedIndex == 1 && _discoverNavigatorKey.currentState?.canPop() == true) {
           _discoverNavigatorKey.currentState?.pop();
           return;
