@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/app_update_service.dart';
 import 'user_avatar.dart';
 
-/// Joined search and overflow controls used by the Messages and Buddy headers.
+/// Joined search and overflow controls used across the main-tab headers.
 class NovynHeaderActions extends StatelessWidget {
   const NovynHeaderActions({
     super.key,
