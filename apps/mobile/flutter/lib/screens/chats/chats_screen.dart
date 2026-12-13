@@ -1539,23 +1539,28 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       icon: const Icon(Icons.select_all_rounded),
                     )
                   else ...[
-                    IconButton(
-                      tooltip: _isSearchVisible ? 'Close search' : 'Search chats',
-                      constraints: const BoxConstraints.tightFor(width: 42, height: 42),
-                      padding: EdgeInsets.zero,
-                      onPressed: () {
-                        if (_isSearchVisible) {
-                          _closeSearch();
-                        } else {
-                          setState(() => _isSearchVisible = true);
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted && _isSearchVisible) _searchFocusNode.requestFocus();
-                          });
-                        }
-                      },
-                      icon: Icon(
-                        _isSearchVisible ? Icons.close_rounded : Icons.search_outlined,
-                        size: 22,
+                    TapRegion(
+                      groupId: _searchTapRegionGroup,
+                      child: IconButton(
+                        tooltip: _isSearchVisible ? 'Close search' : 'Search chats',
+                        constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+                        padding: EdgeInsets.zero,
+                        onPressed: () {
+                          if (_isSearchVisible) {
+                            _closeSearch();
+                          } else {
+                            setState(() => _isSearchVisible = true);
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (mounted && _isSearchVisible) {
+                                _searchFocusNode.requestFocus();
+                              }
+                            });
+                          }
+                        },
+                        icon: Icon(
+                          _isSearchVisible ? Icons.close_rounded : Icons.search_outlined,
+                          size: 22,
+                        ),
                       ),
                     ),
                     SizedBox(
@@ -1817,12 +1822,16 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               valueListenable: _searchController,
               builder: (context, value, _) {
                 if (value.text.isEmpty) return const SizedBox.shrink();
-                return GestureDetector(
-                  onTap: () {
+                return IconButton(
+                  tooltip: 'Clear search',
+                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  padding: EdgeInsets.zero,
+                  onPressed: () {
                     _searchController.clear();
                     _onSearch('');
+                    _searchFocusNode.requestFocus();
                   },
-                  child: Icon(Icons.close_rounded, size: 18, color: textColor),
+                  icon: Icon(Icons.close_rounded, size: 18, color: textColor),
                 );
               },
             ),
