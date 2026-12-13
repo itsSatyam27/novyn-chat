@@ -138,13 +138,16 @@ class _SettingsHeroBanner extends StatelessWidget {
                     onTap: onBack,
                   ),
                   const Spacer(),
-                  Text(
-                    'SETTINGS',
-                    style: TextStyle(
+                  Transform.translate(
+                    offset: const Offset(0, 4),
+                    child: Text(
+                      'SETTINGS',
+                      style: TextStyle(
                       color: content,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 2.4,
+                        letterSpacing: 2.4,
+                      ),
                     ),
                   ),
                   const Spacer(),
