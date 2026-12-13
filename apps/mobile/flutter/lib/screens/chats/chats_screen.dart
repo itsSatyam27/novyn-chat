@@ -11,7 +11,6 @@ import '../../services/socket_service.dart';
 import '../../services/hybrid_db_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/notification_inbox_service.dart';
-import '../../services/app_update_service.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/novyn_empty_state.dart';
 import '../../widgets/novyn_page_route.dart';
@@ -79,7 +78,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   String _chatFilter = 'all';
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
-  final GlobalKey _plusButtonKey = GlobalKey();
+  final GlobalKey _headerMoreButtonKey = GlobalKey();
   final ValueNotifier<double> _headerCollapseProgress = ValueNotifier<double>(0);
   final Object _searchTapRegionGroup = Object();
   AuthService? _authService;
@@ -1543,121 +1542,51 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       icon: const Icon(Icons.select_all_rounded),
                     )
                   else ...[
-                    TapRegion(
-                      groupId: _searchTapRegionGroup,
-                      child: IconButton(
-                        tooltip: _isSearchVisible ? 'Close search' : 'Search chats',
-                        constraints: const BoxConstraints.tightFor(width: 42, height: 42),
-                        padding: EdgeInsets.zero,
-                        onPressed: () {
-                          if (_isSearchVisible) {
-                            _closeSearch();
-                          } else {
-                            setState(() => _isSearchVisible = true);
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (mounted && _isSearchVisible) {
-                                _searchFocusNode.requestFocus();
-                              }
-                            });
-                          }
-                        },
-                        icon: Icon(
-                          _isSearchVisible ? Icons.close_rounded : Icons.search_outlined,
-                          size: 22,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Material(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () {
-                          final anchor = _plusButtonKey.currentContext;
-                          if (anchor != null) _showNewActionsMenu(anchor);
-                        },
-                        child: SizedBox(
-                          key: _plusButtonKey,
-                          width: 42,
-                          height: 42,
-                          child: Icon(
-                            Icons.add_rounded,
-                            size: 25,
-                            color: Theme.of(context).colorScheme.primary,
+                    NovynHeaderActions(
+                      searchVisible: _isSearchVisible,
+                      searchTapRegionGroupId: _searchTapRegionGroup,
+                      onSearchTap: () {
+                        if (_isSearchVisible) {
+                          _closeSearch();
+                        } else {
+                          setState(() => _isSearchVisible = true);
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted && _isSearchVisible) {
+                              _searchFocusNode.requestFocus();
+                            }
+                          });
+                        }
+                      },
+                      trailingAction: Tooltip(
+                        message: 'More options',
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () {
+                              final anchor = _headerMoreButtonKey.currentContext;
+                              if (anchor != null) _showNewActionsMenu(anchor);
+                            },
+                            child: SizedBox(
+                              key: _headerMoreButtonKey,
+                              width: 48,
+                              height: 46,
+                              child: Icon(
+                                Icons.more_horiz_rounded,
+                                size: 25,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                     if (widget.onOpenSettings != null) ...[
                       const SizedBox(width: 6),
-                      Tooltip(
-                        message: 'Settings',
-                        child: Material(
-                          color: Colors.transparent,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: widget.onOpenSettings,
-                            child: SizedBox(
-                              width: 42,
-                              height: 42,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Container(
-                                    width: 42,
-                                    height: 42,
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).colorScheme.surface,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Theme.of(context).colorScheme.primary
-                                            .withValues(alpha: .22),
-                                        width: 1.2,
-                                      ),
-                                    ),
-                                    child: ClipOval(
-                                      child: UserAvatar(
-                                        name: auth.user?.displayName ?? 'Settings',
-                                        photoUrl: auth.user?.photoUrl ?? '',
-                                        radius: 18,
-                                        borderWidth: 1,
-                                        borderColor: Theme.of(context).colorScheme.surface,
-                                      ),
-                                    ),
-                                  ),
-                                  AnimatedBuilder(
-                                    animation: AppUpdateService.instance,
-                                    builder: (context, _) {
-                                      if (!AppUpdateService.instance.hasAvailableUpdate) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Positioned(
-                                        top: 0,
-                                        right: 0,
-                                        child: Container(
-                                          key: const ValueKey('chats-settings-update-badge'),
-                                          width: 9,
-                                          height: 9,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFE34D73),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: Theme.of(context).colorScheme.surface,
-                                              width: 1.5,
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
+                      NovynHeaderAvatarAction(
+                        name: auth.user?.displayName ?? 'Settings',
+                        photoUrl: auth.user?.photoUrl ?? '',
+                        onTap: widget.onOpenSettings!,
                       ),
                     ],
                   ],

@@ -27,7 +27,9 @@ import '../calls/call_screen.dart';
 import '../people/people_screen.dart';
 
 class CallsScreen extends StatefulWidget {
-  const CallsScreen({super.key});
+  const CallsScreen({super.key, this.onOpenSettings});
+
+  final VoidCallback? onOpenSettings;
 
   @override
   State<CallsScreen> createState() => _CallsScreenState();
@@ -594,6 +596,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final user = context.watch<AuthService?>()?.user;
     final visible = _filteredCalls(); // computed once per build
 
     // The shared Novyn wallpaper is painted behind this tab by MaterialApp.
@@ -629,6 +632,14 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                     onSearchTap: _toggleSearch,
                     trailingAction: _buildMenu(theme),
                   ),
+                  if (widget.onOpenSettings != null) ...[
+                    const SizedBox(width: 8),
+                    NovynHeaderAvatarAction(
+                      name: user?.displayName ?? 'Settings',
+                      photoUrl: user?.photoUrl ?? '',
+                      onTap: widget.onOpenSettings!,
+                    ),
+                  ],
                 ],
               ),
             ),

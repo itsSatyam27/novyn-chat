@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/discover_service.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/novyn_header_actions.dart';
 import 'discover_screen.dart' as people;
 import 'discover_room_screen.dart';
 
@@ -30,10 +31,16 @@ IconData _communityIconForCategory(String category) {
 }
 
 class SocialDiscoverScreen extends StatefulWidget {
-  const SocialDiscoverScreen({super.key, this.service, this.navigatorKey});
+  const SocialDiscoverScreen({
+    super.key,
+    this.service,
+    this.navigatorKey,
+    this.onOpenSettings,
+  });
 
   final DiscoverService? service;
   final GlobalKey<NavigatorState>? navigatorKey;
+  final VoidCallback? onOpenSettings;
 
   @override
   State<SocialDiscoverScreen> createState() => _SocialDiscoverScreenState();
@@ -571,6 +578,14 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                       constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                     ),
                   ),
+                  if (widget.onOpenSettings != null) ...[
+                    const SizedBox(width: 8),
+                    NovynHeaderAvatarAction(
+                      name: user?.displayName ?? 'Settings',
+                      photoUrl: user?.photoUrl ?? '',
+                      onTap: widget.onOpenSettings!,
+                    ),
+                  ],
                 ],
               ),
             ),
