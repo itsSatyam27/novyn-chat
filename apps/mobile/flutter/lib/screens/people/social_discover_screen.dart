@@ -31,7 +31,12 @@ IconData _communityIconForCategory(String category) {
 }
 
 class SocialDiscoverScreen extends StatefulWidget {
-  const SocialDiscoverScreen({super.key, this.service, this.navigatorKey, this.onOpenSettings});
+  const SocialDiscoverScreen({
+    super.key,
+    this.service,
+    this.navigatorKey,
+    this.onOpenSettings,
+  });
 
   final DiscoverService? service;
   final GlobalKey<NavigatorState>? navigatorKey;
