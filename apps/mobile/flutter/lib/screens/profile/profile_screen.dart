@@ -47,150 +47,316 @@ class ProfileScreen extends StatelessWidget {
     final auth = context.watch<AuthService>();
     final l10n = AppLocalizations.of(context)!;
     final profile = auth.user;
-    final displayName = profile?.displayName.isNotEmpty == true ? profile!.displayName : 'You';
+    final displayName = profile?.displayName.isNotEmpty == true
+        ? profile!.displayName
+        : 'You';
     final username = profile?.username ?? 'user';
     final quickToggleIds = settings.quickToggleIdsFor(username);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF191824) : Colors.white;
-    final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF7E7483);
-    final groupOutline = isDark ? const Color(0xFF39345F) : const Color(0xFFE9E2FA);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final surface = NovynTheme.settingsCardSurface(
+      context,
+      lightColor: Colors.white,
+    );
+    final outline = NovynTheme.settingsCardOutline(
+      context,
+      lightColor: colors.primary.withValues(alpha: .14),
+    );
+    final ink = colors.onSurface;
+    final muted = colors.onSurfaceVariant;
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 120),
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 5, bottom: 16),
-              child: Row(
+    Widget headerAction({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onTap,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+        color: surface,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: outline),
+            ),
+            child: Icon(icon, color: ink, size: 20),
+          ),
+        ),
+        ),
+      );
+    }
+
+    Widget featureCard({
+      required String title,
+      required String subtitle,
+      required IconData icon,
+      required Color tint,
+      required VoidCallback onTap,
+    }) {
+      final top = isDark
+          ? Color.lerp(surface, tint, .18)!
+          : Color.lerp(tint, Colors.white, .26)!;
+      final bottom = isDark
+          ? Color.lerp(surface, tint, .11)!
+          : Color.lerp(tint, Colors.white, .02)!;
+      return Expanded(
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(24),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: onTap,
+            child: Container(
+              height: 112,
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [top, bottom],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: isDark ? outline : tint.withValues(alpha: .42),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Settings',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: ink,
-                      letterSpacing: -0.55,
-                    ),
-                  ),
-                  Material(
-                    color: surface,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => _showSettingsSearch(context, settings),
-                      child: Container(
-                        width: 44,
-                        height: 44,
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: groupOutline),
+                          color: Colors.white.withValues(alpha: isDark ? .08 : .72),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(Icons.search_rounded, color: ink, size: 21),
+                        child: Icon(
+                          icon,
+                          size: 19,
+                          color: colors.primary,
+                        ),
                       ),
-                    ),
+                      const Spacer(),
+                      Container(
+                        width: 27,
+                        height: 27,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: isDark ? .08 : .64),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.north_east_rounded,
+                          size: 14,
+                          color: ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            _NovynSettingsProfileCard(
-              displayName: displayName,
-              username: username,
-              photoUrl: profile?.photoUrl,
-              bio: profile?.bio ?? '',
-              status: profile?.presenceMode ?? 'online',
-              busy: auth.updatingPresence,
-              onStatusSelected: (mode) => _updateStatus(context, auth, mode),
-              onQr: () => _showQRCode(context),
-            ),
-            Row(
-              children: [
-                const Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 22, bottom: 10),
-                    child: _SettingsSectionLabel('QUICK TOGGLES'),
+          ),
+        ),
+      );
+    }
+
+    final securityTint = isDark
+        ? Color.lerp(surface, colors.primary, .16)!
+        : Color.lerp(const Color(0xFFD8F4E4), colors.primary, .10)!;
+    final securitySubtitle = isDark
+        ? muted
+        : const Color(0xFF42644F);
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          color: NovynTheme.pageBg(context),
+          gradient: RadialGradient(
+            center: Alignment.topCenter,
+            radius: 1.18,
+            colors: [
+              colors.primary.withValues(alpha: isDark ? .11 : .10),
+              NovynTheme.pageBg(context),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 112),
+            children: [
+              Row(
+                children: [
+                  headerAction(
+                    icon: Icons.qr_code_2_rounded,
+                    tooltip: 'My QR code',
+                    onTap: () => _showQRCode(context),
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: () => showQuickToggleCustomizationSheet(
-                    context,
-                    accountKey: username,
-                  ),
-                  icon: Icon(
-                    Icons.tune_rounded,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  label: Text(
-                    'Edit',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Theme.of(context).colorScheme.primary,
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        'SETTINGS',
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeInOutCubic,
-              alignment: Alignment.topCenter,
-              child: Container(
-                key: ValueKey(quickToggleIds.join('|')),
+                  headerAction(
+                    icon: Icons.search_rounded,
+                    tooltip: 'Search settings',
+                    onTap: () => _showSettingsSearch(context, settings),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _NovynSettingsProfileCard(
+                displayName: displayName,
+                username: username,
+                photoUrl: profile?.photoUrl,
+                bio: profile?.bio ?? '',
+                status: profile?.presenceMode ?? 'online',
+                busy: auth.updatingPresence,
+                onStatusSelected: (mode) => _updateStatus(context, auth, mode),
+              ),
+              const SizedBox(height: 14),
+              Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(10, 16, 10, 16),
+                padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
                 decoration: BoxDecoration(
                   color: surface,
-                  borderRadius: BorderRadius.circular(27),
-                  border: Border.all(color: groupOutline),
+                  borderRadius: BorderRadius.circular(25),
+                  border: Border.all(color: outline),
                 ),
-                child: quickToggleIds.isEmpty
-                    ? Center(
-                        child: Text(
-                          'No quick toggles selected',
-                          style: TextStyle(color: muted, fontSize: 13),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 5),
+                            child: Text(
+                              'QUICK TOGGLES',
+                              style: TextStyle(
+                                color: muted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.15,
+                              ),
+                            ),
+                          ),
                         ),
-                      )
-                    : LayoutBuilder(
-                        builder: (context, constraints) {
-                          const spacing = 8.0;
-                          final columns = constraints.maxWidth < 300 ? 3 : 4;
-                          final itemWidth =
-                              (constraints.maxWidth - spacing * (columns - 1)) / columns;
-                          return Wrap(
-                            alignment: WrapAlignment.spaceEvenly,
-                            spacing: spacing,
-                            runSpacing: 16,
-                            children: [
-                              for (final id in quickToggleIds)
-                                SizedBox(
-                                  width: itemWidth,
-                                  child: _buildQuickToggle(context, settings, id),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
+                        TextButton.icon(
+                          onPressed: () => showQuickToggleCustomizationSheet(
+                            context,
+                            accountKey: username,
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
+                            minimumSize: const Size(0, 30),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            foregroundColor: colors.primary,
+                          ),
+                          icon: const Icon(Icons.tune_rounded, size: 15),
+                          label: const Text(
+                            'Edit',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeInOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: quickToggleIds.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Text(
+                                'No quick toggles selected',
+                                style: TextStyle(color: muted, fontSize: 12.5),
+                              ),
+                            )
+                          : LayoutBuilder(
+                              builder: (context, constraints) {
+                                const spacing = 6.0;
+                                final columns = constraints.maxWidth < 300 ? 3 : 4;
+                                final itemWidth = (constraints.maxWidth -
+                                        spacing * (columns - 1)) /
+                                    columns;
+                                return Wrap(
+                                  alignment: WrapAlignment.spaceEvenly,
+                                  spacing: spacing,
+                                  runSpacing: 10,
+                                  children: [
+                                    for (final id in quickToggleIds)
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _buildQuickToggle(
+                                          context,
+                                          settings,
+                                          id,
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 23, bottom: 12),
-              child: _SettingsSectionLabel('ACCOUNT'),
-            ),
-            _SettingsGroupCard(
-              background: surface,
-              border: groupOutline,
-              children: [
-                _SettingsListTile(
-                  title: 'Security & privacy',
-                  icon: Icons.shield_outlined,
-                  tint: const Color(0xFFB9EEDC),
+              const SizedBox(height: 12),
+              Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(24),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
                   onTap: () => Navigator.push(
                     context,
                     NovynPageRoute<void>(
@@ -198,171 +364,231 @@ class ProfileScreen extends StatelessWidget {
                       settingsPage: true,
                     ),
                   ),
-                ),
-                _SettingsListTile(
-                  title: 'Chat settings',
-                  icon: Icons.chat_bubble_outline_rounded,
-                  tint: const Color(0xFFCADFFF),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const ChatSettingsScreen(),
-                      settingsPage: true,
+                  child: Container(
+                    height: 80,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: securityTint,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: isDark ? outline : securityTint.withValues(alpha: .55),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: isDark ? .08 : .72),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            Icons.shield_outlined,
+                            color: colors.primary,
+                            size: 23,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Security & privacy',
+                                style: TextStyle(
+                                  color: ink,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -.2,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Manage app lock, privacy and account safety',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: securitySubtitle,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: isDark ? .08 : .65),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.north_east_rounded,
+                            size: 15,
+                            color: ink,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                _SettingsListTile(
-                  title: 'Data & storage',
-                  icon: Icons.storage_rounded,
-                  tint: const Color(0xFFFFE39A),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const DataStorageScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 23, bottom: 12),
-              child: _SettingsSectionLabel('PREFERENCES'),
-            ),
-            _SettingsGroupCard(
-              background: surface,
-              border: groupOutline,
-              children: [
-                _SettingsListTile(
-                  title: l10n.appearance,
-                  icon: Icons.palette_outlined,
-                  tint: const Color(0xFFFFCADD),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const AppearanceScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-                _SettingsListTile(
-                  title: l10n.notifications,
-                  icon: Icons.notifications_none_rounded,
-                  tint: const Color(0xFFFFC8B3),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const NotificationSettingsScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-                _SettingsListTile(
-                  title: l10n.soundVibration,
-                  icon: Icons.volume_up_outlined,
-                  tint: const Color(0xFFCADFFF),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const SoundVibrationScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-                _SettingsListTile(
-                  title: l10n.languageRegion,
-                  icon: Icons.language_rounded,
-                  tint: const Color(0xFFB9EEDC),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const LanguageRegionScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-                _SettingsListTile(
-                  title: 'Accessibility',
-                  icon: Icons.accessibility_new_rounded,
-                  tint: const Color(0xFFFFE39A),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const AccessibilityScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 23, bottom: 12),
-              child: _SettingsSectionLabel('SUPPORT'),
-            ),
-            _SettingsGroupCard(
-              background: surface,
-              border: groupOutline,
-              children: [
-                _SettingsListTile(
-                  title: 'Help',
-                  icon: Icons.help_outline_rounded,
-                  tint: const Color(0xFFCADFFF),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const HelpSupportScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-                _SettingsListTile(
-                  title: 'Feedback',
-                  icon: Icons.edit_outlined,
-                  tint: const Color(0xFFFFCADD),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const FeedbackScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                ),
-                AnimatedBuilder(
-                  animation: AppUpdateService.instance,
-                  builder: (context, _) => _SettingsListTile(
-                    title: 'About',
-                    icon: Icons.info_outline_rounded,
-                    tint: const Color(0xFFE5D9FF),
-                    showDot: AppUpdateService.instance.hasAvailableUpdate,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  featureCard(
+                    title: 'Data & storage',
+                    subtitle: 'Files, cache & backups',
+                    icon: Icons.storage_rounded,
+                    tint: const Color(0xFFFFE7B0),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
-                        child: const AboutNovynScreen(),
+                        child: const DataStorageScreen(),
                         settingsPage: true,
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            _NovynLogoutTile(
-              title: l10n.logOut,
-              onTap: () => _confirmLogout(context, auth),
-            ),
-            const SizedBox(height: 20),
-            Center(
-              child: Text(
-                'NOVYN · YOUR SPACE, YOUR PEOPLE',
-                style: TextStyle(
-                  color: muted.withValues(alpha: 0.78),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.45,
-                ),
+                  const SizedBox(width: 10),
+                  featureCard(
+                    title: l10n.appearance,
+                    subtitle: _getThemeLabel(settings.themeMode) + ' · Personalize',
+                    icon: Icons.palette_outlined,
+                    tint: const Color(0xFFE4DCFF),
+                    onTap: () => Navigator.push(
+                      context,
+                      NovynPageRoute<void>(
+                        child: const AppearanceScreen(),
+                        settingsPage: true,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              _SettingsGroupCard(
+                background: surface,
+                border: outline,
+                children: [
+                  _SettingsListTile(
+                    title: l10n.notifications,
+                    icon: Icons.notifications_none_rounded,
+                    tint: const Color(0xFFFFE8DE),
+                    onTap: () => Navigator.push(
+                      context,
+                      NovynPageRoute<void>(
+                        child: const NotificationSettingsScreen(),
+                        settingsPage: true,
+                      ),
+                    ),
+                  ),
+                  _SettingsListTile(
+                    title: 'Chats',
+                    icon: Icons.chat_bubble_outline_rounded,
+                    tint: const Color(0xFFDDEEFF),
+                    onTap: () => Navigator.push(
+                      context,
+                      NovynPageRoute<void>(
+                        child: const ChatSettingsScreen(),
+                        settingsPage: true,
+                      ),
+                    ),
+                  ),
+                  _SettingsListTile(
+                    title: l10n.languageRegion,
+                    icon: Icons.language_rounded,
+                    tint: const Color(0xFFDDF3E9),
+                    onTap: () => Navigator.push(
+                      context,
+                      NovynPageRoute<void>(
+                        child: const LanguageRegionScreen(),
+                        settingsPage: true,
+                      ),
+                    ),
+                  ),
+                  _SettingsListTile(
+                    title: 'Accessibility',
+                    icon: Icons.accessibility_new_rounded,
+                    tint: const Color(0xFFE8E2FF),
+                    onTap: () => Navigator.push(
+                      context,
+                      NovynPageRoute<void>(
+                        child: const AccessibilityScreen(),
+                        settingsPage: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 12,
+                    child: Material(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(24),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: () => _showSupportMenu(context),
+                        child: Container(
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: outline),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.help_outline_rounded, size: 18, color: ink),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: Text(
+                                  'Help & about',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: ink,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (AppUpdateService.instance.hasAvailableUpdate) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFE5484D),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 10,
+                    child: _NovynLogoutTile(
+                      title: l10n.logOut,
+                      onTap: () => _confirmLogout(context, auth),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -650,6 +876,118 @@ class ProfileScreen extends StatelessWidget {
       if (!context.mounted) return;
       NovynAlert.show(context, 'Status could not be saved: ${error.toString()}', isError: true);
     }
+  }
+
+  void _showSupportMenu(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colors = theme.colorScheme;
+
+        void open(Widget screen) {
+          Navigator.pop(sheetContext);
+          Navigator.of(context).push(
+            NovynPageRoute<void>(child: screen, settingsPage: true),
+          );
+        }
+
+        Widget action({
+          required IconData icon,
+          required String title,
+          required String subtitle,
+          required VoidCallback onTap,
+        }) {
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: .11),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, color: colors.primary, size: 20),
+            ),
+            title: Text(
+              title,
+              style: TextStyle(
+                color: colors.onSurface,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              subtitle,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 12,
+              ),
+            ),
+            trailing: Icon(
+              Icons.chevron_right_rounded,
+              color: colors.onSurfaceVariant,
+            ),
+            onTap: onTap,
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+          decoration: BoxDecoration(
+            color: NovynTheme.cardBg(sheetContext),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(28),
+            ),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.onSurfaceVariant.withValues(alpha: .35),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Help & about',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              action(
+                icon: Icons.help_outline_rounded,
+                title: 'Help & support',
+                subtitle: 'Find answers and contact support',
+                onTap: () => open(const HelpSupportScreen()),
+              ),
+              action(
+                icon: Icons.rate_review_outlined,
+                title: 'Feedback',
+                subtitle: 'Share ideas or report an issue',
+                onTap: () => open(const FeedbackScreen()),
+              ),
+              action(
+                icon: Icons.info_outline_rounded,
+                title: 'About Novyn',
+                subtitle: 'App version, updates and credits',
+                onTap: () => open(const AboutNovynScreen()),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _showSettingsSearch(BuildContext context, SettingsService settings) {
@@ -2272,14 +2610,12 @@ class _NovynSettingsProfileCard extends StatefulWidget {
     required this.status,
     required this.busy,
     required this.onStatusSelected,
-    this.onQr,
   });
 
   final String displayName, username, status, bio;
   final String? photoUrl;
   final bool busy;
   final ValueChanged<String> onStatusSelected;
-  final VoidCallback? onQr;
 
   @override
   State<_NovynSettingsProfileCard> createState() => _NovynSettingsProfileCardState();
@@ -2443,64 +2779,18 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF);
-    final border = isDark ? const Color(0xFF484356) : const Color(0xFFE7E1FF);
-    final borderWidth = 1.0;
-    final cardRadius = 28.0;
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(cardRadius),
-        color: surface,
-        border: Border.all(color: border, width: borderWidth),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(borderWidth),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(cardRadius - borderWidth),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 360),
-            curve: Curves.easeInOutCubic,
-            alignment: Alignment.topCenter,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              reverseDuration: const Duration(milliseconds: 240),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) {
-                final curved = CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                  reverseCurve: Curves.easeInCubic,
-                );
-                final slide = Tween<Offset>(
-                  begin: const Offset(0, .02),
-                  end: Offset.zero,
-                ).animate(curved);
-                return FadeTransition(
-                  opacity: curved,
-                  child: SlideTransition(position: slide, child: child),
-                );
-              },
-              child: _buildSummary(Theme.of(context)),
-            ),
-          ),
-        ),
-      ),
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeInOutCubic,
+      alignment: Alignment.topCenter,
+      child: _buildSummary(Theme.of(context)),
     );
   }
 
   Widget _buildSummary(ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
-    final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final muted = isDark ? const Color(0xFFB8B3D2) : const Color(0xFF716B8E);
-    final cardColor = isDark ? const Color(0xFF211F35) : const Color(0xFFE7E1FF);
-    final cornerGlow = isDark ? const Color(0xFF3B3460) : const Color(0xFFC8BFFF);
-    final statusSurface = isDark ? const Color(0xFF171622) : Colors.white;
-    final qrSurface = isDark ? const Color(0xFF6D5DFC) : const Color(0xFF29234F);
-
+    final colors = theme.colorScheme;
+    final ink = colors.onSurface;
+    final muted = colors.onSurfaceVariant;
     final normalizedStatus = widget.status.trim().toLowerCase() == 'offline'
         ? 'invisible'
         : widget.status.trim().toLowerCase();
@@ -2509,246 +2799,184 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final statusLabel = PresenceDock.labels[statusIndex];
     final statusColor = PresenceDock.colors[statusIndex];
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Stack(
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 5),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Keep the accent shape centred exactly on the card's top-right
-          // corner so the visible portion is a clean 90-degree quarter circle.
-          Positioned(
-            top: -160,
-            right: -160,
-            child: IgnorePointer(
-              child: Container(
-                width: 320,
-                height: 320,
-                decoration: BoxDecoration(
-                  color: cornerGlow,
-                  shape: BoxShape.circle,
+          Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _beginEdit,
+              child: SizedBox(
+                width: 96,
+                height: 96,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    ProfileAvatarWithOrbit(
+                      photoUrl: widget.photoUrl,
+                      displayName: widget.displayName,
+                      status: widget.status,
+                    ),
+                    Positioned(
+                      right: 1,
+                      bottom: 2,
+                      child: Container(
+                        width: 23,
+                        height: 23,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: NovynTheme.pageBg(context),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.edit_outlined,
+                          size: 11,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            child: Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: FittedBox(
-                        fit: BoxFit.contain,
-                        child: ProfileAvatarWithOrbit(
-                          photoUrl: widget.photoUrl,
-                          displayName: widget.displayName,
-                          status: widget.status,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            widget.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -.4,
-                              color: ink,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '@${widget.username}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                              color: muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Material(
-                      color: isDark ? const Color(0xFF28243E) : Colors.white,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: _beginEdit,
-                        customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isDark ? const Color(0xFF514B70) : const Color(0xFFD8D3EB),
-                            ),
-                          ),
-                          child: Icon(Icons.edit_outlined, size: 19, color: ink),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 1,
-                      child: PopupMenuButton<String>(
-                        enabled: !widget.busy,
-                        tooltip: 'Change status',
-                        position: PopupMenuPosition.under,
-                        offset: const Offset(0, 8),
-                        color: isDark ? const Color(0xFF202236) : const Color(0xFFF8F7FF),
-                        surfaceTintColor: Colors.transparent,
-                        elevation: 8,
-                        clipBehavior: Clip.antiAlias,
-                        borderRadius: BorderRadius.circular(22),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                        constraints: const BoxConstraints(minWidth: 190, maxWidth: 220),
-                        onSelected: widget.onStatusSelected,
-                        itemBuilder: (_) => [
-                          for (var index = 0; index < PresenceDock.modes.length; index++)
-                            PopupMenuItem<String>(
-                              value: PresenceDock.modes[index],
-                              child: Semantics(
-                                selected: statusIndex == index,
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 9,
-                                      height: 9,
-                                      decoration: BoxDecoration(
-                                        color: PresenceDock.colors[index],
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        PresenceDock.labels[index],
-                                        style: TextStyle(
-                                          fontWeight: statusIndex == index ? FontWeight.w700 : FontWeight.w500,
-                                          color: statusIndex == index
-                                              ? PresenceDock.colors[index]
-                                              : (isDark ? Colors.white70 : Colors.black87),
-                                        ),
-                                      ),
-                                    ),
-                                    if (statusIndex == index)
-                                      Icon(Icons.check_rounded, color: PresenceDock.colors[index], size: 18),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                        child: Container(
-                          height: 48,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: statusSurface,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: isDark ? const Color(0xFF49435F) : const Color(0xFFD5D0E8),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: statusColor,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: statusColor.withValues(alpha: .25),
-                                      blurRadius: 7,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  statusLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: ink,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: ink),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      flex: 1,
-                      child: Material(
-                        color: qrSurface,
-                        borderRadius: BorderRadius.circular(24),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(24),
-                          onTap: widget.onQr,
-                          child: Container(
-                            height: 48,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: .32),
-                                width: 1.1,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.qr_code_2_rounded, size: 19, color: Colors.white),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    'My QR code',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          const SizedBox(height: 5),
+          Text(
+            widget.displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: ink,
+              fontSize: 25,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -.65,
             ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '@' + widget.username,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: muted,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(width: 8),
+              PopupMenuButton<String>(
+                enabled: !widget.busy,
+                tooltip: 'Change status',
+                position: PopupMenuPosition.under,
+                offset: const Offset(0, 6),
+                color: NovynTheme.settingsCardSurface(
+                  context,
+                  lightColor: Colors.white,
+                ),
+                surfaceTintColor: Colors.transparent,
+                elevation: 8,
+                clipBehavior: Clip.antiAlias,
+                borderRadius: BorderRadius.circular(18),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                constraints: const BoxConstraints(minWidth: 170, maxWidth: 205),
+                onSelected: widget.onStatusSelected,
+                itemBuilder: (_) => [
+                  for (var index = 0; index < PresenceDock.modes.length; index++)
+                    PopupMenuItem<String>(
+                      value: PresenceDock.modes[index],
+                      child: Semantics(
+                        selected: statusIndex == index,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: PresenceDock.colors[index],
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                PresenceDock.labels[index],
+                                style: TextStyle(
+                                  fontWeight: statusIndex == index
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: statusIndex == index
+                                      ? PresenceDock.colors[index]
+                                      : ink,
+                                ),
+                              ),
+                            ),
+                            if (statusIndex == index)
+                              Icon(
+                                Icons.check_rounded,
+                                color: PresenceDock.colors[index],
+                                size: 17,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+                child: Container(
+                  height: 27,
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  decoration: BoxDecoration(
+                    color: NovynTheme.settingsCardSurface(
+                      context,
+                      lightColor: Colors.white,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        statusLabel,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 16,
+                        color: muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -3101,7 +3329,6 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final muted = dark ? const Color(0xFFAAA8C6) : const Color(0xFF817888);
     final accent = Theme.of(context).colorScheme.primary;
     final inactiveCircle = dark
         ? const Color(0xFF2B293B)
@@ -3133,8 +3360,8 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 190),
               curve: Curves.easeOutCubic,
-              width: 64,
-              height: 64,
+              width: 48,
+              height: 48,
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: widget.value
@@ -3155,7 +3382,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                     child: Icon(
                       widget.value ? widget.activeIcon : widget.inactiveIcon,
                       key: ValueKey(widget.value),
-                      size: 22,
+                      size: 20,
                       color: widget.value ? Colors.white : ink,
                     ),
                   ),
@@ -3169,32 +3396,24 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 12,
-                height: 1.15,
-                fontWeight: FontWeight.w700,
+                fontSize: 11.5,
+                height: 1.12,
+                fontWeight: FontWeight.w600,
                 color: ink,
               ),
             ),
             const SizedBox(height: 2),
             if (_saving && widget.showBusyIndicator)
               SizedBox(
-                height: 15,
-                width: 15,
+                height: 12,
+                width: 12,
                 child: CircularProgressIndicator(
-                  strokeWidth: 1.8,
+                  strokeWidth: 1.7,
                   color: accent,
                 ),
               )
             else
-              Text(
-                widget.value ? 'On' : 'Off',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: widget.value ? FontWeight.w700 : FontWeight.w500,
-                  color: widget.value ? accent : muted,
-                ),
-              ),
+              const SizedBox(height: 4),
           ],
         ),
       ),
@@ -3360,22 +3579,46 @@ class _NovynLogoutTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final red = dark ? const Color(0xFFFF746A) : const Color(0xFFC92F24);
+    final red = dark ? const Color(0xFFFF827A) : const Color(0xFFB4233A);
+    final surface = NovynTheme.settingsCardSurface(
+      context,
+      lightColor: Colors.white,
+    );
+    final border = NovynTheme.settingsCardOutline(
+      context,
+      lightColor: Theme.of(context).colorScheme.primary.withValues(alpha: .14),
+    );
 
-    return Center(
-      child: TextButton(
-        onPressed: onTap,
-        style: TextButton.styleFrom(
-          foregroundColor: red,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: red,
+    return Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.logout_rounded, size: 17, color: red),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: red,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
