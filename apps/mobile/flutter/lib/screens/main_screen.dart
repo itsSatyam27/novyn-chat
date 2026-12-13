@@ -111,7 +111,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       SocialDiscoverScreen(navigatorKey: _discoverNavigatorKey),
       const GamesScreen(),
       const CallsScreen(),
-      const RepaintBoundary(child: ProfileScreen()),
+      RepaintBoundary(child: ProfileScreen(onBack: () => _onTabTap(0))),
     ];
 
     // Auth can change without MainScreen being recreated (logout -> login).

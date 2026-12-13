@@ -38,8 +38,130 @@ import 'settings/help_support_screen.dart';
 import 'settings/feedback_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
 
+class _SettingsHeroBanner extends StatelessWidget {
+  const _SettingsHeroBanner({
+    required this.onBack,
+    required this.onSearch,
+  });
+
+  final VoidCallback onBack;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = colors.primary;
+    final bannerEnd = Color.lerp(accent, Colors.black, isDark ? .34 : .24)!;
+    final bannerStart = Color.lerp(accent, Colors.white, isDark ? .04 : .02)!;
+    final content = colors.onPrimary;
+
+    Widget control({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onTap,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: content.withValues(alpha: .12),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: content.withValues(alpha: .34),
+                  width: 1,
+                ),
+              ),
+              child: Icon(icon, color: content, size: 23),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ClipRect(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [bannerStart, bannerEnd],
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              top: -118,
+              right: -56,
+              child: Container(
+                width: 270,
+                height: 270,
+                decoration: BoxDecoration(
+                  color: content.withValues(alpha: isDark ? .08 : .13),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 72,
+              left: -102,
+              child: Container(
+                width: 215,
+                height: 215,
+                decoration: BoxDecoration(
+                  color: content.withValues(alpha: isDark ? .07 : .11),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+              child: Row(
+                children: [
+                  control(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back to messages',
+                    onTap: onBack,
+                  ),
+                  const Spacer(),
+                  Text(
+                    'SETTINGS',
+                    style: TextStyle(
+                      color: content,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2.4,
+                    ),
+                  ),
+                  const Spacer(),
+                  control(
+                    icon: Icons.search_rounded,
+                    tooltip: 'Search settings',
+                    onTap: onSearch,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.onBack});
+
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -65,33 +187,7 @@ class ProfileScreen extends StatelessWidget {
     );
     final ink = colors.onSurface;
     final muted = colors.onSurfaceVariant;
-
-    Widget headerAction({
-      required IconData icon,
-      required String tooltip,
-      required VoidCallback onTap,
-    }) {
-      return Tooltip(
-        message: tooltip,
-        child: Material(
-        color: surface,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: outline),
-            ),
-            child: Icon(icon, color: ink, size: 20),
-          ),
-        ),
-        ),
-      );
-    }
+    final topInset = MediaQuery.paddingOf(context).top;
 
     Widget featureCard({
       required String title,
@@ -102,7 +198,7 @@ class ProfileScreen extends StatelessWidget {
     }) {
       final top = isDark
           ? Color.lerp(surface, tint, .18)!
-          : Color.lerp(tint, Colors.white, .26)!;
+          : Color.lerp(tint, Colors.white, .16)!;
       final bottom = isDark
           ? Color.lerp(surface, tint, .11)!
           : Color.lerp(tint, Colors.white, .02)!;
@@ -137,13 +233,13 @@ class ProfileScreen extends StatelessWidget {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: isDark ? .08 : .72),
+                          color: Colors.white.withValues(alpha: isDark ? .08 : .82),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           icon,
                           size: 19,
-                          color: colors.primary,
+                          color: Color.lerp(tint, Colors.black, isDark ? .12 : .30)!,
                         ),
                       ),
                       const Spacer(),
@@ -199,12 +295,18 @@ class ProfileScreen extends StatelessWidget {
 
     final securityTint = isDark
         ? Color.lerp(surface, colors.primary, .16)!
-        : Color.lerp(const Color(0xFFD8F4E4), colors.primary, .10)!;
+        : Color.lerp(const Color(0xFFCBEFDE), colors.primary, .12)!;
     final securitySubtitle = isDark
         ? muted
         : const Color(0xFF42644F);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
       backgroundColor: Colors.transparent,
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -219,49 +321,46 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         child: SafeArea(
+          top: false,
           bottom: false,
           child: ListView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 112),
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
             children: [
-              Row(
-                children: [
-                  headerAction(
-                    icon: Icons.qr_code_2_rounded,
-                    tooltip: 'My QR code',
-                    onTap: () => _showQRCode(context),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        'SETTINGS',
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2,
-                        ),
+              SizedBox(
+                height: 330 + topInset,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      top: 0,
+                      left: -18,
+                      right: -18,
+                      height: 180 + topInset,
+                      child: _SettingsHeroBanner(
+                        onBack: onBack ?? () => Navigator.maybePop(context),
+                        onSearch: () => _showSettingsSearch(context, settings),
                       ),
                     ),
-                  ),
-                  headerAction(
-                    icon: Icons.search_rounded,
-                    tooltip: 'Search settings',
-                    onTap: () => _showSettingsSearch(context, settings),
-                  ),
-                ],
+                    Positioned(
+                      top: 112 + topInset,
+                      left: 0,
+                      right: 0,
+                      child: _NovynSettingsProfileCard(
+                        displayName: displayName,
+                        username: username,
+                        photoUrl: profile?.photoUrl,
+                        bio: profile?.bio ?? '',
+                        status: profile?.presenceMode ?? 'online',
+                        busy: auth.updatingPresence,
+                        onStatusSelected: (mode) => _updateStatus(context, auth, mode),
+                        onQr: () => _showQRCode(context),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 6),
-              _NovynSettingsProfileCard(
-                displayName: displayName,
-                username: username,
-                photoUrl: profile?.photoUrl,
-                bio: profile?.bio ?? '',
-                status: profile?.presenceMode ?? 'online',
-                busy: auth.updatingPresence,
-                onStatusSelected: (mode) => _updateStatus(context, auth, mode),
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
@@ -444,7 +543,7 @@ class ProfileScreen extends StatelessWidget {
                     title: 'Data & storage',
                     subtitle: 'Files, cache & backups',
                     icon: Icons.storage_rounded,
-                    tint: const Color(0xFFFFE7B0),
+                    tint: const Color(0xFFFFE09A),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -458,7 +557,7 @@ class ProfileScreen extends StatelessWidget {
                     title: l10n.appearance,
                     subtitle: _getThemeLabel(settings.themeMode) + ' · Personalize',
                     icon: Icons.palette_outlined,
-                    tint: const Color(0xFFE4DCFF),
+                    tint: const Color(0xFFDBD0FF),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -477,7 +576,7 @@ class ProfileScreen extends StatelessWidget {
                   _SettingsListTile(
                     title: l10n.notifications,
                     icon: Icons.notifications_none_rounded,
-                    tint: const Color(0xFFFFE8DE),
+                    tint: const Color(0xFFFFDED0),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -489,7 +588,7 @@ class ProfileScreen extends StatelessWidget {
                   _SettingsListTile(
                     title: 'Chats',
                     icon: Icons.chat_bubble_outline_rounded,
-                    tint: const Color(0xFFDDEEFF),
+                    tint: const Color(0xFFCDE8FA),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -501,7 +600,7 @@ class ProfileScreen extends StatelessWidget {
                   _SettingsListTile(
                     title: l10n.languageRegion,
                     icon: Icons.language_rounded,
-                    tint: const Color(0xFFDDF3E9),
+                    tint: const Color(0xFFCDEEE2),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -513,7 +612,7 @@ class ProfileScreen extends StatelessWidget {
                   _SettingsListTile(
                     title: 'Accessibility',
                     icon: Icons.accessibility_new_rounded,
-                    tint: const Color(0xFFE8E2FF),
+                    tint: const Color(0xFFDCD4FF),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -590,6 +689,7 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -2610,12 +2710,14 @@ class _NovynSettingsProfileCard extends StatefulWidget {
     required this.status,
     required this.busy,
     required this.onStatusSelected,
+    required this.onQr,
   });
 
   final String displayName, username, status, bio;
   final String? photoUrl;
   final bool busy;
   final ValueChanged<String> onStatusSelected;
+  final VoidCallback onQr;
 
   @override
   State<_NovynSettingsProfileCard> createState() => _NovynSettingsProfileCardState();
@@ -2862,7 +2964,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
             ),
           ),
           const SizedBox(height: 4),
-          Row(
+          Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
@@ -2871,110 +2973,150 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: muted,
-                  fontSize: 12.5,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(width: 8),
-              PopupMenuButton<String>(
-                enabled: !widget.busy,
-                tooltip: 'Change status',
-                position: PopupMenuPosition.under,
-                offset: const Offset(0, 6),
-                color: NovynTheme.settingsCardSurface(
-                  context,
-                  lightColor: Colors.white,
-                ),
-                surfaceTintColor: Colors.transparent,
-                elevation: 8,
-                clipBehavior: Clip.antiAlias,
-                borderRadius: BorderRadius.circular(18),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                constraints: const BoxConstraints(minWidth: 170, maxWidth: 205),
-                onSelected: widget.onStatusSelected,
-                itemBuilder: (_) => [
-                  for (var index = 0; index < PresenceDock.modes.length; index++)
-                    PopupMenuItem<String>(
-                      value: PresenceDock.modes[index],
-                      child: Semantics(
-                        selected: statusIndex == index,
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: PresenceDock.colors[index],
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                PresenceDock.labels[index],
-                                style: TextStyle(
-                                  fontWeight: statusIndex == index
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: statusIndex == index
-                                      ? PresenceDock.colors[index]
-                                      : ink,
-                                ),
-                              ),
-                            ),
-                            if (statusIndex == index)
-                              Icon(
-                                Icons.check_rounded,
-                                color: PresenceDock.colors[index],
-                                size: 17,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-                child: Container(
-                  height: 27,
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
-                  decoration: BoxDecoration(
+              const SizedBox(height: 13),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PopupMenuButton<String>(
+                    enabled: !widget.busy,
+                    tooltip: 'Change status',
+                    position: PopupMenuPosition.under,
+                    offset: const Offset(0, 6),
                     color: NovynTheme.settingsCardSurface(
                       context,
                       lightColor: Colors.white,
                     ),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: colors.outlineVariant),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: statusColor,
-                          shape: BoxShape.circle,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 8,
+                    clipBehavior: Clip.antiAlias,
+                    borderRadius: BorderRadius.circular(18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    constraints: const BoxConstraints(minWidth: 170, maxWidth: 205),
+                    onSelected: widget.onStatusSelected,
+                    itemBuilder: (_) => [
+                      for (var index = 0; index < PresenceDock.modes.length; index++)
+                        PopupMenuItem<String>(
+                          value: PresenceDock.modes[index],
+                          child: Semantics(
+                            selected: statusIndex == index,
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: PresenceDock.colors[index],
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    PresenceDock.labels[index],
+                                    style: TextStyle(
+                                      fontWeight: statusIndex == index
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: statusIndex == index
+                                          ? PresenceDock.colors[index]
+                                          : ink,
+                                    ),
+                                  ),
+                                ),
+                                if (statusIndex == index)
+                                  Icon(
+                                    Icons.check_rounded,
+                                    color: PresenceDock.colors[index],
+                                    size: 17,
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        statusLabel,
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 16,
-                        color: muted,
-                      ),
                     ],
+                    child: Container(
+                      height: 42,
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                      decoration: BoxDecoration(
+                        color: NovynTheme.settingsCardSurface(
+                          context,
+                          lightColor: Colors.white,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: colors.outlineVariant),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Text(
+                            statusLabel,
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: muted,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  Material(
+                    color: NovynTheme.settingsCardSurface(
+                      context,
+                      lightColor: Colors.white,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: widget.onQr,
+                      child: Container(
+                        height: 42,
+                        padding: const EdgeInsets.symmetric(horizontal: 15),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: colors.outlineVariant),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.qr_code_2_rounded, size: 17, color: ink),
+                            const SizedBox(width: 8),
+                            Text(
+                              'My QR code',
+                              style: TextStyle(
+                                color: ink,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -3335,7 +3477,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
         : Color.lerp(
             const Color(0xFFF2EFFB),
             widget.iconBackground ?? widget.accent,
-            .08,
+            .15,
           )!;
 
     return GestureDetector(

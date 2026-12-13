@@ -96,6 +96,26 @@ void main() {
     }
   });
 
+
+  testWidgets('no off-screen active indicator remains while Settings is open',
+      (tester) async {
+    for (final style in styles) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: NovynDock(
+            selectedIndex: 4,
+            onSelected: _ignoreDockSelection,
+            style: style,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AnimatedPositioned), findsNothing, reason: style);
+      expect(tester.takeException(), isNull, reason: style);
+    }
+  });
+
   testWidgets('four dock tabs remain tappable and message badge stays visible',
       (tester) async {
     var selected = 0;
