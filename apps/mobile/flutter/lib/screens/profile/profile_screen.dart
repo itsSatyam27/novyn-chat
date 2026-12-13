@@ -61,8 +61,8 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
-    final progress = (shrinkOffset / range).clamp(0.0, 1.0);
+    final range = (maxExtent - minExtent).clamp(1.0, double.infinity).toDouble();
+    final progress = (shrinkOffset / range).clamp(0.0, 1.0).toDouble();
     return _SettingsProfileHeader(
       progress: progress,
       topInset: topInset,
@@ -3024,7 +3024,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final colors = theme.colorScheme;
     final ink = colors.onSurface;
     final muted = colors.onSurfaceVariant;
-    final progress = widget.collapseProgress.clamp(0.0, 1.0);
+    final progress = widget.collapseProgress.clamp(0.0, 1.0).toDouble();
     final normalizedStatus = widget.status.trim().toLowerCase() == 'offline'
         ? 'invisible'
         : widget.status.trim().toLowerCase();
