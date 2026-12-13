@@ -1033,17 +1033,23 @@ class ProfileScreen extends StatelessWidget {
                   child: Icon(icon, color: colors.primary, size: 20),
                 ),
                 if (showDot)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE5484D),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+                  AnimatedBuilder(
+                    animation: AppUpdateService.instance,
+                    builder: (context, _) =>
+                        AppUpdateService.instance.hasAvailableUpdate
+                            ? Positioned(
+                                right: -2,
+                                top: -2,
+                                child: Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFE5484D),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                   ),
               ],
             ),
