@@ -447,7 +447,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   void _openSettingsFromCurrentTab() {
     if (_selectedIndex != 4) {
-      _settingsReturnIndex = _selectedIndex.clamp(0, 3);
+      _settingsReturnIndex = _selectedIndex.clamp(0, 3).toInt();
     }
     _setSelectedTab(4);
   }
