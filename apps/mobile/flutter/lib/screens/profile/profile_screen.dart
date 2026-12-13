@@ -41,10 +41,12 @@ import 'package:novyn/services/haptic_service.dart';
 class _SettingsHeroBanner extends StatelessWidget {
   const _SettingsHeroBanner({
     required this.onBack,
+    required this.onEdit,
     required this.onSearch,
   });
 
   final VoidCallback onBack;
+  final VoidCallback onEdit;
   final VoidCallback onSearch;
 
   @override
@@ -130,33 +132,52 @@ class _SettingsHeroBanner extends StatelessWidget {
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(18, topInset + 8, 18, 0),
-              child: Row(
-                children: [
-                  control(
-                    icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back to messages',
-                    onTap: onBack,
-                  ),
-                  const Spacer(),
-                  Transform.translate(
-                    offset: const Offset(0, 4),
-                    child: Text(
-                      'SETTINGS',
-                      style: TextStyle(
-                      color: content,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                        letterSpacing: 2.4,
+              child: SizedBox(
+                height: 46,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: control(
+                        icon: Icons.arrow_back_rounded,
+                        tooltip: 'Back to messages',
+                        onTap: onBack,
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  control(
-                    icon: Icons.search_rounded,
-                    tooltip: 'Search settings',
-                    onTap: onSearch,
-                  ),
-                ],
+                    Transform.translate(
+                      offset: const Offset(0, 4),
+                      child: Text(
+                        'SETTINGS',
+                        style: TextStyle(
+                          color: content,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2.4,
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          control(
+                            icon: Icons.edit_outlined,
+                            tooltip: 'Edit profile',
+                            onTap: onEdit,
+                          ),
+                          const SizedBox(width: 8),
+                          control(
+                            icon: Icons.search_rounded,
+                            tooltip: 'Search settings',
+                            onTap: onSearch,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -166,10 +187,222 @@ class _SettingsHeroBanner extends StatelessWidget {
   }
 }
 
-class ProfileScreen extends StatelessWidget {
+class _SettingsCollapsedHeader extends StatelessWidget {
+  const _SettingsCollapsedHeader({
+    required this.progress,
+    required this.topInset,
+    required this.displayName,
+    required this.username,
+    required this.photoUrl,
+    required this.status,
+    required this.onBack,
+    required this.onQr,
+    required this.onSearch,
+  });
+
+  final double progress;
+  final double topInset;
+  final String displayName;
+  final String username;
+  final String? photoUrl;
+  final String status;
+  final VoidCallback onBack;
+  final VoidCallback onQr;
+  final VoidCallback onSearch;
+
+  Widget _action({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.white.withValues(alpha: .13),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: .32)),
+            ),
+            child: Icon(icon, color: Colors.white, size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = colors.primary;
+    final bannerStart = Color.lerp(accent, Colors.white, isDark ? .04 : .02)!;
+    final bannerEnd = Color.lerp(accent, Colors.black, isDark ? .34 : .24)!;
+    return IgnorePointer(
+      ignoring: progress < .04,
+      child: Opacity(
+        opacity: progress,
+        child: Transform.translate(
+          offset: Offset(0, -10 * (1 - progress)),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.only(
+              bottomLeft: Radius.circular(22),
+              bottomRight: Radius.circular(22),
+            ),
+            child: Container(
+              height: topInset + 64,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [bannerStart, bannerEnd],
+                ),
+              ),
+              child: Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Positioned(
+                    top: -66,
+                    right: -22,
+                    child: Container(
+                      width: 150,
+                      height: 150,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .10),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(14, topInset + 4, 14, 4),
+                    child: SizedBox(
+                      height: 56,
+                      child: Row(
+                        children: [
+                          _action(
+                            icon: Icons.arrow_back_rounded,
+                            tooltip: 'Back to messages',
+                            onTap: onBack,
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: ProfileAvatarWithOrbit(
+                              photoUrl: photoUrl,
+                              displayName: displayName,
+                              status: status,
+                              avatarSize: 34,
+                              showGlow: false,
+                              showCometGlow: false,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -.2,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  '@$username',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: .76),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _action(
+                            icon: Icons.qr_code_2_rounded,
+                            tooltip: 'My QR code',
+                            onTap: onQr,
+                          ),
+                          const SizedBox(width: 7),
+                          _action(
+                            icon: Icons.search_rounded,
+                            tooltip: 'Search settings',
+                            onTap: onSearch,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.onBack});
 
   final VoidCallback? onBack;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final ScrollController _scrollController = ScrollController();
+  final ValueNotifier<double> _collapseProgress = ValueNotifier<double>(0);
+  final GlobalKey<_NovynSettingsProfileCardState> _profileCardKey =
+      GlobalKey<_NovynSettingsProfileCardState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+  }
+
+  void _handleScroll() {
+    if (!_scrollController.hasClients) return;
+    final nextProgress =
+        ((_scrollController.offset - 24) / 112).clamp(0.0, 1.0).toDouble();
+    if ((nextProgress - _collapseProgress.value).abs() >= .005) {
+      _collapseProgress.value = nextProgress;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_handleScroll);
+    _scrollController.dispose();
+    _collapseProgress.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -331,8 +564,11 @@ class ProfileScreen extends StatelessWidget {
         child: SafeArea(
           top: false,
           bottom: false,
-          child: ListView(
-            physics: const BouncingScrollPhysics(),
+          child: Stack(
+            children: [
+              ListView(
+                controller: _scrollController,
+                physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
             children: [
               SizedBox(
@@ -346,7 +582,8 @@ class ProfileScreen extends StatelessWidget {
                       right: -18,
                       height: 180 + topInset,
                       child: _SettingsHeroBanner(
-                        onBack: onBack ?? () => Navigator.maybePop(context),
+                        onBack: widget.onBack ?? () => Navigator.maybePop(context),
+                        onEdit: () => _profileCardKey.currentState?._beginEdit(),
                         onSearch: () => _showSettingsSearch(context, settings),
                       ),
                     ),
@@ -355,6 +592,7 @@ class ProfileScreen extends StatelessWidget {
                       left: 0,
                       right: 0,
                       child: _NovynSettingsProfileCard(
+                        key: _profileCardKey,
                         displayName: displayName,
                         username: username,
                         photoUrl: profile?.photoUrl,
@@ -694,6 +932,27 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
+            ],
+          ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _collapseProgress,
+                  builder: (context, progress, _) => _SettingsCollapsedHeader(
+                    progress: progress,
+                    topInset: topInset,
+                    displayName: displayName,
+                    username: username,
+                    photoUrl: profile?.photoUrl,
+                    status: profile?.presenceMode ?? 'online',
+                    onBack: widget.onBack ?? () => Navigator.maybePop(context),
+                    onQr: () => _showQRCode(context),
+                    onSearch: () => _showSettingsSearch(context, settings),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -2711,6 +2970,7 @@ class _ScanningPainter extends CustomPainter {
 
 class _NovynSettingsProfileCard extends StatefulWidget {
   const _NovynSettingsProfileCard({
+    super.key,
     required this.displayName,
     required this.username,
     required this.photoUrl,
@@ -2934,27 +3194,6 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                       avatarSize: 82,
                       showGlow: false,
                       showCometGlow: false,
-                    ),
-                    Positioned(
-                      right: 4,
-                      bottom: 4,
-                      child: Container(
-                        width: 25,
-                        height: 25,
-                        decoration: BoxDecoration(
-                          color: colors.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: NovynTheme.pageBg(context),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.edit_outlined,
-                          size: 11,
-                          color: Colors.white,
-                        ),
-                      ),
                     ),
                   ],
                 ),
