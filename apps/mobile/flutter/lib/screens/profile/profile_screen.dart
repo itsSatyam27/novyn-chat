@@ -198,7 +198,7 @@ class ProfileScreen extends StatelessWidget {
     }) {
       final top = isDark
           ? Color.lerp(surface, tint, .18)!
-          : Color.lerp(tint, Colors.white, .26)!;
+          : Color.lerp(tint, Colors.white, .16)!;
       final bottom = isDark
           ? Color.lerp(surface, tint, .11)!
           : Color.lerp(tint, Colors.white, .02)!;
@@ -233,13 +233,13 @@ class ProfileScreen extends StatelessWidget {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: isDark ? .08 : .72),
+                          color: Colors.white.withValues(alpha: isDark ? .08 : .82),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           icon,
                           size: 19,
-                          color: colors.primary,
+                          color: Color.lerp(tint, Colors.black, isDark ? .12 : .30)!,
                         ),
                       ),
                       const Spacer(),
@@ -295,7 +295,7 @@ class ProfileScreen extends StatelessWidget {
 
     final securityTint = isDark
         ? Color.lerp(surface, colors.primary, .16)!
-        : Color.lerp(const Color(0xFFD8F4E4), colors.primary, .10)!;
+        : Color.lerp(const Color(0xFFCBEFDE), colors.primary, .12)!;
     final securitySubtitle = isDark
         ? muted
         : const Color(0xFF42644F);
@@ -543,7 +543,7 @@ class ProfileScreen extends StatelessWidget {
                     title: 'Data & storage',
                     subtitle: 'Files, cache & backups',
                     icon: Icons.storage_rounded,
-                    tint: const Color(0xFFFFE7B0),
+                    tint: const Color(0xFFFFE09A),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -557,7 +557,7 @@ class ProfileScreen extends StatelessWidget {
                     title: l10n.appearance,
                     subtitle: _getThemeLabel(settings.themeMode) + ' · Personalize',
                     icon: Icons.palette_outlined,
-                    tint: const Color(0xFFE4DCFF),
+                    tint: const Color(0xFFDBD0FF),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -576,7 +576,7 @@ class ProfileScreen extends StatelessWidget {
                   _SettingsListTile(
                     title: l10n.notifications,
                     icon: Icons.notifications_none_rounded,
-                    tint: const Color(0xFFFFE8DE),
+                    tint: const Color(0xFFFFDED0),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -588,7 +588,7 @@ class ProfileScreen extends StatelessWidget {
                   _SettingsListTile(
                     title: 'Chats',
                     icon: Icons.chat_bubble_outline_rounded,
-                    tint: const Color(0xFFDDEEFF),
+                    tint: const Color(0xFFCDE8FA),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -600,7 +600,7 @@ class ProfileScreen extends StatelessWidget {
                   _SettingsListTile(
                     title: l10n.languageRegion,
                     icon: Icons.language_rounded,
-                    tint: const Color(0xFFDDF3E9),
+                    tint: const Color(0xFFCDEEE2),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -612,7 +612,7 @@ class ProfileScreen extends StatelessWidget {
                   _SettingsListTile(
                     title: 'Accessibility',
                     icon: Icons.accessibility_new_rounded,
-                    tint: const Color(0xFFE8E2FF),
+                    tint: const Color(0xFFDCD4FF),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -3477,7 +3477,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
         : Color.lerp(
             const Color(0xFFF2EFFB),
             widget.iconBackground ?? widget.accent,
-            .08,
+            .15,
           )!;
 
     return GestureDetector(
