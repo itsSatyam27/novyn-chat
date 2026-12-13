@@ -702,7 +702,6 @@ Container(
                   ),
                   _SettingsListTile(
                     title: 'Sound & vibration',
-                    subtitle: 'Ringtones, in-app sounds & haptics',
                     icon: Icons.volume_up_outlined,
                     tint: const Color(0xFFE8DFFF),
                     onTap: () => Navigator.push(
