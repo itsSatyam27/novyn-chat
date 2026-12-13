@@ -42,6 +42,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _previousSelectedIndex = 0;
   int _tabTransitionDirection = 1;
   double _horizontalDragDistance = 0;
+  int? _discoverSwipePointer;
+  double _discoverSwipeDistance = 0;
   AuthService? _authService;
   String? _activeUsername;
   bool _redirectingForInvalidSession = false;
@@ -357,6 +359,38 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     }
   }
 
+  // Raw pointer tracking is intentional on Discover: nested horizontal
+  // scrollables/PageViews can win Flutter's gesture arena before the parent
+  // GestureDetector sees a drag. Listener receives the pointer stream anyway,
+  // so a horizontal swipe always changes the main dock destination.
+  void _onDiscoverPointerDown(PointerDownEvent event) {
+    if (_selectedIndex != 1 || _discoverSwipePointer != null) return;
+    _discoverSwipePointer = event.pointer;
+    _discoverSwipeDistance = 0;
+  }
+
+  void _onDiscoverPointerMove(PointerMoveEvent event) {
+    if (_selectedIndex != 1 || event.pointer != _discoverSwipePointer) return;
+    _discoverSwipeDistance += event.delta.dx;
+  }
+
+  void _onDiscoverPointerUp(PointerEvent event) {
+    if (event.pointer != _discoverSwipePointer) return;
+    final distance = _discoverSwipeDistance;
+    _discoverSwipePointer = null;
+    _discoverSwipeDistance = 0;
+    if (_selectedIndex != 1 || distance.abs() < 60) return;
+    final nextIndex = (_selectedIndex + (distance < 0 ? 1 : -1))
+        .clamp(0, _screens.length - 1);
+    if (nextIndex != _selectedIndex) _setSelectedTab(nextIndex);
+  }
+
+  void _onDiscoverPointerCancel(PointerCancelEvent event) {
+    if (event.pointer != _discoverSwipePointer) return;
+    _discoverSwipePointer = null;
+    _discoverSwipeDistance = 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final socket = context.read<SocketService>();
@@ -386,12 +420,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           Column(
             children: [
               Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onHorizontalDragStart: _onMainSwipeStart,
-                  onHorizontalDragUpdate: _onMainSwipeUpdate,
-                  onHorizontalDragEnd: _onMainSwipeEnd,
-                  child: Stack(
+                child: Listener(
+                  onPointerDown: _onDiscoverPointerDown,
+                  onPointerMove: _onDiscoverPointerMove,
+                  onPointerUp: _onDiscoverPointerUp,
+                  onPointerCancel: _onDiscoverPointerCancel,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragStart: _onMainSwipeStart,
+                    onHorizontalDragUpdate: _onMainSwipeUpdate,
+                    onHorizontalDragEnd: _onMainSwipeEnd,
+                    child: Stack(
                     fit: StackFit.expand,
                     children: List.generate(_screens.length, (index) {
                       final isSelected = index == _selectedIndex;
@@ -429,6 +468,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                         ),
                       );
                     }),
+                    ),
                   ),
                 ),
               ),
