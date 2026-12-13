@@ -38,6 +38,126 @@ import 'settings/help_support_screen.dart';
 import 'settings/feedback_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
 
+class _SettingsHeroBanner extends StatelessWidget {
+  const _SettingsHeroBanner({
+    required this.onBack,
+    required this.onSearch,
+  });
+
+  final VoidCallback onBack;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = colors.primary;
+    final bannerEnd = Color.lerp(accent, Colors.black, isDark ? .34 : .24)!;
+    final bannerStart = Color.lerp(accent, Colors.white, isDark ? .04 : .02)!;
+    final content = colors.onPrimary;
+
+    Widget control({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onTap,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: content.withValues(alpha: .12),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: content.withValues(alpha: .34),
+                  width: 1,
+                ),
+              ),
+              child: Icon(icon, color: content, size: 23),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ClipRect(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [bannerStart, bannerEnd],
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              top: -118,
+              right: -56,
+              child: Container(
+                width: 270,
+                height: 270,
+                decoration: BoxDecoration(
+                  color: content.withValues(alpha: isDark ? .08 : .13),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 72,
+              left: -102,
+              child: Container(
+                width: 215,
+                height: 215,
+                decoration: BoxDecoration(
+                  color: content.withValues(alpha: isDark ? .07 : .11),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+              child: Row(
+                children: [
+                  control(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back to messages',
+                    onTap: onBack,
+                  ),
+                  const Spacer(),
+                  Text(
+                    'SETTINGS',
+                    style: TextStyle(
+                      color: content,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2.4,
+                    ),
+                  ),
+                  const Spacer(),
+                  control(
+                    icon: Icons.search_rounded,
+                    tooltip: 'Search settings',
+                    onTap: onSearch,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, this.onBack});
 
