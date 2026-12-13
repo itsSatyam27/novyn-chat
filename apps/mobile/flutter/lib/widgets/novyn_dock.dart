@@ -163,6 +163,7 @@ class NovynDock extends StatelessWidget {
               final itemWidth = constraints.maxWidth / labels.length;
               return Stack(
                 children: [
+if (selected >= 0)
                   AnimatedPositioned(
                     duration: duration,
                     curve: _spring,
@@ -286,6 +287,7 @@ class NovynDock extends StatelessWidget {
               final itemWidth = constraints.maxWidth / labels.length;
               return Stack(
                 children: [
+if (selected >= 0)
                   AnimatedPositioned(
                     duration: duration,
                     curve: Curves.easeOutCubic,
@@ -326,6 +328,7 @@ class NovynDock extends StatelessWidget {
               final itemWidth = constraints.maxWidth / labels.length;
               return Stack(
                 children: [
+if (selected >= 0)
                   AnimatedPositioned(
                     duration: duration,
                     curve: _springSoft,
@@ -407,6 +410,7 @@ class NovynDock extends StatelessWidget {
                     final itemWidth = constraints.maxWidth / labels.length;
                     return Stack(
                       children: [
+if (selected >= 0)
                         AnimatedPositioned(
                           duration: duration,
                           curve: _spring,
@@ -489,6 +493,7 @@ class NovynDock extends StatelessWidget {
               final itemWidth = constraints.maxWidth / labels.length;
               return Stack(
                 children: [
+if (selected >= 0)
                   _LiquidStretchIndicator(
                       itemWidth: itemWidth,
                       index: selected,
