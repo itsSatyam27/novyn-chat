@@ -211,7 +211,6 @@ class _SettingsCollapsedHeader extends StatelessWidget {
   final VoidCallback onSearch;
 
   Widget _action({
-    required BuildContext context,
     required IconData icon,
     required String tooltip,
     required VoidCallback onTap,
@@ -246,12 +245,6 @@ class _SettingsCollapsedHeader extends StatelessWidget {
     final accent = colors.primary;
     final bannerStart = Color.lerp(accent, Colors.white, isDark ? .04 : .02)!;
     final bannerEnd = Color.lerp(accent, Colors.black, isDark ? .34 : .24)!;
-    final normalizedStatus = status.trim().toLowerCase() == 'offline'
-        ? 'invisible'
-        : status.trim().toLowerCase();
-    final statusIndex = PresenceDock.modes.indexOf(normalizedStatus);
-    final statusColor = PresenceDock.colors[statusIndex < 0 ? 0 : statusIndex];
-
     return IgnorePointer(
       ignoring: progress < .04,
       child: Opacity(
@@ -294,7 +287,6 @@ class _SettingsCollapsedHeader extends StatelessWidget {
                       child: Row(
                         children: [
                           _action(
-                            context: context,
                             icon: Icons.arrow_back_rounded,
                             tooltip: 'Back to messages',
                             onTap: onBack,
@@ -333,16 +325,6 @@ class _SettingsCollapsedHeader extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 7),
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: BoxDecoration(
-                                        color: statusColor,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 1.4),
-                                      ),
-                                    ),
                                   ],
                                 ),
                                 Text(
@@ -360,14 +342,12 @@ class _SettingsCollapsedHeader extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           _action(
-                            context: context,
                             icon: Icons.qr_code_2_rounded,
                             tooltip: 'My QR code',
                             onTap: onQr,
                           ),
                           const SizedBox(width: 7),
                           _action(
-                            context: context,
                             icon: Icons.search_rounded,
                             tooltip: 'Search settings',
                             onTap: onSearch,
