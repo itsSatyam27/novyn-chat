@@ -65,9 +65,12 @@ void main() {
       find.descendant(
         of: find.byType(ProfileAvatarWithOrbit),
         matching: find.byWidgetPredicate(
-          (widget) => widget is Container &&
-              widget.width == 82 &&
-              widget.height == 82,
+          (widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).shape == BoxShape.circle &&
+              widget.constraints?.maxWidth == 82 &&
+              widget.constraints?.maxHeight == 82,
         ),
       ),
     );
