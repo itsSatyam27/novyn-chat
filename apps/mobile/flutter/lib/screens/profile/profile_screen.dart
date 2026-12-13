@@ -52,6 +52,7 @@ class _SettingsHeroBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final topInset = MediaQuery.paddingOf(context).top;
     final accent = colors.primary;
     final bannerEnd = Color.lerp(accent, Colors.black, isDark ? .34 : .24)!;
     final bannerStart = Color.lerp(accent, Colors.white, isDark ? .04 : .02)!;
@@ -87,7 +88,11 @@ class _SettingsHeroBanner extends StatelessWidget {
       );
     }
 
-    return ClipRect(
+    return ClipRRect(
+      borderRadius: const BorderRadius.only(
+        bottomLeft: Radius.circular(34),
+        bottomRight: Radius.circular(34),
+      ),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -124,7 +129,7 @@ class _SettingsHeroBanner extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+              padding: EdgeInsets.fromLTRB(18, topInset + 8, 18, 0),
               child: Row(
                 children: [
                   control(
@@ -328,7 +333,7 @@ class ProfileScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
             children: [
               SizedBox(
-                height: 330 + topInset,
+                height: 346 + topInset,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -2913,8 +2918,8 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
               customBorder: const CircleBorder(),
               onTap: _beginEdit,
               child: SizedBox(
-                width: 96,
-                height: 96,
+                width: 112,
+                height: 112,
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
@@ -2923,13 +2928,16 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                       photoUrl: widget.photoUrl,
                       displayName: widget.displayName,
                       status: widget.status,
+                      avatarSize: 82,
+                      showGlow: false,
+                      showCometGlow: false,
                     ),
                     Positioned(
-                      right: 1,
-                      bottom: 2,
+                      right: 4,
+                      bottom: 4,
                       child: Container(
-                        width: 23,
-                        height: 23,
+                        width: 25,
+                        height: 25,
                         decoration: BoxDecoration(
                           color: colors.primary,
                           shape: BoxShape.circle,
