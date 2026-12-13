@@ -11,6 +11,7 @@ import '../../services/socket_service.dart';
 import '../../services/hybrid_db_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/notification_inbox_service.dart';
+import '../../services/app_update_service.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/novyn_empty_state.dart';
 import '../../widgets/novyn_page_route.dart';
@@ -33,7 +34,9 @@ import 'package:novyn/services/haptic_service.dart';
 import '../../utils/presence_utils.dart';
 
 class ChatsScreen extends StatefulWidget {
-  const ChatsScreen({super.key});
+  const ChatsScreen({super.key, this.onOpenSettings});
+
+  final VoidCallback? onOpenSettings;
 
   // Public statics for real-time updates from SocketService
   static int totalUnread = 0;
@@ -1455,6 +1458,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     // Read this above Scaffold: its FAB subtree may receive adjusted
     // MediaQuery insets after Scaffold has consumed the keyboard inset.
     final isDecoy = context.watch<SettingsService>().decoyMode;
+    final auth = context.watch<AuthService>();
     final allChats = isDecoy ? <ChatPreview>[] : _filtered;
     final activeChats = allChats;
 
@@ -1563,24 +1567,99 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
-                    SizedBox(
-                      key: _plusButtonKey,
-                      width: 42,
-                      height: 42,
-                      child: IconButton(
-                        tooltip: 'New and more',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 42,
-                          height: 42,
-                        ),
-                        onPressed: () {
+                    const SizedBox(width: 4),
+                    Material(
+                      color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () {
                           final anchor = _plusButtonKey.currentContext;
                           if (anchor != null) _showNewActionsMenu(anchor);
                         },
-                        icon: const Icon(Icons.add, size: 24),
+                        child: SizedBox(
+                          key: _plusButtonKey,
+                          width: 42,
+                          height: 42,
+                          child: Icon(
+                            Icons.add_rounded,
+                            size: 25,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
                       ),
                     ),
+                    if (widget.onOpenSettings != null) ...[
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: 'Settings',
+                        child: Material(
+                          color: Colors.transparent,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: widget.onOpenSettings,
+                            child: SizedBox(
+                              width: 42,
+                              height: 42,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).colorScheme.surface,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Theme.of(context).colorScheme.primary
+                                            .withValues(alpha: .22),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: ClipOval(
+                                      child: UserAvatar(
+                                        name: auth.user?.displayName ?? 'Settings',
+                                        photoUrl: auth.user?.photoUrl ?? '',
+                                        radius: 18,
+                                        borderWidth: 1,
+                                        borderColor: Theme.of(context).colorScheme.surface,
+                                      ),
+                                    ),
+                                  ),
+                                  AnimatedBuilder(
+                                    animation: AppUpdateService.instance,
+                                    builder: (context, _) {
+                                      if (!AppUpdateService.instance.hasAvailableUpdate) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Positioned(
+                                        top: 0,
+                                        right: 0,
+                                        child: Container(
+                                          key: const ValueKey('chats-settings-update-badge'),
+                                          width: 9,
+                                          height: 9,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE34D73),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Theme.of(context).colorScheme.surface,
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -2605,39 +2684,53 @@ class _ChatsAmbientPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final radius = size.shortestSide;
-
-    void drawGlow(Offset center, double scale, Color color, double opacity) {
-      final glowRadius = radius * scale;
-      final rect = Rect.fromCircle(center: center, radius: glowRadius);
-      final shader = RadialGradient(
-        colors: [
-          color.withValues(alpha: opacity),
-          color.withValues(alpha: opacity * .34),
-          color.withValues(alpha: 0),
-        ],
-        stops: const [0, .46, 1],
-      ).createShader(rect);
-      canvas.drawCircle(center, glowRadius, Paint()..shader = shader);
+    // Large, softly blurred accent circles echo the reference wallpaper while
+    // staying behind the chat list and adapting to the active app accent.
+    void drawBubble({
+      required Offset center,
+      required double radius,
+      required Color color,
+      required double opacity,
+    }) {
+      final rect = Rect.fromCircle(center: center, radius: radius);
+      final paint = Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.24, -.28),
+          radius: 1,
+          colors: [
+            color.withValues(alpha: opacity),
+            color.withValues(alpha: opacity * .78),
+            color.withValues(alpha: opacity * .35),
+            color.withValues(alpha: 0),
+          ],
+          stops: const [0, .56, .84, 1],
+        ).createShader(rect)
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          radius * (isDark ? .045 : .055),
+        );
+      canvas.drawCircle(center, radius, paint);
     }
 
-    drawGlow(
-      Offset(size.width * .96, size.height * .10),
-      .76,
-      primary,
-      isDark ? .17 : .105,
+    final width = size.width;
+    final height = size.height;
+    drawBubble(
+      center: Offset(-width * .13, -height * .10),
+      radius: width * .62,
+      color: primary,
+      opacity: isDark ? .15 : .22,
     );
-    drawGlow(
-      Offset(size.width * .02, size.height * .48),
-      .64,
-      secondary,
-      isDark ? .105 : .065,
+    drawBubble(
+      center: Offset(-width * .04, height * .89),
+      radius: width * .48,
+      color: primary,
+      opacity: isDark ? .12 : .19,
     );
-    drawGlow(
-      Offset(size.width * .78, size.height * .98),
-      .70,
-      primary,
-      isDark ? .09 : .055,
+    drawBubble(
+      center: Offset(width * 1.02, height * .60),
+      radius: width * .30,
+      color: secondary,
+      opacity: isDark ? .10 : .17,
     );
   }
 
