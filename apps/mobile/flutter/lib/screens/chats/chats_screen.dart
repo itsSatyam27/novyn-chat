@@ -1626,10 +1626,11 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                                         fontSize: 14,
                                         fontWeight: _chatFilter == option.$1
                                             ? FontWeight.w600
-                                            : FontWeight.w500,
+                                            : FontWeight.w400,
                                         color: _chatFilter == option.$1
-                                            ? Theme.of(context).colorScheme.onSurface
-                                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                                            ? Theme.of(context).colorScheme.primary
+                                            : Theme.of(context).colorScheme.onSurfaceVariant
+                                                .withValues(alpha: 0.58),
                                       ),
                                     ),
                                     const SizedBox(height: 5),
