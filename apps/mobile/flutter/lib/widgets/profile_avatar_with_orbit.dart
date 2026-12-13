@@ -9,6 +9,9 @@ class ProfileAvatarWithOrbit extends StatefulWidget {
   final String displayName;
   final String status;
   final File? localFile;
+  final double avatarSize;
+  final bool showGlow;
+  final bool showCometGlow;
 
   const ProfileAvatarWithOrbit({
     super.key,
@@ -16,6 +19,9 @@ class ProfileAvatarWithOrbit extends StatefulWidget {
     required this.displayName,
     required this.status,
     this.localFile,
+    this.avatarSize = 70,
+    this.showGlow = true,
+    this.showCometGlow = true,
   });
 
   @override
@@ -81,9 +87,11 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
           ),
         );
 
+    final orbitSize = widget.avatarSize + 22;
+
     return SizedBox(
-      width: 92,
-      height: 92,
+      width: orbitSize,
+      height: orbitSize,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -92,8 +100,11 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
             animation: _controller,
             child: RepaintBoundary(
               child: CustomPaint(
-                size: const Size(92, 92),
-                painter: _OrbitCometPainter(color: orbitColor),
+                size: Size.square(orbitSize),
+                painter: _OrbitCometPainter(
+                  color: orbitColor,
+                  glowHead: widget.showCometGlow,
+                ),
               ),
             ),
             builder: (context, child) => Transform.rotate(
@@ -102,21 +113,23 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
             ),
           ),
           Container(
-            width: 70,
-            height: 70,
+            width: widget.avatarSize,
+            height: widget.avatarSize,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: theme.brightness == Brightness.dark
                   ? const Color(0xFF1A1D2E)
                   : Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: orbitColor.withValues(alpha: 0.3),
-                  blurRadius: 15,
-                  spreadRadius: 2,
-                ),
-              ],
+              boxShadow: widget.showGlow
+                  ? [
+                      BoxShadow(
+                        color: orbitColor.withValues(alpha: 0.3),
+                        blurRadius: 15,
+                        spreadRadius: 2,
+                      ),
+                    ]
+                  : const [],
             ),
             child: widget.localFile != null
                 ? Image.file(
@@ -127,7 +140,7 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
                 : UserAvatar(
                     name: widget.displayName,
                     photoUrl: _resolvedPhotoSource(),
-                    radius: 35,
+                    radius: widget.avatarSize / 2,
                   ),
           ),
         ],
@@ -154,7 +167,8 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
 // ── Custom Painter for the Comet Orbit ───────────────────────────────────────
 class _OrbitCometPainter extends CustomPainter {
   final Color color;
-  _OrbitCometPainter({required this.color});
+  final bool glowHead;
+  _OrbitCometPainter({required this.color, required this.glowHead});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -185,8 +199,10 @@ class _OrbitCometPainter extends CustomPainter {
     // 3. Draw the Satellite Head (Glowing Dot)
     final headPaint = Paint()
       ..color = color
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 4);
+      ..style = PaintingStyle.fill;
+    if (glowHead) {
+      headPaint.maskFilter = const MaskFilter.blur(BlurStyle.solid, 4);
+    }
 
     // Position at the end of the arc
     final headOffset = Offset(
@@ -199,5 +215,5 @@ class _OrbitCometPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OrbitCometPainter oldDelegate) =>
-      oldDelegate.color != color;
+      oldDelegate.color != color || oldDelegate.glowHead != glowHead;
 }
