@@ -108,6 +108,7 @@ function registerDiscoverGlobalChatHandlers(options) {
           author: message.author,
           text: message.text,
           createdAt: Number(message.createdAt) || 0,
+          ...(Number(message.editedAt) > 0 ? { editedAt: Number(message.editedAt) } : {}),
         })),
       });
       await emitPresence(room);
