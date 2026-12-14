@@ -187,6 +187,116 @@ function registerDiscoverGlobalChatHandlers(options) {
     }
   });
 
+  socket.on("discover_global_edit", async (payload = {}, callback) => {
+    const userKey = currentUserKey();
+    const user = getUser(userKey);
+    const room = normalizeRoom(payload?.room);
+    const messageId = String(payload?.id || "").trim().slice(0, 128);
+    const text = String(payload?.text || "").replace(/\u0000/g, "").trim();
+    if (!userKey || user?.isRegistered !== true || user?.isSuspended === true) {
+      return respond(callback, { ok: false, message: "Sign in again before editing a message." });
+    }
+    if (!room || !messageId || !socket.data.discoverRooms.has(room)) {
+      return respond(callback, { ok: false, message: "Join the room before editing this message." });
+    }
+    if (!text || text.length > 500) {
+      return respond(callback, { ok: false, message: "Messages must be between 1 and 500 characters." });
+    }
+    if (!allowSocketAction(socket, "discover_global_edit", 10, 10_000)) {
+      return respond(callback, { ok: false, message: "Please wait before editing another message." });
+    }
+
+    const editedAt = Date.now();
+    try {
+      const collection = getMessagesCollection();
+      let updated = false;
+      if (collection) {
+        const result = await collection.updateOne(
+          { _id: messageId, room, authorKey: userKey },
+          { $set: { text, editedAt } },
+        );
+        updated = Number(result?.matchedCount || result?.modifiedCount || 0) > 0;
+      } else {
+        const messages = memoryMessages.get(room) || [];
+        const index = messages.findIndex(
+          (message) => String(message._id || message.id) === messageId &&
+            String(message.authorKey || "").toLowerCase() === userKey,
+        );
+        if (index >= 0) {
+          messages[index] = { ...messages[index], text, editedAt };
+          memoryMessages.set(room, messages);
+          updated = true;
+        }
+      }
+      if (!updated) {
+        return respond(callback, { ok: false, message: "This message is no longer available to edit." });
+      }
+
+      const updatedPayload = { id: messageId, room, text, editedAt };
+      const recipients = await io.in(socketRoom(room)).fetchSockets();
+      for (const recipient of recipients) {
+        const recipientKey = String(recipient.data.userKey || "").toLowerCase();
+        if (!recipientKey || usersAreBlocked(userKey, recipientKey) || usersAreBlocked(recipientKey, userKey)) continue;
+        recipient.emit("discover_global_message_updated", updatedPayload);
+      }
+      return respond(callback, { ok: true, message: updatedPayload });
+    } catch (error) {
+      console.warn("[NovynDiscover] Message edit failed:", error?.message || error);
+      return respond(callback, { ok: false, message: "Your message could not be edited." });
+    }
+  });
+
+  socket.on("discover_global_delete", async (payload = {}, callback) => {
+    const userKey = currentUserKey();
+    const user = getUser(userKey);
+    const room = normalizeRoom(payload?.room);
+    const messageId = String(payload?.id || "").trim().slice(0, 128);
+    if (!userKey || user?.isRegistered !== true || user?.isSuspended === true) {
+      return respond(callback, { ok: false, message: "Sign in again before deleting a message." });
+    }
+    if (!room || !messageId || !socket.data.discoverRooms.has(room)) {
+      return respond(callback, { ok: false, message: "Join the room before deleting this message." });
+    }
+    if (!allowSocketAction(socket, "discover_global_delete", 10, 10_000)) {
+      return respond(callback, { ok: false, message: "Please wait before deleting another message." });
+    }
+
+    try {
+      const collection = getMessagesCollection();
+      let deleted = false;
+      if (collection) {
+        const result = await collection.deleteOne({ _id: messageId, room, authorKey: userKey });
+        deleted = Number(result?.deletedCount || 0) > 0;
+      } else {
+        const messages = memoryMessages.get(room) || [];
+        const index = messages.findIndex(
+          (message) => String(message._id || message.id) === messageId &&
+            String(message.authorKey || "").toLowerCase() === userKey,
+        );
+        if (index >= 0) {
+          messages.splice(index, 1);
+          memoryMessages.set(room, messages);
+          deleted = true;
+        }
+      }
+      if (!deleted) {
+        return respond(callback, { ok: false, message: "This message is no longer available to delete." });
+      }
+
+      const deletedPayload = { id: messageId, room, deletedBy: userKey };
+      const recipients = await io.in(socketRoom(room)).fetchSockets();
+      for (const recipient of recipients) {
+        const recipientKey = String(recipient.data.userKey || "").toLowerCase();
+        if (!recipientKey || usersAreBlocked(userKey, recipientKey) || usersAreBlocked(recipientKey, userKey)) continue;
+        recipient.emit("discover_global_message_deleted", deletedPayload);
+      }
+      return respond(callback, { ok: true, message: deletedPayload });
+    } catch (error) {
+      console.warn("[NovynDiscover] Message delete failed:", error?.message || error);
+      return respond(callback, { ok: false, message: "Your message could not be deleted." });
+    }
+  });
+
   socket.on("disconnecting", () => {
     const rooms = Array.from(socket.data.discoverRooms || []);
     socket.data.discoverRooms.clear();
