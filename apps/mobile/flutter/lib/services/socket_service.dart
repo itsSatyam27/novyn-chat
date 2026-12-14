@@ -1172,6 +1172,10 @@ class SocketService extends ChangeNotifier {
         _publishDiscoverGlobalEvent('history', data));
     _socket!.on('discover_global_message', (data) =>
         _publishDiscoverGlobalEvent('message', data));
+    _socket!.on('discover_global_message_updated', (data) =>
+        _publishDiscoverGlobalEvent('message_updated', data));
+    _socket!.on('discover_global_message_deleted', (data) =>
+        _publishDiscoverGlobalEvent('message_deleted', data));
     _socket!.on('discover_global_presence', (data) =>
         _publishDiscoverGlobalEvent('presence', data));
     _socket!.on('register_success', (data) {
@@ -4850,6 +4854,51 @@ class SocketService extends ChangeNotifier {
     return completer.future.timeout(
       const Duration(seconds: 8),
       onTimeout: () => <String, dynamic>{'ok': false, 'message': 'Sending the message timed out.'},
+    );
+  }
+
+  Future<Map<String, dynamic>> editDiscoverRoomMessage(
+    String room,
+    String id,
+    String text,
+  ) async {
+    _requireConnection();
+    final completer = Completer<Map<String, dynamic>>();
+    _socket!.emitWithAck(
+      'discover_global_edit',
+      {'room': room, 'id': id, 'text': text},
+      ack: (dynamic data) {
+        if (completer.isCompleted) return;
+        completer.complete(data is Map
+            ? Map<String, dynamic>.from(data)
+            : <String, dynamic>{'ok': false, 'message': 'The edit was not confirmed.'});
+      },
+    );
+    return completer.future.timeout(
+      const Duration(seconds: 8),
+      onTimeout: () => <String, dynamic>{'ok': false, 'message': 'Editing the message timed out.'},
+    );
+  }
+
+  Future<Map<String, dynamic>> deleteDiscoverRoomMessage(
+    String room,
+    String id,
+  ) async {
+    _requireConnection();
+    final completer = Completer<Map<String, dynamic>>();
+    _socket!.emitWithAck(
+      'discover_global_delete',
+      {'room': room, 'id': id},
+      ack: (dynamic data) {
+        if (completer.isCompleted) return;
+        completer.complete(data is Map
+            ? Map<String, dynamic>.from(data)
+            : <String, dynamic>{'ok': false, 'message': 'The deletion was not confirmed.'});
+      },
+    );
+    return completer.future.timeout(
+      const Duration(seconds: 8),
+      onTimeout: () => <String, dynamic>{'ok': false, 'message': 'Deleting the message timed out.'},
     );
   }
 

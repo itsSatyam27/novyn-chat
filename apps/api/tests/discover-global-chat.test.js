@@ -7,7 +7,7 @@ const {
   registerDiscoverGlobalChatHandlers,
 } = require("../server/realtime/discover-global-chat");
 
-function createHarness({ messages = [], communityMembers = ["satyam"] } = {}) {
+function createHarness({ messages = [], communityMembers = ["satyam"], allowSocketAction = () => true } = {}) {
   const handlers = new Map();
   const socketEvents = [];
   const broadcasts = [];
@@ -46,6 +46,26 @@ function createHarness({ messages = [], communityMembers = ["satyam"] } = {}) {
     },
     async insertOne(message) {
       messages.push(message);
+    },
+    async updateOne(query, update) {
+      const index = messages.findIndex((message) =>
+        message._id === query._id &&
+        message.room === query.room &&
+        message.authorKey === query.authorKey
+      );
+      if (index < 0) return { matchedCount: 0, modifiedCount: 0 };
+      messages[index] = { ...messages[index], ...update.$set };
+      return { matchedCount: 1, modifiedCount: 1 };
+    },
+    async deleteOne(query) {
+      const index = messages.findIndex((message) =>
+        message._id === query._id &&
+        message.room === query.room &&
+        message.authorKey === query.authorKey
+      );
+      if (index < 0) return { deletedCount: 0 };
+      messages.splice(index, 1);
+      return { deletedCount: 1 };
     },
   };
 
@@ -90,7 +110,7 @@ function createHarness({ messages = [], communityMembers = ["satyam"] } = {}) {
     }),
     getUser: () => user,
     usersAreBlocked: () => false,
-    allowSocketAction: () => true,
+    allowSocketAction,
   });
 
   return {
@@ -171,4 +191,130 @@ test("topic rooms keep their existing retention behavior", async () => {
   assert.equal(sent.ok, true);
   const saved = harness.messages.find((message) => message._id === sent.message.id);
   assert.equal(saved.expiresAt, undefined);
+});
+
+
+test("owners can edit their own topic-room messages without an edit deadline", async () => {
+  const oldMessage = {
+    _id: "old-topic-message",
+    room: "gaming",
+    authorKey: "satyam",
+    author: { username: "satyam", displayName: "Satyam" },
+    text: "Old game message",
+    createdAt: Date.now() - 45 * 24 * 60 * 60 * 1000,
+  };
+  const harness = createHarness({ messages: [oldMessage] });
+  const joined = await harness.request("discover_global_join", { room: "gaming" });
+  assert.equal(joined.ok, true);
+
+  const edited = await harness.request("discover_global_edit", {
+    room: "gaming",
+    id: "old-topic-message",
+    text: "Updated game message",
+  });
+  assert.equal(edited.ok, true);
+  assert.equal(harness.messages[0].text, "Updated game message");
+  assert.ok(harness.messages[0].editedAt > oldMessage.createdAt);
+  assert.equal(
+    harness.socketEvents.some((event) =>
+      event.event === "discover_global_message_updated" &&
+      event.payload.id === "old-topic-message"
+    ),
+    true,
+  );
+});
+
+test("users cannot edit or delete another person's room messages", async () => {
+  const otherMessage = {
+    _id: "friend-message",
+    room: "tech",
+    authorKey: "friend",
+    author: { username: "friend", displayName: "Friend" },
+    text: "Original text",
+    createdAt: Date.now(),
+  };
+  const harness = createHarness({ messages: [otherMessage] });
+  const joined = await harness.request("discover_global_join", { room: "tech" });
+  assert.equal(joined.ok, true);
+
+  const edited = await harness.request("discover_global_edit", {
+    room: "tech",
+    id: "friend-message",
+    text: "Not my message",
+  });
+  assert.equal(edited.ok, false);
+  assert.equal(harness.messages[0].text, "Original text");
+
+  const deleted = await harness.request("discover_global_delete", {
+    room: "tech",
+    id: "friend-message",
+  });
+  assert.equal(deleted.ok, false);
+  assert.equal(harness.messages.length, 1);
+});
+
+test("owners can delete their own room messages", async () => {
+  const ownMessage = {
+    _id: "my-message-to-delete",
+    room: "global",
+    authorKey: "satyam",
+    author: { username: "satyam" },
+    text: "Please remove this",
+    createdAt: Date.now(),
+  };
+  const harness = createHarness({ messages: [ownMessage] });
+  const joined = await harness.request("discover_global_join", { room: "global" });
+  assert.equal(joined.ok, true);
+
+  const deleted = await harness.request("discover_global_delete", {
+    room: "global",
+    id: "my-message-to-delete",
+  });
+  assert.equal(deleted.ok, true);
+  assert.equal(harness.messages.length, 0);
+  assert.equal(
+    harness.socketEvents.some((event) =>
+      event.event === "discover_global_message_deleted" &&
+      event.payload.id === "my-message-to-delete"
+    ),
+    true,
+  );
+});
+
+test("Discover room message length is limited to 150 characters on the server", async () => {
+  const harness = createHarness();
+  const joined = await harness.request("discover_global_join", { room: "tech" });
+  assert.equal(joined.ok, true);
+
+  const sent = await harness.request("discover_global_send", {
+    room: "tech",
+    text: "x".repeat(151),
+  });
+  assert.equal(sent.ok, false);
+  assert.match(sent.message, /1 and 150 characters/);
+});
+
+
+test("Discover room sending is throttled to one message per 10 seconds", async () => {
+  const limiterCalls = [];
+  const harness = createHarness({
+    allowSocketAction: (_socket, action, maxActions, windowMs) => {
+      limiterCalls.push({ action, maxActions, windowMs });
+      return action !== "discover_global_send";
+    },
+  });
+  const joined = await harness.request("discover_global_join", { room: "global" });
+  assert.equal(joined.ok, true);
+
+  const sent = await harness.request("discover_global_send", {
+    room: "global",
+    text: "Please slow down",
+  });
+  assert.equal(sent.ok, false);
+  assert.match(sent.message, /Slow down/);
+  assert.deepEqual(
+    limiterCalls.find((call) => call.action === "discover_global_send"),
+    { action: "discover_global_send", maxActions: 1, windowMs: 10_000 },
+  );
+  assert.equal(harness.messages.length, 0);
 });
