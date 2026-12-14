@@ -1465,17 +1465,13 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
 
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Blend the Android status bar into the same pastel surface as the app.
-    final statusBarBackground = Color.lerp(
-      Colors.white,
-      Theme.of(context).colorScheme.primary,
-      0.10,
-    )!;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
           .copyWith(
-        statusBarColor: statusBarBackground,
+        // Let the Chats wallpaper paint behind the status bar. Disable
+        // Android's automatic contrast scrim so it stays visually seamless.
+        statusBarColor: Colors.transparent,
+        systemStatusBarContrastEnforced: false,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
       ),
@@ -2779,31 +2775,17 @@ class _ChatsAmbientPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Large, softly blurred accent circles echo the reference wallpaper while
-    // staying behind the chat list and adapting to the active app accent.
+    // Crisp, low-opacity accent shapes keep the wallpaper decorative
+    // without applying any blur or soft-focus filter.
     void drawBubble({
       required Offset center,
       required double radius,
       required Color color,
       required double opacity,
     }) {
-      final rect = Rect.fromCircle(center: center, radius: radius);
       final paint = Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-.24, -.28),
-          radius: 1,
-          colors: [
-            color.withValues(alpha: opacity),
-            color.withValues(alpha: opacity * .78),
-            color.withValues(alpha: opacity * .35),
-            color.withValues(alpha: 0),
-          ],
-          stops: const [0, .56, .84, 1],
-        ).createShader(rect)
-        ..maskFilter = MaskFilter.blur(
-          BlurStyle.normal,
-          radius * (isDark ? .045 : .055),
-        );
+        ..color = color.withValues(alpha: opacity * .32)
+        ..style = PaintingStyle.fill;
       canvas.drawCircle(center, radius, paint);
     }
 
