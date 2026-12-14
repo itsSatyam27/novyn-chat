@@ -578,7 +578,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               children: [
                 if (isGlobal)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 15, 20, 13),
+                    padding: const EdgeInsets.fromLTRB(17, 12, 18, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -600,7 +600,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                               child: Text(
                                 title,
                                 style: theme.textTheme.headlineMedium?.copyWith(
-                                  fontSize: 32,
+                                  fontSize: 31,
                                   height: 1.05,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: -1.1,
@@ -609,13 +609,13 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 11),
+                        const SizedBox(height: 7),
                         Text(
                           'Public rooms, open to everyone. Messages disappear after 24 hours.',
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: scheme.onSurfaceVariant,
-                            fontSize: 16.5,
-                            height: 1.35,
+                            fontSize: 16,
+                            height: 1.32,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1635,15 +1635,15 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           onTap: () => _openRoom(room),
           borderRadius: BorderRadius.circular(25),
           child: SizedBox(
-            height: 170,
+            height: 160,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 56,
-                    height: 56,
+                    width: 52,
+                    height: 52,
                     decoration: BoxDecoration(
                       color: scheme.primary.withValues(alpha: .13),
                       borderRadius: BorderRadius.circular(18),
@@ -1659,8 +1659,8 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: scheme.onSurface,
                       fontWeight: FontWeight.w900,
-                      fontSize: 18,
-                      letterSpacing: -.45,
+                      fontSize: 17,
+                      letterSpacing: -.4,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1670,8 +1670,8 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
-                      fontSize: 14,
-                      height: 1.3,
+                      fontSize: 13.5,
+                      height: 1.28,
                     ),
                   ),
                 ],
@@ -1692,12 +1692,12 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 5, 18, 18),
+            padding: const EdgeInsets.fromLTRB(17, 3, 17, 15),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(30),
+                  borderRadius: BorderRadius.circular(28),
                   child: Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -1705,7 +1705,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         end: Alignment.bottomRight,
                         colors: [strongAccent, deepAccent],
                       ),
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(28),
                       boxShadow: [
                         BoxShadow(
                           color: deepAccent.withValues(alpha: .22),
@@ -1721,8 +1721,8 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                           right: -63,
                           child: IgnorePointer(
                             child: Container(
-                              width: 205,
-                              height: 205,
+                              width: 190,
+                              height: 190,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
@@ -1734,24 +1734,24 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 21),
+                          padding: const EdgeInsets.fromLTRB(18, 18, 18, 19),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
                                   Container(
-                                    width: 56,
-                                    height: 56,
+                                    width: 52,
+                                    height: 52,
                                     decoration: BoxDecoration(
                                       color: scheme.onPrimary.withValues(alpha: .18),
-                                      borderRadius: BorderRadius.circular(18),
+                                      borderRadius: BorderRadius.circular(16),
                                     ),
                                     alignment: Alignment.center,
                                     child: Icon(
                                       Icons.public_rounded,
                                       color: scheme.onPrimary,
-                                      size: 27,
+                                      size: 24,
                                     ),
                                   ),
                                   const SizedBox(width: 14),
@@ -1763,7 +1763,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                                           'Global Lounge',
                                           style: theme.textTheme.headlineSmall?.copyWith(
                                             color: scheme.onPrimary,
-                                            fontSize: 27,
+                                            fontSize: 25,
                                             height: 1.05,
                                             fontWeight: FontWeight.w900,
                                             letterSpacing: -.9,
@@ -1783,17 +1783,17 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 17),
+                              const SizedBox(height: 12),
                               Text(
                                 'Drop into the shared chat and meet people in real time.',
                                 style: theme.textTheme.bodyLarge?.copyWith(
                                   color: scheme.onPrimary,
-                                  fontSize: 16,
-                                  height: 1.35,
+                                  fontSize: 15.5,
+                                  height: 1.32,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 13),
                               FilledButton.icon(
                                 onPressed: () => _openRoom(_rooms.first),
                                 icon: const Icon(Icons.arrow_forward_rounded, size: 20),
@@ -1817,17 +1817,17 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 25),
+                const SizedBox(height: 21),
                 Text(
                   'Topic rooms',
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: scheme.onSurface,
-                    fontSize: 20,
+                    fontSize: 19,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -.45,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 9),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1836,13 +1836,13 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     _globalTopicCard(_rooms[2]),
                   ],
                 ),
-                const SizedBox(height: 13),
+                const SizedBox(height: 10),
                 CustomPaint(
                   painter: _DashedRoundedRectPainter(
                     color: scheme.primary.withValues(alpha: .55),
                   ),
                   child: SizedBox(
-                    height: 54,
+                    height: 51,
                     width: double.infinity,
                     child: Row(
                       children: [
@@ -1869,7 +1869,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 10, 22, 8),
+          padding: const EdgeInsets.fromLTRB(19, 9, 19, 7),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1880,8 +1880,8 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                   'Keep it kind. Spam, harassment and unsafe content can be reported.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
-                    fontSize: 14,
-                    height: 1.4,
+                    fontSize: 13.5,
+                    height: 1.38,
                   ),
                 ),
               ),
