@@ -638,7 +638,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: _joined
-                            ? 'Message ' + (isGlobal ? 'Global Lounge' : widget.title)
+                            ? 'Message ${isGlobal ? 'Global Lounge' : widget.title}'
                             : 'Joining room...',
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
