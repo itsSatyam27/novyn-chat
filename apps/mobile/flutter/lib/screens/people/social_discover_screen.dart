@@ -46,8 +46,7 @@ class SocialDiscoverScreen extends StatefulWidget {
   State<SocialDiscoverScreen> createState() => _SocialDiscoverScreenState();
 }
 
-class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
-    with SingleTickerProviderStateMixin {
+class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   static const _rooms = <_DiscoverRoomInfo>[
     _DiscoverRoomInfo(
       id: 'global',
@@ -82,7 +81,6 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
   late final DiscoverService _service = widget.service ?? DiscoverService();
   late final GlobalKey<NavigatorState> _discoverNavigatorKey =
       widget.navigatorKey ?? GlobalKey<NavigatorState>();
-  late final TabController _tabs = TabController(length: 3, vsync: this);
   final TextEditingController _searchController = TextEditingController();
 
   List<Map<String, dynamic>> _posts = <Map<String, dynamic>>[];
@@ -105,7 +103,6 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
 
   @override
   void dispose() {
-    _tabs.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -191,7 +188,9 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Your post is live.')),
       );
-      _tabs.animateTo(0);
+      if (_discoverNavigatorKey.currentState?.canPop() != true) {
+        _openFeedSection();
+      }
     } catch (error) {
       _showError(error);
     } finally {
@@ -1121,13 +1120,17 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                       children: [
                         IconButton(
                           tooltip: 'Search Discover',
-                          onPressed: () => setState(() {
-                            _searchExpanded = !_searchExpanded;
-                            if (!_searchExpanded) {
-                              _searchController.clear();
-                              _onSearchChanged('');
-                            }
-                          }),
+                          onPressed: () {
+                            final expand = !_searchExpanded;
+                            setState(() {
+                              _searchExpanded = expand;
+                              if (!expand) {
+                                _searchController.clear();
+                                _query = '';
+                              }
+                            });
+                            if (!expand) unawaited(_loadCommunities());
+                          },
                           icon: Icon(Icons.search_rounded, color: scheme.primary, size: 25),
                         ),
                         Container(
