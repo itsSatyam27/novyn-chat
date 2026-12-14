@@ -2625,8 +2625,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       );
     }
 
-    final friends = context.read<FriendService>().cachedFriends ??
-        const <UserModel>[];
+    final cachedFriends = context.read<FriendService>().cachedFriends;
+    final friends = cachedFriends == null || cachedFriends.isEmpty
+        ? context.read<SocketService>().contacts.friends
+        : cachedFriends;
     final suggestions = friends
         .where((friend) => friend.username.trim().isNotEmpty)
         .take(4)
