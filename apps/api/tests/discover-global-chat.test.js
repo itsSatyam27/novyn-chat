@@ -281,15 +281,15 @@ test("owners can delete their own room messages", async () => {
   );
 });
 
-test("Discover room message length is limited to 500 characters on the server", async () => {
+test("Discover room message length is limited to 150 characters on the server", async () => {
   const harness = createHarness();
   const joined = await harness.request("discover_global_join", { room: "tech" });
   assert.equal(joined.ok, true);
 
   const sent = await harness.request("discover_global_send", {
     room: "tech",
-    text: "x".repeat(501),
+    text: "x".repeat(151),
   });
   assert.equal(sent.ok, false);
-  assert.match(sent.message, /1 and 500 characters/);
+  assert.match(sent.message, /1 and 150 characters/);
 });
