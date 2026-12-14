@@ -935,20 +935,6 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     );
   }
 
-  Widget _topicIcon(IconData icon) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: 4),
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
-        alignment: Alignment.center,
-        child: Icon(icon, color: scheme.primary, size: 19),
-      ),
-    );
-  }
-
   Widget _buildGlobalLandingCard() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -998,7 +984,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'LIVE ROOMS',
+                          'WORLD CHAT',
                           style: TextStyle(
                             color: scheme.onSurface.withValues(alpha: .72),
                             fontSize: 12.5, fontWeight: FontWeight.w900,
