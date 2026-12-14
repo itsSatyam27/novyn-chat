@@ -658,9 +658,9 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
           ],
         );
       },
-    );
-      ],
         ),
+      ],
+    );
   }
 
   @override
