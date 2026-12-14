@@ -46,6 +46,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   double _horizontalDragDistance = 0;
   int? _discoverSwipePointer;
   double _discoverSwipeDistance = 0;
+  bool _discoverSubpageOpen = false;
   AuthService? _authService;
   String? _activeUsername;
   bool _redirectingForInvalidSession = false;
@@ -114,6 +115,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       SocialDiscoverScreen(
         navigatorKey: _discoverNavigatorKey,
         onOpenSettings: _openSettingsFromCurrentTab,
+        onDiscoverSubpageChanged: _handleDiscoverSubpageChanged,
       ),
       GamesScreen(onOpenSettings: _openSettingsFromCurrentTab),
       CallsScreen(onOpenSettings: _openSettingsFromCurrentTab),
@@ -436,6 +438,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  void _handleDiscoverSubpageChanged(bool isOpen) {
+    if (!mounted || _discoverSubpageOpen == isOpen) return;
+    setState(() => _discoverSubpageOpen = isOpen);
+  }
+
   void _setSelectedTab(int index) {
     if (index == _selectedIndex) return;
     setState(() {
@@ -490,13 +497,13 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   // GestureDetector sees a drag. Listener receives the pointer stream anyway,
   // so a horizontal swipe always changes the main dock destination.
   void _onDiscoverPointerDown(PointerDownEvent event) {
-    if (_selectedIndex != 1 || _discoverSwipePointer != null) return;
+    if (_selectedIndex != 1 || _discoverSubpageOpen || _discoverSwipePointer != null) return;
     _discoverSwipePointer = event.pointer;
     _discoverSwipeDistance = 0;
   }
 
   void _onDiscoverPointerMove(PointerMoveEvent event) {
-    if (_selectedIndex != 1 || event.pointer != _discoverSwipePointer) return;
+    if (_selectedIndex != 1 || _discoverSubpageOpen || event.pointer != _discoverSwipePointer) return;
     _discoverSwipeDistance += event.delta.dx;
   }
 
@@ -505,7 +512,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final distance = _discoverSwipeDistance;
     _discoverSwipePointer = null;
     _discoverSwipeDistance = 0;
-    if (_selectedIndex != 1 || distance.abs() < 60) return;
+    if (_selectedIndex != 1 || _discoverSubpageOpen || distance.abs() < 60) return;
     final nextIndex = (_selectedIndex + (distance < 0 ? 1 : -1))
         .clamp(0, _screens.length - 1);
     if (nextIndex != _selectedIndex) _setSelectedTab(nextIndex);
@@ -526,7 +533,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final keyboardVisible = rootViewInsets.bottom > 0;
     // Settings is a focused destination; keep its content unobstructed by the
     // floating dock. Restore the dock when navigating back to any main tab.
-    final dockHidden = keyboardVisible || _selectedIndex == 4;
+    final dockHidden = keyboardVisible ||
+        _selectedIndex == 4 ||
+        (_selectedIndex == 1 && _discoverSubpageOpen);
 
     return PopScope(
       // Let Android close the app only from the Chats tab. From every other
