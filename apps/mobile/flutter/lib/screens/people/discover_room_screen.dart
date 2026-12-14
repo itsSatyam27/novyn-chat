@@ -266,12 +266,31 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
   }
 
   Widget _buildEmptyRoomState(ThemeData theme, ColorScheme scheme) {
+    final isGamingRoom = widget.roomId == 'gaming';
+    final isTechRoom = widget.roomId == 'tech';
+    final title = isGamingRoom
+        ? 'No game talk yet'
+        : isTechRoom
+            ? 'No tech talk yet'
+            : "It's quiet in here";
+    final description = isGamingRoom
+        ? 'Start the conversation about what you are playing.'
+        : isTechRoom
+            ? 'Share what you are building or ask for help.'
+            : 'Be the first to say hello and get the room going.';
+    final suggestions = isGamingRoom
+        ? const ['Hello gamers', "Who's playing?", 'Anyone for a squad?']
+        : isTechRoom
+            ? const ['Hello devs', "What's new?", 'What are you building?']
+            : const ['Hello everyone', 'Anyone here?', 'Where are you from?'];
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final diameter = math.min(
           348.0,
           math.max(260.0, constraints.maxWidth * .88),
         ).toDouble();
+        final hasTopicIllustration = isGamingRoom || isTechRoom;
         return Center(
           child: SizedBox(
             width: diameter,
@@ -281,9 +300,20 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
               children: [
                 Positioned.fill(
                   child: CustomPaint(
-                    painter: _RoomOrbitPainter(accent: scheme.primary),
+                    painter: _RoomOrbitPainter(
+                      accent: scheme.primary,
+                      dashed: hasTopicIllustration,
+                    ),
                   ),
                 ),
+                if (hasTopicIllustration)
+                  IgnorePointer(
+                    child: Icon(
+                      widget.icon,
+                      size: diameter * .78,
+                      color: scheme.primary.withValues(alpha: .12),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: Column(
@@ -291,7 +321,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        "It's quiet in here",
+                        title,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           color: scheme.onSurface,
@@ -303,9 +333,9 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       ),
                       const SizedBox(height: 9),
                       ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: diameter * .78),
+                        constraints: BoxConstraints(maxWidth: diameter * .82),
                         child: Text(
-                          'Be the first to say hello and get the room going.',
+                          description,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: scheme.onSurfaceVariant,
@@ -321,9 +351,8 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                         spacing: 8,
                         runSpacing: 9,
                         children: [
-                          _suggestionButton('Hello everyone', theme, scheme),
-                          _suggestionButton('Anyone here?', theme, scheme),
-                          _suggestionButton('Where are you from?', theme, scheme),
+                          for (final suggestion in suggestions)
+                            _suggestionButton(suggestion, theme, scheme),
                         ],
                       ),
                     ],
@@ -921,9 +950,13 @@ class _RoomReportDialog extends StatelessWidget {
 }
 
 class _RoomOrbitPainter extends CustomPainter {
-  const _RoomOrbitPainter({required this.accent});
+  const _RoomOrbitPainter({
+    required this.accent,
+    this.dashed = false,
+  });
 
   final Color accent;
+  final bool dashed;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -932,25 +965,65 @@ class _RoomOrbitPainter extends CustomPainter {
     final outline = Paint()
       ..color = accent.withValues(alpha: .15)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8;
-    canvas.drawCircle(center, radius, outline);
+      ..strokeWidth = dashed ? 1.7 : 1.8;
 
-    final dots = Paint()..color = accent.withValues(alpha: .14);
-    const count = 190;
-    const goldenAngle = 2.399963229728653;
-    for (var index = 0; index < count; index++) {
-      final distance = math.sqrt((index + .5) / count) * radius * .91;
-      final angle = index * goldenAngle;
-      final point = Offset(
-        center.dx + math.cos(angle) * distance,
-        center.dy + math.sin(angle) * distance,
-      );
-      final dotRadius = 1.15 + (index % 4) * .28;
-      canvas.drawCircle(point, dotRadius, dots);
+    if (dashed) {
+      final circumference = 2 * math.pi * radius;
+      const dashLength = 5.0;
+      const gapLength = 8.0;
+      var distance = 0.0;
+      while (distance < circumference) {
+        final dashSweep = math.min(
+          dashLength / radius,
+          (circumference - distance) / radius,
+        );
+        canvas.drawArc(
+          Rect.fromCircle(center: center, radius: radius),
+          distance / radius,
+          dashSweep,
+          false,
+          outline..strokeCap = StrokeCap.round,
+        );
+        distance += dashLength + gapLength;
+      }
+
+      final accentDot = Paint()..color = accent.withValues(alpha: .14);
+      final markerPoints = [
+        Offset(center.dx - radius * .57, center.dy - radius * .45),
+        Offset(center.dx + radius * .68, center.dy - radius * .40),
+        Offset(center.dx - radius * .62, center.dy + radius * .58),
+        Offset(center.dx + radius * .62, center.dy + radius * .52),
+      ];
+      for (var index = 0; index < markerPoints.length; index++) {
+        canvas.drawCircle(markerPoints[index], index.isEven ? 4.0 : 3.2, accentDot);
+        canvas.drawCircle(
+          markerPoints[index],
+          index.isEven ? 4.0 : 3.2,
+          Paint()
+            ..color = accent.withValues(alpha: .12)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1,
+        );
+      }
+    } else {
+      canvas.drawCircle(center, radius, outline);
+      final dots = Paint()..color = accent.withValues(alpha: .14);
+      const count = 190;
+      const goldenAngle = 2.399963229728653;
+      for (var index = 0; index < count; index++) {
+        final distance = math.sqrt((index + .5) / count) * radius * .91;
+        final angle = index * goldenAngle;
+        final point = Offset(
+          center.dx + math.cos(angle) * distance,
+          center.dy + math.sin(angle) * distance,
+        );
+        final dotRadius = 1.15 + (index % 4) * .28;
+        canvas.drawCircle(point, dotRadius, dots);
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant _RoomOrbitPainter oldDelegate) =>
-      oldDelegate.accent != accent;
+      oldDelegate.accent != accent || oldDelegate.dashed != dashed;
 }
