@@ -753,7 +753,7 @@ class _GlobalChatBubble extends StatelessWidget {
           child: IntrinsicWidth(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (!isMine)
                   Padding(
