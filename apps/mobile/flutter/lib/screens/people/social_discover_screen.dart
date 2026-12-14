@@ -563,6 +563,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   void _openDiscoverSection(String title, Widget child) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isGlobal = title == 'Global';
     final background = _accentSurface(
       scheme.surface,
       scheme.primary,
@@ -575,28 +576,75 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           body: SafeArea(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 7, 18, 8),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Back to Discover',
-                        onPressed: () => Navigator.of(pageContext).maybePop(),
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.5,
+                if (isGlobal)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 15, 20, 13),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            IconButton(
+                              tooltip: 'Back to Discover',
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 40,
+                                minHeight: 42,
+                              ),
+                              onPressed: () =>
+                                  Navigator.of(pageContext).maybePop(),
+                              icon: const Icon(Icons.arrow_back_rounded, size: 27),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                title,
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontSize: 32,
+                                  height: 1.05,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -1.1,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 11),
+                        Text(
+                          'Public rooms, open to everyone. Messages disappear after 24 hours.',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 16.5,
+                            height: 1.35,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 7, 18, 8),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Back to Discover',
+                          onPressed: () => Navigator.of(pageContext).maybePop(),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontSize: 23,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 Expanded(child: child),
               ],
             ),
@@ -642,32 +690,31 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
 
   Widget _heroAction(IconData icon, String label, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Material(
-        color: scheme.onPrimary.withValues(alpha: .16),
-        shape: StadiumBorder(
-          side: BorderSide(color: scheme.onPrimary.withValues(alpha: .34)),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const StadiumBorder(),
+    return Material(
+      color: scheme.onPrimary.withValues(alpha: .16),
+      shape: StadiumBorder(
+        side: BorderSide(color: scheme.onPrimary.withValues(alpha: .34)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           child: SizedBox(
             height: 42,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(icon, color: scheme.onPrimary, size: 21),
                 const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: scheme.onPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.onPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
@@ -795,8 +842,6 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                   Row(
                     children: [
                       _heroAction(Icons.edit_rounded, 'Share update', _showCreatePost),
-                      const SizedBox(width: 10),
-                      _heroAction(Icons.person_search_rounded, 'Find people', _openPeopleFinder),
                     ],
                   ),
                 ],
@@ -1579,122 +1624,319 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     );
   }
 
-  Widget _buildGlobalTab() {
+  Widget _globalTopicCard(_DiscoverRoomInfo room) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            color: Color.alphaBlend(
-              scheme.primary.withValues(alpha: .12),
-              scheme.surface,
-            ),
-            borderRadius: BorderRadius.circular(25),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+    return Expanded(
+      child: Material(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(25),
+        child: InkWell(
+          onTap: () => _openRoom(room),
+          borderRadius: BorderRadius.circular(25),
+          child: SizedBox(
+            height: 170,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.public_rounded, color: scheme.primary, size: 24),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Live around Novyn',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 17,
-                      ),
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: .13),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(room.icon, color: scheme.primary, size: 25),
+                  ),
+                  const Spacer(),
+                  Text(
+                    room.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                      letterSpacing: -.45,
                     ),
                   ),
+                  const SizedBox(height: 3),
                   Text(
-                    'PUBLIC ROOMS',
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    room.subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: .55,
-                      fontSize: 10.5,
+                      fontSize: 14,
+                      height: 1.3,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Drop into a public room and join the conversation in real time.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 13,
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Global Lounge messages disappear after 24 hours.',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 10.5,
-                ),
-              ),
-              const SizedBox(height: 15),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => _openRoom(_rooms.first),
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                  label: const Text('Open Global Chat'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(44),
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGlobalTab() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final strongAccent = _accentShade(scheme.primary, -.12);
+    final deepAccent = _accentShade(scheme.primary, -.27);
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 5, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(30),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [strongAccent, deepAccent],
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: deepAccent.withValues(alpha: .22),
+                          blurRadius: 20,
+                          offset: const Offset(0, 9),
+                        ),
+                      ],
                     ),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          top: -82,
+                          right: -63,
+                          child: IgnorePointer(
+                            child: Container(
+                              width: 205,
+                              height: 205,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: scheme.onPrimary.withValues(alpha: .13),
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 21),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      color: scheme.onPrimary.withValues(alpha: .18),
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      Icons.public_rounded,
+                                      color: scheme.onPrimary,
+                                      size: 27,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Global Lounge',
+                                          style: theme.textTheme.headlineSmall?.copyWith(
+                                            color: scheme.onPrimary,
+                                            fontSize: 27,
+                                            height: 1.05,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: -.9,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Open to everyone on Novyn',
+                                          style: theme.textTheme.bodyMedium?.copyWith(
+                                            color: scheme.onPrimary.withValues(alpha: .96),
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 17),
+                              Text(
+                                'Drop into the shared chat and meet people in real time.',
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  color: scheme.onPrimary,
+                                  fontSize: 16,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              FilledButton.icon(
+                                onPressed: () => _openRoom(_rooms.first),
+                                icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                                label: const Text('Open Global Chat'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: scheme.surface,
+                                  foregroundColor: deepAccent,
+                                  minimumSize: const Size(0, 44),
+                                  padding: const EdgeInsets.symmetric(horizontal: 23),
+                                  shape: const StadiumBorder(),
+                                  textStyle: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 25),
+                Text(
+                  'Topic rooms',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: scheme.onSurface,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -.45,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _globalTopicCard(_rooms[1]),
+                    const SizedBox(width: 12),
+                    _globalTopicCard(_rooms[2]),
+                  ],
+                ),
+                const SizedBox(height: 13),
+                CustomPaint(
+                  painter: _DashedRoundedRectPainter(
+                    color: scheme.primary.withValues(alpha: .55),
+                  ),
+                  child: SizedBox(
+                    height: 54,
+                    width: double.infinity,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 20),
+                        Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 21),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: Text(
+                            'More rooms are on the way',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 10, 22, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.shield_outlined, color: scheme.onSurfaceVariant, size: 21),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  'Keep it kind. Spam, harassment and unsafe content can be reported.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 14,
+                    height: 1.4,
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        Text(
-          'Topic rooms',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            fontSize: 17,
-          ),
-        ),
-        const SizedBox(height: 11),
-        ..._rooms.skip(1).map(
-          (room) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _DiscoverRoomCard(room: room, onTap: () => _openRoom(room)),
-          ),
-        ),
-        const SizedBox(height: 5),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.shield_outlined, color: scheme.onSurfaceVariant, size: 19),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                'Keep it kind. Spam, harassment and unsafe content can be reported.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 12.5,
-                  height: 1.4,
-                ),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
 
+}
+
+class _DashedRoundedRectPainter extends CustomPainter {
+  const _DashedRoundedRectPainter({
+    required this.color,
+    this.strokeWidth = 1.5,
+    this.dashLength = 7,
+    this.gapLength = 5,
+    this.radius = const Radius.circular(22),
+  });
+
+  final Color color;
+  final double strokeWidth;
+  final double dashLength;
+  final double gapLength;
+  final Radius radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect.deflate(strokeWidth / 2), radius));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final end = (distance + dashLength).clamp(0.0, metric.length).toDouble();
+        canvas.drawPath(metric.extractPath(distance, end), paint);
+        distance += dashLength + gapLength;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRoundedRectPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.dashLength != dashLength ||
+      oldDelegate.gapLength != gapLength ||
+      oldDelegate.radius != radius;
 }
 
 class _DiscoverRoomInfo {
