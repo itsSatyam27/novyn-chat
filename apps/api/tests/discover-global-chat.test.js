@@ -7,7 +7,7 @@ const {
   registerDiscoverGlobalChatHandlers,
 } = require("../server/realtime/discover-global-chat");
 
-function createHarness({ messages = [], communityMembers = ["satyam"] } = {}) {
+function createHarness({ messages = [], communityMembers = ["satyam"], allowSocketAction = () => true } = {}) {
   const handlers = new Map();
   const socketEvents = [];
   const broadcasts = [];
@@ -110,7 +110,7 @@ function createHarness({ messages = [], communityMembers = ["satyam"] } = {}) {
     }),
     getUser: () => user,
     usersAreBlocked: () => false,
-    allowSocketAction: () => true,
+    allowSocketAction,
   });
 
   return {
@@ -292,4 +292,29 @@ test("Discover room message length is limited to 150 characters on the server", 
   });
   assert.equal(sent.ok, false);
   assert.match(sent.message, /1 and 150 characters/);
+});
+
+
+test("Discover room sending is throttled to one message per 10 seconds", async () => {
+  const limiterCalls = [];
+  const harness = createHarness({
+    allowSocketAction: (_socket, action, maxActions, windowMs) => {
+      limiterCalls.push({ action, maxActions, windowMs });
+      return action !== "discover_global_send";
+    },
+  });
+  const joined = await harness.request("discover_global_join", { room: "global" });
+  assert.equal(joined.ok, true);
+
+  const sent = await harness.request("discover_global_send", {
+    room: "global",
+    text: "Please slow down",
+  });
+  assert.equal(sent.ok, false);
+  assert.match(sent.message, /Slow down/);
+  assert.deepEqual(
+    limiterCalls.find((call) => call.action === "discover_global_send"),
+    { action: "discover_global_send", maxActions: 1, windowMs: 10_000 },
+  );
+  assert.equal(harness.messages.length, 0);
 });
