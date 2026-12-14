@@ -1025,7 +1025,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               ),
               const SizedBox(height: 17),
               Text(
-                'Public rooms. Messages disappear after 24 hours.',
+                'One shared world chat. Messages disappear after 24 hours.',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: scheme.onSurface, height: 1.35,
                   fontSize: 15.5, fontWeight: FontWeight.w500,
@@ -1037,7 +1037,8 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
                     decoration: ShapeDecoration(
-                      color: scheme.surface, shape: const StadiumBorder(),
+                      color: scheme.surface,
+                      shape: const StadiumBorder(),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1047,26 +1048,28 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         Text(
                           'LIVE',
                           style: TextStyle(
-                            color: scheme.primary, fontWeight: FontWeight.w900,
-                            letterSpacing: 1.1, fontSize: 13,
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.1,
+                            fontSize: 13,
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
-                  _topicIcon(Icons.sports_esports_rounded),
-                  _topicIcon(Icons.code_rounded),
-                  _topicIcon(Icons.forum_rounded),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      '3 topic rooms',
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurface, fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                      ),
+                  Icon(
+                    Icons.public_rounded,
+                    color: scheme.onSurface.withValues(alpha: .72),
+                    size: 21,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'World chat',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
                     ),
                   ),
                 ],
