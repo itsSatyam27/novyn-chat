@@ -1206,7 +1206,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       onRefresh: _loadPosts,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
         children: [
           Material(
             color: scheme.surface,
@@ -1368,7 +1368,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       onRefresh: _loadCommunities,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
         children: [
           Container(
             padding: const EdgeInsets.all(16),
@@ -1576,7 +1576,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
       children: [
         Container(
           padding: const EdgeInsets.all(17),
