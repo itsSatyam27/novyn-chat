@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
@@ -532,11 +533,17 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Navigator(
-      key: _discoverNavigatorKey,
-      onGenerateRoute: (_) => MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'discover-home'),
-        builder: _buildDiscoverHome,
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        textTheme: GoogleFonts.plusJakartaSansTextTheme(theme.textTheme),
+      ),
+      child: Navigator(
+        key: _discoverNavigatorKey,
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'discover-home'),
+          builder: _buildDiscoverHome,
+        ),
       ),
     );
   }
