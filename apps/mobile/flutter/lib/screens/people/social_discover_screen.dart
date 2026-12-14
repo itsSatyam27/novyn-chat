@@ -46,8 +46,7 @@ class SocialDiscoverScreen extends StatefulWidget {
   State<SocialDiscoverScreen> createState() => _SocialDiscoverScreenState();
 }
 
-class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
-    with SingleTickerProviderStateMixin {
+class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   static const _rooms = <_DiscoverRoomInfo>[
     _DiscoverRoomInfo(
       id: 'global',
@@ -82,7 +81,6 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
   late final DiscoverService _service = widget.service ?? DiscoverService();
   late final GlobalKey<NavigatorState> _discoverNavigatorKey =
       widget.navigatorKey ?? GlobalKey<NavigatorState>();
-  late final TabController _tabs = TabController(length: 3, vsync: this);
   final TextEditingController _searchController = TextEditingController();
 
   List<Map<String, dynamic>> _posts = <Map<String, dynamic>>[];
@@ -91,6 +89,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
   bool _communitiesLoading = true;
   bool _creatingPost = false;
   bool _creatingCommunity = false;
+  bool _searchExpanded = false;
   String? _postsError;
   String? _communitiesError;
   String _query = '';
@@ -104,7 +103,6 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
 
   @override
   void dispose() {
-    _tabs.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -190,7 +188,9 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Your post is live.')),
       );
-      _tabs.animateTo(0);
+      if (_discoverNavigatorKey.currentState?.canPop() != true) {
+        _openFeedSection();
+      }
     } catch (error) {
       _showError(error);
     } finally {
@@ -517,18 +517,579 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
     );
   }
 
+
+  Color _accentShade(Color color, double lightnessOffset) {
+    final hsl = HSLColor.fromColor(color);
+    return hsl
+        .withSaturation((hsl.saturation * 1.04).clamp(.25, 1.0).toDouble())
+        .withLightness((hsl.lightness + lightnessOffset).clamp(.08, .94).toDouble())
+        .toColor();
+  }
+
+  Color _accentSurface(Color surface, Color accent, double strength) =>
+      Color.alphaBlend(accent.withValues(alpha: strength), surface);
+
+  void _openDiscoverSection(String title, Widget child) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final background = _accentSurface(
+      scheme.surface, scheme.primary,
+      theme.brightness == Brightness.dark ? .045 : .065,
+    );
+    _discoverNavigatorKey.currentState?.push<void>(
+      MaterialPageRoute<void>(
+        builder: (pageContext) => Scaffold(
+          backgroundColor: background,
+          body: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 7, 18, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Back to Discover',
+                        onPressed: () => Navigator.of(pageContext).maybePop(),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                      ),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontSize: 23, fontWeight: FontWeight.w800,
+                            letterSpacing: -.5,
+                          ),
+                        ),
+                      ),
+                      if (widget.onOpenSettings != null)
+                        NovynHeaderAvatarAction(
+                          name: context.read<AuthService?>()?.user?.displayName ?? 'Settings',
+                          photoUrl: context.read<AuthService?>()?.user?.photoUrl ?? '',
+                          onTap: widget.onOpenSettings!,
+                        ),
+                    ],
+                  ),
+                ),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openFeedSection() {
+    final user = context.read<AuthService?>()?.user;
+    final displayName = user?.displayName.trim().isNotEmpty == true
+        ? user!.displayName.trim()
+        : (user?.username ?? 'there');
+    _openDiscoverSection('For You', _buildFeedTab(displayName, user));
+  }
+
+  void _openCommunitiesSection() =>
+      _openDiscoverSection('Communities', _buildCommunitiesTab());
+
+  void _openGlobalSection() =>
+      _openDiscoverSection('Global', _buildGlobalTab());
+
+  Widget _landingIcon(IconData icon, Color background, Color foreground) {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: foreground.withValues(alpha: .12),
+            blurRadius: 15,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, color: foreground, size: 28),
+    );
+  }
+
+  Widget _landingArrow({
+    required Color background,
+    required Color foreground,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: background,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(Icons.north_east_rounded, color: foreground, size: 27),
+        ),
+      ),
+    );
+  }
+
+  Widget _heroAction(IconData icon, String label, VoidCallback onTap) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Material(
+        color: scheme.onPrimary.withValues(alpha: .16),
+        shape: StadiumBorder(
+          side: BorderSide(color: scheme.onPrimary.withValues(alpha: .34)),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: SizedBox(
+            height: 46,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: scheme.onPrimary, size: 21),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildForYouLandingCard() {
+    final scheme = Theme.of(context).colorScheme;
+    final deepAccent = _accentShade(scheme.primary, -.19);
+    return InkWell(
+      onTap: _openFeedSection,
+      borderRadius: BorderRadius.circular(34),
+      child: Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [scheme.primary, deepAccent],
+        ),
+        borderRadius: BorderRadius.circular(34),
+        boxShadow: [
+          BoxShadow(
+            color: deepAccent.withValues(alpha: .24),
+            blurRadius: 22,
+            offset: const Offset(0, 13),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(34),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -38,
+              top: -82,
+              child: IgnorePointer(
+                child: Container(
+                  width: 300,
+                  height: 300,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: scheme.onPrimary.withValues(alpha: .13), width: 2,
+                    ),
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 220,
+                      height: 220,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: scheme.onPrimary.withValues(alpha: .13), width: 2,
+                        ),
+                      ),
+                      child: Center(
+                        child: Container(
+                          width: 130,
+                          height: 130,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: scheme.onPrimary.withValues(alpha: .13), width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _landingIcon(
+                        Icons.article_rounded,
+                        scheme.onPrimary.withValues(alpha: .19),
+                        scheme.onPrimary,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'FEED',
+                              style: TextStyle(
+                                color: scheme.onPrimary.withValues(alpha: .88),
+                                fontSize: 13, fontWeight: FontWeight.w900,
+                                letterSpacing: 2.1,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'For You',
+                              style: TextStyle(
+                                color: scheme.onPrimary, fontSize: 26,
+                                height: 1.08, fontWeight: FontWeight.w900,
+                                letterSpacing: -.9,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _landingArrow(
+                        background: scheme.onPrimary,
+                        foreground: scheme.primary,
+                        onTap: _openFeedSection,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Latest updates and people from the community.',
+                    style: TextStyle(
+                      color: scheme.onPrimary.withValues(alpha: .96),
+                      fontSize: 16, height: 1.35, fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _heroAction(Icons.edit_rounded, 'Share update', _showCreatePost),
+                      const SizedBox(width: 10),
+                      _heroAction(Icons.person_search_rounded, 'Find people', _openPeopleFinder),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+    );
+  }
+
+  Widget _communityAction(IconData icon, String label, VoidCallback onTap) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      shape: StadiumBorder(
+        side: BorderSide(color: scheme.primary.withValues(alpha: .42), width: 1.4),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: SizedBox(
+          height: 54,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: scheme.primary, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  color: scheme.onSurface, fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCommunitiesLandingCard() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final softAccent = _accentSurface(
+      scheme.surface, scheme.primary,
+      theme.brightness == Brightness.dark ? .20 : .10,
+    );
+    final joinedCount = _communities
+        .where((item) => item['isMember'] == true).length;
+    return InkWell(
+      onTap: _openCommunitiesSection,
+      borderRadius: BorderRadius.circular(34),
+      child: Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(34),
+        border: Border.all(color: scheme.primary.withValues(alpha: .13)),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: .07),
+            blurRadius: 20, offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -6,
+            top: -4,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: theme.brightness == Brightness.dark ? .11 : .09,
+                child: Icon(Icons.apps_rounded, size: 112, color: scheme.primary),
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _landingIcon(Icons.groups_rounded, scheme.primary, scheme.onPrimary),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'GROUPS · ' + joinedCount.toString() + ' JOINED',
+                          style: TextStyle(
+                            color: scheme.primary, fontSize: 12.5,
+                            fontWeight: FontWeight.w900, letterSpacing: 1.6,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Communities',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 25, height: 1.08,
+                            fontWeight: FontWeight.w900, letterSpacing: -.9,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _landingArrow(
+                    background: softAccent,
+                    foreground: scheme.primary,
+                    onTap: _openCommunitiesSection,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Join public spaces or create a private one.',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant, height: 1.35,
+                  fontSize: 15.5, fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _communityAction(
+                      Icons.key_rounded, 'Join code', _joinPrivateCommunity,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _communityAction(
+                      Icons.add_circle_outline_rounded, 'Create', _createCommunity,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+    );
+  }
+
+  Widget _buildGlobalLandingCard() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final globalSurface = _accentSurface(
+      scheme.surface, scheme.primary,
+      theme.brightness == Brightness.dark ? .30 : .31,
+    );
+    return InkWell(
+      onTap: _openGlobalSection,
+      borderRadius: BorderRadius.circular(34),
+      child: Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: globalSurface,
+        borderRadius: BorderRadius.circular(34),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: .13),
+            blurRadius: 20, offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -70,
+            bottom: -95,
+            child: IgnorePointer(
+              child: Container(
+                width: 230,
+                height: 230,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: scheme.primary.withValues(alpha: .12), width: 38,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _landingIcon(Icons.public_rounded, scheme.surface, scheme.primary),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'WORLD CHAT',
+                          style: TextStyle(
+                            color: scheme.onSurface.withValues(alpha: .72),
+                            fontSize: 12.5, fontWeight: FontWeight.w900,
+                            letterSpacing: 1.8,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Global',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 28, height: 1.08,
+                            fontWeight: FontWeight.w900, letterSpacing: -.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _landingArrow(
+                    background: scheme.primary,
+                    foreground: scheme.onPrimary,
+                    onTap: _openGlobalSection,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 17),
+              Text(
+                'One shared world chat. Messages disappear after 24 hours.',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurface, height: 1.35,
+                  fontSize: 15.5, fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                    decoration: ShapeDecoration(
+                      color: scheme.surface,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.circle, size: 9, color: scheme.primary),
+                        const SizedBox(width: 8),
+                        Text(
+                          'LIVE',
+                          style: TextStyle(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.1,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Icon(
+                    Icons.public_rounded,
+                    color: scheme.onSurface.withValues(alpha: .72),
+                    size: 21,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'World chat',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+    );
+  }
+
   Widget _buildDiscoverHome(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final user = context.watch<AuthService?>()?.user;
-    final name = user?.displayName.trim().isNotEmpty == true
-        ? user!.displayName.trim()
-        : (user?.username ?? 'there');
-    final pageBackground = Color.alphaBlend(
-      scheme.primary.withValues(
-        alpha: theme.brightness == Brightness.light ? .075 : .025,
-      ),
-      theme.scaffoldBackgroundColor,
+    final pageBackground = _accentSurface(
+      scheme.surface, scheme.primary,
+      theme.brightness == Brightness.dark ? .045 : .075,
+    );
+    final searchSurface = _accentSurface(
+      scheme.surface, scheme.primary,
+      theme.brightness == Brightness.dark ? .16 : .11,
     );
 
     return Scaffold(
@@ -537,45 +1098,54 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 15),
               child: Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Text(
+                      'Discover',
+                      style: theme.textTheme.headlineLarge?.copyWith(
+                        fontSize: 35, height: 1.05,
+                        fontWeight: FontWeight.w900, letterSpacing: -1.6,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: searchSurface, borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'Discover',
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1.15,
-                            height: 1.08,
-                            color: scheme.onSurface,
-                          ),
+                        IconButton(
+                          tooltip: 'Search Discover',
+                          onPressed: () {
+                            final expand = !_searchExpanded;
+                            setState(() {
+                              _searchExpanded = expand;
+                              if (!expand) {
+                                _searchController.clear();
+                                _query = '';
+                              }
+                            });
+                            if (!expand) unawaited(_loadCommunities());
+                          },
+                          icon: Icon(Icons.search_rounded, color: scheme.primary, size: 25),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Explore posts, communities and live conversations.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 12.5,
-                            height: 1.3,
+                        Container(
+                          width: 1, height: 25,
+                          color: scheme.primary.withValues(alpha: .25),
+                        ),
+                        IconButton(
+                          tooltip: 'Find people',
+                          onPressed: _openPeopleFinder,
+                          icon: Icon(
+                            Icons.person_search_rounded, color: scheme.primary, size: 24,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  Material(
-                    color: scheme.surface,
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      tooltip: 'Find people',
-                      onPressed: _openPeopleFinder,
-                      icon: const Icon(Icons.person_search_rounded, size: 23),
-                      color: scheme.primary,
-                      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                     ),
                   ),
                   if (widget.onOpenSettings != null) ...[
@@ -589,87 +1159,55 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen>
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-              child: Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: _onSearchChanged,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Search posts and communities',
-                    hintStyle: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      color: scheme.onSurfaceVariant,
-                      size: 22,
-                    ),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Clear search',
-                            onPressed: () {
-                              _searchController.clear();
-                              _onSearchChanged('');
-                            },
-                            icon: const Icon(Icons.close_rounded, size: 19),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: _searchExpanded
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 13),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: scheme.surface,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: scheme.primary.withValues(alpha: .24),
                           ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: TabBar(
-                  controller: _tabs,
-                  dividerColor: Colors.transparent,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicator: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  labelColor: scheme.onPrimary,
-                  unselectedLabelColor: scheme.onSurfaceVariant,
-                  labelStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  tabs: const [
-                    Tab(text: 'For You'),
-                    Tab(text: 'Communities'),
-                    Tab(text: 'Global'),
-                  ],
-                ),
-              ),
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          autofocus: true,
+                          onChanged: _onSearchChanged,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: 'Search posts and communities',
+                            prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
+                            suffixIcon: IconButton(
+                              tooltip: 'Close search',
+                              onPressed: () {
+                                _searchController.clear();
+                                _onSearchChanged('');
+                                setState(() => _searchExpanded = false);
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                        ),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
             ),
             Expanded(
-              child: TabBarView(
-                controller: _tabs,
+              child: ListView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(18, 2, 18, 120),
                 children: [
-                  _buildFeedTab(name, user),
-                  _buildCommunitiesTab(),
-                  _buildGlobalTab(),
+                  _buildForYouLandingCard(),
+                  const SizedBox(height: 14),
+                  _buildCommunitiesLandingCard(),
+                  const SizedBox(height: 16),
+                  _buildGlobalLandingCard(),
                 ],
               ),
             ),
