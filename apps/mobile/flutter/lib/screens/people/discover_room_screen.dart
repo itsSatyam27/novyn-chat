@@ -586,7 +586,33 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
   }
 
   Widget _buildRoomMessages(String username, ThemeData theme, ColorScheme scheme) {
-    return ListView.builder(
+    final isTopicRoom = widget.roomId == 'gaming' || widget.roomId == 'tech';
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _RoomOrbitPainter(
+              accent: scheme.primary,
+              dashed: isTopicRoom,
+            ),
+          ),
+        ),
+        if (isTopicRoom)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: LayoutBuilder(
+                builder: (context, constraints) => Center(
+                  child: Icon(
+                    widget.icon,
+                    size: math.min(320.0, constraints.maxWidth * .78),
+                    color: scheme.primary.withValues(alpha: .075),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       itemCount: _messages.length,
@@ -632,6 +658,8 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
           ],
         );
       },
+        ),
+      ],
     );
   }
 
