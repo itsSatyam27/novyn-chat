@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -206,12 +207,11 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
   }
 
   Future<void> _reportMessage(Map<String, dynamic> message) async {
-    final reason = await showModalBottomSheet<String>(
+    final reason = await showDialog<String>(
       context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => _RoomReportSheet(
-        onSelect: (value) => Navigator.pop(sheetContext, value),
+      barrierColor: Colors.black.withValues(alpha: .48),
+      builder: (dialogContext) => _RoomReportDialog(
+        onSelect: (value) => Navigator.pop(dialogContext, value),
       ),
     );
     if (reason == null || !mounted) return;
@@ -225,22 +225,214 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
     }
   }
 
+  Future<void> _sendSuggestedMessage(String value) async {
+    if (!_joined || _sending) return;
+    _messageController.text = value;
+    await _sendMessage();
+  }
+
+  String _dateLabel(int timestamp) {
+    if (timestamp <= 0) return 'Today';
+    final date = DateTime.fromMillisecondsSinceEpoch(timestamp).toLocal();
+    final now = DateTime.now();
+    if (DateUtils.isSameDay(date, now)) return 'Today';
+    if (DateUtils.isSameDay(date, now.subtract(const Duration(days: 1)))) {
+      return 'Yesterday';
+    }
+    return MaterialLocalizations.of(context).formatMediumDate(date);
+  }
+
+  Widget _buildDateDivider(String label, ThemeData theme, ColorScheme scheme) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 5, bottom: 17),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+          decoration: ShapeDecoration(
+            color: scheme.surface.withValues(alpha: .92),
+            shape: const StadiumBorder(),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyRoomState(ThemeData theme, ColorScheme scheme) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final diameter = math.min(
+          348.0,
+          math.max(260.0, constraints.maxWidth * .88),
+        ).toDouble();
+        return Center(
+          child: SizedBox(
+            width: diameter,
+            height: diameter,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _RoomOrbitPainter(accent: scheme.primary),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "It's quiet in here",
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: scheme.onSurface,
+                          fontSize: 25,
+                          height: 1.08,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -.8,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: diameter * .78),
+                        child: Text(
+                          'Be the first to say hello and get the room going.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 16,
+                            height: 1.35,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 9,
+                        children: [
+                          _suggestionButton('Hello everyone', theme, scheme),
+                          _suggestionButton('Anyone here?', theme, scheme),
+                          _suggestionButton('Where are you from?', theme, scheme),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _suggestionButton(
+    String label,
+    ThemeData theme,
+    ColorScheme scheme,
+  ) {
+    return OutlinedButton(
+      onPressed: _joined && !_sending
+          ? () => _sendSuggestedMessage(label)
+          : null,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
+        side: BorderSide(
+          color: scheme.primary.withValues(alpha: .42),
+          width: 1.4,
+        ),
+        minimumSize: const Size(0, 43),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: const StadiumBorder(),
+        textStyle: theme.textTheme.labelLarge?.copyWith(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      child: Text(label),
+    );
+  }
+
+  Widget _buildRoomMessages(String username, ThemeData theme, ColorScheme scheme) {
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      itemCount: _messages.length,
+      itemBuilder: (context, index) {
+        final message = _messages[index];
+        final author = message['author'] is Map
+            ? Map<String, dynamic>.from(message['author'])
+            : <String, dynamic>{};
+        final authorName = author['displayName']?.toString().trim().isNotEmpty == true
+            ? author['displayName'].toString()
+            : (author['username']?.toString() ?? 'Novyn user');
+        final authorKey = author['username']?.toString().toLowerCase() ?? '';
+        final createdAt = (message['createdAt'] as num?)?.toInt() ?? 0;
+        final currentDate = createdAt > 0
+            ? DateTime.fromMillisecondsSinceEpoch(createdAt).toLocal()
+            : DateTime.now();
+        final previousTimestamp = index > 0
+            ? ( _messages[index - 1]['createdAt'] as num?)?.toInt() ?? 0
+            : 0;
+        final previousDate = previousTimestamp > 0
+            ? DateTime.fromMillisecondsSinceEpoch(previousTimestamp).toLocal()
+            : currentDate;
+        final needsDateDivider = index == 0 ||
+            !DateUtils.isSameDay(currentDate, previousDate);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (needsDateDivider)
+              _buildDateDivider(_dateLabel(createdAt), theme, scheme),
+            _GlobalChatBubble(
+              name: authorName,
+              username: authorKey,
+              avatarId: author['avatarId']?.toString() ?? '',
+              text: message['text']?.toString() ?? '',
+              createdAt: createdAt,
+              isMine: authorKey == username,
+              onLongPress: () => _reportMessage(message),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final username = context.watch<AuthService?>()?.user?.username.toLowerCase() ?? '';
     final background = Color.alphaBlend(
-      scheme.primary.withValues(alpha: theme.brightness == Brightness.light ? .045 : .02),
+      scheme.primary.withValues(
+        alpha: theme.brightness == Brightness.light ? .045 : .02,
+      ),
       theme.scaffoldBackgroundColor,
     );
+    final isGlobal = widget.roomId == 'global';
+
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 18, 14),
+              padding: const EdgeInsets.fromLTRB(16, 12, 18, 15),
               child: Row(
                 children: [
                   Material(
@@ -250,54 +442,66 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       tooltip: 'Back',
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(Icons.arrow_back_rounded, size: 25),
-                      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 48,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Container(
-                    width: 56,
-                    height: 56,
+                    width: 52,
+                    height: 52,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: scheme.primary.withValues(alpha: .10),
-                      borderRadius: BorderRadius.circular(18),
+                      color: scheme.primary.withValues(alpha: .11),
+                      borderRadius: BorderRadius.circular(19),
                     ),
-                    child: Icon(widget.icon, color: scheme.primary, size: 29),
+                    child: Icon(widget.icon, color: scheme.primary, size: 27),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           widget.title,
                           maxLines: 1,
+                          softWrap: false,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleLarge?.copyWith(
+                            color: scheme.onSurface,
                             fontWeight: FontWeight.w900,
-                            fontSize: 22,
-                            letterSpacing: -.45,
+                            fontSize: 23,
+                            height: 1.08,
+                            letterSpacing: -.65,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Row(
                           children: [
                             Container(
                               width: 8,
                               height: 8,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF18A66A),
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
                                 shape: BoxShape.circle,
                               ),
                             ),
                             const SizedBox(width: 7),
-                            Text(
-                              _onlineCount == 1
-                                  ? '1 active here'
-                                  : '$_onlineCount active here',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                fontSize: 13,
+                            Flexible(
+                              child: Text(
+                                _onlineCount == 1
+                                    ? '1 active here'
+                                    : '$_onlineCount active here',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
@@ -311,28 +515,61 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
             Container(
               width: double.infinity,
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+              padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
               decoration: BoxDecoration(
-                color: Color.alphaBlend(
-                  scheme.primary.withValues(alpha: .085),
-                  scheme.surface,
+                color: scheme.surface.withValues(alpha: .82),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: scheme.primary.withValues(alpha: .19),
+                  width: 1,
                 ),
-                borderRadius: BorderRadius.circular(25),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline_rounded, color: scheme.primary, size: 23),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: .11),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      Icons.schedule_rounded,
+                      color: scheme.primary,
+                      size: 23,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      widget.roomId == 'global'
-                          ? 'One room for the whole Novyn community.'
-                          : widget.subtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 14,
-                        height: 1.35,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isGlobal ? 'Messages vanish after 24 hours' : widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: scheme.onSurface,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isGlobal
+                              ? 'One shared room for everyone on Novyn'
+                              : widget.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 13.5,
+                            height: 1.25,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -348,12 +585,18 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.cloud_off_rounded, size: 34, color: scheme.onSurfaceVariant),
+                                Icon(
+                                  Icons.cloud_off_rounded,
+                                  size: 34,
+                                  color: scheme.onSurfaceVariant,
+                                ),
                                 const SizedBox(height: 10),
                                 Text(
                                   _error!,
                                   textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
                                 ),
                                 const SizedBox(height: 12),
                                 FilledButton.icon(
@@ -366,62 +609,22 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                           ),
                         )
                       : _messages.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(26),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(widget.icon, size: 34, color: scheme.primary),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      'You are in ' + widget.title,
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      'Start a friendly conversation. Keep it respectful and welcoming.',
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          : ListView.builder(
-                              controller: _scrollController,
-                              padding: const EdgeInsets.fromLTRB(17, 10, 17, 14),
-                              itemCount: _messages.length,
-                              itemBuilder: (context, index) {
-                                final message = _messages[index];
-                                final author = message['author'] is Map
-                                    ? Map<String, dynamic>.from(message['author'])
-                                    : <String, dynamic>{};
-                                final authorName = author['displayName']?.toString() ??
-                                    author['username']?.toString() ?? 'Novyn user';
-                                final authorKey = author['username']?.toString().toLowerCase() ?? '';
-                                return _GlobalChatBubble(
-                                  name: authorName,
-                                  username: authorKey,
-                                  avatarId: author['avatarId']?.toString() ?? '',
-                                  text: message['text']?.toString() ?? '',
-                                  createdAt: (message['createdAt'] as num?)?.toInt() ?? 0,
-                                  isMine: authorKey == username,
-                                  onLongPress: () => _reportMessage(message),
-                                );
-                              },
-                            ),
+                          ? _buildEmptyRoomState(theme, scheme)
+                          : _buildRoomMessages(username, theme, scheme),
             ),
             Container(
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: scheme.surface,
-                borderRadius: BorderRadius.circular(32),
+                borderRadius: BorderRadius.circular(34),
+                boxShadow: [
+                  BoxShadow(
+                    color: scheme.shadow.withValues(alpha: .045),
+                    blurRadius: 18,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
@@ -435,15 +638,18 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: _joined
-                            ? 'Message ' + (widget.roomId == 'global' ? 'Global Lounge' : widget.title)
+                            ? 'Message ' + (isGlobal ? 'Global Lounge' : widget.title)
                             : 'Joining room...',
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 12,
+                        ),
                         hintStyle: TextStyle(
                           color: scheme.onSurfaceVariant,
-                          fontSize: 15,
+                          fontSize: 15.5,
                         ),
                       ),
                       textInputAction: TextInputAction.send,
@@ -509,88 +715,116 @@ class _GlobalChatBubble extends StatelessWidget {
     final scheme = theme.colorScheme;
     final time = createdAt <= 0
         ? ''
-        : TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch(createdAt)).format(context);
+        : TimeOfDay.fromDateTime(
+            DateTime.fromMillisecondsSinceEpoch(createdAt),
+          ).format(context);
 
-    final bubble = GestureDetector(
-      onLongPress: isMine ? null : onLongPress,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .76),
-        padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
-        decoration: BoxDecoration(
-          color: isMine ? scheme.primary.withValues(alpha: .12) : scheme.surface,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(isMine ? 18 : 5),
-            bottomRight: Radius.circular(isMine ? 5 : 18),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!isMine)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: RichText(
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: name,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      ),
-                      if (username.isNotEmpty)
-                        TextSpan(
-                          text: '  @$username',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            Text(
-              text,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontSize: 15,
-                height: 1.35,
-              ),
+    final bubble = ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * .78,
+      ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: isMine ? null : onLongPress,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+          decoration: BoxDecoration(
+            color: isMine ? scheme.primary : scheme.surface,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(20),
+              topRight: const Radius.circular(20),
+              bottomLeft: Radius.circular(isMine ? 20 : 6),
+              bottomRight: Radius.circular(isMine ? 6 : 20),
             ),
-            if (time.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  time,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 10.5,
+            border: isMine
+                ? null
+                : Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: .26),
+                    width: .8,
                   ),
-                ),
+            boxShadow: [
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: .035),
+                blurRadius: 9,
+                offset: const Offset(0, 3),
               ),
             ],
-          ],
+          ),
+          child: IntrinsicWidth(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.min,
+              children: [
+                if (!isMine)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: RichText(
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: name,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          if (username.isNotEmpty)
+                            TextSpan(
+                              text: '  @$username',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Text(
+                  text,
+                  softWrap: true,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: isMine ? scheme.onPrimary : scheme.onSurface,
+                    fontSize: 15.5,
+                    height: 1.32,
+                  ),
+                ),
+                if (time.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      time,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: isMine
+                            ? scheme.onPrimary.withValues(alpha: .82)
+                            : scheme.onSurfaceVariant,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 13),
       child: Row(
         mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isMine) ...[
             UserAvatar(name: name, photoUrl: avatarId, radius: 18),
-            const SizedBox(width: 9),
+            const SizedBox(width: 8),
           ],
           Flexible(child: bubble),
         ],
@@ -599,8 +833,8 @@ class _GlobalChatBubble extends StatelessWidget {
   }
 }
 
-class _RoomReportSheet extends StatelessWidget {
-  const _RoomReportSheet({required this.onSelect});
+class _RoomReportDialog extends StatelessWidget {
+  const _RoomReportDialog({required this.onSelect});
 
   final ValueChanged<String> onSelect;
 
@@ -615,30 +849,108 @@ class _RoomReportSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+    final scheme = theme.colorScheme;
+    return Dialog(
+      backgroundColor: scheme.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 34, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(27),
       ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: Theme.of(context).colorScheme.outlineVariant, borderRadius: BorderRadius.circular(4)))),
-            const SizedBox(height: 14),
-            Align(alignment: Alignment.centerLeft, child: Text('Report message', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
-            ...reasons.map((reason) => ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(reason.$2),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => onSelect(reason.$1),
-            )),
-          ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 0, 2, 9),
+                  child: Text(
+                    'Report message',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              ...List.generate(reasons.length, (index) {
+                final reason = reasons[index];
+                return Column(
+                  children: [
+                    InkWell(
+                      onTap: () => onSelect(reason.$1),
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 53,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: Text(
+                              reason.$2,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: scheme.onSurface,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (index != reasons.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: .7,
+                        color: scheme.outlineVariant.withValues(alpha: .42),
+                      ),
+                  ],
+                );
+              }),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _RoomOrbitPainter extends CustomPainter {
+  const _RoomOrbitPainter({required this.accent});
+
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2 - 2;
+    final outline = Paint()
+      ..color = accent.withValues(alpha: .15)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    canvas.drawCircle(center, radius, outline);
+
+    final dots = Paint()..color = accent.withValues(alpha: .14);
+    const count = 190;
+    const goldenAngle = 2.399963229728653;
+    for (var index = 0; index < count; index++) {
+      final distance = math.sqrt((index + .5) / count) * radius * .91;
+      final angle = index * goldenAngle;
+      final point = Offset(
+        center.dx + math.cos(angle) * distance,
+        center.dy + math.sin(angle) * distance,
+      );
+      final dotRadius = 1.15 + (index % 4) * .28;
+      canvas.drawCircle(point, dotRadius, dots);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RoomOrbitPainter oldDelegate) =>
+      oldDelegate.accent != accent;
 }
