@@ -170,21 +170,23 @@ class NovynEmptyIllustrations {
 
   static Widget speechBubblesDots({bool isDark = false, Color? accent}) {
     return Builder(
-      builder: (context) => _SpeechBubblesBase(
-        accent: accent ?? Theme.of(context).colorScheme.primary,
-        isDark: isDark,
-        badge: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: List.generate(
-            3,
-            (i) => Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 5),
-              child: Container(
-                width: 7,
-                height: 7,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
+      builder: (context) => _GentleIllustrationMotion(
+        child: _SpeechBubblesBase(
+          accent: accent ?? Theme.of(context).colorScheme.primary,
+          isDark: isDark,
+          badge: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(
+              3,
+              (i) => Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 5),
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
             ),
@@ -362,6 +364,53 @@ class NovynEmptyIllustrations {
           ),
         );
       },
+    );
+  }
+}
+
+class _GentleIllustrationMotion extends StatefulWidget {
+  final Widget child;
+
+  const _GentleIllustrationMotion({required this.child});
+
+  @override
+  State<_GentleIllustrationMotion> createState() =>
+      _GentleIllustrationMotionState();
+}
+
+class _GentleIllustrationMotionState extends State<_GentleIllustrationMotion>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  )..repeat(reverse: true);
+
+  late final Animation<double> _float = Tween<double>(
+    begin: 1.5,
+    end: -2.5,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  late final Animation<double> _scale = Tween<double>(
+    begin: .995,
+    end: 1.008,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) return widget.child;
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, _float.value),
+        child: Transform.scale(scale: _scale.value, child: child),
+      ),
     );
   }
 }

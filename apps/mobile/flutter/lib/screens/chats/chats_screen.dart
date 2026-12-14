@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/friend_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/socket_service.dart';
 import '../../services/hybrid_db_service.dart';
@@ -1541,7 +1542,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: isDefaultTitle ? 38 - (16 * progress) : 30,
+                            fontSize: isDefaultTitle ? 36 - (14 * progress) : 29,
                             height: 1,
                             letterSpacing: isDefaultTitle ? -1.4 + (progress * 1.0) : -1,
                             fontWeight: FontWeight.w600,
@@ -1611,7 +1612,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             ),
             if (!_selectionMode && !_showingArchivedChats && !_showingLockedChats)
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 2, 18, 10),
+                padding: const EdgeInsets.fromLTRB(20, 2, 18, 10),
                 child: Row(
                   children: [
                     for (final option in const [
@@ -1620,11 +1621,11 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       ('groups', 'Groups'),
                     ])
                       Padding(
-                        padding: const EdgeInsets.only(right: 14),
+                        padding: const EdgeInsets.only(right: 8),
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(22),
                             onTap: () {
                               if (_chatFilter == option.$1) return;
                               HapticService.vibrate(
@@ -1634,47 +1635,50 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                               setState(() => _chatFilter = option.$1);
                               _applyFilters();
                             },
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 48,
-                                minHeight: 48,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              constraints: const BoxConstraints(minHeight: 40),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 9,
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
+                              decoration: BoxDecoration(
+                                color: _chatFilter == option.$1
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).colorScheme.surface,
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: _chatFilter == option.$1
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.outlineVariant
+                                          .withValues(alpha: .38),
                                 ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      option.$2,
-                                      style: TextStyle(
-                                        fontFamily: 'PlusJakartaSans',
-                                        fontSize: 14,
-                                        fontWeight: _chatFilter == option.$1
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                        color: _chatFilter == option.$1
-                                            ? Theme.of(context).colorScheme.primary
-                                            : Theme.of(context).colorScheme.onSurfaceVariant
-                                                .withValues(alpha: 0.58),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    AnimatedContainer(
-                                      duration: const Duration(milliseconds: 180),
-                                      width: 5,
-                                      height: 5,
-                                      decoration: BoxDecoration(
-                                        color: _chatFilter == option.$1
-                                            ? Theme.of(context).colorScheme.primary
-                                            : Colors.transparent,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                  ],
+                                boxShadow: _chatFilter == option.$1
+                                    ? [
+                                        BoxShadow(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary
+                                              .withValues(alpha: .13),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ]
+                                    : const [],
+                              ),
+                              child: Text(
+                                option.$2,
+                                style: TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 13.5,
+                                  height: 1.1,
+                                  fontWeight: _chatFilter == option.$1
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: _chatFilter == option.$1
+                                      ? Theme.of(context).colorScheme.onPrimary
+                                      : Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -1741,7 +1745,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         slivers: [
                           if (activeChats.isNotEmpty) _buildChatGroupSliver(activeChats),
                           if (activeChats.isEmpty)
-                            SliverFillRemaining(child: _buildEmpty()),
+                            SliverFillRemaining(hasScrollBody: false, child: _buildEmpty()),
                           const SliverToBoxAdapter(child: SizedBox(height: 112)),
                         ],
                       ),
@@ -2458,15 +2462,52 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildChatGroupSliver(List<ChatPreview> chats) {
-    if (chats.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
+    if (chats.isEmpty) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+
+    final pinned = chats.where((chat) => chat.isPinned).toList();
+    final regular = chats.where((chat) => !chat.isPinned).toList();
+    final entries = <Object>[];
+    if (pinned.isNotEmpty) {
+      entries.add('PINNED');
+      entries.addAll(pinned);
+    }
+    if (regular.isNotEmpty) {
+      entries.add('ALL CHATS');
+      entries.addAll(regular);
+    }
+
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
-          (context, index) => RepaintBoundary(
-            child: _buildChatCard(chats[index]),
-          ),
-          childCount: chats.length,
+          (context, index) {
+            final entry = entries[index];
+            if (entry is String) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+                child: Text(
+                  entry,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.35,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant
+                        .withValues(alpha: .72),
+                  ),
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: RepaintBoundary(
+                child: _buildChatCard(entry as ChatPreview),
+              ),
+            );
+          },
+          childCount: entries.length,
           addAutomaticKeepAlives: false,
           addRepaintBoundaries: false,
         ),
@@ -2584,13 +2625,112 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       );
     }
 
-    return NovynEmptyState(
+    final cachedFriends = context.read<FriendService>().cachedFriends;
+    final friends = cachedFriends == null || cachedFriends.isEmpty
+        ? context.read<SocketService>().contacts.friends
+        : cachedFriends;
+    final suggestions = friends
+        .where((friend) => friend.username.trim().isNotEmpty)
+        .take(4)
+        .toList();
+
+    final emptyHero = NovynEmptyState(
       illustration: NovynEmptyIllustrations.speechBubblesDots(isDark: isDark),
       title: 'No chats yet',
       description: 'Say hi to a buddy and your first conversation will show up here',
       buttonLabel: 'Start a chat',
       buttonIcon: Icons.edit_outlined,
       onButtonTap: _openBuddyPicker,
+    );
+
+    if (suggestions.isEmpty) return emptyHero;
+
+    return Column(
+      children: [
+        Expanded(child: emptyHero),
+        _buildBuddySuggestions(suggestions),
+        const SizedBox(height: 14),
+      ],
+    );
+  }
+
+  Widget _buildBuddySuggestions(List<UserModel> friends) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'SAY HI TO SOMEONE',
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.35,
+              color: colors.onSurfaceVariant.withValues(alpha: .72),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (final friend in friends)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          HapticService.vibrate(
+                            NovynHapticType.light,
+                            category: HapticCategory.chat,
+                          );
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ChatDetailScreen(peer: friend),
+                            ),
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              UserAvatar(
+                                name: friend.name,
+                                photoUrl: friend.photoUrl,
+                                radius: 25,
+                                showOnlineIndicator: false,
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                friend.name.trim().isEmpty
+                                    ? friend.username
+                                    : friend.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -2887,7 +3027,11 @@ class _ChatCard extends StatelessWidget {
         ? 'sent'
         : preview.lastMessageStatus;
 
-    return InkWell(
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
       onTap: () {
         HapticService.vibrate(
           NovynHapticType.light,
@@ -2897,7 +3041,7 @@ class _ChatCard extends StatelessWidget {
       },
       onLongPress: onOptions == null ? null : () => onOptions!(context),
       child: Padding(
-        padding: const EdgeInsets.only(left: 10, right: 16, top: 12, bottom: 12),
+        padding: const EdgeInsets.only(left: 10, right: 14, top: 10, bottom: 10),
         child: Row(
           children: [
             if (selectionMode) ...[
@@ -2943,7 +3087,7 @@ class _ChatCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: 16.5,
+                            fontSize: 15.5,
                             fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500,
                             letterSpacing: -.25,
                             color: titleColor,
@@ -2990,7 +3134,7 @@ class _ChatCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: 14,
+                            fontSize: 13.2,
                             color: isTyping
                                 ? colors.primary
                                 : hasUnread
@@ -3055,6 +3199,7 @@ class _ChatCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
