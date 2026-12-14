@@ -163,6 +163,27 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
         setState(() => _messages.add(Map<String, dynamic>.from(event)));
         _scrollToLatest();
         break;
+      case 'message_updated':
+        final id = event['id']?.toString() ?? '';
+        final index = _messages.indexWhere(
+          (message) => message['id']?.toString() == id,
+        );
+        if (id.isEmpty || index < 0) return;
+        setState(() {
+          _messages[index] = {
+            ..._messages[index],
+            'text': event['text']?.toString() ?? _messages[index]['text'],
+            'editedAt': (event['editedAt'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
+          };
+        });
+        break;
+      case 'message_deleted':
+        final id = event['id']?.toString() ?? '';
+        if (id.isEmpty) return;
+        setState(() {
+          _messages.removeWhere((message) => message['id']?.toString() == id);
+        });
+        break;
       case 'presence':
         setState(() => _onlineCount = (event['online'] as num?)?.toInt() ?? 0);
         break;
@@ -220,6 +241,175 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
       if (id.isEmpty) return;
       await _discoverService.report(targetType: 'message', targetId: id, reason: reason);
       _showError('Message report submitted for review.');
+    } catch (error) {
+      _showError(error.toString().replaceFirst('Bad state: ', ''));
+    }
+  }
+
+  Future<void> _showOwnMessageActions(Map<String, dynamic> message) async {
+    final action = await showDialog<String>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: .48),
+      builder: (dialogContext) => _RoomOwnMessageDialog(
+        onSelect: (value) => Navigator.pop(dialogContext, value),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'edit') {
+      await _editMessage(message);
+    } else if (action == 'delete') {
+      await _deleteMessage(message);
+    }
+  }
+
+  Future<void> _editMessage(Map<String, dynamic> message) async {
+    final id = message['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    final controller = TextEditingController(
+      text: message['text']?.toString() ?? '',
+    );
+    final updatedText = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final scheme = theme.colorScheme;
+        return Dialog(
+          backgroundColor: scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(25),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Edit message',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  minLines: 2,
+                  maxLines: 5,
+                  maxLength: 500,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: 'Write your message',
+                    filled: true,
+                    fillColor: scheme.surfaceContainerHighest.withValues(alpha: .45),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(17),
+                      borderSide: BorderSide.none,
+                    ),
+                    counterStyle: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 7),
+                    FilledButton(
+                      onPressed: () {
+                        final value = controller.text.trim();
+                        if (value.isEmpty || value.length > 500) return;
+                        Navigator.pop(dialogContext, value);
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Save'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    controller.dispose();
+    if (updatedText == null || !mounted) return;
+    if (updatedText.trim().isEmpty || updatedText.trim().length > 500) return;
+
+    try {
+      final result = await _socket!.editDiscoverRoomMessage(
+        widget.roomId,
+        id,
+        updatedText.trim(),
+      );
+      if (!mounted) return;
+      if (result['ok'] != true) {
+        _showError(result['message']?.toString() ?? 'Message could not be edited.');
+      }
+    } catch (error) {
+      _showError(error.toString().replaceFirst('Bad state: ', ''));
+    }
+  }
+
+  Future<void> _deleteMessage(Map<String, dynamic> message) async {
+    final id = message['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final scheme = theme.colorScheme;
+        return AlertDialog(
+          backgroundColor: scheme.surface,
+          title: Text(
+            'Delete message?',
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          content: Text(
+            'This message will be removed for everyone in this room.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final result = await _socket!.deleteDiscoverRoomMessage(widget.roomId, id);
+      if (!mounted) return;
+      if (result['ok'] != true) {
+        _showError(result['message']?.toString() ?? 'Message could not be deleted.');
+      }
     } catch (error) {
       _showError(error.toString().replaceFirst('Bad state: ', ''));
     }
@@ -434,7 +624,10 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
               text: message['text']?.toString() ?? '',
               createdAt: createdAt,
               isMine: authorKey == username,
-              onLongPress: () => _reportMessage(message),
+              isEdited: (message['editedAt'] as num?)?.toInt() != null,
+              onLongPress: () => authorKey == username
+                  ? _showOwnMessageActions(message)
+                  : _reportMessage(message),
             ),
           ],
         );
@@ -727,6 +920,7 @@ class _GlobalChatBubble extends StatelessWidget {
     required this.text,
     required this.createdAt,
     required this.isMine,
+    required this.isEdited,
     required this.onLongPress,
   });
 
@@ -736,6 +930,7 @@ class _GlobalChatBubble extends StatelessWidget {
   final String text;
   final int createdAt;
   final bool isMine;
+  final bool isEdited;
   final VoidCallback onLongPress;
 
   @override
@@ -754,7 +949,7 @@ class _GlobalChatBubble extends StatelessWidget {
       ),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onLongPress: isMine ? null : onLongPress,
+        onLongPress: onLongPress,
         child: Container(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
           decoration: BoxDecoration(
@@ -826,15 +1021,33 @@ class _GlobalChatBubble extends StatelessWidget {
                   const SizedBox(height: 4),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(
-                      time,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: isMine
-                            ? scheme.onPrimary.withValues(alpha: .82)
-                            : scheme.onSurfaceVariant,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isEdited) ...[
+                          Text(
+                            'edited',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: isMine
+                                  ? scheme.onPrimary.withValues(alpha: .72)
+                                  : scheme.onSurfaceVariant,
+                              fontSize: 9.5,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        Text(
+                          time,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: isMine
+                                ? scheme.onPrimary.withValues(alpha: .82)
+                                : scheme.onSurfaceVariant,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -857,6 +1070,73 @@ class _GlobalChatBubble extends StatelessWidget {
           ],
           Flexible(child: bubble),
         ],
+      ),
+    );
+  }
+}
+
+class _RoomOwnMessageDialog extends StatelessWidget {
+  const _RoomOwnMessageDialog({required this.onSelect});
+
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Dialog(
+      backgroundColor: scheme.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 54, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(25),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 17, 18, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Your message',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+            const SizedBox(height: 9),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.edit_rounded, color: scheme.primary),
+              title: Text(
+                'Edit message',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => onSelect('edit'),
+            ),
+            Divider(
+              height: 1,
+              color: scheme.outlineVariant.withValues(alpha: .45),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
+              title: Text(
+                'Delete message',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => onSelect('delete'),
+            ),
+          ],
+        ),
       ),
     );
   }
