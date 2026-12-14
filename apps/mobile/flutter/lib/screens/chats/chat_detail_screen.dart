@@ -1236,12 +1236,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     final iconColor = isDark ? Colors.white : const Color(0xFF2D2942);
     final pillBg = isDark ? const Color(0xFF1B1A28) : Colors.white;
     final pillBorder = Border.all(
-      color: isDark ? scheme.outlineVariant.withValues(alpha: .2) : const Color(0xFFEEEAF8),
+      color: scheme.outlineVariant.withValues(alpha: isDark ? .28 : .42),
       width: 1,
     );
     final pillShadow = [
       BoxShadow(
-        color: isDark ? Colors.black26 : const Color(0xFF5E44F3).withValues(alpha: .04),
+        color: isDark
+            ? Colors.black26
+            : scheme.primary.withValues(alpha: .045),
         blurRadius: 10,
         offset: const Offset(0, 3),
       ),
@@ -1523,61 +1525,92 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
+    final accent = scheme.primary;
+    final accentSoft = Color.lerp(
+      accent,
+      scheme.surface,
+      dark ? .72 : .88,
+    )!;
+    final accentTint = Color.lerp(
+      accent,
+      scheme.surface,
+      dark ? .82 : .93,
+    )!;
+    final ringColor = Color.lerp(
+      accent,
+      scheme.surface,
+      dark ? .70 : .82,
+    )!;
 
     Widget quickAction({
       required IconData icon,
       required String title,
       required String subtitle,
-      required Color tint,
-      required Color accent,
       required VoidCallback onTap,
     }) {
-      return Material(
-        color: scheme.surface,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: tint,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(icon, color: accent, size: 25),
+      return Expanded(
+        child: Material(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Container(
+              height: 126,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: .30),
                 ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: dark ? .035 : .045),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
                   ),
-                ),
-                Icon(Icons.chevron_right_rounded,
-                    color: scheme.onSurfaceVariant, size: 24),
-              ],
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: accentTint,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(icon, color: accent, size: 21),
+                  ),
+                  const Spacer(),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 10.8,
+                      height: 1.2,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1587,143 +1620,134 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxHeight < 650;
-        final illustrationSize = compact ? 160.0 : 188.0;
+        final illustrationSize = compact ? 146.0 : 158.0;
+        final minHeight = constraints.maxHeight.isFinite
+            ? math.max(0.0, constraints.maxHeight - 12)
+            : 0.0;
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(
-              parent: ClampingScrollPhysics()),
-          padding: EdgeInsets.fromLTRB(16, compact ? 6 : 12, 16, 12),
-          child: Column(
-            children: [
-              SizedBox(
-                width: illustrationSize,
-                height: illustrationSize,
-                child: CustomPaint(
-                  painter: _ChatEmptyRingsPainter(
-                    ring: dark ? const Color(0xFF2C254B) : const Color(0xFFE5DFFE),
-                  ),
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: dark ? const Color(0xFF1B1A28) : Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF5E44F3).withValues(alpha: dark ? .15 : .06),
-                            blurRadius: 18,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: UserAvatar(
-                        name: widget.peer.name,
-                        photoUrl: widget.peer.photoUrl,
-                        radius: compact ? 46 : 56,
-                        showOnlineIndicator: !widget.isGroup,
-                        isOnline: widget.peer.isOnline,
-                        presence: widget.peer.status,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                widget.peer.name,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: compact ? 22 : 25,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.6,
-                  color: scheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                widget.isGroup
-                    ? 'Group conversation'
-                    : '@${widget.peer.username}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF5E44F3),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF2B244A) : const Color(0xFFEDE9FE),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      widget.isGroup
-                          ? Icons.groups_rounded
-                          : Icons.lock_outline_rounded,
-                      color: const Color(0xFF5E44F3),
-                      size: 16,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      widget.isGroup
-                          ? 'Group conversation'
-                          : 'End-to-end encrypted',
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF5E44F3),
+            parent: ClampingScrollPhysics(),
+          ),
+          padding: EdgeInsets.fromLTRB(16, compact ? 2 : 8, 16, 10),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: illustrationSize,
+                  height: illustrationSize,
+                  child: CustomPaint(
+                    painter: _ChatEmptyRingsPainter(ring: ringColor),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: scheme.surface,
+                          boxShadow: [
+                            BoxShadow(
+                              color: accent.withValues(
+                                alpha: dark ? .13 : .07,
+                              ),
+                              blurRadius: 16,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: UserAvatar(
+                          name: widget.peer.name,
+                          photoUrl: widget.peer.photoUrl,
+                          radius: compact ? 43 : 48,
+                          showOnlineIndicator: !widget.isGroup,
+                          isOnline: widget.peer.isOnline,
+                          presence: widget.peer.status,
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              SizedBox(height: compact ? 18 : 22),
-              Text(
-                'No messages yet. Start with something quick',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: .22),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          const Color(0xFF5E44F3).withValues(alpha: dark ? .04 : .05),
-                      blurRadius: 18,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
                 ),
-                child: Column(
+                const SizedBox(height: 9),
+                Text(
+                  widget.peer.name,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: compact ? 21 : 23,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.55,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.isGroup
+                      ? 'Group conversation'
+                      : '@${widget.peer.username}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accentSoft,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        widget.isGroup
+                            ? Icons.groups_rounded
+                            : Icons.lock_outline_rounded,
+                        color: accent,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        widget.isGroup
+                            ? 'Group conversation'
+                            : 'End-to-end encrypted',
+                        style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: compact ? 12 : 16),
+                Text(
+                  'No messages yet. Start with something quick.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     quickAction(
                       icon: Icons.waving_hand_rounded,
                       title: 'Wave hello',
                       subtitle: 'Break the ice with a wave',
-                      tint: dark ? const Color(0xFF2E264F) : const Color(0xFFEDE9FE),
-                      accent: const Color(0xFF5E44F3),
                       onTap: () {
                         unawaited(context.read<SocketService>().sendMessage(
                               '👋',
@@ -1734,26 +1758,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                             ));
                       },
                     ),
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 18,
-                      endIndent: 18,
-                      color: scheme.outlineVariant.withValues(alpha: .42),
-                    ),
+                    const SizedBox(width: 10),
                     quickAction(
                       icon: Icons.gif_box_rounded,
                       title: 'Send a GIF',
                       subtitle: 'Pick something fun',
-                      tint: dark ? const Color(0xFF2E264F) : const Color(0xFFEDE9FE),
-                      accent: const Color(0xFF5E44F3),
                       onTap: _showGifPicker,
                     ),
-
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
