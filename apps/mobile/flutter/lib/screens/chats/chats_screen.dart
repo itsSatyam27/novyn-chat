@@ -2630,6 +2630,14 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       );
     }
 
+    final emptyHero = NovynEmptyState(
+      illustration: NovynEmptyIllustrations.speechBubblesDots(isDark: isDark),
+      title: 'No chats yet',
+      description: 'Start a conversation and your chats will appear here',
+      buttonLabel: 'Start a chat',
+      buttonIcon: Icons.edit_outlined,
+      onButtonTap: _openBuddyPicker,
+    );
     return emptyHero;
   }
 
