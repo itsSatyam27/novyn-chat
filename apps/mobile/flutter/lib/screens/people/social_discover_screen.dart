@@ -595,11 +595,11 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
 
   Widget _landingIcon(IconData icon, Color background, Color foreground) {
     return Container(
-      width: 68,
-      height: 68,
+      width: 56,
+      height: 56,
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(23),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: foreground.withValues(alpha: .12),
@@ -609,7 +609,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         ],
       ),
       alignment: Alignment.center,
-      child: Icon(icon, color: foreground, size: 32),
+      child: Icon(icon, color: foreground, size: 28),
     );
   }
 
@@ -625,8 +625,8 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: SizedBox(
-          width: 52,
-          height: 52,
+          width: 44,
+          height: 44,
           child: Icon(Icons.north_east_rounded, color: foreground, size: 27),
         ),
       ),
@@ -645,7 +645,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: SizedBox(
-            height: 54,
+            height: 46,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -735,7 +735,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -763,7 +763,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                             Text(
                               'For You',
                               style: TextStyle(
-                                color: scheme.onPrimary, fontSize: 28,
+                                color: scheme.onPrimary, fontSize: 26,
                                 height: 1.08, fontWeight: FontWeight.w900,
                                 letterSpacing: -.9,
                               ),
@@ -778,15 +778,15 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 19),
+                  const SizedBox(height: 14),
                   Text(
                     'Latest updates and people from the community.',
                     style: TextStyle(
                       color: scheme.onPrimary.withValues(alpha: .96),
-                      fontSize: 17, height: 1.35, fontWeight: FontWeight.w500,
+                      fontSize: 16, height: 1.35, fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       _heroAction(Icons.edit_rounded, 'Share update', _showCreatePost),
@@ -890,7 +890,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         Text(
                           'Communities',
                           style: theme.textTheme.headlineSmall?.copyWith(
-                            fontSize: 27, height: 1.08,
+                            fontSize: 25, height: 1.08,
                             fontWeight: FontWeight.w900, letterSpacing: -.9,
                           ),
                         ),
@@ -904,7 +904,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 17),
+              const SizedBox(height: 14),
               Text(
                 'Join public spaces or create a private one.',
                 style: theme.textTheme.bodyLarge?.copyWith(
@@ -940,8 +940,8 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 4),
       child: Container(
-        width: 39,
-        height: 39,
+        width: 36,
+        height: 36,
         decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
         alignment: Alignment.center,
         child: Icon(icon, color: scheme.primary, size: 19),
@@ -1203,7 +1203,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 2, 18, 120),
                 children: [
                   _buildForYouLandingCard(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   _buildCommunitiesLandingCard(),
                   const SizedBox(height: 16),
                   _buildGlobalLandingCard(),
