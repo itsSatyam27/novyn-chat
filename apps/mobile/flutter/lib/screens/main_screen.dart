@@ -44,8 +44,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _previousSelectedIndex = 0;
   int _tabTransitionDirection = 1;
   double _horizontalDragDistance = 0;
-  int? _discoverSwipePointer;
-  double _discoverSwipeDistance = 0;
+  int? _dockSwipePointer;
+  int? _dockSwipeStartTab;
+  double _dockSwipeDistance = 0;
+  bool _rawDockSwipeConsumed = false;
   bool _discoverSubpageOpen = false;
   AuthService? _authService;
   String? _activeUsername;
@@ -478,50 +480,84 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final velocity = details.primaryVelocity ?? 0;
     _horizontalDragDistance = 0;
 
-    // Swipe left -> next tab; swipe right -> previous tab.
-    // Requiring either a deliberate drag distance or a clear fling keeps
-    // small horizontal movements from unexpectedly changing screens.
+    // Discover and Calls use raw pointer tracking because their nested
+    // horizontal gestures can win Flutter's gesture arena. Ignore the parent
+    // GestureDetector for that same pointer sequence to prevent double hops.
+    if (_rawDockSwipeConsumed) {
+      _rawDockSwipeConsumed = false;
+      return;
+    }
+    if (_selectedIndex == 4 ||
+        (_selectedIndex == 1 && _discoverSubpageOpen)) {
+      return;
+    }
+
+    // Only the four visible dock destinations participate in swipe navigation.
+    // Settings is opened explicitly from its header action, never by swiping.
     final isSwipeLeft = distance <= -60 || velocity <= -350;
     final isSwipeRight = distance >= 60 || velocity >= 350;
     if (!isSwipeLeft && !isSwipeRight) return;
 
     final nextIndex = (_selectedIndex + (isSwipeLeft ? 1 : -1))
-        .clamp(0, _screens.length - 1);
+        .clamp(0, 3);
     if (nextIndex != _selectedIndex) {
       _setSelectedTab(nextIndex);
     }
   }
 
-  // Raw pointer tracking is intentional on Discover: nested horizontal
-  // scrollables/PageViews can win Flutter's gesture arena before the parent
-  // GestureDetector sees a drag. Listener receives the pointer stream anyway,
-  // so a horizontal swipe always changes the main dock destination.
-  void _onDiscoverPointerDown(PointerDownEvent event) {
-    if (_selectedIndex != 1 || _discoverSubpageOpen || _discoverSwipePointer != null) return;
-    _discoverSwipePointer = event.pointer;
-    _discoverSwipeDistance = 0;
+  // Discover and Calls contain nested horizontal gesture recognizers
+  // (carousels / Slidable rows). Track their pointer stream once at the
+  // Listener level and prevent the parent GestureDetector from processing the
+  // same drag a second time.
+  void _onDockPointerDown(PointerDownEvent event) {
+    _rawDockSwipeConsumed = false;
+    final tab = _selectedIndex;
+    if ((tab != 1 && tab != 3) ||
+        (tab == 1 && _discoverSubpageOpen) ||
+        _dockSwipePointer != null) {
+      _dockSwipePointer = null;
+      _dockSwipeStartTab = null;
+      _dockSwipeDistance = 0;
+      return;
+    }
+
+    _dockSwipePointer = event.pointer;
+    _dockSwipeStartTab = tab;
+    _dockSwipeDistance = 0;
+    _rawDockSwipeConsumed = true;
   }
 
-  void _onDiscoverPointerMove(PointerMoveEvent event) {
-    if (_selectedIndex != 1 || _discoverSubpageOpen || event.pointer != _discoverSwipePointer) return;
-    _discoverSwipeDistance += event.delta.dx;
+  void _onDockPointerMove(PointerMoveEvent event) {
+    if (event.pointer != _dockSwipePointer) return;
+    _dockSwipeDistance += event.delta.dx;
   }
 
-  void _onDiscoverPointerUp(PointerEvent event) {
-    if (event.pointer != _discoverSwipePointer) return;
-    final distance = _discoverSwipeDistance;
-    _discoverSwipePointer = null;
-    _discoverSwipeDistance = 0;
-    if (_selectedIndex != 1 || _discoverSubpageOpen || distance.abs() < 60) return;
-    final nextIndex = (_selectedIndex + (distance < 0 ? 1 : -1))
-        .clamp(0, _screens.length - 1);
-    if (nextIndex != _selectedIndex) _setSelectedTab(nextIndex);
+  void _onDockPointerUp(PointerEvent event) {
+    if (event.pointer != _dockSwipePointer) return;
+    final startTab = _dockSwipeStartTab;
+    final distance = _dockSwipeDistance;
+    _dockSwipePointer = null;
+    _dockSwipeStartTab = null;
+    _dockSwipeDistance = 0;
+
+    if (startTab == null || distance.abs() < 60 || _selectedIndex != startTab) return;
+
+    // Discover sits between Chats and Games. Calls is the last dock tab, so
+    // only a right swipe returns to Games; a left swipe must not open Settings.
+    final nextIndex = switch (startTab) {
+      1 => distance < 0 ? 2 : 0,
+      3 => distance > 0 ? 2 : 3,
+      _ => startTab,
+    };
+    if (nextIndex != startTab) _setSelectedTab(nextIndex);
   }
 
-  void _onDiscoverPointerCancel(PointerCancelEvent event) {
-    if (event.pointer != _discoverSwipePointer) return;
-    _discoverSwipePointer = null;
-    _discoverSwipeDistance = 0;
+  void _onDockPointerCancel(PointerCancelEvent event) {
+    if (event.pointer != _dockSwipePointer) return;
+    _dockSwipePointer = null;
+    _dockSwipeStartTab = null;
+    _dockSwipeDistance = 0;
+    _rawDockSwipeConsumed = false;
   }
 
   @override
@@ -562,10 +598,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             children: [
               Expanded(
                 child: Listener(
-                  onPointerDown: _onDiscoverPointerDown,
-                  onPointerMove: _onDiscoverPointerMove,
-                  onPointerUp: _onDiscoverPointerUp,
-                  onPointerCancel: _onDiscoverPointerCancel,
+                  onPointerDown: _onDockPointerDown,
+                  onPointerMove: _onDockPointerMove,
+                  onPointerUp: _onDockPointerUp,
+                  onPointerCancel: _onDockPointerCancel,
                   child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onHorizontalDragStart: _onMainSwipeStart,
