@@ -138,11 +138,11 @@ function registerDiscoverGlobalChatHandlers(options) {
     if (!room || !socket.data.discoverRooms.has(room)) {
       return respond(callback, { ok: false, message: "Join the room before sending a message." });
     }
-    if (!allowSocketAction(socket, "discover_global_send", 8, 10_000)) {
+    if (!allowSocketAction(socket, "discover_global_send", 1, 10_000)) {
       return respond(callback, { ok: false, message: "Slow down a little before sending another message." });
     }
-    if (!text || text.length > 500) {
-      return respond(callback, { ok: false, message: "Messages must be between 1 and 500 characters." });
+    if (!text || text.length > 150) {
+      return respond(callback, { ok: false, message: "Messages must be between 1 and 150 characters." });
     }
     const createdAt = Date.now();
     const message = {
@@ -200,8 +200,8 @@ function registerDiscoverGlobalChatHandlers(options) {
     if (!room || !messageId || !socket.data.discoverRooms.has(room)) {
       return respond(callback, { ok: false, message: "Join the room before editing this message." });
     }
-    if (!text || text.length > 500) {
-      return respond(callback, { ok: false, message: "Messages must be between 1 and 500 characters." });
+    if (!text || text.length > 150) {
+      return respond(callback, { ok: false, message: "Messages must be between 1 and 150 characters." });
     }
     if (!allowSocketAction(socket, "discover_global_edit", 10, 10_000)) {
       return respond(callback, { ok: false, message: "Please wait before editing another message." });
