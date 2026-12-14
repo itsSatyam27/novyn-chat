@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import '../../widgets/novyn_alert.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/user_model.dart';
@@ -1462,7 +1463,22 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final activeChats = allChats;
 
 
-    return WillPopScope(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Blend the Android status bar into the same pastel surface as the app.
+    final statusBarBackground = Color.lerp(
+      Colors.white,
+      Theme.of(context).colorScheme.primary,
+      0.10,
+    )!;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(
+        statusBarColor: statusBarBackground,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+      ),
+      child: WillPopScope(
       onWillPop: () async {
         if (_newChatActionsExpanded) {
           setState(() => _newChatActionsExpanded = false);
@@ -1737,6 +1753,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
+      ),
       ),
       ),
     );
