@@ -612,7 +612,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
               ),
             ),
           ),
-    return ListView.builder(
+        ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       itemCount: _messages.length,
@@ -660,7 +660,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
       },
     );
       ],
-    );
+        ),
   }
 
   @override
