@@ -92,6 +92,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   bool _creatingPost = false;
   bool _creatingCommunity = false;
   bool _searchExpanded = false;
+  int _discoverSubpageDepth = 0;
   String? _postsError;
   String? _communitiesError;
   String _query = '';
@@ -337,7 +338,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Share this invite code with the people you want to let in.'),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             SelectableText(
               code,
               style: TextStyle(
@@ -469,11 +470,19 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   Future<T?> _pushDiscoverSubpage<T>(Route<T> route) async {
     final navigator = _discoverNavigatorKey.currentState;
     if (navigator == null) return null;
-    widget.onDiscoverSubpageChanged?.call(true);
+    final wasOnLanding = _discoverSubpageDepth == 0;
+    _discoverSubpageDepth++;
+    if (wasOnLanding) widget.onDiscoverSubpageChanged?.call(true);
     try {
       return await navigator.push<T>(route);
     } finally {
-      if (mounted) widget.onDiscoverSubpageChanged?.call(false);
+      if (mounted) {
+        _discoverSubpageDepth--;
+        if (_discoverSubpageDepth <= 0) {
+          _discoverSubpageDepth = 0;
+          widget.onDiscoverSubpageChanged?.call(false);
+        }
+      }
     }
   }
 
@@ -675,7 +684,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           end: Alignment.bottomRight,
           colors: [scheme.primary, deepAccent],
         ),
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
             color: deepAccent.withValues(alpha: .24),
@@ -685,7 +694,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         child: Stack(
           children: [
             Positioned(
@@ -831,12 +840,12 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         .where((item) => item['isMember'] == true).length;
     return InkWell(
       onTap: _openCommunitiesSection,
-      borderRadius: BorderRadius.circular(34),
+      borderRadius: BorderRadius.circular(30),
       child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         border: Border.all(color: scheme.primary.withValues(alpha: .13)),
         boxShadow: [
           BoxShadow(
@@ -929,12 +938,12 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     );
     return InkWell(
       onTap: _openGlobalSection,
-      borderRadius: BorderRadius.circular(34),
+      borderRadius: BorderRadius.circular(30),
       child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: globalSurface,
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
             color: scheme.primary.withValues(alpha: .13),
