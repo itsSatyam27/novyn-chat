@@ -674,7 +674,10 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   Widget _buildForYouLandingCard() {
     final scheme = Theme.of(context).colorScheme;
     final deepAccent = _accentShade(scheme.primary, -.19);
-    return Container(
+    return InkWell(
+      onTap: _openFeedSection,
+      borderRadius: BorderRadius.circular(34),
+      child: Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -800,6 +803,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -843,7 +847,10 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     );
     final joinedCount = _communities
         .where((item) => item['isMember'] == true).length;
-    return Container(
+    return InkWell(
+      onTap: _openCommunitiesSection,
+      borderRadius: BorderRadius.circular(34),
+      child: Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -932,6 +939,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -942,7 +950,10 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       scheme.surface, scheme.primary,
       theme.brightness == Brightness.dark ? .30 : .31,
     );
-    return Container(
+    return InkWell(
+      onTap: _openGlobalSection,
+      borderRadius: BorderRadius.circular(34),
+      child: Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: globalSurface,
@@ -1064,6 +1075,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 
