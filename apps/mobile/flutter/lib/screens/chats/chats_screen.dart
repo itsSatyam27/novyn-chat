@@ -1638,10 +1638,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 180),
                               curve: Curves.easeOutCubic,
-                              constraints: const BoxConstraints(minHeight: 40),
+                              height: 40,
+                              alignment: Alignment.center,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
-                                vertical: 9,
                               ),
                               decoration: BoxDecoration(
                                 color: _chatFilter == option.$1
@@ -1669,6 +1669,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                               ),
                               child: Text(
                                 option.$2,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'PlusJakartaSans',
                                   fontSize: 13.5,
@@ -1745,8 +1746,16 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         slivers: [
                           if (activeChats.isNotEmpty) _buildChatGroupSliver(activeChats),
                           if (activeChats.isEmpty)
-                            SliverFillRemaining(hasScrollBody: false, child: _buildEmpty()),
-                          const SliverToBoxAdapter(child: SizedBox(height: 112)),
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: _buildEmpty(),
+                            ),
+                          // Reserve FAB clearance only when chat rows are present.
+                          // The empty state already has its own bottom dock clearance.
+                          if (activeChats.isNotEmpty)
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 112),
+                            ),
                         ],
                       ),
                       ),
