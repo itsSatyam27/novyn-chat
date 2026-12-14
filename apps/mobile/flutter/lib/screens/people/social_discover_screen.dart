@@ -36,11 +36,13 @@ class SocialDiscoverScreen extends StatefulWidget {
     this.service,
     this.navigatorKey,
     this.onOpenSettings,
+    this.onDiscoverSubpageChanged,
   });
 
   final DiscoverService? service;
   final GlobalKey<NavigatorState>? navigatorKey;
   final VoidCallback? onOpenSettings;
+  final ValueChanged<bool>? onDiscoverSubpageChanged;
 
   @override
   State<SocialDiscoverScreen> createState() => _SocialDiscoverScreenState();
@@ -90,6 +92,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   bool _creatingPost = false;
   bool _creatingCommunity = false;
   bool _searchExpanded = false;
+  int _discoverSubpageDepth = 0;
   String? _postsError;
   String? _communitiesError;
   String _query = '';
@@ -464,10 +467,29 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     }
   }
 
+  Future<T?> _pushDiscoverSubpage<T>(Route<T> route) async {
+    final navigator = _discoverNavigatorKey.currentState;
+    if (navigator == null) return null;
+    final wasOnLanding = _discoverSubpageDepth == 0;
+    _discoverSubpageDepth++;
+    if (wasOnLanding) widget.onDiscoverSubpageChanged?.call(true);
+    try {
+      return await navigator.push<T>(route);
+    } finally {
+      if (mounted) {
+        _discoverSubpageDepth--;
+        if (_discoverSubpageDepth <= 0) {
+          _discoverSubpageDepth = 0;
+          widget.onDiscoverSubpageChanged?.call(false);
+        }
+      }
+    }
+  }
+
   void _openCommunityChat(Map<String, dynamic> community) {
     final id = community['id']?.toString() ?? '';
     if (id.isEmpty) return;
-    _discoverNavigatorKey.currentState?.push<void>(
+    unawaited(_pushDiscoverSubpage<void>(
       MaterialPageRoute<void>(
         builder: (_) => DiscoverRoomScreen(
           roomId: 'community:' + id,
@@ -476,11 +498,11 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           icon: _communityIconForCategory(community['category']?.toString() ?? ''),
         ),
       ),
-    );
+    ));
   }
 
   void _openRoom(_DiscoverRoomInfo room) {
-    _discoverNavigatorKey.currentState?.push<void>(
+    unawaited(_pushDiscoverSubpage<void>(
       MaterialPageRoute<void>(
         builder: (_) => DiscoverRoomScreen(
           roomId: room.id,
@@ -489,13 +511,15 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           icon: room.icon,
         ),
       ),
-    );
+    ));
   }
 
   void _openPeopleFinder() {
-    _discoverNavigatorKey.currentState?.push<void>(
-      MaterialPageRoute<void>(builder: (_) => const people.DiscoverScreen()),
-    );
+    unawaited(_pushDiscoverSubpage<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const people.DiscoverScreen(),
+      ),
+    ));
   }
 
   void _showError(Object error) {
@@ -533,10 +557,11 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final background = _accentSurface(
-      scheme.surface, scheme.primary,
+      scheme.surface,
+      scheme.primary,
       theme.brightness == Brightness.dark ? .045 : .065,
     );
-    _discoverNavigatorKey.currentState?.push<void>(
+    unawaited(_pushDiscoverSubpage<void>(
       MaterialPageRoute<void>(
         builder: (pageContext) => Scaffold(
           backgroundColor: background,
@@ -556,17 +581,12 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         child: Text(
                           title,
                           style: theme.textTheme.titleLarge?.copyWith(
-                            fontSize: 23, fontWeight: FontWeight.w800,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
                             letterSpacing: -.5,
                           ),
                         ),
                       ),
-                      if (widget.onOpenSettings != null)
-                        NovynHeaderAvatarAction(
-                          name: context.read<AuthService?>()?.user?.displayName ?? 'Settings',
-                          photoUrl: context.read<AuthService?>()?.user?.photoUrl ?? '',
-                          onTap: widget.onOpenSettings!,
-                        ),
                     ],
                   ),
                 ),
@@ -576,7 +596,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   void _openFeedSection() {
@@ -595,11 +615,11 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
 
   Widget _landingIcon(IconData icon, Color background, Color foreground) {
     return Container(
-      width: 56,
-      height: 56,
+      width: 50,
+      height: 50,
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
             color: foreground.withValues(alpha: .12),
@@ -609,27 +629,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         ],
       ),
       alignment: Alignment.center,
-      child: Icon(icon, color: foreground, size: 28),
-    );
-  }
-
-  Widget _landingArrow({
-    required Color background,
-    required Color foreground,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: background,
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(Icons.north_east_rounded, color: foreground, size: 27),
-        ),
-      ),
+      child: Icon(icon, color: foreground, size: 25),
     );
   }
 
@@ -645,7 +645,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: SizedBox(
-            height: 46,
+            height: 42,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -676,7 +676,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     final deepAccent = _accentShade(scheme.primary, -.19);
     return InkWell(
       onTap: _openFeedSection,
-      borderRadius: BorderRadius.circular(34),
+      borderRadius: BorderRadius.circular(30),
       child: Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -684,7 +684,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           end: Alignment.bottomRight,
           colors: [scheme.primary, deepAccent],
         ),
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
             color: deepAccent.withValues(alpha: .24),
@@ -694,7 +694,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         child: Stack(
           children: [
             Positioned(
@@ -738,7 +738,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(15),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -766,18 +766,13 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                             Text(
                               'For You',
                               style: TextStyle(
-                                color: scheme.onPrimary, fontSize: 26,
+                                color: scheme.onPrimary, fontSize: 23,
                                 height: 1.08, fontWeight: FontWeight.w900,
                                 letterSpacing: -.9,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      _landingArrow(
-                        background: scheme.onPrimary,
-                        foreground: scheme.primary,
-                        onTap: _openFeedSection,
                       ),
                     ],
                   ),
@@ -786,7 +781,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     'Latest updates and people from the community.',
                     style: TextStyle(
                       color: scheme.onPrimary.withValues(alpha: .96),
-                      fontSize: 16, height: 1.35, fontWeight: FontWeight.w500,
+                      fontSize: 15, height: 1.35, fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -818,7 +813,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         onTap: onTap,
         customBorder: const StadiumBorder(),
         child: SizedBox(
-          height: 54,
+          height: 44,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -827,7 +822,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               Text(
                 label,
                 style: TextStyle(
-                  color: scheme.onSurface, fontSize: 14,
+                  color: scheme.onSurface, fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -841,20 +836,16 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   Widget _buildCommunitiesLandingCard() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final softAccent = _accentSurface(
-      scheme.surface, scheme.primary,
-      theme.brightness == Brightness.dark ? .20 : .10,
-    );
     final joinedCount = _communities
         .where((item) => item['isMember'] == true).length;
     return InkWell(
       onTap: _openCommunitiesSection,
-      borderRadius: BorderRadius.circular(34),
+      borderRadius: BorderRadius.circular(30),
       child: Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         border: Border.all(color: scheme.primary.withValues(alpha: .13)),
         boxShadow: [
           BoxShadow(
@@ -871,7 +862,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
             child: IgnorePointer(
               child: Opacity(
                 opacity: theme.brightness == Brightness.dark ? .11 : .09,
-                child: Icon(Icons.apps_rounded, size: 112, color: scheme.primary),
+                child: Icon(Icons.apps_rounded, size: 88, color: scheme.primary),
               ),
             ),
           ),
@@ -897,17 +888,12 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         Text(
                           'Communities',
                           style: theme.textTheme.headlineSmall?.copyWith(
-                            fontSize: 25, height: 1.08,
+                            fontSize: 22, height: 1.08,
                             fontWeight: FontWeight.w900, letterSpacing: -.9,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  _landingArrow(
-                    background: softAccent,
-                    foreground: scheme.primary,
-                    onTap: _openCommunitiesSection,
                   ),
                 ],
               ),
@@ -916,10 +902,10 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                 'Join public spaces or create a private one.',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: scheme.onSurfaceVariant, height: 1.35,
-                  fontSize: 15.5, fontWeight: FontWeight.w500,
+                  fontSize: 14.5, fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
@@ -952,12 +938,12 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     );
     return InkWell(
       onTap: _openGlobalSection,
-      borderRadius: BorderRadius.circular(34),
+      borderRadius: BorderRadius.circular(30),
       child: Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: globalSurface,
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
             color: scheme.primary.withValues(alpha: .13),
@@ -972,12 +958,12 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
             bottom: -95,
             child: IgnorePointer(
               child: Container(
-                width: 230,
-                height: 230,
+                width: 185,
+                height: 185,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: scheme.primary.withValues(alpha: .12), width: 38,
+                    color: scheme.primary.withValues(alpha: .12), width: 30,
                   ),
                 ),
               ),
@@ -1006,21 +992,16 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         Text(
                           'Global',
                           style: theme.textTheme.headlineSmall?.copyWith(
-                            fontSize: 28, height: 1.08,
+                            fontSize: 24, height: 1.08,
                             fontWeight: FontWeight.w900, letterSpacing: -.8,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  _landingArrow(
-                    background: scheme.primary,
-                    foreground: scheme.onPrimary,
-                    onTap: _openGlobalSection,
-                  ),
                 ],
               ),
-              const SizedBox(height: 17),
+              const SizedBox(height: 12),
               Text(
                 'One shared world chat. Messages disappear after 24 hours.',
                 style: theme.textTheme.bodyLarge?.copyWith(
@@ -1032,7 +1013,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: ShapeDecoration(
                       color: scheme.surface,
                       shape: const StadiumBorder(),
@@ -1225,7 +1206,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       onRefresh: _loadPosts,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
         children: [
           Material(
             color: scheme.surface,
@@ -1387,7 +1368,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       onRefresh: _loadCommunities,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
         children: [
           Container(
             padding: const EdgeInsets.all(16),
@@ -1595,7 +1576,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 112),
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
       children: [
         Container(
           padding: const EdgeInsets.all(17),
