@@ -1622,7 +1622,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         final compact = constraints.maxHeight < 650;
         final illustrationSize = compact ? 146.0 : 158.0;
         final minHeight = constraints.maxHeight.isFinite
-            ? math.max(0.0, constraints.maxHeight - 12)
+            ? math.max(0.0, constraints.maxHeight - 12).toDouble()
             : 0.0;
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(
