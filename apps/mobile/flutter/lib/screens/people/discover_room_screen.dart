@@ -297,7 +297,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                   autofocus: true,
                   minLines: 2,
                   maxLines: 5,
-                  maxLength: 500,
+                  maxLength: 150,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     hintText: 'Write your message',
@@ -324,7 +324,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                     FilledButton(
                       onPressed: () {
                         final value = controller.text.trim();
-                        if (value.isEmpty || value.length > 500) return;
+                        if (value.isEmpty || value.length > 150) return;
                         Navigator.pop(dialogContext, value);
                       },
                       style: FilledButton.styleFrom(
@@ -344,7 +344,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
     );
     controller.dispose();
     if (updatedText == null || !mounted) return;
-    if (updatedText.trim().isEmpty || updatedText.trim().length > 500) return;
+    if (updatedText.trim().isEmpty || updatedText.trim().length > 150) return;
 
     try {
       final result = await _socket!.editDiscoverRoomMessage(
@@ -856,7 +856,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       enabled: _joined && !_sending,
                       minLines: 1,
                       maxLines: 4,
-                      maxLength: 500,
+                      maxLength: 150,
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: _joined
