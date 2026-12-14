@@ -887,12 +887,14 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       maxLength: 150,
                       decoration: InputDecoration(
                         counterText: '',
-                        hintText: _joined
-                            ? 'Message ${isGlobal ? 'Global Lounge' : widget.title}'
-                            : 'Joining room...',
+                        hintText: _joined ? 'Message' : 'Joining room...',
+                        filled: false,
+                        fillColor: Colors.transparent,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 15,
                           vertical: 12,
