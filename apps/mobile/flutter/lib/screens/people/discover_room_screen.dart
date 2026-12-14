@@ -385,7 +385,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
             ? DateTime.fromMillisecondsSinceEpoch(createdAt).toLocal()
             : DateTime.now();
         final previousTimestamp = index > 0
-            ? ( _messages[index - 1]['createdAt'] as num?)?.toInt() ?? 0
+            ? ((_messages[index - 1]['createdAt'] as num?)?.toInt() ?? 0)
             : 0;
         final previousDate = previousTimestamp > 0
             ? DateTime.fromMillisecondsSinceEpoch(previousTimestamp).toLocal()
