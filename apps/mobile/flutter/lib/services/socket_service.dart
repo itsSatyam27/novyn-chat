@@ -2915,10 +2915,45 @@ class SocketService extends ChangeNotifier {
         for (final cached in cachedRows) {
           final peerUid = cached['peerUid']?.toString().trim() ?? '';
           final peerKey = peerUid.toLowerCase();
-          if (peerKey.isEmpty ||
-              previews.any((chat) => chat.peerUid.toLowerCase() == peerKey)) {
+          if (peerKey.isEmpty) continue;
+
+          final cachedTime = DateTime.tryParse(
+                cached['lastTime']?.toString() ?? '',
+              ) ??
+              DateTime(2000);
+          final cachedMessage = cached['lastMessage']?.toString() ?? '';
+          final cachedMessageId = cached['lastMessageId']?.toString() ?? '';
+          final existingPreviewIndex = previews.indexWhere(
+            (chat) => chat.peerUid.toLowerCase() == peerKey,
+          );
+
+          // A restored local conversation can be newer than the server's
+          // friend_list metadata. Reconcile by activity timestamp instead of
+          // blindly trusting a stale server preview for an existing peer.
+          if (existingPreviewIndex >= 0) {
+            final serverPreview = previews[existingPreviewIndex];
+            final cachedIsNewer = cachedTime.isAfter(serverPreview.lastTime) ||
+                (cachedTime.isAtSameMomentAs(serverPreview.lastTime) &&
+                    serverPreview.lastMessage.isEmpty &&
+                    cachedMessage.isNotEmpty);
+            if (cachedIsNewer) {
+              previews[existingPreviewIndex] = serverPreview.copyWith(
+                lastMessage: cachedMessage,
+                lastTime: cachedTime,
+                lastMessageId: cachedMessageId,
+                lastMessageFrom: cached['lastMessageFrom']?.toString() ?? '',
+                lastMessageDeliveredAt: DateTime.tryParse(
+                  cached['lastMessageDeliveredAt']?.toString() ?? '',
+                ),
+                lastMessageSeenAt: DateTime.tryParse(
+                  cached['lastMessageSeenAt']?.toString() ?? '',
+                ),
+                clearLastMessageReceipts: true,
+              );
+            }
             continue;
           }
+
           final serverPeer = serverPeers[peerKey];
           final isGroup = serverPeer?['_isGroup'] == true || cached['isGroup'] == true;
           if (!isGroup && _hiddenChatUsernames.contains(peerKey)) continue;
