@@ -341,6 +341,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   dynamic _replyingTo; // the message being replied to
   bool _uploadingAttachment = false;
   double _uploadProgress = 0;
+  DateTime? _lastUploadProgressPublishedAt;
   final ValueNotifier<double> _uploadProgressListenable = ValueNotifier<double>(0);
   bool _cancelUploadRequested = false;
   bool _canCancelAttachmentUpload = false;
@@ -3034,6 +3035,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                       selectedBytes,
                       height: 190,
                       width: double.infinity,
+                      // Decode only enough pixels for the compact review card.
+                      cacheHeight:
+                          (190 * MediaQuery.devicePixelRatioOf(previewContext))
+                              .round(),
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         height: 120,
@@ -3142,7 +3147,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               : attachmentMime.startsWith('audio/')
                   ? 'audio'
                   : 'file';
-      final retryUploadBytes = Uint8List.fromList(uploadBytes);
+      // Keep the already-prepared immutable buffer for retry and upload. A
+      // second 15 MB copy here only increases GC pressure while the chat is open.
+      final retryUploadBytes = uploadBytes;
       final retryFileName = filename;
       final retryMime = attachmentMime;
       final retryMetadata = Map<String, dynamic>.from(encryptionMetadata);
@@ -3207,8 +3214,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   void _reportUploadProgress(double progress) {
     if (!mounted) return;
     final next = progress.clamp(0.0, 1.0).toDouble();
-    if ((_uploadProgress * 100).floor() == (next * 100).floor()) return;
+    if (next < 1 &&
+        (_uploadProgress * 100).floor() == (next * 100).floor()) {
+      return;
+    }
+
+    // Multipart streams can report many chunk updates in a short burst.
+    // Keep the small progress strip to at most ~10 UI updates per second;
+    // the chat timeline itself remains completely untouched.
+    final now = DateTime.now();
+    final lastPublished = _lastUploadProgressPublishedAt;
+    if (next < 1 &&
+        lastPublished != null &&
+        now.difference(lastPublished) < const Duration(milliseconds: 100)) {
+      return;
+    }
+
     _uploadProgress = next;
+    _lastUploadProgressPublishedAt = now;
     _uploadProgressListenable.value = next;
   }
 
@@ -4144,7 +4167,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
           Map<String, dynamic>.from(prepared['metadata'] as Map),
         );
       }
-      final retryBytes = Uint8List.fromList(uploadBytes);
+      // The encrypted voice buffer is not mutated after this point; reuse it
+      // instead of allocating another full-size copy on the UI isolate.
+      final retryBytes = uploadBytes;
       final retryMetadata = Map<String, dynamic>.from(encryptionMetadata);
       final retryReplyId = _replyingTo?.id?.toString();
       final retryReplyText = _replyingTo?.text?.toString();
@@ -6520,6 +6545,12 @@ class _MessageBubble extends StatelessWidget {
                 snapshot.data!,
                 width: width,
                 height: height,
+                cacheWidth: width == null
+                    ? null
+                    : (width * MediaQuery.devicePixelRatioOf(context)).round(),
+                cacheHeight: height == null
+                    ? null
+                    : (height * MediaQuery.devicePixelRatioOf(context)).round(),
                 fit: fit,
                 errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
               );
