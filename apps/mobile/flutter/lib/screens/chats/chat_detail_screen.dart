@@ -7568,18 +7568,18 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final media = MediaQuery.of(context);
+    final accent = colors.primary;
     final items = _showMore
         ? _AttachmentButton._moreItems
         : _AttachmentButton._mainItems;
-    final width = math.min(media.size.width - 36, 440.0).toDouble();
+    final width = math.min(media.size.width - 20, 440.0).toDouble();
     final bottomInset = media.viewInsets.bottom + media.padding.bottom;
     final bottom = bottomInset + 82.0;
+
     return Material(
       type: MaterialType.transparency,
       child: Stack(
         children: [
-          // A fully transparent hit target closes the panel when anything
-          // outside it is tapped; it never dims or fades the chat behind it.
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -7588,76 +7588,109 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
             ),
           ),
           Positioned(
-            left: 18,
+            left: 10,
             bottom: bottom,
             width: width,
             child: Material(
-                color: colors.surface,
-                elevation: 16,
-                shadowColor: Colors.black.withValues(alpha: .18),
-                borderRadius: BorderRadius.circular(25),
-                clipBehavior: Clip.antiAlias,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 13),
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 190),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.bottomCenter,
-                    child: GridView.builder(
-                      key: ValueKey(_showMore),
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: items.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 4,
-                        crossAxisSpacing: 3,
-                        mainAxisSpacing: 4,
-                        childAspectRatio: .90,
+              color: colors.surface,
+              elevation: 18,
+              shadowColor: Colors.black.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(29),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: .28),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                       ),
-                      itemBuilder: (tileContext, index) {
-                        final item = items[index];
-                        final enabled = item.enabled;
-                        final muted = colors.onSurfaceVariant;
-                        final iconColor = enabled ? colors.onSurface : muted;
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(15),
-                          onTap: () {
-                            if (!enabled) {
+                    ),
+                    const SizedBox(height: 15),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 10),
+                      child: Text(
+                        _showMore ? 'More' : 'Share',
+                        style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 190),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.bottomCenter,
+                      child: GridView.builder(
+                        key: ValueKey(_showMore),
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: items.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          crossAxisSpacing: 7,
+                          mainAxisSpacing: 9,
+                          childAspectRatio: .76,
+                        ),
+                        itemBuilder: (tileContext, index) {
+                          final item = items[index];
+                          final enabled = item.enabled;
+                          final iconTint = enabled
+                              ? accent
+                              : Color.lerp(accent, colors.onSurfaceVariant, .48)!;
+                          final labelTint = enabled
+                              ? colors.onSurface
+                              : colors.onSurfaceVariant;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(22),
+                            onTap: () {
                               HapticService.vibrate(
                                 NovynHapticType.selection,
                                 category: HapticCategory.chat,
                               );
-                              return;
-                            }
-                            HapticService.vibrate(
-                              NovynHapticType.selection,
-                              category: HapticCategory.chat,
-                            );
-                            if (item.action == 'more') {
-                              setState(() => _showMore = true);
-                            } else if (item.action == 'back') {
-                              setState(() => _showMore = false);
-                            } else {
-                              widget.onSelected(item.action);
-                            }
-                          },
-                          child: Opacity(
-                            opacity: enabled ? 1 : .48,
+                              if (!enabled) return;
+                              if (item.action == 'more') {
+                                setState(() => _showMore = true);
+                              } else if (item.action == 'back') {
+                                setState(() => _showMore = false);
+                              } else {
+                                widget.onSelected(item.action);
+                              }
+                            },
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                                vertical: 1,
+                                horizontal: 1,
+                                vertical: 2,
                               ),
                               child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisAlignment: MainAxisAlignment.start,
                                 children: [
-                                  Icon(
-                                    item.icon,
-                                    size: 25,
-                                    color: iconColor,
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      color: accent.withValues(
+                                        alpha: enabled ? .11 : .065,
+                                      ),
+                                      borderRadius: BorderRadius.circular(22),
+                                    ),
+                                    child: Icon(
+                                      item.icon,
+                                      size: 25,
+                                      color: iconTint,
+                                    ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 7),
                                   Text(
                                     item.label,
                                     maxLines: 2,
@@ -7666,33 +7699,44 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                                     style: TextStyle(
                                       fontFamily: 'PlusJakartaSans',
                                       fontSize: 11.5,
-                                      height: 1.08,
+                                      height: 1.12,
                                       fontWeight: FontWeight.w700,
-                                      color: iconColor,
+                                      color: labelTint,
                                     ),
                                   ),
                                   if (!enabled) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Soon',
-                                      style: TextStyle(
-                                        fontFamily: 'PlusJakartaSans',
-                                        fontSize: 9,
-                                        height: 1,
-                                        fontWeight: FontWeight.w700,
-                                        color: muted,
+                                    const SizedBox(height: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: .10),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        'Soon',
+                                        style: TextStyle(
+                                          fontFamily: 'PlusJakartaSans',
+                                          fontSize: 9,
+                                          height: 1,
+                                          fontWeight: FontWeight.w700,
+                                          color: accent,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ],
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
-                  ),
+                  ],
                 ),
+              ),
             ),
           ),
         ],
