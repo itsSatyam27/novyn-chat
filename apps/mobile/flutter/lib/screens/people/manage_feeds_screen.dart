@@ -228,7 +228,6 @@ class _ManageFeedsScreenState extends State<ManageFeedsScreen> {
   }
 
   static Widget _panel(BuildContext context, List<Widget> rows) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
         color: NovynTheme.settingsCardSurface(context),
