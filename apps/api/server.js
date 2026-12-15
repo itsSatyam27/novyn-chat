@@ -10123,6 +10123,10 @@ io.on("connection", (socket) => {
           ? user.gameTurnDelivery
           : user.gameTurnEnabled === false ? 'off' : 'in_app',
         gameResultsEnabled: user.gameResultsEnabled !== false,
+        discoverPostsEnabled: user.discoverPostsEnabled !== false,
+        discoverCommentsEnabled: user.discoverCommentsEnabled !== false,
+        discoverMentionsEnabled: user.discoverMentionsEnabled !== false,
+        communityActivityEnabled: user.communityActivityEnabled !== false,
         quietHoursEnabled: user.quietHoursEnabled === true,
         quietHoursStart: user.quietHoursStart || "22:00",
         quietHoursEnd: user.quietHoursEnd || "07:00",
@@ -10188,6 +10192,8 @@ io.on("connection", (socket) => {
       "friendRequestsEnabled", "friendRequestAcceptedEnabled", "groupInvitationsEnabled",
       "voiceCallsEnabled", "videoCallsEnabled", "missedCallsEnabled",
       "gameInvitationsEnabled", "gameTurnEnabled", "gameResultsEnabled",
+      "discoverPostsEnabled", "discoverCommentsEnabled", "discoverMentionsEnabled",
+      "communityActivityEnabled",
       "quietHoursEnabled", "notificationSoundEnabled", "notificationVibrationEnabled",
     ];
     for (const key of notificationBooleanKeys) {
