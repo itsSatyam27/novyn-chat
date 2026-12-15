@@ -44,7 +44,6 @@ class _MainScreenState extends State<MainScreen>
   int _selectedIndex = 0;
   int _previousSelectedIndex = -1;
   late final AnimationController _tabTransitionController;
-  int _tabTransitionDirection = 1;
   double _horizontalDragDistance = 0;
   int? _dockSwipePointer;
   int? _dockSwipeStartTab;
@@ -74,7 +73,7 @@ class _MainScreenState extends State<MainScreen>
     super.initState();
     _tabTransitionController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 265),
+      duration: const Duration(milliseconds: 300),
     )..value = 1;
     _tabTransitionController.addStatusListener((status) {
       if (status == AnimationStatus.completed &&
@@ -463,10 +462,9 @@ class _MainScreenState extends State<MainScreen>
     if (index == _selectedIndex) return;
     _tabTransitionController.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 265);
+        : const Duration(milliseconds: 300);
     setState(() {
       _previousSelectedIndex = _selectedIndex;
-      _tabTransitionDirection = index > _selectedIndex ? 1 : -1;
       _selectedIndex = index;
     });
     _tabTransitionController.forward(from: 0);
@@ -628,7 +626,9 @@ class _MainScreenState extends State<MainScreen>
                     child: AnimatedBuilder(
                       animation: _tabTransitionController,
                       builder: (context, _) {
-                        final progress = Curves.easeInOutCubic.transform(
+                        // Match the shared Novyn transition prototype:
+                        // cubic-bezier(.2, .8, .2, 1) over 300 ms.
+                        final progress = const Cubic(.2, .8, .2, 1).transform(
                           _tabTransitionController.value,
                         );
                         final orderedTabs = <int>[
@@ -652,15 +652,6 @@ class _MainScreenState extends State<MainScreen>
                                   final isOutgoing =
                                       index == _previousSelectedIndex &&
                                       !isSelected;
-                                  final horizontalOffset = isSelected
-                                      ? _tabTransitionDirection *
-                                          (1 - progress) *
-                                          .035
-                                      : isOutgoing
-                                          ? -_tabTransitionDirection *
-                                              progress *
-                                              .025
-                                          : 0.0;
                                   final tabScreen = index == 0
                                       ? MediaQuery(
                                           // Restore the keyboard inset consumed by
@@ -684,16 +675,20 @@ class _MainScreenState extends State<MainScreen>
                                         ignoring: !isSelected,
                                         child: ExcludeSemantics(
                                           excluding: !isSelected,
-                                          child: FractionalTranslation(
-                                            translation: Offset(
-                                              horizontalOffset,
-                                              0,
-                                            ),
+                                          child: Transform.scale(
+                                            // Incoming tab: .94 -> 1.0.
+                                            // Outgoing tab: 1.0 -> 1.05.
+                                            scale: isSelected
+                                                ? .94 + (.06 * progress)
+                                                : isOutgoing
+                                                    ? 1.0 + (.05 * progress)
+                                                    : 1.0,
+                                            alignment: Alignment.center,
                                             child: Opacity(
                                               opacity: isSelected
-                                                  ? 0.96 + (0.04 * progress)
+                                                  ? progress
                                                   : isOutgoing
-                                                      ? 1.0 - (0.02 * progress)
+                                                      ? 1.0 - progress
                                                       : 0,
                                               child: RepaintBoundary(
                                                 child: TickerMode(
