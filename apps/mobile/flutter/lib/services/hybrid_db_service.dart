@@ -200,36 +200,40 @@ class HybridDbService {
     try {
       final driftChats = await _fastDb!.getChats();
       final hiveChats = await LocalDbService.getChats();
+      // Hive contains the complete restored chat row, while Drift may still
+      // hold a pre-restore copy. Choose by activity time instead of always
+      // letting Drift overwrite Hive. On equal timestamps Hive wins because
+      // it also carries the message ID, sender and receipt metadata.
       final merged = <String, Map<String, dynamic>>{
         for (final chat in hiveChats)
-          chat['chatId']?.toString() ?? '': chat,
-        for (final chat in driftChats)
-          chat.chatId: {
-            'chatId': chat.chatId,
-            'peerUid': chat.peerUid,
-            'lastMessage': chat.lastMessage,
-            'lastTime': chat.lastTime.toIso8601String(),
-            'unreadCount': chat.unreadCount,
-            'isPinned': chat.isPinned,
-            'isArchived': chat.isArchived,
-          },
-      }..remove('');
+          if (chat['chatId']?.toString().trim().isNotEmpty == true)
+            chat['chatId'].toString(): Map<String, dynamic>.from(chat),
+      };
 
-      // Receipt fields are stored in Hive while the fast Drift table keeps
-      // the compact chat-list columns. Overlay the Hive-only metadata after
-      // the Drift rows so a cache read does not discard delivered/seen state.
-      for (final cached in hiveChats) {
-        final chatId = cached['chatId']?.toString() ?? '';
-        final current = merged[chatId];
-        if (current == null) continue;
-        for (final field in const [
-          'lastMessageId',
-          'lastMessageFrom',
-          'lastMessageDeliveredAt',
-          'lastMessageSeenAt',
-        ]) {
-          if (cached.containsKey(field)) current[field] = cached[field];
+      for (final chat in driftChats) {
+        final chatId = chat.chatId;
+        final cached = merged[chatId];
+        final cachedTime = DateTime.tryParse(
+              cached?['lastTime']?.toString() ?? '',
+            ) ??
+            DateTime(2000);
+        if (cached != null && !chat.lastTime.isAfter(cachedTime)) {
+          continue;
         }
+
+        // A newer Drift row wins its preview fields, but never carry Hive's
+        // message ID/receipt metadata across a different latest-message time.
+        merged[chatId] = {
+          'chatId': chat.chatId,
+          'peerUid': chat.peerUid,
+          'lastMessage': chat.lastMessage,
+          'lastTime': chat.lastTime.toIso8601String(),
+          'unreadCount': chat.unreadCount,
+          'isPinned': chat.isPinned,
+          'isArchived': chat.isArchived,
+          if (cached?.containsKey('isGroup') == true)
+            'isGroup': cached!['isGroup'],
+        };
       }
 
       final result = merged.values.toList()
