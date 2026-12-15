@@ -701,7 +701,6 @@ class _MainScreenState extends State<MainScreen>
                                     : Alignment.centerLeft;
 
                                 var scaleX = 1.0;
-                                var opacity = 1.0;
                                 if (isAnimating && shouldPaint) {
                                   if (isOutgoing) {
                                     final outgoingProgress =
@@ -735,11 +734,6 @@ class _MainScreenState extends State<MainScreen>
                                       );
                                       scaleX = 1.016 - (.016 * settleProgress);
                                     }
-                                    opacity = .96 +
-                                        (.04 *
-                                            Curves.easeOutCubic.transform(
-                                              incomingProgress,
-                                            ));
                                   }
                                 }
 
@@ -751,13 +745,10 @@ class _MainScreenState extends State<MainScreen>
                                       excluding: !isSelected,
                                       child: TickerMode(
                                         enabled: isSelected,
-                                        child: Opacity(
-                                          opacity: opacity,
-                                          child: Transform.scale(
-                                            scaleX: scaleX,
-                                            alignment: stretchAlignment,
-                                            child: child!,
-                                          ),
+                                        child: Transform.scale(
+                                          scaleX: scaleX,
+                                          alignment: stretchAlignment,
+                                          child: child!,
                                         ),
                                       ),
                                     ),
