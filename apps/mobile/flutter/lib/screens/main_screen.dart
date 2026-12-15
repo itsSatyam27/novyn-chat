@@ -58,6 +58,7 @@ class _MainScreenState extends State<MainScreen>
   int _selectedIndex = 0;
   int _previousSelectedIndex = -1;
   late final AnimationController _tabTransitionController;
+  late final AnimationController _edgeStretchController;
   double _horizontalDragDistance = 0;
   int? _dockSwipePointer;
   int? _dockSwipeStartTab;
@@ -91,6 +92,13 @@ class _MainScreenState extends State<MainScreen>
       // frames at the display's active refresh rate (including 90/120 Hz).
       duration: const Duration(milliseconds: 240),
     )..value = 1;
+    _edgeStretchController = AnimationController(
+      vsync: this,
+      lowerBound: 0,
+      upperBound: 1,
+      value: 0,
+      duration: const Duration(milliseconds: 180),
+    );
     _tabTransitionController.addStatusListener((status) {
       if (status == AnimationStatus.completed &&
           mounted &&
@@ -442,6 +450,7 @@ class _MainScreenState extends State<MainScreen>
   @override
   void dispose() {
     _tabTransitionController.dispose();
+    _edgeStretchController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _profileLinkSubscription?.cancel();
     _incomingShareService?.removeListener(_handleIncomingShareChanged);
@@ -476,6 +485,7 @@ class _MainScreenState extends State<MainScreen>
 
   void _setSelectedTab(int index) {
     if (index == _selectedIndex) return;
+    _edgeStretchController.value = 0;
     _tabTransitionController.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 240);
@@ -501,10 +511,17 @@ class _MainScreenState extends State<MainScreen>
 
   void _onMainSwipeStart(DragStartDetails details) {
     _horizontalDragDistance = 0;
+    if (_selectedIndex == 0) _edgeStretchController.value = 0;
   }
 
   void _onMainSwipeUpdate(DragUpdateDetails details) {
     _horizontalDragDistance += details.delta.dx;
+    // Chats is the first dock destination. Pulling right has nowhere to go,
+    // so stretch this edge in place instead of attempting another tab change.
+    if (_selectedIndex == 0 && _horizontalDragDistance > 0) {
+      _edgeStretchController.value =
+          (_horizontalDragDistance / 300).clamp(0.0, 1.0).toDouble();
+    }
   }
 
   void _onMainSwipeEnd(DragEndDetails details) {
@@ -517,6 +534,15 @@ class _MainScreenState extends State<MainScreen>
     // GestureDetector for that same pointer sequence to prevent double hops.
     if (_rawDockSwipeConsumed) {
       _rawDockSwipeConsumed = false;
+      return;
+    }
+    if (_selectedIndex == 0 &&
+        (distance > 0 || velocity > 350)) {
+      _edgeStretchController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutBack,
+      );
       return;
     }
     if (_selectedIndex == 4 ||
@@ -556,12 +582,19 @@ class _MainScreenState extends State<MainScreen>
     _dockSwipePointer = event.pointer;
     _dockSwipeStartTab = tab;
     _dockSwipeDistance = 0;
+    if (tab == 3) _edgeStretchController.value = 0;
     _rawDockSwipeConsumed = true;
   }
 
   void _onDockPointerMove(PointerMoveEvent event) {
     if (event.pointer != _dockSwipePointer) return;
     _dockSwipeDistance += event.delta.dx;
+    // Calls is the last dock destination. Pulling left is an edge stretch,
+    // not a navigation gesture; pulling right can still return to Games.
+    if (_dockSwipeStartTab == 3 && _dockSwipeDistance < 0) {
+      _edgeStretchController.value =
+          (-_dockSwipeDistance / 300).clamp(0.0, 1.0).toDouble();
+    }
   }
 
   void _onDockPointerUp(PointerEvent event) {
@@ -572,7 +605,22 @@ class _MainScreenState extends State<MainScreen>
     _dockSwipeStartTab = null;
     _dockSwipeDistance = 0;
 
-    if (startTab == null || distance.abs() < 60 || _selectedIndex != startTab) return;
+    if (startTab == 3 && distance < 0) {
+      _edgeStretchController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutBack,
+      );
+      return;
+    }
+    if (startTab == null || distance.abs() < 60 || _selectedIndex != startTab) {
+      _edgeStretchController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+      );
+      return;
+    }
 
     // Discover sits between Chats and Games. Calls is the last dock tab, so
     // only a right swipe returns to Games; a left swipe must not open Settings.
@@ -590,6 +638,11 @@ class _MainScreenState extends State<MainScreen>
     _dockSwipeStartTab = null;
     _dockSwipeDistance = 0;
     _rawDockSwipeConsumed = false;
+    _edgeStretchController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -659,7 +712,10 @@ class _MainScreenState extends State<MainScreen>
                             child: AnimatedBuilder(
                               animation: (index == _selectedIndex ||
                                       index == _previousSelectedIndex)
-                                  ? _tabTransitionController
+                                  ? Listenable.merge([
+                                      _tabTransitionController,
+                                      _edgeStretchController,
+                                    ])
                                   : _neverNotifyListenable,
                               // The screen subtree is not rebuilt on animation
                               // ticks; Flutter only composites this cached layer.
@@ -684,23 +740,21 @@ class _MainScreenState extends State<MainScreen>
                                     ? _tabTransitionController.value
                                     : 1.0;
 
-                                // Play the two halves sequentially: the old tab
-                                // compresses first, then the new tab stretches in.
-                                // Only one full-screen tab is ever painted, so
-                                // transparent Scaffold areas cannot overlap.
+                                // Keep the anti-overlap handoff: paint the
+                                // outgoing tab first, then the incoming tab.
+                                // Normal tab navigation uses a centered zoom;
+                                // edge stretch is reserved for blocked swipes
+                                // beyond Chats (right) and Calls (left).
                                 const handoff = .28;
                                 final outgoingPhase = isAnimating &&
                                     transitionProgress < handoff;
                                 final shouldPaint = isSelected
                                     ? !outgoingPhase
                                     : isOutgoing && outgoingPhase;
-                                final movingForward =
-                                    _selectedIndex > _previousSelectedIndex;
-                                final stretchAlignment = movingForward
-                                    ? Alignment.centerRight
-                                    : Alignment.centerLeft;
 
                                 var scaleX = 1.0;
+                                var scaleY = 1.0;
+                                var alignment = Alignment.center;
                                 if (isAnimating && shouldPaint) {
                                   if (isOutgoing) {
                                     final outgoingProgress =
@@ -710,30 +764,29 @@ class _MainScreenState extends State<MainScreen>
                                     final eased = Curves.easeInCubic.transform(
                                       outgoingProgress,
                                     );
-                                    scaleX = 1.0 - (.035 * eased);
+                                    scaleX = 1.0 - (.04 * eased);
+                                    scaleY = 1.0 - (.025 * eased);
                                   } else {
                                     final incomingProgress =
                                         ((transitionProgress - handoff) /
                                                 (1.0 - handoff))
                                             .clamp(0.0, 1.0)
                                             .toDouble();
-                                    if (incomingProgress < .72) {
-                                      final stretchProgress =
-                                          Curves.easeOutCubic.transform(
-                                        (incomingProgress / .72)
-                                            .clamp(0.0, 1.0)
-                                            .toDouble(),
-                                      );
-                                      scaleX = .94 + (.076 * stretchProgress);
-                                    } else {
-                                      final settleProgress =
-                                          Curves.easeOutCubic.transform(
-                                        ((incomingProgress - .72) / .28)
-                                            .clamp(0.0, 1.0)
-                                            .toDouble(),
-                                      );
-                                      scaleX = 1.016 - (.016 * settleProgress);
-                                    }
+                                    final eased = Curves.easeOutCubic.transform(
+                                      incomingProgress,
+                                    );
+                                    scaleX = .96 + (.04 * eased);
+                                    scaleY = .975 + (.025 * eased);
+                                  }
+                                } else if (isSelected &&
+                                    _previousSelectedIndex == -1) {
+                                  final edgePull = _edgeStretchController.value;
+                                  if (index == 0 && edgePull > 0) {
+                                    scaleX = 1.0 + (.075 * edgePull);
+                                    alignment = Alignment.centerLeft;
+                                  } else if (index == 3 && edgePull > 0) {
+                                    scaleX = 1.0 + (.075 * edgePull);
+                                    alignment = Alignment.centerRight;
                                   }
                                 }
 
@@ -747,7 +800,8 @@ class _MainScreenState extends State<MainScreen>
                                         enabled: isSelected,
                                         child: Transform.scale(
                                           scaleX: scaleX,
-                                          alignment: stretchAlignment,
+                                          scaleY: scaleY,
+                                          alignment: alignment,
                                           child: child!,
                                         ),
                                       ),
