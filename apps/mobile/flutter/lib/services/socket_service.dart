@@ -2811,8 +2811,8 @@ class SocketService extends ChangeNotifier {
           if (peer.isNotEmpty) serverPeers[peer] = {...item, '_isGroup': isGroup};
         }
         // Read Hive directly here: HybridDbService.getChats overlays Drift rows,
-      // which may still be stale immediately after a restore writes Hive.
-      final cachedRows = await LocalDbService.getChats();
+        // which may still be stale immediately after a restore writes Hive.
+        final cachedRows = await LocalDbService.getChats();
         final cachedPeerIds = cachedRows
             .map((chat) => chat['peerUid']?.toString() ?? '')
             .where((peer) => peer.isNotEmpty)
@@ -4633,7 +4633,9 @@ class SocketService extends ChangeNotifier {
     if (account == null || account.isEmpty) return;
 
     try {
-      final cachedRows = await HybridDbService.getChats();
+      // Read Hive first because the indexed Drift store can still contain
+      // pre-restore rows until the synchronization below completes.
+      final cachedRows = await LocalDbService.getChats();
       if (_myUsername?.trim().toLowerCase() != account.toLowerCase()) return;
 
       final cachedPeerIds = cachedRows
