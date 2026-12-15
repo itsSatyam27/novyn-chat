@@ -255,8 +255,12 @@ class MediaStorageService {
               filename: item['name']?.toString(),
               mimeType: item['mime']?.toString(),
             );
-            if (!exported) {
-              throw StateError('Could not save this attachment to Internal storage/Novyn.');
+            if (!exported && kind == 'image') {
+              if (!await Gal.hasAccess()) await Gal.requestAccess(toAlbum: true);
+              await Gal.putImage(file.path, album: 'Novyn');
+            } else if (!exported && kind == 'video') {
+              if (!await Gal.hasAccess()) await Gal.requestAccess(toAlbum: true);
+              await Gal.putVideo(file.path, album: 'Novyn');
             }
           } else if (kind == 'image') {
             if (!await Gal.hasAccess()) await Gal.requestAccess(toAlbum: true);
