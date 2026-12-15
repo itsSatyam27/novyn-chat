@@ -36,6 +36,25 @@ void main() {
     expect(preview(deliveredAt: now, seenAt: now).lastMessageStatus, 'seen');
   });
 
+  test('a new latest message clears receipts from the previous message', () {
+    final previous = preview(deliveredAt: now, seenAt: now);
+    final next = previous.copyWith(
+      lastMessage: 'A newer message',
+      lastTime: now.add(const Duration(minutes: 1)),
+      lastMessageId: 'message-2',
+      lastMessageFrom: 'me',
+      clearLastMessageReceipts: true,
+    );
+
+    expect(next.lastMessage, 'A newer message');
+    expect(next.lastTime, now.add(const Duration(minutes: 1)));
+    expect(next.lastMessageId, 'message-2');
+    expect(next.lastMessageFrom, 'me');
+    expect(next.lastMessageDeliveredAt, isNull);
+    expect(next.lastMessageSeenAt, isNull);
+    expect(next.lastMessageStatus, 'sent');
+  });
+
   test('receipt metadata survives ChatPreview copyWith updates', () {
     final sent = preview();
     final delivered = sent.copyWith(lastMessageDeliveredAt: now);

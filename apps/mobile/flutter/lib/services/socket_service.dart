@@ -774,11 +774,13 @@ class SocketService extends ChangeNotifier {
     _messageStatuses[messageId] = 'sent';
     _messageStatusRevision++;
     unawaited(_persistMessageStatus(messageId));
-    _updateConversationPreview(
+    await _updateConversationPreview(
       pending.chatId,
       pending.text,
       account,
       pending.createdAt,
+      messageId: messageId,
+      isGroup: pending.isGroup,
       isCurrentChat:
           _currentChatWith?.toLowerCase() == pending.chatId.toLowerCase(),
     );
@@ -947,6 +949,19 @@ class SocketService extends ChangeNotifier {
     _messageStatuses.remove(pending.tempId);
     _messageStatuses.putIfAbsent(messageId, () => 'sent');
     _messageStatusRevision++;
+    // The legacy server path may acknowledge a message without a self-echo.
+    // Update the home preview from the confirmed ack instead of waiting for
+    // another friend_list snapshot to refresh its text and timestamp.
+    await _updateConversationPreview(
+      pending.chatId,
+      pending.text,
+      account,
+      pending.createdAt,
+      messageId: messageId,
+      isGroup: pending.isGroup,
+      isCurrentChat:
+          _currentChatWith?.toLowerCase() == pending.chatId.toLowerCase(),
+    );
     notifyListeners();
   }
 
@@ -1618,11 +1633,15 @@ class SocketService extends ChangeNotifier {
       }
 
       // Update conversations list preview
-      _updateConversationPreview(
+      await _updateConversationPreview(
         chatPartner,
         msg.text,
         sender,
         msg.createdAt,
+        messageId: msgId,
+        isGroup: isGroupMessage,
+        deliveredAt: DateTime.tryParse(data['deliveredAt']?.toString() ?? ''),
+        seenAt: DateTime.tryParse(data['seenAt']?.toString() ?? ''),
         isCurrentChat:
             _currentChatWith?.toLowerCase() == chatPartner.toLowerCase(),
       );
@@ -5938,33 +5957,103 @@ class SocketService extends ChangeNotifier {
     unawaited(decryptCurrentMessages());
   }
 
-  // ── Update conversations preview in memory ────────────────────────────────
-  void _updateConversationPreview(
+  // ── Update and persist the latest home-chat preview ────────────────────────
+  Future<void> _updateConversationPreview(
     String peerUsername,
     String text,
     String senderUsername,
     DateTime time, {
+    required String messageId,
+    bool isGroup = false,
+    DateTime? deliveredAt,
+    DateTime? seenAt,
     bool isCurrentChat = false,
-  }) {
-    final idx = _conversations.indexWhere(
-        (c) => c.peerUid.toLowerCase() == peerUsername.toLowerCase());
+  }) async {
+    final peerKey = peerUsername.trim().toLowerCase();
+    if (peerKey.isEmpty) return;
 
-    if (idx != -1) {
-      final old = _conversations[idx];
-      final updated = old.copyWith(
-        lastMessage: text,
+    final idx = _conversations.indexWhere(
+      (chat) => chat.peerUid.trim().toLowerCase() == peerKey,
+    );
+    final old = idx >= 0 ? _conversations[idx] : null;
+
+    // Late echoes/retries must never replace a newer message in the home row.
+    if (old != null && time.isBefore(old.lastTime)) return;
+
+    final normalizedMessageId = messageId.trim();
+    final sameLatestMessage = normalizedMessageId.isNotEmpty &&
+        old?.lastMessageId == normalizedMessageId;
+    final isNewLatestMessage = old == null ||
+        (normalizedMessageId.isNotEmpty &&
+            old.lastMessageId != normalizedMessageId);
+    final senderIsMe =
+        senderUsername.trim().toLowerCase() == _myUsername?.toLowerCase();
+    final previewText = text.trim().isEmpty ? 'New message' : text;
+
+    final nextUnreadCount = isCurrentChat
+        ? 0
+        : senderIsMe
+            ? (old?.unreadCount ?? 0)
+            : sameLatestMessage
+                ? (old?.unreadCount ?? 0)
+                : (old?.unreadCount ?? 0) + 1;
+
+    late final ChatPreview updated;
+    if (old != null) {
+      updated = old.copyWith(
+        lastMessage: previewText,
         lastTime: time,
-        unreadCount: isCurrentChat
-            ? 0
-            : senderUsername.toLowerCase() != _myUsername?.toLowerCase()
-                ? old.unreadCount + 1
-                : old.unreadCount,
+        unreadCount: nextUnreadCount,
+        lastMessageId: normalizedMessageId.isEmpty
+            ? old.lastMessageId
+            : normalizedMessageId,
+        lastMessageFrom: senderUsername,
+        lastMessageDeliveredAt: deliveredAt,
+        lastMessageSeenAt: seenAt,
+        clearLastMessageReceipts: isNewLatestMessage,
       );
-      final list = List<ChatPreview>.from(_conversations);
-      list[idx] = updated;
-      list.sort((a, b) => b.lastTime.compareTo(a.lastTime));
-      _conversations = list;
+    } else {
+      // A first message can arrive before the next friend_list snapshot. Create
+      // its row immediately so it appears on the Chats home screen.
+      final cachedPeer = isGroup ? null : await HybridDbService.getUser(peerUsername);
+      final peer = cachedPeer ?? UserModel(
+        uid: peerUsername,
+        name: isGroup ? 'Group' : peerUsername,
+        username: peerUsername,
+        email: '',
+        bio: '',
+        createdAt: time,
+      );
+      updated = ChatPreview(
+        chatId: peerKey,
+        peerUid: peerUsername,
+        peer: peer,
+        lastMessage: previewText,
+        lastTime: time,
+        unreadCount: nextUnreadCount,
+        isGroup: isGroup,
+        lastMessageId: normalizedMessageId,
+        lastMessageFrom: senderUsername,
+        lastMessageDeliveredAt: deliveredAt,
+        lastMessageSeenAt: seenAt,
+      );
     }
+
+    final next = List<ChatPreview>.from(_conversations);
+    if (idx >= 0) {
+      next[idx] = updated;
+    } else {
+      next.add(updated);
+    }
+    next.sort((a, b) {
+      if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+      return b.lastTime.compareTo(a.lastTime);
+    });
+    _conversations = next;
+
+    // Keep Hive and Drift in step with the in-memory list. Without this, the
+    // correct preview disappears again after returning to the app.
+    await HybridDbService.saveChat(updated);
   }
 
   // ── Disconnect ────────────────────────────────────────────────────────────
