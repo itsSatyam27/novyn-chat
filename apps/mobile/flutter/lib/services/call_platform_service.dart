@@ -7,6 +7,8 @@ class CallPlatformService {
 
   static const MethodChannel _channel =
       MethodChannel('com.example.novyn/call_pip');
+  static const MethodChannel _foregroundChannel =
+      MethodChannel('com.example.novyn/call_foreground');
 
   static ValueChanged<bool>? _pipListener;
   static bool _handlerInstalled = false;
@@ -26,6 +28,34 @@ class CallPlatformService {
     });
   }
 
+  /// Starts the Android foreground service before local call media is captured.
+  static Future<void> startForegroundCall({
+    required String peerName,
+    required bool isVideo,
+  }) async {
+    try {
+      await _foregroundChannel.invokeMethod<void>('startCall', <String, Object>{
+        'peerName': peerName,
+        'isVideo': isVideo,
+      });
+    } on PlatformException catch (error) {
+      debugPrint('[CallPlatformService] Foreground call service start failed: $error');
+      rethrow;
+    } on MissingPluginException {
+      // The native foreground service is Android-only.
+    }
+  }
+
+  static Future<void> stopForegroundCall() async {
+    try {
+      await _foregroundChannel.invokeMethod<void>('stopCall');
+    } on PlatformException catch (error) {
+      debugPrint('[CallPlatformService] Foreground call service stop failed: $error');
+    } on MissingPluginException {
+      // The native foreground service is Android-only.
+    }
+  }
+
   static Future<void> setCallActive(bool active) async {
     _callActive = active;
     try {
@@ -38,5 +68,6 @@ class CallPlatformService {
     } on MissingPluginException {
       // Non-Android platforms do not register the native PiP channel.
     }
+    if (!active) await stopForegroundCall();
   }
 }

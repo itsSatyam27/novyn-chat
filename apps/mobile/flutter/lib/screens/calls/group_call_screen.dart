@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/user_model.dart';
@@ -327,10 +328,27 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         if (identical(_mediaOwner, owner)) _mediaOwner = null;
         return;
       }
-      if (WebRTC.platformIsAndroid) await AudioManagerService.startCallMode();
+      if (WebRTC.platformIsAndroid) {
+        await AudioManagerService.startCallMode();
+        final microphonePermission = await Permission.microphone.request();
+        if (!microphonePermission.isGranted) {
+          throw StateError('Microphone permission was not granted.');
+        }
+        if (widget.isVideo) {
+          final cameraPermission = await Permission.camera.request();
+          if (!cameraPermission.isGranted) {
+            throw StateError('Camera permission was not granted.');
+          }
+        }
+        await CallPlatformService.startForegroundCall(
+          peerName: 'Group call',
+          isVideo: widget.isVideo,
+        );
+      }
       if (!mounted || _ended || _leaving) {
         await owner.dispose();
         if (identical(_mediaOwner, owner)) _mediaOwner = null;
+        await CallPlatformService.stopForegroundCall();
         return;
       }
       await owner.startLocalStream(
@@ -360,6 +378,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       _publishMediaState();
       _publishActiveCallNotification();
     } catch (error) {
+      if (_localStream == null) {
+        await CallPlatformService.stopForegroundCall();
+      }
       if (!mounted || _ended || _leaving) return;
       setState(() {
         _initializing = false;

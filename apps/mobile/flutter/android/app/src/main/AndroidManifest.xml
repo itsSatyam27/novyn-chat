@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
     
     <!-- Biometric authentication for App Lock -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
@@ -71,6 +73,14 @@
               android:resource="@style/NormalTheme"
               />
         </activity>
+
+        <!-- Keeps active voice/video calls alive when Novyn is backgrounded. -->
+        <service
+            android:name=".CallForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="microphone|camera" />
 
         <!-- Required by flutter_webrtc for Android screen capture sessions. -->
         <service
