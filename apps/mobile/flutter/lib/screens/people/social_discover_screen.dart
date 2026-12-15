@@ -583,9 +583,15 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       ),
       child: Navigator(
         key: _discoverNavigatorKey,
-        onGenerateRoute: (_) => MaterialPageRoute<void>(
+        onGenerateRoute: (_) => PageRouteBuilder<void>(
           settings: const RouteSettings(name: 'discover-home'),
-          builder: _buildDiscoverHome,
+          // This is the nested Navigator's root tab, not a pushed subpage.
+          // Avoid a second route animation underneath MainScreen's tab
+          // transition, which can expose the default grey route backdrop.
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (routeContext, animation, secondaryAnimation) =>
+              _buildDiscoverHome(routeContext),
         ),
       ),
     );

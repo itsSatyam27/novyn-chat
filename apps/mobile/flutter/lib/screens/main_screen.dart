@@ -674,20 +674,28 @@ class _MainScreenState extends State<MainScreen>
 
                                   return Positioned.fill(
                                     key: ValueKey<String>('main-tab-$index'),
-                                    child: Offstage(
-                                      offstage: !isSelected && !isOutgoing,
-                                      child: IgnorePointer(
-                                        ignoring: !isSelected,
-                                        child: ExcludeSemantics(
-                                          excluding: !isSelected,
-                                          child: FractionalTranslation(
-                                            translation: Offset(
-                                              horizontalOffset,
-                                              0,
-                                            ),
+                                    child: IgnorePointer(
+                                      ignoring: !isSelected,
+                                      child: ExcludeSemantics(
+                                        excluding: !isSelected,
+                                        child: FractionalTranslation(
+                                          translation: Offset(
+                                            horizontalOffset,
+                                            0,
+                                          ),
+                                          child: Opacity(
+                                            // Keep every tab mounted and laid out.
+                                            // Offstage can leave a nested Navigator's
+                                            // first route showing its page backdrop
+                                            // when its ticker was muted before entry.
+                                            opacity: isSelected
+                                                ? 0.96 + (0.04 * progress)
+                                                : isOutgoing
+                                                    ? 1.0 - (0.02 * progress)
+                                                    : 0,
                                             child: RepaintBoundary(
                                               child: TickerMode(
-                                                enabled: isSelected,
+                                                enabled: isSelected || isOutgoing,
                                                 child: tabScreen,
                                               ),
                                             ),
