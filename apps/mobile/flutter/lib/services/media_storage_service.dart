@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:gal/gal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,6 +45,8 @@ class MediaStorageService {
   static const _downloadedAttachmentsKey = 'novyn_downloaded_attachments_v1';
   static const _expiryPreferencePrefix = 'novyn_media_expiry_days_v1_';
   static const _activeAccountKey = 'novyn_media_active_account_v1';
+  static const MethodChannel _storageChannel =
+      MethodChannel('com.example.novyn/storage');
   static final Map<String, Future<bool>> _downloadStateCache = {};
   static final ValueNotifier<int> downloadStateRevision = ValueNotifier<int>(0);
   static final Set<String> _inFlight = <String>{};
@@ -88,6 +91,7 @@ class MediaStorageService {
       'url': url,
       'name': name,
       'kind': kind,
+      'mime': attachment['mime']?.toString() ?? '',
       'encrypted': attachment['encrypted'] == true,
     });
     if (generation != _logoutGeneration) return;
@@ -244,7 +248,17 @@ class MediaStorageService {
             try { await file.delete(); } catch (_) {}
             break;
           }
-          if (kind == 'image') {
+          if (Platform.isAndroid) {
+            final exported = await _saveToAndroidNovynFolder(
+              file,
+              kind,
+              filename: item['name']?.toString(),
+              mimeType: item['mime']?.toString(),
+            );
+            if (!exported) {
+              throw StateError('Could not save this attachment to Internal storage/Novyn.');
+            }
+          } else if (kind == 'image') {
             if (!await Gal.hasAccess()) await Gal.requestAccess(toAlbum: true);
             await Gal.putImage(file.path, album: 'Novyn');
           } else if (kind == 'video') {
@@ -265,7 +279,6 @@ class MediaStorageService {
             try { await file.delete(); } catch (_) {}
             break;
           }
-          // Audio and documents remain in the app's Novyn Downloads folder.
         } catch (_) {
           // Retain failed work for the next network/app reconnect.
           remaining.add(item);
@@ -444,7 +457,43 @@ class MediaStorageService {
     }
   }
 
-  static Future<bool> exportToDevice(File file, String kind) async {
+  static Future<bool> _saveToAndroidNovynFolder(
+    File file,
+    String kind, {
+    String? filename,
+    String? mimeType,
+  }) async {
+    final savedUri = await _storageChannel.invokeMethod<String>(
+      'exportToNovynFolder',
+      <String, dynamic>{
+        'sourcePath': file.path,
+        'fileName': filename?.trim().isNotEmpty == true
+            ? filename!.trim()
+            : file.uri.pathSegments.last,
+        'mimeType': mimeType?.trim().isNotEmpty == true
+            ? mimeType!.trim()
+            : 'application/octet-stream',
+        'kind': kind,
+      },
+    );
+    return savedUri != null && savedUri.isNotEmpty;
+  }
+
+  static Future<bool> exportToDevice(
+    File file,
+    String kind, {
+    String? filename,
+    String? mimeType,
+  }) async {
+    if (Platform.isAndroid) {
+      final saved = await _saveToAndroidNovynFolder(
+        file,
+        kind,
+        filename: filename,
+        mimeType: mimeType,
+      );
+      if (saved) return true;
+    }
     if (kind == 'image') {
       if (!await Gal.hasAccess()) await Gal.requestAccess(toAlbum: true);
       await Gal.putImage(file.path, album: 'Novyn');
@@ -455,10 +504,14 @@ class MediaStorageService {
       await Gal.putVideo(file.path, album: 'Novyn');
       return true;
     }
-    // Documents/audio use Android/iOS system document picker so the user
-    // chooses a public Files/Downloads destination rather than a private path.
+    // On platforms without the Android shared-storage bridge, let the user
+    // choose the destination through the system document picker.
     final savedPath = await FilePicker.platform.saveFile(
-      fileName: file.uri.pathSegments.isEmpty ? 'Novyn download' : file.uri.pathSegments.last,
+      fileName: filename?.trim().isNotEmpty == true
+          ? filename!.trim()
+          : (file.uri.pathSegments.isEmpty
+              ? 'Novyn download'
+              : file.uri.pathSegments.last),
       bytes: await file.readAsBytes(),
     );
     return savedPath != null;
