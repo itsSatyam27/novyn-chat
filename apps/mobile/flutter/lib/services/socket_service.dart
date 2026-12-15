@@ -9,6 +9,7 @@ import '../models/chat_models.dart';
 import '../models/chat_preview.dart';
 import '../models/user_model.dart';
 import 'hybrid_db_service.dart';
+import 'local_db_service.dart';
 import 'api_service.dart';
 import 'media_storage_service.dart';
 import 'backend_contacts.dart';
@@ -2809,7 +2810,9 @@ class SocketService extends ChangeNotifier {
           final peer = (direct.isNotEmpty ? direct : groupId).toLowerCase();
           if (peer.isNotEmpty) serverPeers[peer] = {...item, '_isGroup': isGroup};
         }
-        final cachedRows = await HybridDbService.getChats();
+        // Read Hive directly here: HybridDbService.getChats overlays Drift rows,
+      // which may still be stale immediately after a restore writes Hive.
+      final cachedRows = await LocalDbService.getChats();
         final cachedPeerIds = cachedRows
             .map((chat) => chat['peerUid']?.toString() ?? '')
             .where((peer) => peer.isNotEmpty)
@@ -4725,6 +4728,9 @@ class SocketService extends ChangeNotifier {
       });
       _conversations = updated;
       notifyListeners();
+      // Keep the indexed Drift store aligned so subsequent list reads and
+      // future server snapshots retain the restored conversations.
+      await HybridDbService.saveChats(updated);
     } catch (error, stackTrace) {
       debugPrint('[NovynSocket] Restored chat-list refresh failed: $error');
       debugPrintStack(stackTrace: stackTrace);
