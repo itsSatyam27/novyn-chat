@@ -2505,11 +2505,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                 ),
               );
             }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: RepaintBoundary(
-                child: _buildChatCard(entry as ChatPreview),
-              ),
+            // Keep chat pills at the compact spacing used before the grouped
+            // Chats redesign; the extra bottom padding made each row float.
+            return RepaintBoundary(
+              child: _buildChatCard(entry as ChatPreview),
             );
           },
           childCount: entries.length,
