@@ -5635,7 +5635,7 @@ class _MessageBubble extends StatelessWidget {
                                 Color.lerp(
                                   Theme.of(context).colorScheme.primary,
                                   Colors.black,
-                                  0.08,
+                                  0.11,
                                 )!,
                               ],
                             )
@@ -5665,17 +5665,17 @@ class _MessageBubble extends StatelessWidget {
                       // Outgoing bubbles taper at the lower-right; incoming at
                       // the lower-left. Keep the opposite corners fully rounded.
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(22),
-                        topRight: const Radius.circular(22),
-                        bottomLeft: Radius.circular(isMe ? 22 : 6),
-                        bottomRight: Radius.circular(isMe ? 6 : 22),
+                        topLeft: const Radius.circular(20),
+                        topRight: const Radius.circular(20),
+                        bottomLeft: Radius.circular(isMe ? 20 : 6),
+                        bottomRight: Radius.circular(isMe ? 6 : 20),
                       ),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(
-                            alpha: isMe ? 0.12 : 0.025,
+                            alpha: isMe ? 0.07 : 0.02,
                           ),
-                          blurRadius: isMe ? 8 : 5,
+                          blurRadius: isMe ? 4 : 3,
                           offset: Offset(0, isMe ? 2 : 1),
                         ),
                       ],
@@ -5699,7 +5699,7 @@ class _MessageBubble extends StatelessWidget {
                                           .colorScheme
                                           .primary
                                           .withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(16),
                               border: Border(
                                 left: BorderSide(
                                   color: useDinoTheme
