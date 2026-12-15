@@ -1729,10 +1729,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                               SliverToBoxAdapter(
                                 child: _buildSectionLabel('PINNED'),
                               ),
-                              _buildChatGroupSliver(
-                                pinnedChats,
-                                individualPills: true,
-                              ),
+                              _buildChatGroupSliver(pinnedChats),
                             ],
                             if (regularChats.isNotEmpty) ...[
                               SliverToBoxAdapter(
@@ -2468,10 +2465,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
   }
 
-  Widget _buildChatGroupSliver(
-    List<ChatPreview> chats, {
-    bool individualPills = false,
-  }) {
+  Widget _buildChatGroupSliver(List<ChatPreview> chats) {
     if (chats.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
@@ -2484,19 +2478,17 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           (context, index) {
             final isFirst = index == 0;
             final isLast = index == chats.length - 1;
-            final borderRadius = individualPills
-                ? BorderRadius.circular(30)
-                : BorderRadius.only(
-                    topLeft: isFirst ? const Radius.circular(30) : Radius.zero,
-                    topRight: isFirst ? const Radius.circular(30) : Radius.zero,
-                    bottomLeft: isLast ? const Radius.circular(30) : Radius.zero,
-                    bottomRight: isLast ? const Radius.circular(30) : Radius.zero,
-                  );
+            final borderRadius = BorderRadius.only(
+              topLeft: isFirst ? const Radius.circular(30) : Radius.zero,
+              topRight: isFirst ? const Radius.circular(30) : Radius.zero,
+              bottomLeft: isLast ? const Radius.circular(30) : Radius.zero,
+              bottomRight: isLast ? const Radius.circular(30) : Radius.zero,
+            );
 
             final card = RepaintBoundary(
               child: Material(
                 color: cardColor,
-                elevation: individualPills ? 1.5 : 0,
+                elevation: 0,
                 shadowColor: Colors.black.withValues(alpha: .08),
                 borderRadius: borderRadius,
                 clipBehavior: Clip.antiAlias,
@@ -2504,14 +2496,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               ),
             );
 
-            return individualPills
-                ? Padding(
-                    padding: EdgeInsets.only(
-                      bottom: isLast ? 0 : 10,
-                    ),
-                    child: card,
-                  )
-                : card;
+            return card;
           },
           childCount: chats.length,
           addAutomaticKeepAlives: false,
