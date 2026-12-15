@@ -949,6 +949,79 @@ class LocalDbService {
     await _messagesBox?.putAll(messages);
     _rebuildMessageIndex();
     await _chatsBox?.putAll(chats);
+
+    // A backup can contain message history even when its chat-preview cache is
+    // missing or from an older schema. Rebuild one durable preview per chat
+    // from the newest message in the merged account store so restored threads
+    // are immediately discoverable from Chats (not only from New Chat).
+    final latestMessagesByChatId = <String, Message>{};
+    for (final message in _messagesBox?.values ?? const <Message>[]) {
+      final chatId = message.chatId.trim();
+      if (chatId.isEmpty) continue;
+      final previous = latestMessagesByChatId[chatId];
+      if (previous == null || message.createdAt.isAfter(previous.createdAt)) {
+        latestMessagesByChatId[chatId] = message;
+      }
+    }
+
+    final restoredPreviewRows = <String, Map<String, dynamic>>{};
+    for (final entry in latestMessagesByChatId.entries) {
+      final chatId = entry.key;
+      final message = entry.value;
+      final rawExisting = _chatsBox?.get(chatId);
+      final existing = rawExisting is Map
+          ? Map<String, dynamic>.from(rawExisting)
+          : <String, dynamic>{};
+      final previousTime =
+          DateTime.tryParse(existing['lastTime']?.toString() ?? '');
+      final useLatestMessage = previousTime == null ||
+          message.createdAt.isAfter(previousTime);
+
+      var previewText = message.text.trim();
+      if (previewText.isEmpty) {
+        if (message.attachment != null) {
+          previewText = 'Attachment';
+        } else if (message.poll != null) {
+          previewText = 'Poll';
+        } else if (message.game != null) {
+          previewText = 'Game';
+        } else if (message.riddle != null) {
+          previewText = 'Riddle';
+        } else if (message.isEncrypted) {
+          previewText = 'Encrypted message';
+        }
+      }
+
+      final existingPeer = existing['peerUid']?.toString().trim() ?? '';
+      restoredPreviewRows[chatId] = {
+        ...existing,
+        'chatId': existing['chatId']?.toString().trim().isNotEmpty == true
+            ? existing['chatId'].toString()
+            : chatId,
+        'peerUid': existingPeer.isNotEmpty ? existingPeer : chatId,
+        'lastMessage': useLatestMessage
+            ? previewText
+            : existing['lastMessage']?.toString() ?? previewText,
+        'lastMessageId': useLatestMessage
+            ? message.id
+            : existing['lastMessageId']?.toString() ?? '',
+        'lastMessageFrom': useLatestMessage
+            ? message.senderId
+            : existing['lastMessageFrom']?.toString() ?? '',
+        'lastTime': useLatestMessage
+            ? message.createdAt.toIso8601String()
+            : existing['lastTime']?.toString() ??
+                message.createdAt.toIso8601String(),
+        'unreadCount': (existing['unreadCount'] as num?)?.toInt() ?? 0,
+        'isPinned': existing['isPinned'] == true,
+        'isArchived': existing['isArchived'] == true,
+        'isGroup': existing['isGroup'] == true,
+      };
+    }
+    if (restoredPreviewRows.isNotEmpty) {
+      await _chatsBox?.putAll(restoredPreviewRows);
+    }
+
     await _usersBox?.putAll(users);
     final callLogs = rawCallLogs is List
         ? rawCallLogs.whereType<Map>().map((entry) => Map<String, dynamic>.from(entry)).toList()
