@@ -721,7 +721,9 @@ class _MainScreenState extends State<MainScreen>
                                     if (incomingProgress < .72) {
                                       final stretchProgress =
                                           Curves.easeOutCubic.transform(
-                                        (incomingProgress / .72).clamp(0.0, 1.0).toDouble(),
+                                        (incomingProgress / .72)
+                                            .clamp(0.0, 1.0)
+                                            .toDouble(),
                                       );
                                       scaleX = .94 + (.076 * stretchProgress);
                                     } else {
