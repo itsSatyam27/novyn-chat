@@ -311,6 +311,18 @@ class _CallScreenState extends State<CallScreen>
     }();
   }
 
+  Future<void> _ensureVideoCallForegroundService() async {
+    if (!WebRTC.platformIsAndroid) return;
+    final cameraPermission = await Permission.camera.request();
+    if (!cameraPermission.isGranted) {
+      throw StateError('Camera permission was not granted.');
+    }
+    await CallPlatformService.startForegroundCall(
+      peerName: widget.peer.name,
+      isVideo: true,
+    );
+  }
+
   Future<void> _ensureLocalMedia() async {
     await _ensureCallAudioMode();
     if (!mounted || _state == CallState.ended) return;
@@ -324,6 +336,22 @@ class _CallScreenState extends State<CallScreen>
     }
     _mediaInitializing = true;
     try {
+      if (WebRTC.platformIsAndroid) {
+        final microphonePermission = await Permission.microphone.request();
+        if (!microphonePermission.isGranted) {
+          throw StateError('Microphone permission was not granted.');
+        }
+        if (_isVideo) {
+          final cameraPermission = await Permission.camera.request();
+          if (!cameraPermission.isGranted) {
+            throw StateError('Camera permission was not granted.');
+          }
+        }
+        await CallPlatformService.startForegroundCall(
+          peerName: widget.peer.name,
+          isVideo: _isVideo,
+        );
+      }
       await _webrtc.startLocalStream(video: _isVideo);
       if (!mounted || _state == CallState.ended) {
         await _webrtc.stopLocalMediaCapture();
@@ -334,6 +362,9 @@ class _CallScreenState extends State<CallScreen>
       _mediaStarted = true;
       _mediaError = null;
     } catch (_) {
+      if (WebRTC.platformIsAndroid) {
+        await CallPlatformService.stopForegroundCall();
+      }
       if (!mounted || _state == CallState.ended) return;
       rethrow;
     } finally {
@@ -685,6 +716,7 @@ class _CallScreenState extends State<CallScreen>
       var consentGranted = accepted == true;
       if (consentGranted) {
         try {
+          await _ensureVideoCallForegroundService();
           await _webrtc.addLocalVideoTrack();
         } catch (error) {
           consentGranted = false;
@@ -737,6 +769,7 @@ class _CallScreenState extends State<CallScreen>
     socket.onCallMediaUpgradeResponseCallback = (data) async {
       if (!mounted || data['callId']?.toString() != _callId || data['accepted'] != true || _isVideo) return;
       try {
+        await _ensureVideoCallForegroundService();
         await _webrtc.addVideoTrackAndRenegotiate(socket, _peerId, _callId);
         if (mounted) setState(() => _isVideo = true);
       } catch (error) {
