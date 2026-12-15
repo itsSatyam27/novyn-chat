@@ -7475,16 +7475,7 @@ class _AttachmentButton extends StatelessWidget {
     _MenuItem(icon: Icons.gif_box_outlined, label: 'GIFs & Stickers', action: 'gifs'),
   ];
 
-  static const _moreItems = <_MenuItem>[
-    _MenuItem(icon: Icons.poll_outlined, label: 'Poll', action: 'poll'),
-    _MenuItem(icon: Icons.help_outline_rounded, label: 'Riddle', action: 'riddle'),
-    _MenuItem(icon: Icons.quiz_outlined, label: 'Quiz', action: 'quiz', enabled: false),
-    _MenuItem(icon: Icons.gesture_rounded, label: 'Doodle', action: 'doodle', enabled: false),
-    _MenuItem(icon: Icons.music_note_rounded, label: 'Music', action: 'music', enabled: false),
-    _MenuItem(icon: Icons.notifications_none_rounded, label: 'Reminder', action: 'reminder', enabled: false),
-    _MenuItem(icon: Icons.location_on_outlined, label: 'Location', action: 'location', enabled: false),
-    _MenuItem(icon: Icons.arrow_back_rounded, label: 'Back', action: 'back'),
-  ];
+
 
   Future<void> _show(BuildContext context) async {
     HapticService.vibrate(
