@@ -56,11 +56,10 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        if (requestedAndroidAbis.isNotEmpty()) {
-            ndk {
-                abiFilters.addAll(requestedAndroidAbis)
-            }
-        }
+        // Do not set ndk.abiFilters here: Flutter's --split-per-abi
+        // configures Gradle ABI splits itself, and Android Gradle Plugin rejects
+        // combining ndk.abiFilters with split ABI filters. The packaging excludes
+        // below still ensure only the requested native libraries are packaged.
     }
 
     packaging {

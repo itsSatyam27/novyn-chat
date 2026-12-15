@@ -65,6 +65,39 @@ import 'settings_service.dart';
 ///   ON    friend_removed           — { username }
 ///   ON    error_message            — { message }
 
+bool _isGenericAttachmentPreviewText(String text) => const <String>{
+  '[file]',
+  '[image]',
+  '[attachment]',
+}.contains(text.trim().toLowerCase());
+
+/// Prefer a real uploaded filename in the Chats list instead of the generic
+/// body placeholder used to keep attachment messages compatible with older clients.
+String _chatListPreviewText(
+  String? text,
+  Map<String, dynamic>? attachment,
+) {
+  final body = (text ?? '').trim();
+  final kind = attachment?['kind']?.toString().trim().toLowerCase() ?? '';
+  final fileName = [
+    attachment?['name'],
+    attachment?['fileName'],
+    attachment?['filename'],
+    attachment?['originalName'],
+  ].map((value) => value?.toString().trim() ?? '')
+      .firstWhere((value) => value.isNotEmpty, orElse: () => '');
+  final isFileAttachment = kind == 'file' ||
+      kind == 'document' ||
+      (kind.isEmpty && body.toLowerCase() == '[file]');
+
+  if (isFileAttachment &&
+      fileName.isNotEmpty &&
+      (body.isEmpty || _isGenericAttachmentPreviewText(body))) {
+    return fileName;
+  }
+  return body.isEmpty ? 'New message' : body;
+}
+
 typedef IncomingMessageCallback = void Function(
   String sender,
   String body,
@@ -780,6 +813,7 @@ class SocketService extends ChangeNotifier {
       account,
       pending.createdAt,
       messageId: messageId,
+      attachment: pending.attachment,
       isGroup: pending.isGroup,
       isCurrentChat:
           _currentChatWith?.toLowerCase() == pending.chatId.toLowerCase(),
@@ -958,6 +992,7 @@ class SocketService extends ChangeNotifier {
       account,
       pending.createdAt,
       messageId: messageId,
+      attachment: pending.attachment,
       isGroup: pending.isGroup,
       isCurrentChat:
           _currentChatWith?.toLowerCase() == pending.chatId.toLowerCase(),
@@ -1451,6 +1486,7 @@ class SocketService extends ChangeNotifier {
             latestPreview.senderId,
             latestPreview.createdAt,
             messageId: latestPreview.id,
+            attachment: latestPreview.attachment,
             isGroup: data['kind']?.toString() == 'group' ||
                 data['toType']?.toString() == 'group',
             deliveredAt: _messageDeliveredAt[latestPreview.id],
@@ -1666,6 +1702,7 @@ class SocketService extends ChangeNotifier {
         sender,
         msg.createdAt,
         messageId: msgId,
+        attachment: msg.attachment,
         isGroup: isGroupMessage,
         deliveredAt: DateTime.tryParse(data['deliveredAt']?.toString() ?? ''),
         seenAt: DateTime.tryParse(data['seenAt']?.toString() ?? ''),
@@ -2876,7 +2913,12 @@ class SocketService extends ChangeNotifier {
           lastMessage: lastMsg is Map
               ? (lastMsg['isEncrypted'] == true
                   ? '🔒 Encrypted message'
-                  : lastMsg['text']?.toString() ?? '')
+                  : _chatListPreviewText(
+                      lastMsg['text']?.toString(),
+                      lastMsg['attachment'] is Map
+                          ? Map<String, dynamic>.from(lastMsg['attachment'])
+                          : null,
+                    ))
               : lastMsg?.toString() ?? '',
           lastMessageId: latestMessageId,
           lastMessageFrom: latestMessageFrom,
@@ -2943,10 +2985,21 @@ class SocketService extends ChangeNotifier {
             final cachedPreviewDiffers =
                 cachedMessage != serverPreview.lastMessage ||
                 cachedMessageId != serverPreview.lastMessageId;
+            // A legacy local cache may only contain the generic [File] label,
+            // while the server's latest-message envelope now includes the
+            // actual attachment filename. Do not let that older placeholder
+            // overwrite the more useful server preview for the same message.
+            final serverHasBetterFileName =
+                cachedMessageId.isNotEmpty &&
+                cachedMessageId == serverPreview.lastMessageId &&
+                _isGenericAttachmentPreviewText(cachedMessage) &&
+                serverPreview.lastMessage.trim().isNotEmpty &&
+                !_isGenericAttachmentPreviewText(serverPreview.lastMessage);
             // A restored backup can correct the text/ID without changing the
             // message timestamp (for example, same-second messages or edits).
             // Prefer that durable local preview on ties as well as newer times.
             final cachedIsNewer = cachedHasPreview &&
+                !serverHasBetterFileName &&
                 (cachedTime.isAfter(serverPreview.lastTime) ||
                     (sameActivityTime && cachedPreviewDiffers));
             if (cachedIsNewer) {
@@ -4542,11 +4595,13 @@ class SocketService extends ChangeNotifier {
         );
         if (previewIndex >= 0) {
           final existing = _conversations[previewIndex];
-          if (existing.lastMessage != latest.text ||
+          final latestPreviewText =
+              _chatListPreviewText(latest.text, latest.attachment);
+          if (existing.lastMessage != latestPreviewText ||
               existing.lastTime != latest.createdAt) {
             final updated = List<ChatPreview>.from(_conversations);
             updated[previewIndex] = existing.copyWith(
-              lastMessage: latest.text,
+              lastMessage: latestPreviewText,
               lastTime: latest.createdAt,
             );
             _conversations = updated;
@@ -6115,6 +6170,7 @@ class SocketService extends ChangeNotifier {
     DateTime? deliveredAt,
     DateTime? seenAt,
     bool isCurrentChat = false,
+    Map<String, dynamic>? attachment,
   }) async {
     final peerKey = peerUsername.trim().toLowerCase();
     if (peerKey.isEmpty) return;
@@ -6135,7 +6191,7 @@ class SocketService extends ChangeNotifier {
             old.lastMessageId != normalizedMessageId);
     final senderIsMe =
         senderUsername.trim().toLowerCase() == _myUsername?.toLowerCase();
-    final previewText = text.trim().isEmpty ? 'New message' : text;
+    final previewText = _chatListPreviewText(text, attachment);
 
     final nextUnreadCount = isCurrentChat
         ? 0
