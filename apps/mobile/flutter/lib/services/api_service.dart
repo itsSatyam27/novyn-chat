@@ -1577,7 +1577,7 @@ class ApiService {
     if (!await downloads.exists()) await downloads.create(recursive: true);
     final cleaned = filename
         .replaceAll(RegExp(r'[/\\:*?"<>|]'), '_')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     final safeName = cleaned.isEmpty ? 'novyn_download' : cleaned;
     var target = File(downloads.path + '/' + safeName);
