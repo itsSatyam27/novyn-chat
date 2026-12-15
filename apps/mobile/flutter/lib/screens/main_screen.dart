@@ -73,7 +73,9 @@ class _MainScreenState extends State<MainScreen>
     super.initState();
     _tabTransitionController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      // Keep the transition short and compositor-driven. Flutter schedules
+      // frames at the display's active refresh rate (including 90/120 Hz).
+      duration: const Duration(milliseconds: 260),
     )..value = 1;
     _tabTransitionController.addStatusListener((status) {
       if (status == AnimationStatus.completed &&
@@ -462,7 +464,7 @@ class _MainScreenState extends State<MainScreen>
     if (index == _selectedIndex) return;
     _tabTransitionController.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 300);
+        : const Duration(milliseconds: 260);
     setState(() {
       _previousSelectedIndex = _selectedIndex;
       _selectedIndex = index;
@@ -626,9 +628,9 @@ class _MainScreenState extends State<MainScreen>
                     child: AnimatedBuilder(
                       animation: _tabTransitionController,
                       builder: (context, _) {
-                        // Match the shared Novyn transition prototype:
-                        // cubic-bezier(.2, .8, .2, 1) over 300 ms.
-                        final progress = const Cubic(.2, .8, .2, 1).transform(
+                        // Smooth ease-out with a short settle; the vsynced
+                        // controller follows the device's active display refresh.
+                        final progress = const Cubic(.18, .9, .22, 1).transform(
                           _tabTransitionController.value,
                         );
                         final orderedTabs = <int>[
