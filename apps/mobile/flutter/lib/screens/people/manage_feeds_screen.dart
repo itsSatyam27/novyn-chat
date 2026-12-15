@@ -230,7 +230,10 @@ class _ManageFeedsScreenState extends State<ManageFeedsScreen> {
   static Widget _panel(BuildContext context, List<Widget> rows) {
     return Container(
       decoration: BoxDecoration(
-        color: NovynTheme.settingsCardSurface(context),
+        color: NovynTheme.settingsCardSurface(
+          context,
+          lightColor: const Color(0xFFF7F3FE),
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: NovynTheme.settingsCardOutline(
