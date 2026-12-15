@@ -2985,10 +2985,21 @@ class SocketService extends ChangeNotifier {
             final cachedPreviewDiffers =
                 cachedMessage != serverPreview.lastMessage ||
                 cachedMessageId != serverPreview.lastMessageId;
+            // A legacy local cache may only contain the generic [File] label,
+            // while the server's latest-message envelope now includes the
+            // actual attachment filename. Do not let that older placeholder
+            // overwrite the more useful server preview for the same message.
+            final serverHasBetterFileName =
+                cachedMessageId.isNotEmpty &&
+                cachedMessageId == serverPreview.lastMessageId &&
+                _isGenericAttachmentPreviewText(cachedMessage) &&
+                serverPreview.lastMessage.trim().isNotEmpty &&
+                !_isGenericAttachmentPreviewText(serverPreview.lastMessage);
             // A restored backup can correct the text/ID without changing the
             // message timestamp (for example, same-second messages or edits).
             // Prefer that durable local preview on ties as well as newer times.
             final cachedIsNewer = cachedHasPreview &&
+                !serverHasBetterFileName &&
                 (cachedTime.isAfter(serverPreview.lastTime) ||
                     (sameActivityTime && cachedPreviewDiffers));
             if (cachedIsNewer) {
