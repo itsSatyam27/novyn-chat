@@ -29,6 +29,7 @@ import '../security/app_lock_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
 import '../../widgets/novyn_header_actions.dart';
+import '../../widgets/novyn_main_tab_header.dart';
 import '../../widgets/message_status_indicator.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:novyn/services/haptic_service.dart';
@@ -81,7 +82,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey _headerMoreButtonKey = GlobalKey();
-  final ValueNotifier<double> _headerCollapseProgress = ValueNotifier<double>(0);
   final Object _searchTapRegionGroup = Object();
   AuthService? _authService;
   String? _observedUsername;
@@ -995,7 +995,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     } catch (_) {}
     _searchFocusNode.dispose();
     _searchController.dispose();
-    _headerCollapseProgress.dispose();
     super.dispose();
   }
 
@@ -1508,55 +1507,35 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 14, 4),
-              child: Row(
-                children: [
-                  if (_selectionMode || _showingArchivedChats || _showingLockedChats) ...[
-                    IconButton(
+            NovynMainTabHeader(
+              title: _selectionMode
+                  ? 'Select chats'
+                  : _showingArchivedChats
+                      ? 'Archived chats'
+                      : _showingLockedChats
+                          ? 'Locked chats'
+                          : 'Chats',
+              leading: _selectionMode || _showingArchivedChats || _showingLockedChats
+                  ? IconButton(
                       tooltip: 'Back',
-                      onPressed: _selectionMode ? _toggleSelectionMode : _returnToAllChats,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 44,
+                      ),
+                      onPressed: _selectionMode
+                          ? _toggleSelectionMode
+                          : _returnToAllChats,
                       icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  Expanded(
-                    child: ValueListenableBuilder<double>(
-                      valueListenable: _headerCollapseProgress,
-                      builder: (context, progress, _) {
-                        final isDefaultTitle = !_selectionMode &&
-                            !_showingArchivedChats &&
-                            !_showingLockedChats;
-                        return Text(
-                          _selectionMode
-                              ? 'Select chats'
-                              : _showingArchivedChats
-                                  ? 'Archived chats'
-                                  : _showingLockedChats
-                                      ? 'Locked chats'
-                                      : 'Chats',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: isDefaultTitle ? 36 - (14 * progress) : 29,
-                            height: 1,
-                            letterSpacing: isDefaultTitle ? -1.4 + (progress * 1.0) : -1,
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  if (_selectionMode)
-                    IconButton(
+                    )
+                  : null,
+              actions: _selectionMode
+                  ? IconButton(
                       tooltip: 'Select all',
                       onPressed: _selectAllVisibleChats,
                       icon: const Icon(Icons.select_all_rounded),
                     )
-                  else ...[
-                    NovynHeaderActions(
+                  : NovynHeaderActions(
                       searchVisible: _isSearchVisible,
                       searchTapRegionGroupId: _searchTapRegionGroup,
                       onSearchTap: () {
@@ -1595,17 +1574,13 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
-                    if (widget.onOpenSettings != null) ...[
-                      const SizedBox(width: 6),
-                      NovynHeaderAvatarAction(
-                        name: auth.user?.displayName ?? 'Settings',
-                        photoUrl: auth.user?.photoUrl ?? '',
-                        onTap: widget.onOpenSettings!,
-                      ),
-                    ],
-                  ],
-                ],
-              ),
+              avatarAction: _selectionMode || widget.onOpenSettings == null
+                  ? null
+                  : NovynHeaderAvatarAction(
+                      name: auth.user?.displayName ?? 'Settings',
+                      photoUrl: auth.user?.photoUrl ?? '',
+                      onTap: widget.onOpenSettings!,
+                    ),
             ),
             if (!_selectionMode && !_showingArchivedChats && !_showingLockedChats)
               Padding(
@@ -1725,8 +1700,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       child: NotificationListener<ScrollNotification>(
                         onNotification: (notification) {
                           if (notification.metrics.axis == Axis.vertical) {
-                            _headerCollapseProgress.value =
-                                (notification.metrics.pixels / 70).clamp(0.0, 1.0).toDouble();
                           }
                           if (notification is ScrollStartNotification ||
                               notification is ScrollUpdateNotification ||
