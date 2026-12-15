@@ -22,7 +22,7 @@ class NovynPageRoute<T> extends PageRouteBuilder<T> {
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             final curved = CurvedAnimation(
               parent: animation,
-              curve: chatPage ? Curves.easeOutCubic : Curves.easeOutCubic,
+              curve: Curves.easeOutCubic,
               reverseCurve: Curves.easeInCubic,
             );
             final slide = Tween<Offset>(
