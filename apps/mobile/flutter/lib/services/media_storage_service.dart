@@ -283,7 +283,8 @@ class MediaStorageService {
             try { await file.delete(); } catch (_) {}
             break;
           }
-          // Audio and documents remain in the app's Novyn Downloads folder.
+          // Keep the private copy for the in-app cache; Android exports a
+          // user-visible copy under Download/Novyn/<category>.
         } catch (_) {
           // Retain failed work for the next network/app reconnect.
           remaining.add(item);
