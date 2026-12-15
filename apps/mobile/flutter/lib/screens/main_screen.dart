@@ -674,29 +674,32 @@ class _MainScreenState extends State<MainScreen>
 
                                   return Positioned.fill(
                                     key: ValueKey<String>('main-tab-$index'),
-                                    child: IgnorePointer(
-                                      ignoring: !isSelected,
-                                      child: ExcludeSemantics(
-                                        excluding: !isSelected,
-                                        child: FractionalTranslation(
-                                          translation: Offset(
-                                            horizontalOffset,
-                                            0,
-                                          ),
-                                          child: Opacity(
-                                            // Keep every tab mounted and laid out.
-                                            // Offstage can leave a nested Navigator's
-                                            // first route showing its page backdrop
-                                            // when its ticker was muted before entry.
-                                            opacity: isSelected
-                                                ? 0.96 + (0.04 * progress)
-                                                : isOutgoing
-                                                    ? 1.0 - (0.02 * progress)
-                                                    : 0,
-                                            child: RepaintBoundary(
-                                              child: TickerMode(
-                                                enabled: isSelected || isOutgoing,
-                                                child: tabScreen,
+                                    child: Offstage(
+                                      // Keep inactive tabs mounted for fast return,
+                                      // but do not paint their Scaffolds above the
+                                      // selected route. The outgoing tab stays onstage
+                                      // for the full transition.
+                                      offstage: !isSelected && !isOutgoing,
+                                      child: IgnorePointer(
+                                        ignoring: !isSelected,
+                                        child: ExcludeSemantics(
+                                          excluding: !isSelected,
+                                          child: FractionalTranslation(
+                                            translation: Offset(
+                                              horizontalOffset,
+                                              0,
+                                            ),
+                                            child: Opacity(
+                                              opacity: isSelected
+                                                  ? 0.96 + (0.04 * progress)
+                                                  : isOutgoing
+                                                      ? 1.0 - (0.02 * progress)
+                                                      : 0,
+                                              child: RepaintBoundary(
+                                                child: TickerMode(
+                                                  enabled: isSelected || isOutgoing,
+                                                  child: tabScreen,
+                                                ),
                                               ),
                                             ),
                                           ),
