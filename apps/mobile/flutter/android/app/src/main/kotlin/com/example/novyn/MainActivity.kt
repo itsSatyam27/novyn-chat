@@ -12,6 +12,7 @@ import android.content.IntentFilter
 import android.database.Cursor
 import android.provider.OpenableColumns
 import android.provider.MediaStore
+import android.webkit.MimeTypeMap
 import android.media.AudioManager
 import android.media.AudioDeviceInfo
 import android.media.AudioDeviceCallback
@@ -548,9 +549,12 @@ class MainActivity : FlutterFragmentActivity() {
             suffix++
         }
 
+        val resolvedMimeType = MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(source.extension.lowercase())
+            ?: mimeType
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.MIME_TYPE, resolvedMimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
