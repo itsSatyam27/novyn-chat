@@ -386,6 +386,35 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             ]),
             const SizedBox(height: 22),
 
+            section('DISCOVER & COMMUNITIES'),
+            groupedRows([
+              preferenceRow(
+                key: 'discoverPostsEnabled',
+                icon: Icons.article_outlined,
+                title: 'New feed posts',
+                iconBackground: blue,
+              ),
+              preferenceRow(
+                key: 'discoverCommentsEnabled',
+                icon: Icons.mode_comment_outlined,
+                title: 'Comments & replies',
+                iconBackground: lavender,
+              ),
+              preferenceRow(
+                key: 'discoverMentionsEnabled',
+                icon: Icons.alternate_email_rounded,
+                title: 'Discover mentions',
+                iconBackground: yellow,
+              ),
+              preferenceRow(
+                key: 'communityActivityEnabled',
+                icon: Icons.groups_outlined,
+                title: 'Community activity',
+                iconBackground: mint,
+              ),
+            ]),
+            const SizedBox(height: 22),
+
             section('SCHEDULE'),
             AnimatedOpacity(
               duration: const Duration(milliseconds: 180),
