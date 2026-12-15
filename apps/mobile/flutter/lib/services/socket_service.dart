@@ -2891,6 +2891,10 @@ class SocketService extends ChangeNotifier {
         ));
       }
 
+      // Track peers whose restored local preview wins reconciliation so a
+      // stale encrypted envelope from the same friend_list snapshot cannot
+      // overwrite the repaired preview during the decryption pass.
+      final locallyPreferredPreviewPeers = <String>{};
       // A server friend_list can briefly omit conversations (including
       // non-friend message threads) or their last-message metadata. Keep durable
       // local previews unless the user explicitly hid that chat.
@@ -2912,10 +2916,6 @@ class SocketService extends ChangeNotifier {
             .where((peer) => peer.isNotEmpty)
             .toList(growable: false);
         final cachedUsers = await HybridDbService.getUsers(cachedPeerIds);
-        // Track peers whose restored local preview wins reconciliation so a
-        // stale encrypted envelope from the same friend_list snapshot cannot
-        // overwrite the repaired preview during the decryption pass.
-        final locallyPreferredPreviewPeers = <String>{};
         for (final cached in cachedRows) {
           final peerUid = cached['peerUid']?.toString().trim() ?? '';
           final peerKey = peerUid.toLowerCase();
