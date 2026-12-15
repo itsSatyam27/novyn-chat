@@ -245,6 +245,39 @@ function createFcmMessage(userKey, user, payload = {}) {
   return message;
 }
 
+function createLocalFirstMessagePushPayload({
+  title,
+  chat,
+  ciphertext,
+  iv,
+  senderPublicKey,
+  messageId,
+  tag,
+  url,
+} = {}) {
+  const encryptedFields = [ciphertext, iv, senderPublicKey, messageId]
+    .map((value) => String(value || "").trim());
+  if (encryptedFields.some((value) => !value)) {
+    throw new TypeError("Local-first message notifications require a complete encrypted envelope.");
+  }
+
+  return {
+    type: "message",
+    title: String(title || "Novyn"),
+    // Keep the FCM payload private; Android decrypts the envelope locally.
+    body: "You have a new message",
+    chat: String(chat || ""),
+    ciphertext: encryptedFields[0],
+    iv: encryptedFields[1],
+    senderPublicKey: encryptedFields[2],
+    messageId: encryptedFields[3],
+    tag: String(tag || ""),
+    url: String(url || ""),
+    icon: "/icons/icon-192.png",
+    badge: "/icons/novyn-badge.svg",
+  };
+}
+
 function parseAndroidReleaseBuild(tag) {
   const match = /^novyn-(?:arm64-build|apk)-(\d+)(?:-\d+)*$/i.exec(String(tag || "").trim());
   if (!match) return 0;
@@ -275,6 +308,7 @@ module.exports = {
   registerFcmDevice,
   removeFcmDevice,
   createFcmMessage,
+  createLocalFirstMessagePushPayload,
   parseAndroidReleaseBuild,
   isInvalidFcmTokenError,
   isRetryableFcmError,
