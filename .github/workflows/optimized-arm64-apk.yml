@@ -199,6 +199,26 @@ jobs:
             --generate-notes \
             "${RELEASE_CHANNEL_ARGS[@]}"
 
+      - name: Record newly created Shorebird baseline
+        if: success()
+        env:
+          RELEASE_VERSION: ${{ steps.shorebird-release.outputs.release-version }}
+        run: |
+          set -euo pipefail
+          test -n "$RELEASE_VERSION" || (echo "::error::Shorebird did not return a release version" && exit 1)
+          git fetch origin main
+          git checkout -B shorebird-baseline-update origin/main
+          printf '%s\n' "$RELEASE_VERSION" > .github/shorebird-release-version.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/shorebird-release-version.txt
+          if git diff --cached --quiet; then
+            echo "Shorebird baseline file is already current."
+          else
+            git commit -m "chore: record Shorebird release baseline $RELEASE_VERSION"
+            git push origin HEAD:main
+          fi
+
       - name: Upload ARM64 APK
         uses: actions/upload-artifact@v4
         with:

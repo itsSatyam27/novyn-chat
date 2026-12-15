@@ -19,7 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-      SHOREBIRD_RELEASE_VERSION: ${{ vars.SHOREBIRD_RELEASE_VERSION }}
     defaults:
       run:
         shell: bash
@@ -54,13 +53,24 @@ jobs:
           fi
           echo "dart_only=true" >> "${GITHUB_OUTPUT}"
 
+      - name: Read current Shorebird release baseline
+        id: baseline
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < .github/shorebird-release-version.txt)"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "UNSET" ]; then
+            echo "::error::No installed Shorebird baseline is recorded. Install the latest baseline ARM64 APK first."
+            exit 1
+          fi
+          echo "release_version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Using installed Shorebird baseline: $VERSION"
+
       - name: Verify Shorebird configuration
         if: steps.change-scope.outputs.dart_only == 'true'
         run: |
           set -euo pipefail
           test -f apps/mobile/flutter/shorebird.yaml || (echo "::error::Missing apps/mobile/flutter/shorebird.yaml" && exit 1)
           test -n "${SHOREBIRD_TOKEN}" || (echo "::error::Missing SHOREBIRD_TOKEN repository secret" && exit 1)
-          test -n "${SHOREBIRD_RELEASE_VERSION}" || (echo "::error::Missing SHOREBIRD_RELEASE_VERSION repository variable. Set it to the installed ARM64 Shorebird release version." && exit 1)
 
       - name: Set up Java
         if: steps.change-scope.outputs.dart_only == 'true'
@@ -117,7 +127,7 @@ jobs:
         with:
           platform: android
           working-directory: apps/mobile/flutter
-          release-version: ${{ vars.SHOREBIRD_RELEASE_VERSION }}
+          release-version: ${{ steps.baseline.outputs.release_version }}
           track: stable
           args: --allow-asset-diffs
 
@@ -127,7 +137,7 @@ jobs:
           {
             echo "## Shorebird stable patch published"
             echo ""
-            echo "- Release: ${SHOREBIRD_RELEASE_VERSION}"
+            echo "- Release: ${{ steps.baseline.outputs.release_version }}"
             echo "- Patch: ${{ steps.shorebird-patch.outputs.patch-number }}"
             echo "- Track: stable"
             echo "- Trigger commit: ${GITHUB_SHA}"
