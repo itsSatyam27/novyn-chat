@@ -706,7 +706,8 @@ class _MainScreenState extends State<MainScreen>
                                   if (isOutgoing) {
                                     final outgoingProgress =
                                         (transitionProgress / handoff)
-                                            .clamp(0.0, 1.0);
+                                            .clamp(0.0, 1.0)
+                                            .toDouble();
                                     final eased = Curves.easeInCubic.transform(
                                       outgoingProgress,
                                     );
@@ -715,18 +716,20 @@ class _MainScreenState extends State<MainScreen>
                                     final incomingProgress =
                                         ((transitionProgress - handoff) /
                                                 (1.0 - handoff))
-                                            .clamp(0.0, 1.0);
+                                            .clamp(0.0, 1.0)
+                                            .toDouble();
                                     if (incomingProgress < .72) {
                                       final stretchProgress =
                                           Curves.easeOutCubic.transform(
-                                        (incomingProgress / .72).clamp(0.0, 1.0),
+                                        (incomingProgress / .72).clamp(0.0, 1.0).toDouble(),
                                       );
                                       scaleX = .94 + (.076 * stretchProgress);
                                     } else {
                                       final settleProgress =
                                           Curves.easeOutCubic.transform(
                                         ((incomingProgress - .72) / .28)
-                                            .clamp(0.0, 1.0),
+                                            .clamp(0.0, 1.0)
+                                            .toDouble(),
                                       );
                                       scaleX = 1.016 - (.016 * settleProgress);
                                     }
