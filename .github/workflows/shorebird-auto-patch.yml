@@ -4,8 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "apps/mobile/flutter/lib/**/*.dart"
-      - ".github/workflows/shorebird-auto-patch.yml"
+      - "apps/mobile/flutter/**"
 
 permissions:
   contents: read
@@ -49,8 +48,9 @@ jobs:
           if [ -n "${NON_DART_RUNTIME_FILES}" ]; then
             echo "Skipping OTA patch because this push includes Flutter platform, asset, or dependency changes:"
             printf '%s\n' "${NON_DART_RUNTIME_FILES}"
+            echo "::error::OTA is unsafe for this change set. The optimized ARM64 APK fallback will be triggered."
             echo "dart_only=false" >> "${GITHUB_OUTPUT}"
-            exit 0
+            exit 1
           fi
           echo "dart_only=true" >> "${GITHUB_OUTPUT}"
 
