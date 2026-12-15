@@ -647,6 +647,13 @@ class _MainScreenState extends State<MainScreen>
                           children: [
                             for (final index in orderedTabs)
                               Builder(
+                                // The tab order changes twice per transition:
+                                // outgoing -> incoming first, then selected ->
+                                // remaining tabs. Key the Stack's direct child
+                                // by tab identity so Flutter moves the existing
+                                // Navigator/Scaffold elements instead of reusing
+                                // an unkeyed Builder at the previous list slot.
+                                key: ValueKey<String>('main-tab-builder-$index'),
                                 builder: (tabContext) {
                                   final isSelected = index == _selectedIndex;
                                   final isOutgoing =
