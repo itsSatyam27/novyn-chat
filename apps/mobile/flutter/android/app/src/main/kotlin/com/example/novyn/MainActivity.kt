@@ -1,6 +1,7 @@
 package com.example.novyn
 
 import android.content.Context
+import android.content.ContentValues
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
@@ -10,6 +11,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.Cursor
 import android.provider.OpenableColumns
+import android.provider.MediaStore
 import android.media.AudioManager
 import android.media.AudioDeviceInfo
 import android.media.AudioDeviceCallback
@@ -364,6 +366,36 @@ class MainActivity : FlutterFragmentActivity() {
                     val cacheDirectories = (listOf(cacheDir) + (externalCacheDirs?.filterNotNull() ?: emptyList()))
                         .distinctBy { it.absolutePath }
                     when (call.method) {
+                        "exportToNovynFolder" -> {
+                            val sourcePath = call.argument<String>("sourcePath")
+                                ?: throw IllegalArgumentException("Missing source file path.")
+                            val fileName = call.argument<String>("fileName")
+                                ?: throw IllegalArgumentException("Missing file name.")
+                            val mimeType = call.argument<String>("mimeType")
+                                ?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
+                            val kind = call.argument<String>("kind") ?: "file"
+
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                                result.success(null)
+                            } else {
+                                Thread {
+                                    try {
+                                        val savedUri = saveToNovynSharedFolder(
+                                            File(sourcePath), fileName, mimeType, kind
+                                        )
+                                        runOnUiThread { result.success(savedUri.toString()) }
+                                    } catch (error: Exception) {
+                                        runOnUiThread {
+                                            result.error(
+                                                "NOVYN_EXPORT_FAILED",
+                                                error.message ?: "Could not save the file.",
+                                                null
+                                            )
+                                        }
+                                    }
+                                }.start()
+                            }
+                        }
                         "getStorageUsage" -> {
                             val appInfo = applicationInfo
                             val installedBytes = sequenceOf(appInfo.sourceDir)
@@ -468,6 +500,79 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+
+    private fun saveToNovynSharedFolder(
+        source: File,
+        requestedName: String,
+        mimeType: String,
+        kind: String
+    ): Uri {
+        if (!source.isFile || source.length() <= 0L) {
+            throw IllegalArgumentException("The downloaded file is missing or empty.")
+        }
+
+        val safeName = requestedName
+            .replace(Regex("[/\\\\:*?\\\"<>|]"), "_")
+            .trim()
+            .take(180)
+            .ifBlank { "Novyn download" }
+        val folder = when (kind.lowercase()) {
+            "image" -> "Images"
+            "audio" -> "Audio"
+            "video" -> "Videos"
+            else -> "Files"
+        }
+        val relativePath = "Novyn/$folder/"
+        val collection = when (kind.lowercase()) {
+            "image" -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            "audio" -> MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            "video" -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            else -> MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
+
+        val dot = safeName.lastIndexOf('.').takeIf { it > 0 } ?: safeName.length
+        val baseName = safeName.substring(0, dot)
+        val extension = safeName.substring(dot)
+        var displayName = safeName
+        var suffix = 1
+        while (true) {
+            val duplicate = contentResolver.query(
+                collection,
+                arrayOf("_id"),
+                "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                arrayOf(displayName, relativePath),
+                null
+            )?.use { it.moveToFirst() } ?: false
+            if (!duplicate) break
+            displayName = "$baseName ($suffix)$extension"
+            suffix++
+        }
+
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(collection, values)
+            ?: throw IllegalStateException("Android could not create the Novyn download file.")
+
+        try {
+            val output = contentResolver.openOutputStream(uri, "w")
+                ?: throw IllegalStateException("Android could not open the destination file.")
+            source.inputStream().use { input ->
+                output.use { destination -> input.copyTo(destination) }
+            }
+            val ready = ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_PENDING, 0)
+            }
+            contentResolver.update(uri, ready, null, null)
+            return uri
+        } catch (error: Exception) {
+            contentResolver.delete(uri, null, null)
+            throw error
+        }
+    }
 
     private fun directoryBytes(root: File, excludedPaths: Set<String> = emptySet()): Long {
         if (!root.exists() || !root.isDirectory) return 0L
