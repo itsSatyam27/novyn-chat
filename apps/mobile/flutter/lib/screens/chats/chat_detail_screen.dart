@@ -7473,11 +7473,6 @@ class _AttachmentButton extends StatelessWidget {
     _MenuItem(icon: Icons.camera_alt_outlined, label: 'Camera', action: 'camera'),
     _MenuItem(icon: Icons.attach_file_rounded, label: 'Files', action: 'document'),
     _MenuItem(icon: Icons.gif_box_outlined, label: 'GIFs & Stickers', action: 'gifs'),
-    _MenuItem(icon: Icons.person_outline_rounded, label: 'Contact', action: 'contact', enabled: false),
-    _MenuItem(icon: Icons.timer_outlined, label: 'Disappearing', action: 'disappearing', enabled: false),
-    _MenuItem(icon: Icons.schedule_rounded, label: 'Schedule', action: 'schedule', enabled: false),
-    _MenuItem(icon: Icons.sports_esports_outlined, label: 'Game invite', action: 'games', enabled: false),
-    _MenuItem(icon: Icons.more_horiz_rounded, label: 'More', action: 'more'),
   ];
 
   static const _moreItems = <_MenuItem>[
