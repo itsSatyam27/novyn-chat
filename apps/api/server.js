@@ -63,7 +63,10 @@ const { parseCookies, safeTimingEqual: csrfSafeTimingEqual, createCsrf } = requi
 const runtimeState = require("./server/core/state");
 const { buildUserSearchResults } = require("./server/users/search");
 const { isQuietHoursActive, shouldDeliverNotification } = require("./server/notification-policy");
-const { createFcmMessage } = require("./server/notification-utils");
+const {
+  createFcmMessage,
+  createLocalFirstMessagePushPayload,
+} = require("./server/notification-utils");
 const { createEmailMailer } = require("./services/email_mailer");
 const { createResendMailer, resolveResendConfig } = require("./services/resend_mailer");
 const {
@@ -11940,16 +11943,16 @@ io.on("connection", (socket) => {
       );
       recipientViewing ? setUnreadCount(peer, userKey, 0) : incrementUnread(peer, userKey);
       if (!recipientViewing && !isMutedBy(peer, userKey)) {
-        void sendPushToUser(toKey, {
-          type: "message",
+        void sendPushToUser(toKey, createLocalFirstMessagePushPayload({
           title: me.displayName || me.username,
-          body: "You have a new encrypted message",
+          chat: me.username,
+          ciphertext,
+          iv,
+          senderPublicKey,
+          messageId: acceptedId,
           tag: `msg-${userKey}`,
-          eventId: acceptedId,
           url: `/?source=push&chat=${encodeURIComponent(me.username)}`,
-          icon: "/icons/icon-192.png",
-          badge: "/icons/novyn-badge.svg",
-        });
+        }));
       }
       emitFriendList(userKey);
       emitFriendList(toKey);
