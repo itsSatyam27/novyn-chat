@@ -675,39 +675,37 @@ class _MainScreenState extends State<MainScreen>
                               ),
                               builder: (context, child) {
                                 final isSelected = index == _selectedIndex;
-                                final isOutgoing =
-                                    index == _previousSelectedIndex &&
-                                    !isSelected;
-                                final isVisible = isSelected || isOutgoing;
+                                // Only the incoming tab is painted during a
+                                // transition. Keeping the outgoing tab onstage
+                                // underneath makes transparent parts of the two
+                                // Scaffolds appear to overlap.
                                 final isAnimating =
-                                    _previousSelectedIndex >= 0 && isVisible;
+                                    _previousSelectedIndex >= 0 && isSelected;
                                 final progress = isAnimating
                                     ? const Cubic(.18, .9, .22, 1).transform(
                                         _tabTransitionController.value,
                                       )
                                     : 1.0;
-
-                                // Keep the familiar zoom transition, but use a
-                                // much smaller scale range and no opacity layer.
-                                // This avoids two expensive saveLayer fades.
-                                final scale = isSelected
-                                    ? .985 + (.015 * progress)
-                                    : isOutgoing
-                                        ? 1.0 + (.012 * progress)
-                                        : 1.0;
+                                final scale = .985 + (.015 * progress);
 
                                 return Offstage(
-                                  offstage: !isVisible,
+                                  offstage: !isSelected,
                                   child: IgnorePointer(
                                     ignoring: !isSelected,
                                     child: ExcludeSemantics(
                                       excluding: !isSelected,
                                       child: TickerMode(
-                                        enabled: isVisible,
-                                        child: Transform.scale(
-                                          scale: scale,
-                                          alignment: Alignment.center,
-                                          child: child!,
+                                        enabled: isSelected,
+                                        child: Opacity(
+                                          // A single incoming fade avoids the
+                                          // double-exposure effect without
+                                          // compositing two full-screen fades.
+                                          opacity: progress,
+                                          child: Transform.scale(
+                                            scale: scale,
+                                            alignment: Alignment.center,
+                                            child: child!,
+                                          ),
                                         ),
                                       ),
                                     ),
