@@ -49,6 +49,16 @@ function shouldDeliverNotification(user, payload = {}, timestamp = Date.now()) {
     return false;
   } else if (type === "game_result" && user.gameResultsEnabled === false) {
     return false;
+  } else if (type === "discover_post" && user.discoverPostsEnabled === false) {
+    return false;
+  } else if ((type === "discover_comment" || type === "discover_reply") &&
+      user.discoverCommentsEnabled === false) {
+    return false;
+  } else if (type === "discover_mention" && user.discoverMentionsEnabled === false) {
+    return false;
+  } else if ((type === "community_activity" || type === "community_invite") &&
+      user.communityActivityEnabled === false) {
+    return false;
   }
   if (user.doNotDisturbEnabled === true) {
     const typeUsesGroupConversation =

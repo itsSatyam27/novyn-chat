@@ -23,6 +23,10 @@ function preferences(overrides = {}) {
     gameInvitationsEnabled: true,
     gameTurnEnabled: true,
     gameResultsEnabled: true,
+    discoverPostsEnabled: true,
+    discoverCommentsEnabled: true,
+    discoverMentionsEnabled: true,
+    communityActivityEnabled: true,
     quietHoursEnabled: false,
     quietHoursStart: "22:00",
     quietHoursEnd: "07:00",
@@ -116,6 +120,29 @@ test("game-turn notifications stay disabled for new and legacy preference values
     assert.equal(
       shouldDeliverNotification(user, { type: "game_turn" }),
       false,
+    );
+  }
+});
+
+test("Discover feed and community alerts respect independent preferences", () => {
+  const categories = [
+    ["discover_post", "discoverPostsEnabled"],
+    ["discover_comment", "discoverCommentsEnabled"],
+    ["discover_reply", "discoverCommentsEnabled"],
+    ["discover_mention", "discoverMentionsEnabled"],
+    ["community_activity", "communityActivityEnabled"],
+    ["community_invite", "communityActivityEnabled"],
+  ];
+  for (const [type, key] of categories) {
+    assert.equal(
+      shouldDeliverNotification(preferences({ [key]: false }), { type }),
+      false,
+      type,
+    );
+    assert.equal(
+      shouldDeliverNotification(preferences(), { type }),
+      true,
+      type,
     );
   }
 });
