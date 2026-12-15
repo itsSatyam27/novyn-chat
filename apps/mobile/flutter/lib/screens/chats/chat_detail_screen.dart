@@ -5635,7 +5635,7 @@ class _MessageBubble extends StatelessWidget {
                                 Color.lerp(
                                   Theme.of(context).colorScheme.primary,
                                   Colors.black,
-                                  0.08,
+                                  0.11,
                                 )!,
                               ],
                             )
@@ -5661,18 +5661,21 @@ class _MessageBubble extends StatelessWidget {
                                       ? const Color(0x18BEB8FF)
                                       : const Color(0x166D5DFC),
                                 ),
+                      // Match the asymmetric, soft chat balloons in the supplied reference.
+                      // Outgoing bubbles taper at the lower-right; incoming at
+                      // the lower-left. Keep the opposite corners fully rounded.
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(23),
-                        topRight: const Radius.circular(23),
-                        bottomLeft: Radius.circular(isMe ? 23 : 5),
-                        bottomRight: Radius.circular(isMe ? 5 : 23),
+                        topLeft: const Radius.circular(20),
+                        topRight: const Radius.circular(20),
+                        bottomLeft: Radius.circular(isMe ? 20 : 6),
+                        bottomRight: Radius.circular(isMe ? 6 : 20),
                       ),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(
-                            alpha: isMe ? 0.12 : 0.025,
+                            alpha: isMe ? 0.07 : 0.02,
                           ),
-                          blurRadius: isMe ? 8 : 5,
+                          blurRadius: isMe ? 4 : 3,
                           offset: Offset(0, isMe ? 2 : 1),
                         ),
                       ],
@@ -5685,8 +5688,8 @@ class _MessageBubble extends StatelessWidget {
                         if (message.replyToText != null &&
                             message.replyToText != '🔒 Encrypted message') ...[
                           Container(
-                            padding: const EdgeInsets.all(8),
-                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            margin: const EdgeInsets.only(bottom: 7),
                             decoration: BoxDecoration(
                               color: useDinoTheme
                                   ? _dinoOutgoingBubble.withValues(alpha: .52)
@@ -5696,7 +5699,7 @@ class _MessageBubble extends StatelessWidget {
                                           .colorScheme
                                           .primary
                                           .withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(16),
                               border: Border(
                                 left: BorderSide(
                                   color: useDinoTheme
@@ -7597,7 +7600,7 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
               borderRadius: BorderRadius.circular(29),
               clipBehavior: Clip.antiAlias,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -7612,9 +7615,9 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 15),
+                    const SizedBox(height: 12),
                     Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 10),
+                      padding: const EdgeInsets.only(left: 4, bottom: 8),
                       child: Text(
                         _showMore ? 'More' : 'Share',
                         style: TextStyle(
@@ -7638,8 +7641,8 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                             const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 4,
                           crossAxisSpacing: 7,
-                          mainAxisSpacing: 9,
-                          childAspectRatio: .76,
+                          mainAxisSpacing: 6,
+                          childAspectRatio: .80,
                         ),
                         itemBuilder: (tileContext, index) {
                           final item = items[index];
@@ -7669,27 +7672,27 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 1,
-                                vertical: 2,
+                                vertical: 1,
                               ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.start,
                                 children: [
                                   Container(
-                                    width: 56,
-                                    height: 56,
+                                    width: 50,
+                                    height: 50,
                                     decoration: BoxDecoration(
                                       color: accent.withValues(
                                         alpha: enabled ? .11 : .065,
                                       ),
-                                      borderRadius: BorderRadius.circular(22),
+                                      borderRadius: BorderRadius.circular(19),
                                     ),
                                     child: Icon(
                                       item.icon,
-                                      size: 25,
+                                      size: 23,
                                       color: iconTint,
                                     ),
                                   ),
-                                  const SizedBox(height: 7),
+                                  const SizedBox(height: 6),
                                   Text(
                                     item.label,
                                     maxLines: 2,
@@ -7704,7 +7707,7 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                                     ),
                                   ),
                                   if (!enabled) ...[
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: 3),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 8,
