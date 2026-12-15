@@ -3022,11 +3022,17 @@ class SocketService extends ChangeNotifier {
           );
           if (previewIndex < 0) continue;
           final localPreview = previews[previewIndex].lastMessage;
-          if (locallyPreferredPreviewPeers.contains(peer.toLowerCase()) &&
-              localPreview.isNotEmpty &&
-              localPreview != '🔒 Encrypted message' &&
-              localPreview != 'Encrypted message') {
-            continue;
+          if (locallyPreferredPreviewPeers.contains(peer.toLowerCase())) {
+            final serverMessageId =
+                (raw['id'] ?? raw['messageId'] ?? '').toString();
+            final localMessageId = previews[previewIndex].lastMessageId;
+            final serverEnvelopeIsStale = localMessageId.isNotEmpty &&
+                serverMessageId.isNotEmpty &&
+                localMessageId != serverMessageId;
+            final localPreviewIsReadable = localPreview.isNotEmpty &&
+                localPreview != '🔒 Encrypted message' &&
+                localPreview != 'Encrypted message';
+            if (serverEnvelopeIsStale || localPreviewIsReadable) continue;
           }
 
           final previousIndex = _conversations.indexWhere(
