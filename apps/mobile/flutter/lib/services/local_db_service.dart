@@ -955,13 +955,24 @@ class LocalDbService {
     // from the newest message in the merged account store so restored threads
     // are immediately discoverable from Chats (not only from New Chat).
     final latestMessagesByChatId = <String, Message>{};
-    for (final message in _messagesBox?.values ?? const <Message>[]) {
+    void considerLatestMessage(Message message) {
       final chatId = message.chatId.trim();
-      if (chatId.isEmpty) continue;
+      if (chatId.isEmpty) return;
       final previous = latestMessagesByChatId[chatId];
-      if (previous == null || message.createdAt.isAfter(previous.createdAt)) {
+      // Use the last record on an exact timestamp tie. Backup messages are
+      // considered again after the merged store below, so the restored copy
+      // wins ties against a stale local record with the same timestamp.
+      if (previous == null ||
+          !message.createdAt.isBefore(previous.createdAt)) {
         latestMessagesByChatId[chatId] = message;
       }
+    }
+
+    for (final message in _messagesBox?.values ?? const <Message>[]) {
+      considerLatestMessage(message);
+    }
+    for (final message in messages.values) {
+      considerLatestMessage(message);
     }
 
     final restoredPreviewRows = <String, Map<String, dynamic>>{};
@@ -974,8 +985,6 @@ class LocalDbService {
           : <String, dynamic>{};
       final previousTime =
           DateTime.tryParse(existing['lastTime']?.toString() ?? '');
-      final useLatestMessage = previousTime == null ||
-          message.createdAt.isAfter(previousTime);
 
       var previewText = message.text.trim();
       if (previewText.isEmpty) {
@@ -991,6 +1000,14 @@ class LocalDbService {
           previewText = 'Encrypted message';
         }
       }
+
+      final previewMatchesLatestMessage =
+          existing['lastMessageId']?.toString() == message.id &&
+          existing['lastMessage']?.toString() == previewText;
+      final useLatestMessage = previousTime == null ||
+          message.createdAt.isAfter(previousTime) ||
+          (message.createdAt.isAtSameMomentAs(previousTime) &&
+              !previewMatchesLatestMessage);
 
       final existingPeer = existing['peerUid']?.toString().trim() ?? '';
       restoredPreviewRows[chatId] = {

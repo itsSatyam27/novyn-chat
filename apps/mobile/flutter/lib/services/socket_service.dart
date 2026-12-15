@@ -2891,6 +2891,10 @@ class SocketService extends ChangeNotifier {
         ));
       }
 
+      // Track peers whose restored local preview wins reconciliation so a
+      // stale encrypted envelope from the same friend_list snapshot cannot
+      // overwrite the repaired preview during the decryption pass.
+      final locallyPreferredPreviewPeers = <String>{};
       // A server friend_list can briefly omit conversations (including
       // non-friend message threads) or their last-message metadata. Keep durable
       // local previews unless the user explicitly hid that chat.
@@ -2932,10 +2936,19 @@ class SocketService extends ChangeNotifier {
           // blindly trusting a stale server preview for an existing peer.
           if (existingPreviewIndex >= 0) {
             final serverPreview = previews[existingPreviewIndex];
-            final cachedIsNewer = cachedTime.isAfter(serverPreview.lastTime) ||
-                (cachedTime.isAtSameMomentAs(serverPreview.lastTime) &&
-                    serverPreview.lastMessage.isEmpty &&
-                    cachedMessage.isNotEmpty);
+            final cachedHasPreview =
+                cachedMessage.isNotEmpty || cachedMessageId.isNotEmpty;
+            final sameActivityTime =
+                cachedTime.isAtSameMomentAs(serverPreview.lastTime);
+            final cachedPreviewDiffers =
+                cachedMessage != serverPreview.lastMessage ||
+                cachedMessageId != serverPreview.lastMessageId;
+            // A restored backup can correct the text/ID without changing the
+            // message timestamp (for example, same-second messages or edits).
+            // Prefer that durable local preview on ties as well as newer times.
+            final cachedIsNewer = cachedHasPreview &&
+                (cachedTime.isAfter(serverPreview.lastTime) ||
+                    (sameActivityTime && cachedPreviewDiffers));
             if (cachedIsNewer) {
               previews[existingPreviewIndex] = serverPreview.copyWith(
                 lastMessage: cachedMessage,
@@ -2948,8 +2961,10 @@ class SocketService extends ChangeNotifier {
                 lastMessageSeenAt: DateTime.tryParse(
                   cached['lastMessageSeenAt']?.toString() ?? '',
                 ),
-                clearLastMessageReceipts: true,
+                clearLastMessageReceipts:
+                    cachedMessageId != serverPreview.lastMessageId,
               );
+              locallyPreferredPreviewPeers.add(peerKey);
             }
             continue;
           }
@@ -3006,6 +3021,19 @@ class SocketService extends ChangeNotifier {
             (chat) => chat.peerUid.toLowerCase() == peer.toLowerCase(),
           );
           if (previewIndex < 0) continue;
+          final localPreview = previews[previewIndex].lastMessage;
+          if (locallyPreferredPreviewPeers.contains(peer.toLowerCase())) {
+            final serverMessageId =
+                (raw['id'] ?? raw['messageId'] ?? '').toString();
+            final localMessageId = previews[previewIndex].lastMessageId;
+            final serverEnvelopeIsStale = localMessageId.isNotEmpty &&
+                serverMessageId.isNotEmpty &&
+                localMessageId != serverMessageId;
+            final localPreviewIsReadable = localPreview.isNotEmpty &&
+                localPreview != '🔒 Encrypted message' &&
+                localPreview != 'Encrypted message';
+            if (serverEnvelopeIsStale || localPreviewIsReadable) continue;
+          }
 
           final previousIndex = _conversations.indexWhere(
             (chat) => chat.peerUid.toLowerCase() == peer.toLowerCase(),
@@ -4802,10 +4830,17 @@ class SocketService extends ChangeNotifier {
         );
         if (existingIndex >= 0) {
           final existing = updated[existingIndex];
-          final cachedIsNewer = lastTime.isAfter(existing.lastTime) ||
-              (lastTime.isAtSameMomentAs(existing.lastTime) &&
-                  existing.lastMessage.isEmpty &&
-                  lastMessage.isNotEmpty);
+          final cachedHasPreview =
+              lastMessage.isNotEmpty || lastMessageId.isNotEmpty;
+          final sameActivityTime = lastTime.isAtSameMomentAs(existing.lastTime);
+          final cachedPreviewDiffers =
+              lastMessage != existing.lastMessage ||
+              lastMessageId != existing.lastMessageId;
+          // Backup restoration may repair preview text/ID while retaining the
+          // same timestamp. Do not require a strictly newer timestamp here.
+          final cachedIsNewer = cachedHasPreview &&
+              (lastTime.isAfter(existing.lastTime) ||
+                  (sameActivityTime && cachedPreviewDiffers));
           if (cachedIsNewer) {
             updated[existingIndex] = existing.copyWith(
               lastMessage: lastMessage,
@@ -4818,6 +4853,8 @@ class SocketService extends ChangeNotifier {
               lastMessageSeenAt: DateTime.tryParse(
                 cached['lastMessageSeenAt']?.toString() ?? '',
               ),
+              clearLastMessageReceipts:
+                  lastMessageId != existing.lastMessageId,
             );
           }
           continue;
