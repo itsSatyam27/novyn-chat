@@ -1,6 +1,7 @@
 package com.example.novyn
 
 import android.content.Context
+import android.content.ContentValues
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
@@ -10,6 +11,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.Cursor
 import android.provider.OpenableColumns
+import android.provider.MediaStore
 import android.media.AudioManager
 import android.media.AudioDeviceInfo
 import android.media.AudioDeviceCallback
@@ -21,6 +23,7 @@ import android.os.Vibrator
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.os.Build
+import android.os.Environment
 import android.content.res.Configuration
 import android.app.PictureInPictureParams
 import android.util.Rational
@@ -29,6 +32,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.EventChannel
 import android.view.WindowManager
+import android.webkit.MimeTypeMap
 
 class MainActivity : FlutterFragmentActivity() {
 
@@ -364,6 +368,36 @@ class MainActivity : FlutterFragmentActivity() {
                     val cacheDirectories = (listOf(cacheDir) + (externalCacheDirs?.filterNotNull() ?: emptyList()))
                         .distinctBy { it.absolutePath }
                     when (call.method) {
+                        "saveToNovynDownloads" -> {
+                            val sourcePath = call.argument<String>("sourcePath")
+                                ?: throw IllegalArgumentException("Missing source file path.")
+                            val fileName = call.argument<String>("fileName")
+                                ?: throw IllegalArgumentException("Missing file name.")
+                            val mimeType = call.argument<String>("mimeType")
+                                ?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
+                            val kind = call.argument<String>("kind") ?: "file"
+
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                                result.success(null)
+                            } else {
+                                Thread {
+                                    try {
+                                        val savedUri = saveToNovynDownloads(
+                                            File(sourcePath), fileName, mimeType, kind
+                                        )
+                                        runOnUiThread { result.success(savedUri.toString()) }
+                                    } catch (error: Exception) {
+                                        runOnUiThread {
+                                            result.error(
+                                                "NOVYN_DOWNLOAD_FAILED",
+                                                error.message ?: "Could not save the file.",
+                                                null
+                                            )
+                                        }
+                                    }
+                                }.start()
+                            }
+                        }
                         "getStorageUsage" -> {
                             val appInfo = applicationInfo
                             val installedBytes = sequenceOf(appInfo.sourceDir)
@@ -468,6 +502,87 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+
+    /**
+     * Export an attachment to public shared storage without broad storage access.
+     * Android 10+ lets the app create files in its own MediaStore paths directly.
+     */
+    private fun saveToNovynDownloads(
+        source: File,
+        requestedName: String,
+        requestedMimeType: String,
+        kind: String
+    ): Uri {
+        if (!source.isFile || source.length() <= 0L) {
+            throw IllegalArgumentException("The downloaded file is missing or empty.")
+        }
+
+        val safeName = requestedName
+            .replace(Regex("[/\\\\:*?\\\"<>|]"), "_")
+            .trim()
+            .take(180)
+            .ifBlank { "Novyn download" }
+        val folder = when (kind.lowercase()) {
+            "image" -> "Images"
+            "audio" -> "Audio"
+            "video" -> "Videos"
+            else -> "Files"
+        }
+        val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/Novyn/$folder/"
+        val collection = when (kind.lowercase()) {
+            "image" -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            "audio" -> MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            "video" -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            else -> MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
+
+        // Keep the original filename readable and only add a suffix on collision.
+        val dot = safeName.lastIndexOf('.').takeIf { it > 0 } ?: safeName.length
+        val baseName = safeName.substring(0, dot)
+        val extension = safeName.substring(dot)
+        var displayName = safeName
+        var suffix = 1
+        while (true) {
+            val duplicate = contentResolver.query(
+                collection,
+                arrayOf("_id"),
+                "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                arrayOf(displayName, relativePath),
+                null
+            )?.use { it.moveToFirst() } ?: false
+            if (!duplicate) break
+            displayName = "$baseName ($suffix)$extension"
+            suffix++
+        }
+
+        val resolvedMimeType = MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(source.extension.lowercase())
+            ?: requestedMimeType
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, resolvedMimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(collection, values)
+            ?: throw IllegalStateException("Android could not create the Novyn download.")
+
+        try {
+            val output = contentResolver.openOutputStream(uri, "w")
+                ?: throw IllegalStateException("Android could not open the Novyn download.")
+            source.inputStream().use { input ->
+                output.use { destination -> input.copyTo(destination) }
+            }
+            val ready = ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_PENDING, 0)
+            }
+            contentResolver.update(uri, ready, null, null)
+            return uri
+        } catch (error: Exception) {
+            contentResolver.delete(uri, null, null)
+            throw error
+        }
+    }
 
     private fun directoryBytes(root: File, excludedPaths: Set<String> = emptySet()): Long {
         if (!root.exists() || !root.isDirectory) return 0L
