@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Stores per-account Discover visibility choices on this device.
 class DiscoverFeedPreferences {
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
   static const Map<String, bool> defaults = <String, bool>{
     'forYou': true,
     'communities': true,
@@ -39,5 +41,6 @@ class DiscoverFeedPreferences {
     }
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_storageKey(accountKey, feedId), enabled);
+    revision.value++;
   }
 }
