@@ -26,6 +26,20 @@ import '../widgets/share_recipient_picker.dart';
 import 'profile/public_profile_screen.dart';
 import 'profile/settings/about_novyn_screen.dart';
 
+// Inactive tabs remain mounted without subscribing to the transition
+// controller, so they do not trigger rebuilds on every animation frame.
+class _NeverNotifyListenable implements Listenable {
+  const _NeverNotifyListenable();
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
+}
+
+const Listenable _neverNotifyListenable = _NeverNotifyListenable();
+
 class MainScreen extends StatefulWidget {
   const MainScreen({
     super.key,
@@ -75,7 +89,7 @@ class _MainScreenState extends State<MainScreen>
       vsync: this,
       // Keep the transition short and compositor-driven. Flutter schedules
       // frames at the display's active refresh rate (including 90/120 Hz).
-      duration: const Duration(milliseconds: 260),
+      duration: const Duration(milliseconds: 200),
     )..value = 1;
     _tabTransitionController.addStatusListener((status) {
       if (status == AnimationStatus.completed &&
@@ -464,7 +478,7 @@ class _MainScreenState extends State<MainScreen>
     if (index == _selectedIndex) return;
     _tabTransitionController.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 260);
+        : const Duration(milliseconds: 200);
     setState(() {
       _previousSelectedIndex = _selectedIndex;
       _selectedIndex = index;
@@ -625,97 +639,84 @@ class _MainScreenState extends State<MainScreen>
                     onHorizontalDragStart: _onMainSwipeStart,
                     onHorizontalDragUpdate: _onMainSwipeUpdate,
                     onHorizontalDragEnd: _onMainSwipeEnd,
-                    child: AnimatedBuilder(
-                      animation: _tabTransitionController,
-                      builder: (context, _) {
-                        // Smooth ease-out with a short settle; the vsynced
-                        // controller follows the device's active display refresh.
-                        final progress = const Cubic(.18, .9, .22, 1).transform(
-                          _tabTransitionController.value,
-                        );
-                        final orderedTabs = <int>[
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // Keep every tab mounted, but only the incoming and
+                        // outgoing tabs subscribe to animation frame updates.
+                        for (final index in <int>[
                           if (_previousSelectedIndex >= 0 &&
                               _previousSelectedIndex != _selectedIndex)
                             _previousSelectedIndex,
                           _selectedIndex,
-                          for (var index = 0; index < _screens.length; index++)
-                            if (index != _selectedIndex &&
-                                index != _previousSelectedIndex)
-                              index,
-                        ];
+                          for (var i = 0; i < _screens.length; i++)
+                            if (i != _selectedIndex &&
+                                i != _previousSelectedIndex)
+                              i,
+                        ])
+                          Positioned.fill(
+                            key: ValueKey<String>('main-tab-$index'),
+                            child: AnimatedBuilder(
+                              animation: (index == _selectedIndex ||
+                                      index == _previousSelectedIndex)
+                                  ? _tabTransitionController
+                                  : _neverNotifyListenable,
+                              // The screen subtree is not rebuilt on animation
+                              // ticks; Flutter only composites this cached layer.
+                              child: RepaintBoundary(
+                                child: index == 0
+                                    ? MediaQuery(
+                                        data: MediaQuery.of(context).copyWith(
+                                          viewInsets: rootViewInsets,
+                                        ),
+                                        child: _screens[index],
+                                      )
+                                    : _screens[index],
+                              ),
+                              builder: (context, child) {
+                                final isSelected = index == _selectedIndex;
+                                final isOutgoing =
+                                    index == _previousSelectedIndex &&
+                                    !isSelected;
+                                final isVisible = isSelected || isOutgoing;
+                                final isAnimating =
+                                    _previousSelectedIndex >= 0 && isVisible;
+                                final progress = isAnimating
+                                    ? const Cubic(.18, .9, .22, 1).transform(
+                                        _tabTransitionController.value,
+                                      )
+                                    : 1.0;
 
-                        return Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            for (final index in orderedTabs)
-                              Builder(
-                                // The tab order changes twice per transition:
-                                // outgoing -> incoming first, then selected ->
-                                // remaining tabs. Key the Stack's direct child
-                                // by tab identity so Flutter moves the existing
-                                // Navigator/Scaffold elements instead of reusing
-                                // an unkeyed Builder at the previous list slot.
-                                key: ValueKey<String>('main-tab-builder-$index'),
-                                builder: (tabContext) {
-                                  final isSelected = index == _selectedIndex;
-                                  final isOutgoing =
-                                      index == _previousSelectedIndex &&
-                                      !isSelected;
-                                  final tabScreen = index == 0
-                                      ? MediaQuery(
-                                          // Restore the keyboard inset consumed by
-                                          // the parent Scaffold for the Chats FAB.
-                                          data: MediaQuery.of(tabContext).copyWith(
-                                            viewInsets: rootViewInsets,
-                                          ),
-                                          child: _screens[index],
-                                        )
-                                      : _screens[index];
+                                // Keep the familiar zoom transition, but use a
+                                // much smaller scale range and no opacity layer.
+                                // This avoids two expensive saveLayer fades.
+                                final scale = isSelected
+                                    ? .985 + (.015 * progress)
+                                    : isOutgoing
+                                        ? 1.0 + (.012 * progress)
+                                        : 1.0;
 
-                                  return Positioned.fill(
-                                    key: ValueKey<String>('main-tab-$index'),
-                                    child: Offstage(
-                                      // Keep inactive tabs mounted for fast return,
-                                      // but do not paint their Scaffolds above the
-                                      // selected route. The outgoing tab stays onstage
-                                      // for the full transition.
-                                      offstage: !isSelected && !isOutgoing,
-                                      child: IgnorePointer(
-                                        ignoring: !isSelected,
-                                        child: ExcludeSemantics(
-                                          excluding: !isSelected,
-                                          child: Transform.scale(
-                                            // Incoming tab: .94 -> 1.0.
-                                            // Outgoing tab: 1.0 -> 1.05.
-                                            scale: isSelected
-                                                ? .94 + (.06 * progress)
-                                                : isOutgoing
-                                                    ? 1.0 + (.05 * progress)
-                                                    : 1.0,
-                                            alignment: Alignment.center,
-                                            child: Opacity(
-                                              opacity: isSelected
-                                                  ? progress
-                                                  : isOutgoing
-                                                      ? 1.0 - progress
-                                                      : 0,
-                                              child: RepaintBoundary(
-                                                child: TickerMode(
-                                                  enabled: isSelected || isOutgoing,
-                                                  child: tabScreen,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
+                                return Offstage(
+                                  offstage: !isVisible,
+                                  child: IgnorePointer(
+                                    ignoring: !isSelected,
+                                    child: ExcludeSemantics(
+                                      excluding: !isSelected,
+                                      child: TickerMode(
+                                        enabled: isVisible,
+                                        child: Transform.scale(
+                                          scale: scale,
+                                          alignment: Alignment.center,
+                                          child: child!,
                                         ),
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
-                          ],
-                        );
-                      },
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
