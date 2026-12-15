@@ -4622,6 +4622,115 @@ class SocketService extends ChangeNotifier {
     await completer.future.timeout(const Duration(seconds: 12));
   }
 
+  /// Re-publish durable local previews after a backup restore.
+  /// Server-backed rows remain authoritative when they already have newer
+  /// activity; restored-only rows are added immediately to the active list.
+  Future<void> refreshLocalChatPreviews() async {
+    final account = _myUsername?.trim();
+    if (account == null || account.isEmpty) return;
+
+    try {
+      final cachedRows = await HybridDbService.getChats();
+      if (_myUsername?.trim().toLowerCase() != account.toLowerCase()) return;
+
+      final cachedPeerIds = cachedRows
+          .map((chat) => chat['peerUid']?.toString().trim() ?? '')
+          .where((peer) => peer.isNotEmpty)
+          .toList(growable: false);
+      final cachedUsers = await HybridDbService.getUsers(cachedPeerIds);
+      if (_myUsername?.trim().toLowerCase() != account.toLowerCase()) return;
+
+      final updated = List<ChatPreview>.from(_conversations);
+      for (final cached in cachedRows) {
+        final peerUid = cached['peerUid']?.toString().trim() ?? '';
+        final peerKey = peerUid.toLowerCase();
+        if (peerKey.isEmpty || peerKey == account.toLowerCase()) continue;
+
+        final isGroup = cached['isGroup'] == true;
+        if (!isGroup && _hiddenChatUsernames.contains(peerKey)) continue;
+
+        final lastTime = DateTime.tryParse(
+              cached['lastTime']?.toString() ?? '',
+            ) ??
+            DateTime(2000);
+        final lastMessage = cached['lastMessage']?.toString() ?? '';
+        final lastMessageId = cached['lastMessageId']?.toString() ?? '';
+        if (lastTime.year <= 2000 &&
+            lastMessage.isEmpty &&
+            lastMessageId.isEmpty) {
+          continue;
+        }
+
+        final lastMessageFrom =
+            cached['lastMessageFrom']?.toString() ?? '';
+        final existingIndex = updated.indexWhere(
+          (chat) => chat.peerUid.toLowerCase() == peerKey,
+        );
+        if (existingIndex >= 0) {
+          final existing = updated[existingIndex];
+          final cachedIsNewer = lastTime.isAfter(existing.lastTime) ||
+              (lastTime.isAtSameMomentAs(existing.lastTime) &&
+                  existing.lastMessage.isEmpty &&
+                  lastMessage.isNotEmpty);
+          if (cachedIsNewer) {
+            updated[existingIndex] = existing.copyWith(
+              lastMessage: lastMessage,
+              lastTime: lastTime,
+              lastMessageId: lastMessageId,
+              lastMessageFrom: lastMessageFrom,
+              lastMessageDeliveredAt: DateTime.tryParse(
+                cached['lastMessageDeliveredAt']?.toString() ?? '',
+              ),
+              lastMessageSeenAt: DateTime.tryParse(
+                cached['lastMessageSeenAt']?.toString() ?? '',
+              ),
+            );
+          }
+          continue;
+        }
+
+        final peer = cachedUsers[peerUid] ??
+            UserModel(
+              uid: peerUid,
+              name: peerUid,
+              username: peerUid,
+              email: '',
+              bio: '',
+              createdAt: lastTime,
+            );
+        updated.add(ChatPreview(
+          chatId: cached['chatId']?.toString() ?? peerKey,
+          peerUid: peerUid,
+          peer: peer,
+          lastMessage: lastMessage,
+          lastMessageId: lastMessageId,
+          lastMessageFrom: lastMessageFrom,
+          lastMessageDeliveredAt: DateTime.tryParse(
+            cached['lastMessageDeliveredAt']?.toString() ?? '',
+          ),
+          lastMessageSeenAt: DateTime.tryParse(
+            cached['lastMessageSeenAt']?.toString() ?? '',
+          ),
+          lastTime: lastTime,
+          unreadCount: (cached['unreadCount'] as num?)?.toInt() ?? 0,
+          isPinned: cached['isPinned'] == true,
+          isArchived: cached['isArchived'] == true,
+          isGroup: isGroup,
+        ));
+      }
+
+      updated.sort((a, b) {
+        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+        return b.lastTime.compareTo(a.lastTime);
+      });
+      _conversations = updated;
+      notifyListeners();
+    } catch (error, stackTrace) {
+      debugPrint('[NovynSocket] Restored chat-list refresh failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<void> _refreshChatListSnapshot() async {
     final connection = _socket;
     if (connection == null || !_isConnected || !_isAuthenticated) return;
