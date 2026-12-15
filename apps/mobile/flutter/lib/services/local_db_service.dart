@@ -985,13 +985,6 @@ class LocalDbService {
           : <String, dynamic>{};
       final previousTime =
           DateTime.tryParse(existing['lastTime']?.toString() ?? '');
-      final previewMatchesLatestMessage =
-          existing['lastMessageId']?.toString() == message.id &&
-          existing['lastMessage']?.toString() == previewText;
-      final useLatestMessage = previousTime == null ||
-          message.createdAt.isAfter(previousTime) ||
-          (message.createdAt.isAtSameMomentAs(previousTime) &&
-              !previewMatchesLatestMessage);
 
       var previewText = message.text.trim();
       if (previewText.isEmpty) {
@@ -1007,6 +1000,14 @@ class LocalDbService {
           previewText = 'Encrypted message';
         }
       }
+
+      final previewMatchesLatestMessage =
+          existing['lastMessageId']?.toString() == message.id &&
+          existing['lastMessage']?.toString() == previewText;
+      final useLatestMessage = previousTime == null ||
+          message.createdAt.isAfter(previousTime) ||
+          (message.createdAt.isAtSameMomentAs(previousTime) &&
+              !previewMatchesLatestMessage);
 
       final existingPeer = existing['peerUid']?.toString().trim() ?? '';
       restoredPreviewRows[chatId] = {
