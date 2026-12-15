@@ -23,6 +23,35 @@ Future<Map<String, dynamic>> _openKeyFile(Map<String, dynamic> input) async {
   }
 }
 
+
+/// Encrypts large attachment payloads away from Flutter's UI isolate.
+/// The derived ECDH key is passed in only for this one operation; the device's
+/// private identity never leaves the owning service/isolate.
+Future<Map<String, dynamic>> _encryptAttachmentPayloadInBackground(
+  Map<String, dynamic> input,
+) async {
+  final plaintext = input['plaintext'] as Uint8List;
+  final keyBytes = input['key'] as Uint8List;
+  final box = await AesGcm.with256bits().encrypt(
+    plaintext,
+    secretKey: SecretKey(keyBytes),
+  );
+
+  // Allocate the final buffer once instead of building a second large List<int>
+  // while copying the GCM authentication tag onto the ciphertext.
+  final ciphertext = Uint8List(box.cipherText.length + box.mac.bytes.length);
+  ciphertext.setRange(0, box.cipherText.length, box.cipherText);
+  ciphertext.setRange(
+    box.cipherText.length,
+    ciphertext.length,
+    box.mac.bytes,
+  );
+  return {
+    'ciphertext': ciphertext,
+    'iv': base64Encode(box.nonce),
+  };
+}
+
 /// Flutter E2EE compatible with the web client: P-256 ECDH + AES-GCM-256.
 /// The private identity is stored only in platform secure storage.
 class _EcdhIdentity {
@@ -624,10 +653,22 @@ class MessageEncryptionService {
     if (plaintext.isEmpty) throw const FormatException('The selected attachment is empty.');
     if (peerPublicKeyJwk.isEmpty) throw const FormatException('The contact encryption key is unavailable.');
     final key = await _sharedKey(username, peerPublicKeyJwk);
-    final box = await _aes.encrypt(plaintext, secretKey: key);
+    final keyBytes = Uint8List.fromList(await key.extractBytes());
+
+    // AES-GCM processes every byte of a media file. Running it on the UI
+    // isolate caused chat scrolling to hitch for larger (multi-megabyte)
+    // attachments, even though network progress updates were already isolated.
+    final encrypted = await compute(
+      _encryptAttachmentPayloadInBackground,
+      {
+        'plaintext': plaintext,
+        'key': keyBytes,
+      },
+      debugLabel: 'novyn-attachment-encryption',
+    );
     return {
-      'ciphertext': Uint8List.fromList([...box.cipherText, ...box.mac.bytes]),
-      'iv': base64Encode(box.nonce),
+      'ciphertext': encrypted['ciphertext'] as Uint8List,
+      'iv': encrypted['iv'] as String,
       'senderPublicKey': await initializeIdentity(username),
     };
   }
