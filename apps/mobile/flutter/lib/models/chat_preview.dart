@@ -54,6 +54,7 @@ class ChatPreview {
     String? lastMessageFrom,
     DateTime? lastMessageDeliveredAt,
     DateTime? lastMessageSeenAt,
+    bool clearLastMessageReceipts = false,
   }) {
     return ChatPreview(
       chatId: chatId,
@@ -67,9 +68,12 @@ class ChatPreview {
       isGroup: isGroup ?? this.isGroup,
       lastMessageId: lastMessageId ?? this.lastMessageId,
       lastMessageFrom: lastMessageFrom ?? this.lastMessageFrom,
-      lastMessageDeliveredAt:
-          lastMessageDeliveredAt ?? this.lastMessageDeliveredAt,
-      lastMessageSeenAt: lastMessageSeenAt ?? this.lastMessageSeenAt,
+      lastMessageDeliveredAt: clearLastMessageReceipts
+          ? lastMessageDeliveredAt
+          : lastMessageDeliveredAt ?? this.lastMessageDeliveredAt,
+      lastMessageSeenAt: clearLastMessageReceipts
+          ? lastMessageSeenAt
+          : lastMessageSeenAt ?? this.lastMessageSeenAt,
     );
   }
 }
