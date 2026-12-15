@@ -837,27 +837,42 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     MessageEncryptionService encryption,
   ) async {
     final remembered = await BackupPasswordService.read(username);
+    Map<String, int>? restoredCounts;
     if (remembered != null) {
       try {
-        final counts = await ChatBackupService.restoreBackupBytes(
-          bytes: bytes, username: username, password: remembered, encryption: encryption,
+        restoredCounts = await ChatBackupService.restoreBackupBytes(
+          bytes: bytes,
+          username: username,
+          password: remembered,
+          encryption: encryption,
         );
-        return _restoreSummary(counts);
       } on FormatException catch (error) {
-        if (!error.message.toLowerCase().contains('incorrect backup password')) rethrow;
+        if (!error.message.toLowerCase().contains('incorrect backup password')) {
+          rethrow;
+        }
       }
     }
-    final entered = await _askRestorePassword();
-    if (entered == null || !mounted) return 'Restore was cancelled.';
-    final counts = await ChatBackupService.restoreBackupBytes(
-      bytes: bytes, username: username, password: entered, encryption: encryption,
-    );
-    await BackupPasswordService.save(username, entered);
-    return _restoreSummary(counts);
+
+    if (restoredCounts == null) {
+      final entered = await _askRestorePassword();
+      if (entered == null || !mounted) return 'Restore was cancelled.';
+      restoredCounts = await ChatBackupService.restoreBackupBytes(
+        bytes: bytes,
+        username: username,
+        password: entered,
+        encryption: encryption,
+      );
+      await BackupPasswordService.save(username, entered);
+    }
+
+    if (mounted) {
+      await context.read<SocketService>().refreshLocalChatPreviews();
+    }
+    return _restoreSummary(restoredCounts);
   }
 
   String _restoreSummary(Map<String, int> counts) =>
-      'Restored ${counts['messages'] ?? 0} messages, ${counts['chats'] ?? 0} chats, ${counts['contacts'] ?? 0} contacts, ${counts['callLogs'] ?? 0} call logs, ${counts['encryptionKeys'] ?? 0} conversation keys and ${counts['mediaFiles'] ?? 0} media files. Reopen Chats to refresh.';
+      'Restored ${counts['messages'] ?? 0} messages, ${counts['chats'] ?? 0} chats, ${counts['contacts'] ?? 0} contacts, ${counts['callLogs'] ?? 0} call logs, ${counts['encryptionKeys'] ?? 0} conversation keys and ${counts['mediaFiles'] ?? 0} media files. Restored chats are ready in Chats.';
 
   Future<void> _identity({required bool restore}) async {
     final username = context.read<AuthService>().user?.username.trim() ?? '';
