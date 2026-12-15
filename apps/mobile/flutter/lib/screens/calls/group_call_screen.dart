@@ -378,7 +378,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       _publishMediaState();
       _publishActiveCallNotification();
     } catch (error) {
-      await CallPlatformService.stopForegroundCall();
+      if (_localStream == null) {
+        await CallPlatformService.stopForegroundCall();
+      }
       if (!mounted || _ended || _leaving) return;
       setState(() {
         _initializing = false;
