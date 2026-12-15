@@ -45,6 +45,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.example.novyn/audio"
     private val SECURITY_CHANNEL = "com.example.novyn/security"
     private val CALL_PIP_CHANNEL = "com.example.novyn/call_pip"
+    private val CALL_FOREGROUND_CHANNEL = "com.example.novyn/call_foreground"
     private var callPipChannel: MethodChannel? = null
     @Volatile private var callActive = false
     private val CALL_CHANNEL = "com.example.novyn/call"
@@ -167,6 +168,38 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CALL_FOREGROUND_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "startCall" -> {
+                        val serviceIntent = Intent(this, CallForegroundService::class.java).apply {
+                            action = CallForegroundService.ACTION_START
+                            putExtra(CallForegroundService.EXTRA_PEER_NAME, call.argument<String>("peerName") ?: "Active call")
+                            putExtra(CallForegroundService.EXTRA_IS_VIDEO, call.argument<Boolean>("isVideo") ?: false)
+                        }
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                startForegroundService(serviceIntent)
+                            } else {
+                                startService(serviceIntent)
+                            }
+                            result.success(null)
+                        } catch (error: Exception) {
+                            result.error("CALL_FOREGROUND_START_FAILED", error.message, null)
+                        }
+                    }
+                    "stopCall" -> {
+                        try {
+                            stopService(Intent(this, CallForegroundService::class.java))
+                            result.success(null)
+                        } catch (error: Exception) {
+                            result.error("CALL_FOREGROUND_STOP_FAILED", error.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         callPipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CALL_PIP_CHANNEL)
         callPipChannel?.setMethodCallHandler { call, result ->
             if (call.method == "setCallActive") {
