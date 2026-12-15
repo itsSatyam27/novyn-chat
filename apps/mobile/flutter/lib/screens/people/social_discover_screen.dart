@@ -10,6 +10,7 @@ import '../../services/discover_service.dart';
 import '../../services/discover_feed_preferences.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/novyn_header_actions.dart';
+import '../../widgets/novyn_main_tab_header.dart';
 import 'discover_screen.dart' as people;
 import 'discover_room_screen.dart';
 import 'manage_feeds_screen.dart';
@@ -1210,78 +1211,67 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 15),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Discover',
-                      style: theme.textTheme.headlineLarge?.copyWith(
-                        fontSize: 35, height: 1.05,
-                        fontWeight: FontWeight.w900, letterSpacing: -1.6,
-                      ),
+            NovynMainTabHeader(
+              title: 'Discover',
+              actions: Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: searchSurface,
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Search Discover',
+                      onPressed: () {
+                        final expand = !_searchExpanded;
+                        setState(() {
+                          _searchExpanded = expand;
+                          if (!expand) {
+                            _searchController.clear();
+                            _query = '';
+                          }
+                        });
+                        if (!expand) unawaited(_loadCommunities());
+                      },
+                      icon: Icon(Icons.search_rounded,
+                          color: scheme.primary, size: 25),
                     ),
-                  ),
-                  Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: searchSurface, borderRadius: BorderRadius.circular(30),
+                    Container(
+                      width: 1,
+                      height: 25,
+                      color: scheme.primary.withValues(alpha: .25),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Search Discover',
-                          onPressed: () {
-                            final expand = !_searchExpanded;
-                            setState(() {
-                              _searchExpanded = expand;
-                              if (!expand) {
-                                _searchController.clear();
-                                _query = '';
-                              }
-                            });
-                            if (!expand) unawaited(_loadCommunities());
-                          },
-                          icon: Icon(Icons.search_rounded, color: scheme.primary, size: 25),
-                        ),
-                        Container(
-                          width: 1, height: 25,
-                          color: scheme.primary.withValues(alpha: .25),
-                        ),
-                        IconButton(
-                          tooltip: 'Find people',
-                          onPressed: _openPeopleFinder,
-                          icon: Icon(
-                            Icons.person_search_rounded, color: scheme.primary, size: 24,
-                          ),
-                        ),
-                        Container(
-                          width: 1, height: 25,
-                          color: scheme.primary.withValues(alpha: .25),
-                        ),
-                        IconButton(
-                          tooltip: 'Manage feeds',
-                          onPressed: _openManageFeeds,
-                          icon: Icon(
-                            Icons.tune_rounded, color: scheme.primary, size: 23,
-                          ),
-                        ),
-                      ],
+                    IconButton(
+                      tooltip: 'Find people',
+                      onPressed: _openPeopleFinder,
+                      icon: Icon(Icons.person_search_rounded,
+                          color: scheme.primary, size: 24),
                     ),
-                  ),
-                  if (widget.onOpenSettings != null) ...[
-                    const SizedBox(width: 8),
-                    NovynHeaderAvatarAction(
+                    Container(
+                      width: 1,
+                      height: 25,
+                      color: scheme.primary.withValues(alpha: .25),
+                    ),
+                    IconButton(
+                      tooltip: 'Manage feeds',
+                      onPressed: _openManageFeeds,
+                      icon: Icon(Icons.tune_rounded,
+                          color: scheme.primary, size: 23),
+                    ),
+                  ],
+                ),
+              ),
+              avatarAction: widget.onOpenSettings == null
+                  ? null
+                  : NovynHeaderAvatarAction(
                       name: user?.displayName ?? 'Settings',
                       photoUrl: user?.photoUrl ?? '',
                       onTap: widget.onOpenSettings!,
                     ),
-                  ],
-                ],
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 14, 8),
             ),
             AnimatedSize(
               duration: const Duration(milliseconds: 220),
