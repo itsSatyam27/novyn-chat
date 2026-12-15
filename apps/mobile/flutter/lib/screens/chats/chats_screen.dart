@@ -2470,48 +2470,14 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     if (chats.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
-
-    final pinned = chats.where((chat) => chat.isPinned).toList();
-    final regular = chats.where((chat) => !chat.isPinned).toList();
-    final entries = <Object>[];
-    if (pinned.isNotEmpty) {
-      entries.add('PINNED');
-      entries.addAll(pinned);
-    }
-    if (regular.isNotEmpty) {
-      entries.add('ALL CHATS');
-      entries.addAll(regular);
-    }
-
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            final entry = entries[index];
-            if (entry is String) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-                child: Text(
-                  entry,
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.35,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant
-                        .withValues(alpha: .72),
-                  ),
-                ),
-              );
-            }
-            // Keep chat pills at the compact spacing used before the grouped
-            // Chats redesign; the extra bottom padding made each row float.
-            return RepaintBoundary(
-              child: _buildChatCard(entry as ChatPreview),
-            );
-          },
-          childCount: entries.length,
+          (context, index) => RepaintBoundary(
+            child: _buildChatCard(chats[index]),
+          ),
+          childCount: chats.length,
           addAutomaticKeepAlives: false,
           addRepaintBoundaries: false,
         ),
@@ -2919,11 +2885,7 @@ class _ChatCard extends StatelessWidget {
         ? 'sent'
         : preview.lastMessageStatus;
 
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    return InkWell(
       onTap: () {
         HapticService.vibrate(
           NovynHapticType.light,
@@ -2933,7 +2895,7 @@ class _ChatCard extends StatelessWidget {
       },
       onLongPress: onOptions == null ? null : () => onOptions!(context),
       child: Padding(
-        padding: const EdgeInsets.only(left: 10, right: 14, top: 10, bottom: 10),
+        padding: const EdgeInsets.only(left: 10, right: 16, top: 12, bottom: 12),
         child: Row(
           children: [
             if (selectionMode) ...[
@@ -2979,7 +2941,7 @@ class _ChatCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: 15.5,
+                            fontSize: 16.5,
                             fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500,
                             letterSpacing: -.25,
                             color: titleColor,
@@ -3026,7 +2988,7 @@ class _ChatCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: 13.2,
+                            fontSize: 14,
                             color: isTyping
                                 ? colors.primary
                                 : hasUnread
@@ -3093,7 +3055,6 @@ class _ChatCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
       ),
     );
   }
