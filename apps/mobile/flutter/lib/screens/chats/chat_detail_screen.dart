@@ -3035,6 +3035,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                       selectedBytes,
                       height: 190,
                       width: double.infinity,
+                      // Decode only enough pixels for the compact review card.
+                      cacheHeight:
+                          (190 * MediaQuery.devicePixelRatioOf(previewContext))
+                              .round(),
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         height: 120,
@@ -6541,6 +6545,12 @@ class _MessageBubble extends StatelessWidget {
                 snapshot.data!,
                 width: width,
                 height: height,
+                cacheWidth: width == null
+                    ? null
+                    : (width * MediaQuery.devicePixelRatioOf(context)).round(),
+                cacheHeight: height == null
+                    ? null
+                    : (height * MediaQuery.devicePixelRatioOf(context)).round(),
                 fit: fit,
                 errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
               );
