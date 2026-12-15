@@ -89,7 +89,7 @@ class _MainScreenState extends State<MainScreen>
       vsync: this,
       // Keep the transition short and compositor-driven. Flutter schedules
       // frames at the display's active refresh rate (including 90/120 Hz).
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 240),
     )..value = 1;
     _tabTransitionController.addStatusListener((status) {
       if (status == AnimationStatus.completed &&
@@ -478,7 +478,7 @@ class _MainScreenState extends State<MainScreen>
     if (index == _selectedIndex) return;
     _tabTransitionController.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 200);
+        : const Duration(milliseconds: 240);
     setState(() {
       _previousSelectedIndex = _selectedIndex;
       _selectedIndex = index;
@@ -675,21 +675,71 @@ class _MainScreenState extends State<MainScreen>
                               ),
                               builder: (context, child) {
                                 final isSelected = index == _selectedIndex;
-                                // Only the incoming tab is painted during a
-                                // transition. Keeping the outgoing tab onstage
-                                // underneath makes transparent parts of the two
-                                // Scaffolds appear to overlap.
+                                final isOutgoing =
+                                    index == _previousSelectedIndex && !isSelected;
+                                final isTransitionTab = isSelected || isOutgoing;
                                 final isAnimating =
-                                    _previousSelectedIndex >= 0 && isSelected;
-                                final progress = isAnimating
-                                    ? const Cubic(.18, .9, .22, 1).transform(
-                                        _tabTransitionController.value,
-                                      )
+                                    _previousSelectedIndex >= 0 && isTransitionTab;
+                                final transitionProgress = isAnimating
+                                    ? _tabTransitionController.value
                                     : 1.0;
-                                final scale = .985 + (.015 * progress);
+
+                                // Play the two halves sequentially: the old tab
+                                // compresses first, then the new tab stretches in.
+                                // Only one full-screen tab is ever painted, so
+                                // transparent Scaffold areas cannot overlap.
+                                const handoff = .28;
+                                final outgoingPhase = isAnimating &&
+                                    transitionProgress < handoff;
+                                final shouldPaint = isSelected
+                                    ? !outgoingPhase
+                                    : isOutgoing && outgoingPhase;
+                                final movingForward =
+                                    _selectedIndex > _previousSelectedIndex;
+                                final stretchAlignment = movingForward
+                                    ? Alignment.centerRight
+                                    : Alignment.centerLeft;
+
+                                var scaleX = 1.0;
+                                var opacity = 1.0;
+                                if (isAnimating && shouldPaint) {
+                                  if (isOutgoing) {
+                                    final outgoingProgress =
+                                        (transitionProgress / handoff)
+                                            .clamp(0.0, 1.0);
+                                    final eased = Curves.easeInCubic.transform(
+                                      outgoingProgress,
+                                    );
+                                    scaleX = 1.0 - (.035 * eased);
+                                  } else {
+                                    final incomingProgress =
+                                        ((transitionProgress - handoff) /
+                                                (1.0 - handoff))
+                                            .clamp(0.0, 1.0);
+                                    if (incomingProgress < .72) {
+                                      final stretchProgress =
+                                          Curves.easeOutCubic.transform(
+                                        (incomingProgress / .72).clamp(0.0, 1.0),
+                                      );
+                                      scaleX = .94 + (.076 * stretchProgress);
+                                    } else {
+                                      final settleProgress =
+                                          Curves.easeOutCubic.transform(
+                                        ((incomingProgress - .72) / .28)
+                                            .clamp(0.0, 1.0),
+                                      );
+                                      scaleX = 1.016 - (.016 * settleProgress);
+                                    }
+                                    opacity = .96 +
+                                        (.04 *
+                                            Curves.easeOutCubic.transform(
+                                              incomingProgress,
+                                            ));
+                                  }
+                                }
 
                                 return Offstage(
-                                  offstage: !isSelected,
+                                  offstage: !shouldPaint,
                                   child: IgnorePointer(
                                     ignoring: !isSelected,
                                     child: ExcludeSemantics(
@@ -697,13 +747,10 @@ class _MainScreenState extends State<MainScreen>
                                       child: TickerMode(
                                         enabled: isSelected,
                                         child: Opacity(
-                                          // A single incoming fade avoids the
-                                          // double-exposure effect without
-                                          // compositing two full-screen fades.
-                                          opacity: progress,
+                                          opacity: opacity,
                                           child: Transform.scale(
-                                            scale: scale,
-                                            alignment: Alignment.center,
+                                            scaleX: scaleX,
+                                            alignment: stretchAlignment,
                                             child: child!,
                                           ),
                                         ),
