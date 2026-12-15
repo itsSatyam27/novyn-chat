@@ -1184,6 +1184,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   void _openChat(ChatPreview chat) async {
     await Navigator.of(context).push<void>(
       NovynPageRoute<void>(
+        chatPage: true,
         child: ChatDetailScreen(
           peer: chat.peer,
           isGroup: chat.isGroup,
