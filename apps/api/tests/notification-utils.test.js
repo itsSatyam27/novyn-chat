@@ -7,6 +7,7 @@ const {
   registerFcmDevice,
   removeFcmDevice,
   createFcmMessage,
+  createLocalFirstMessagePushPayload,
   parseAndroidReleaseBuild,
   isInvalidFcmTokenError,
   isRetryableFcmError,
@@ -228,6 +229,42 @@ test("notification presentation preferences are forwarded as FCM data", () => {
   assert.equal(message.data.vibrationEnabled, "false");
   assert.equal(message.notification.title, "Novyn");
   assert.equal(message.android.notification.channelId, "novyn_social_silent_no_vibrate");
+});
+
+test("local-first encrypted message notifications retain the envelope for Android decryption", () => {
+  const payload = createLocalFirstMessagePushPayload({
+    title: "Alex",
+    chat: "alex",
+    ciphertext: "encrypted-envelope",
+    iv: "message-nonce",
+    senderPublicKey: JSON.stringify({
+      kty: "EC", crv: "P-256", x: "sender-x", y: "sender-y",
+    }),
+    messageId: "local-first-message-1",
+    tag: "msg-alex",
+    url: "/?source=push&chat=alex",
+  });
+  const push = createFcmMessage("satyam", { username: "satyam" }, payload);
+
+  // A data-only Android push lets Flutter decrypt before creating the system alert.
+  assert.equal(push.notification, undefined);
+  assert.equal(push.android.notification, undefined);
+  assert.equal(push.android.priority, "high");
+  assert.equal(push.data.body, "You have a new message");
+  assert.equal(push.data.ciphertext, "encrypted-envelope");
+  assert.equal(push.data.iv, "message-nonce");
+  assert.equal(push.data.senderPublicKey, payload.senderPublicKey);
+  assert.equal(push.data.messageId, "local-first-message-1");
+  assert.equal(push.data.chat, "alex");
+  assert.equal(push.data.previewEnabled, "1");
+  assert.doesNotMatch(JSON.stringify(push), /encrypted plaintext/);
+  assert.throws(
+    () => createLocalFirstMessagePushPayload({
+      title: "Alex", chat: "alex", ciphertext: "", iv: "nonce",
+      senderPublicKey: "key", messageId: "message-2",
+    }),
+    /complete encrypted envelope/,
+  );
 });
 
 test("encrypted direct messages use Android data-only delivery and keep iOS alerts generic", () => {
