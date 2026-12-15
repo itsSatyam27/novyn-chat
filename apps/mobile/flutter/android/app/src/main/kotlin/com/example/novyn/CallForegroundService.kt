@@ -63,14 +63,11 @@ class CallForegroundService : Service() {
         try {
             val notification = buildCallNotification(peerName, isVideo)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val foregroundTypes = when {
-                    Build.VERSION.SDK_INT >= 34 -> {
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
-                            (if (isVideo) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0)
-                    }
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isVideo ->
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-                    else -> 0
+                val foregroundTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                        (if (isVideo) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0)
+                } else {
+                    0
                 }
                 startForeground(NOTIFICATION_ID, notification, foregroundTypes)
             } else {
