@@ -21,6 +21,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import '../../widgets/game_message_card.dart';
 import '../../widgets/riddle_message_card.dart';
 import '../../widgets/chat_audio_message_bubble.dart';
+import '../../widgets/chat_video_player_screen.dart';
 import '../../widgets/rich_link_preview_card.dart';
 import '../../models/user_model.dart';
 import '../../models/chat_models.dart';
@@ -340,6 +341,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   dynamic _replyingTo; // the message being replied to
   bool _uploadingAttachment = false;
   double _uploadProgress = 0;
+  final ValueNotifier<double> _uploadProgressListenable = ValueNotifier<double>(0);
   bool _cancelUploadRequested = false;
   bool _canCancelAttachmentUpload = false;
   Future<void> Function()? _retryAttachment;
@@ -904,6 +906,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _messageFocusNode.dispose();
     _scroll.dispose();
     _audioPlayer.dispose();
+    _uploadProgressListenable.dispose();
     super.dispose();
   }
 
@@ -1901,7 +1904,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       },
       addAutomaticKeepAlives: true,
       addRepaintBoundaries: true,
-      cacheExtent: 500,
+      cacheExtent: 250,
       itemBuilder: (context, i) {
         // Top item: loading indicator or "start of conversation"
         if (i == 0) {
@@ -2423,51 +2426,54 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         if (_uploadingAttachment)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 7, 8, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LinearProgressIndicator(
-                        minHeight: 3,
-                        value: _uploadProgress > 0 ? _uploadProgress : null,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _uploadProgress > 0
-                            ? 'Uploading ${(_uploadProgress * 100).round()}%'
-                            : 'Preparing upload…',
+          ValueListenableBuilder<double>(
+            valueListenable: _uploadProgressListenable,
+            builder: (context, uploadProgress, _) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 7, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LinearProgressIndicator(
+                          minHeight: 3,
+                          value: uploadProgress > 0 ? uploadProgress : null,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          uploadProgress > 0
+                              ? 'Uploading ${(uploadProgress * 100).round()}%'
+                              : 'Preparing upload…',
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 10,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_canCancelAttachmentUpload && uploadProgress < 1)
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _cancelUploadRequested = true),
+                      child: const Text('Cancel'),
+                    )
+                  else if (_uploadingAttachment && uploadProgress >= 1)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        'Finishing…',
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
                           fontSize: 10,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                if (_canCancelAttachmentUpload && _uploadProgress < 1)
-                  TextButton(
-                    onPressed: () =>
-                        setState(() => _cancelUploadRequested = true),
-                    child: const Text('Cancel'),
-                  )
-                else if (_uploadingAttachment && _uploadProgress >= 1)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text(
-                      'Finishing…',
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 10,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         if (!_uploadingAttachment && _retryAttachment != null)
@@ -3084,6 +3090,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       setState(() {
         _uploadingAttachment = true;
         _uploadProgress = 0;
+        _uploadProgressListenable.value = 0;
         _cancelUploadRequested = false;
         _canCancelAttachmentUpload = true;
       });
@@ -3190,6 +3197,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         setState(() {
           _uploadingAttachment = false;
           _uploadProgress = 0;
+          _uploadProgressListenable.value = 0;
           _canCancelAttachmentUpload = false;
         });
       }
@@ -3200,7 +3208,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     if (!mounted) return;
     final next = progress.clamp(0.0, 1.0).toDouble();
     if ((_uploadProgress * 100).floor() == (next * 100).floor()) return;
-    setState(() => _uploadProgress = next);
+    _uploadProgress = next;
+    _uploadProgressListenable.value = next;
   }
 
   Future<void> _uploadAndSendPreparedAttachment(
@@ -3273,6 +3282,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     setState(() {
       _uploadingAttachment = true;
       _uploadProgress = 0;
+      _uploadProgressListenable.value = 0;
       _cancelUploadRequested = false;
       _canCancelAttachmentUpload = true;
     });
@@ -3290,6 +3300,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         setState(() {
           _uploadingAttachment = false;
           _uploadProgress = 0;
+          _uploadProgressListenable.value = 0;
           _canCancelAttachmentUpload = false;
         });
       }
@@ -4101,6 +4112,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       _isRecordingVoice = false;
       _uploadingAttachment = true;
       _uploadProgress = 0;
+      _uploadProgressListenable.value = 0;
       _cancelUploadRequested = false;
       _canCancelAttachmentUpload = true;
     });
@@ -4195,6 +4207,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         setState(() {
           _uploadingAttachment = false;
           _uploadProgress = 0;
+          _uploadProgressListenable.value = 0;
           _voiceRecordingPath = null;
         });
       }
@@ -6465,7 +6478,9 @@ class _MessageBubble extends StatelessWidget {
 
     if ((isImage || isVideo) && url.isNotEmpty) {
       final scheme = Theme.of(context).colorScheme;
-      final imageFuture = encrypted
+      // Do not download/decrypt an entire encrypted video just to render its
+      // thumbnail. Video bytes are loaded only after the user opens the clip.
+      final imageFuture = encrypted && isImage
           ? _ChatAttachmentLoader.loadBytes(context, attachment, message!)
           : null;
       final thumbnailUrl = attachment['thumbnailUrl']?.toString() ??
@@ -6524,19 +6539,27 @@ class _MessageBubble extends StatelessWidget {
 
       Future<void> openMedia() async {
         if (isVideo) {
-          if (encrypted) {
-            await _downloadAttachment(
-              context, url, name, message: message, attachment: attachment,
-            );
-            return;
-          }
-          final uri = Uri.tryParse(url);
-          if (uri != null) {
-            final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-            if (!opened && context.mounted) {
-              NovynToast.show(context, 'No app could open this video.', isError: true);
-            }
-          }
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => ChatVideoPlayerScreen(
+                title: name,
+                loadFile: () async {
+                  if (!context.mounted) {
+                    throw StateError('This chat is no longer available.');
+                  }
+                  if (message != null) {
+                    final path = await _ChatAttachmentLoader.prepareFile(
+                      context,
+                      attachment,
+                      message,
+                    );
+                    return File(path);
+                  }
+                  return ApiService.downloadMedia(url, name);
+                },
+              ),
+            ),
+          );
           return;
         }
         showDialog<void>(
