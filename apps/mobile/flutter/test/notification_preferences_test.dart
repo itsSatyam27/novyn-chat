@@ -30,6 +30,7 @@ void main() {
       await settings.load();
 
       await settings.setNotificationPreference('groupMessagesEnabled', false);
+      await settings.setNotificationPreference('discoverMentionsEnabled', false);
       await settings.setNotificationPreference('quietHoursEnabled', true);
       await settings.setGameTurnDelivery('push');
       await settings.setQuietHoursSchedule(
@@ -42,6 +43,7 @@ void main() {
       await restored.load();
 
       expect(restored.notificationPreference('groupMessagesEnabled'), isFalse);
+      expect(restored.notificationPreference('discoverMentionsEnabled'), isFalse);
       expect(restored.notificationPreference('quietHoursEnabled'), isTrue);
       expect(restored.gameTurnDelivery, 'push');
       expect(restored.quietHoursStart, '23:15');
