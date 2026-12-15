@@ -1527,41 +1527,58 @@ class ApiService {
     }
   }
 
-  /// Downloads protected media bytes without writing ciphertext to the Downloads folder.
-  static Future<Uint8List> downloadMediaBytes(String mediaUrl) async {
+  /// Fetches an authenticated media URL through the backend's inline route.
+  /// If the access cookie expired while the chat was open, refresh once and
+  /// retry instead of surfacing a generic download exception.
+  static Future<http.Response> _requestMediaResponse(String mediaUrl) async {
     final uri = Uri.tryParse(mediaUrl);
-    if (uri == null || !uri.hasScheme || !['http', 'https'].contains(uri.scheme)) {
+    if (uri == null ||
+        !uri.hasScheme ||
+        !['http', 'https'].contains(uri.scheme)) {
       throw StateError('This attachment link is invalid.');
     }
+
+    await initializeSessionStorage();
     final downloadUri = uri.replace(queryParameters: {
       ...uri.queryParameters,
       'inline': '1',
     });
-    final response = await http.get(downloadUri, headers: _authHeaders)
+
+    Future<http.Response> request() => http
+        .get(downloadUri, headers: _authHeaders)
         .timeout(const Duration(seconds: 60));
+
+    var response = await request();
+    if (response.statusCode == 401) {
+      final refreshed = await refreshSessionStatus();
+      if (refreshed == 200) {
+        response = await request();
+      }
+    }
+    return response;
+  }
+
+  /// Downloads protected media bytes without writing ciphertext to the Downloads folder.
+  static Future<Uint8List> downloadMediaBytes(String mediaUrl) async {
+    final response = await _requestMediaResponse(mediaUrl);
     if (response.statusCode != 200) {
       throw StateError('Download failed (${response.statusCode}). Please try again.');
     }
-    if (response.bodyBytes.isEmpty) throw StateError('The downloaded file is empty.');
+    if (response.bodyBytes.isEmpty) {
+      throw StateError('The downloaded file is empty.');
+    }
     return response.bodyBytes;
   }
 
   static Future<File> downloadMedia(String mediaUrl, String filename) async {
-    final uri = Uri.tryParse(mediaUrl);
-    if (uri == null || !uri.hasScheme || !['http', 'https'].contains(uri.scheme)) {
-      throw StateError('This attachment link is invalid.');
-    }
-    final response = await http.get(uri, headers: _authHeaders)
-        .timeout(const Duration(seconds: 60));
-    if (response.statusCode != 200) {
-      throw StateError('Download failed (' + response.statusCode.toString() + '). Please try again.');
-    }
-    if (response.bodyBytes.isEmpty) throw StateError('The downloaded file is empty.');
+    final bytes = await downloadMediaBytes(mediaUrl);
     final directory = await getApplicationDocumentsDirectory();
     final downloads = Directory(directory.path + '/Novyn Downloads');
     if (!await downloads.exists()) await downloads.create(recursive: true);
-    final cleaned = filename.replaceAll(RegExp(r'[/\\:*?"<>|]'), '_')
-        .replaceAll(RegExp(r'\s+'), ' ').trim();
+    final cleaned = filename
+        .replaceAll(RegExp(r'[/\\:*?"<>|]'), '_')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     final safeName = cleaned.isEmpty ? 'novyn_download' : cleaned;
     var target = File(downloads.path + '/' + safeName);
     final dot = safeName.lastIndexOf('.');
@@ -1569,10 +1586,12 @@ class ApiService {
     final extension = dot > 0 ? safeName.substring(dot) : '';
     var suffix = 1;
     while (await target.exists()) {
-      target = File(downloads.path + '/' + stem + ' (' + suffix.toString() + ')' + extension);
+      target = File(
+        downloads.path + '/' + stem + ' (' + suffix.toString() + ')' + extension,
+      );
       suffix++;
     }
-    await target.writeAsBytes(response.bodyBytes, flush: true);
+    await target.writeAsBytes(bytes, flush: true);
     return target;
   }
 
