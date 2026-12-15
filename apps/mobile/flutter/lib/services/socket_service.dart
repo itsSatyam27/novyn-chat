@@ -1432,6 +1432,33 @@ class SocketService extends ChangeNotifier {
         final timeline = merged.values.toList()
           ..sort(compareMessagesChronologically);
         _messages = _resolveReplyPreviews(timeline);
+
+        // Reconcile the Chats home preview from the newest confirmed message in
+        // the merged timeline. A message may exist in history/local cache even
+        // when its original live private_message event was missed.
+        final latestPreviewCandidates = _messages
+            .where((message) =>
+                message.id.isNotEmpty &&
+                !message.id.startsWith('tmp_') &&
+                (message.expiresAt == null ||
+                    message.expiresAt!.isAfter(DateTime.now())))
+            .toList(growable: false);
+        if (latestPreviewCandidates.isNotEmpty) {
+          final latestPreview = latestPreviewCandidates.last;
+          await _updateConversationPreview(
+            withUser,
+            latestPreview.text,
+            latestPreview.senderId,
+            latestPreview.createdAt,
+            messageId: latestPreview.id,
+            isGroup: data['kind']?.toString() == 'group' ||
+                data['toType']?.toString() == 'group',
+            deliveredAt: _messageDeliveredAt[latestPreview.id],
+            seenAt: _messageSeenAt[latestPreview.id],
+            isCurrentChat: true,
+          );
+        }
+
         HybridDbService.saveMessages(_messages);
         final olderRequest = _olderHistoryCompleter;
         if (olderRequest != null &&
@@ -1808,24 +1835,72 @@ class SocketService extends ChangeNotifier {
     _socket!.on('local_message_receipts', (data) {
       if (data is! List) return;
       final grouped = <String, Map<String, Map<String, dynamic>>>{};
+      final nextConversations = List<ChatPreview>.from(_conversations);
+      final accountKey = (_myUsername ?? '').trim().toLowerCase();
+      var previewChanged = false;
+
       for (final raw in data) {
         if (raw is! Map) continue;
         final id = raw['id']?.toString() ?? '';
         final withUser = raw['with']?.toString() ?? '';
         if (id.isEmpty || withUser.isEmpty) continue;
-        final seenAt = DateTime.tryParse(raw['seenAt']?.toString() ?? '');
-        final deliveredAt = DateTime.tryParse(raw['deliveredAt']?.toString() ?? '');
+
+        final incomingSeenAt =
+            DateTime.tryParse(raw['seenAt']?.toString() ?? '');
+        final incomingDeliveredAt =
+            DateTime.tryParse(raw['deliveredAt']?.toString() ?? '');
         _captureMessageStatusTimes(id, raw);
-        _messageStatuses[id] = seenAt != null ? 'seen' : 'delivered';
-        grouped.putIfAbsent(withUser, () => <String, Map<String, dynamic>>{})[id] = {
-          'status': seenAt != null ? 'seen' : 'delivered',
+
+        final seenAt = incomingSeenAt ?? _messageSeenAt[id];
+        final deliveredAt =
+            incomingDeliveredAt ?? _messageDeliveredAt[id] ?? seenAt;
+        final currentStatus = _messageStatuses[id];
+        final status = currentStatus == 'seen' || seenAt != null
+            ? 'seen'
+            : 'delivered';
+        _messageStatuses[id] = status;
+
+        grouped.putIfAbsent(
+          withUser,
+          () => <String, Map<String, dynamic>>{},
+        )[id] = {
+          'status': status,
           'deliveredAt': deliveredAt?.toIso8601String(),
           'seenAt': seenAt?.toIso8601String(),
           'updatedAt': DateTime.now().toIso8601String(),
         };
+
+        // Only the latest outgoing message controls the receipt shown in its
+        // home row. Ignore receipts for older messages and other conversations.
+        final previewIndex = nextConversations.indexWhere((conversation) =>
+            conversation.lastMessageId == id &&
+            conversation.peerUid.trim().toLowerCase() ==
+                withUser.trim().toLowerCase() &&
+            conversation.lastMessageFrom.trim().toLowerCase() == accountKey);
+        if (previewIndex >= 0) {
+          final previous = nextConversations[previewIndex];
+          final updated = previous.copyWith(
+            lastMessageDeliveredAt:
+                previous.lastMessageDeliveredAt ?? deliveredAt,
+            lastMessageSeenAt: previous.lastMessageSeenAt ?? seenAt,
+          );
+          if (updated.lastMessageDeliveredAt !=
+                  previous.lastMessageDeliveredAt ||
+              updated.lastMessageSeenAt != previous.lastMessageSeenAt) {
+            nextConversations[previewIndex] = updated;
+            previewChanged = true;
+            unawaited(HybridDbService.saveChat(updated));
+          }
+        }
       }
+
       for (final entry in grouped.entries) {
-        unawaited(HybridDbService.saveMessageStatuses(entry.key, entry.value));
+        unawaited(
+          HybridDbService.saveMessageStatuses(entry.key, entry.value),
+        );
+      }
+      if (previewChanged) {
+        _conversations = nextConversations;
       }
       if (grouped.isNotEmpty) {
         _messageStatusRevision++;
