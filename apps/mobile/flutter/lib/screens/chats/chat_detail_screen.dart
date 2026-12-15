@@ -1464,6 +1464,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       pageBuilder: (dialogContext, _, __) => _ChatMenuPopover(
         anchor: anchor,
         isGroup: widget.isGroup,
+        peerName: widget.peer.name,
+        photoUrl: widget.peer.photoUrl,
         muted: _peerMuted,
         blocked: _isPeerBlocked(),
       ),
@@ -5619,7 +5621,7 @@ class _MessageBubble extends StatelessWidget {
                   child: Container(
                     key: bubbleKey,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 15, vertical: 10),
+                        horizontal: 12, vertical: 8),
                     constraints: BoxConstraints(
                       maxWidth: MediaQuery.of(context).size.width * 0.78,
                     ),
@@ -5688,7 +5690,7 @@ class _MessageBubble extends StatelessWidget {
                         if (message.replyToText != null &&
                             message.replyToText != '🔒 Encrypted message') ...[
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             margin: const EdgeInsets.only(bottom: 7),
                             decoration: BoxDecoration(
                               color: useDinoTheme
@@ -5699,7 +5701,7 @@ class _MessageBubble extends StatelessWidget {
                                           .colorScheme
                                           .primary
                                           .withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border(
                                 left: BorderSide(
                                   color: useDinoTheme
@@ -7566,17 +7568,135 @@ class _AttachmentPopover extends StatefulWidget {
 class _AttachmentPopoverState extends State<_AttachmentPopover> {
   bool _showMore = false;
 
+  static const _comingSoon = <_MenuItem>[
+    _MenuItem(icon: Icons.person_outline_rounded, label: 'Contact', action: 'contact', enabled: false),
+    _MenuItem(icon: Icons.timer_outlined, label: 'Disappearing', action: 'disappearing', enabled: false),
+    _MenuItem(icon: Icons.schedule_rounded, label: 'Schedule', action: 'schedule', enabled: false),
+    _MenuItem(icon: Icons.sports_esports_outlined, label: 'Game invite', action: 'games', enabled: false),
+  ];
+
+  static const _moreComingSoon = <_MenuItem>[
+    _MenuItem(icon: Icons.quiz_outlined, label: 'Quiz', action: 'quiz', enabled: false),
+    _MenuItem(icon: Icons.gesture_rounded, label: 'Doodle', action: 'doodle', enabled: false),
+    _MenuItem(icon: Icons.music_note_rounded, label: 'Music', action: 'music', enabled: false),
+    _MenuItem(icon: Icons.notifications_none_rounded, label: 'Reminder', action: 'reminder', enabled: false),
+    _MenuItem(icon: Icons.location_on_outlined, label: 'Location', action: 'location', enabled: false),
+  ];
+
+  Widget _activeTile(BuildContext context, _MenuItem item, Color accent,
+      Color foreground, {required double iconSize, required double tileHeight}) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(17),
+      onTap: () {
+        HapticService.vibrate(
+          NovynHapticType.selection,
+          category: HapticCategory.chat,
+        );
+        widget.onSelected(item.action);
+      },
+      child: Container(
+        constraints: BoxConstraints(minHeight: tileHeight),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: .085),
+          borderRadius: BorderRadius.circular(17),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: iconSize,
+              height: iconSize,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: .13),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(item.icon, size: 22, color: accent),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: foreground,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _soonTile(BuildContext context, _MenuItem item, Color accent,
+      Color foreground, Color muted) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest
+            .withValues(alpha: .48),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Row(
+        children: [
+          Icon(item.icon, size: 17, color: muted),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: foreground,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Text(
+              'Soon',
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 9,
+                height: 1,
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final media = MediaQuery.of(context);
     final accent = colors.primary;
-    final items = _showMore
-        ? _AttachmentButton._moreItems
-        : _AttachmentButton._mainItems;
-    final width = math.min(media.size.width - 20, 440.0).toDouble();
+    final foreground = colors.onSurface;
+    final muted = colors.onSurfaceVariant;
+    final width = math.min(media.size.width - 20, 318.0).toDouble();
     final bottomInset = media.viewInsets.bottom + media.padding.bottom;
-    final bottom = bottomInset + 82.0;
+    final activeItems = _showMore
+        ? const <_MenuItem>[
+            _MenuItem(icon: Icons.poll_outlined, label: 'Poll', action: 'poll'),
+            _MenuItem(icon: Icons.help_outline_rounded, label: 'Riddle', action: 'riddle'),
+          ]
+        : _AttachmentButton._mainItems;
+    final soonItems = _showMore ? _moreComingSoon : _comingSoon;
 
     return Material(
       type: MaterialType.transparency,
@@ -7591,151 +7711,146 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
           ),
           Positioned(
             left: 10,
-            bottom: bottom,
+            bottom: bottomInset + 78,
             width: width,
             child: Material(
               color: colors.surface,
-              elevation: 18,
+              elevation: 16,
               shadowColor: Colors.black.withValues(alpha: .16),
-              borderRadius: BorderRadius.circular(29),
+              borderRadius: BorderRadius.circular(24),
               clipBehavior: Clip.antiAlias,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Center(
                       child: Container(
-                        width: 40,
+                        width: 34,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: .28),
-                          borderRadius: BorderRadius.circular(20),
+                          color: muted.withValues(alpha: .28),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 8),
-                      child: Text(
-                        _showMore ? 'More' : 'Share',
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 190),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.bottomCenter,
-                      child: GridView.builder(
-                        key: ValueKey(_showMore),
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: items.length,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          crossAxisSpacing: 7,
-                          mainAxisSpacing: 6,
-                          childAspectRatio: .80,
-                        ),
-                        itemBuilder: (tileContext, index) {
-                          final item = items[index];
-                          final enabled = item.enabled;
-                          final iconTint = enabled
-                              ? accent
-                              : Color.lerp(accent, colors.onSurfaceVariant, .48)!;
-                          final labelTint = enabled
-                              ? colors.onSurface
-                              : colors.onSurfaceVariant;
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(22),
-                            onTap: () {
-                              HapticService.vibrate(
-                                NovynHapticType.selection,
-                                category: HapticCategory.chat,
-                              );
-                              if (!enabled) return;
-                              if (item.action == 'more') {
-                                setState(() => _showMore = true);
-                              } else if (item.action == 'back') {
-                                setState(() => _showMore = false);
-                              } else {
-                                widget.onSelected(item.action);
-                              }
-                            },
+                    const SizedBox(height: 9),
+                    Row(
+                      children: [
+                        if (_showMore)
+                          InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => setState(() => _showMore = false),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 1,
-                                vertical: 1,
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    width: 50,
-                                    height: 50,
-                                    decoration: BoxDecoration(
-                                      color: accent.withValues(
-                                        alpha: enabled ? .11 : .065,
-                                      ),
-                                      borderRadius: BorderRadius.circular(19),
-                                    ),
-                                    child: Icon(
-                                      item.icon,
-                                      size: 23,
-                                      color: iconTint,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    item.label,
-                                    maxLines: 2,
-                                    textAlign: TextAlign.center,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 11.5,
-                                      height: 1.12,
-                                      fontWeight: FontWeight.w700,
-                                      color: labelTint,
-                                    ),
-                                  ),
-                                  if (!enabled) ...[
-                                    const SizedBox(height: 3),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: accent.withValues(alpha: .10),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        'Soon',
-                                        style: TextStyle(
-                                          fontFamily: 'PlusJakartaSans',
-                                          fontSize: 9,
-                                          height: 1,
-                                          fontWeight: FontWeight.w700,
-                                          color: accent,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
+                              padding: const EdgeInsets.all(5),
+                              child: Icon(Icons.arrow_back_rounded,
+                                  size: 19, color: accent),
                             ),
-                          );
-                        },
+                          ),
+                        Text(
+                          _showMore ? 'More tools' : 'Share',
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            color: foreground,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 9),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: activeItems.length,
+                      gridDelegate:
+                          SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: _showMore ? 2 : 3,
+                        crossAxisSpacing: 7,
+                        mainAxisSpacing: 7,
+                        mainAxisExtent: _showMore ? 76 : 82,
+                      ),
+                      itemBuilder: (context, index) => _activeTile(
+                        context,
+                        activeItems[index],
+                        accent,
+                        foreground,
+                        iconSize: 42,
+                        tileHeight: _showMore ? 76 : 82,
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'COMING SOON',
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 9.5,
+                        letterSpacing: .8,
+                        fontWeight: FontWeight.w800,
+                        color: muted,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: soonItems.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 7,
+                        mainAxisSpacing: 7,
+                        mainAxisExtent: 48,
+                      ),
+                      itemBuilder: (context, index) => _soonTile(
+                        context,
+                        soonItems[index],
+                        accent,
+                        foreground,
+                        muted,
+                      ),
+                    ),
+                    if (!_showMore) ...[
+                      const SizedBox(height: 9),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          HapticService.vibrate(
+                            NovynHapticType.selection,
+                            category: HapticCategory.chat,
+                          );
+                          setState(() => _showMore = true);
+                        },
+                        child: Container(
+                          height: 43,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: .075),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.grid_view_rounded,
+                                  size: 18, color: accent),
+                              const SizedBox(width: 9),
+                              Text(
+                                'More tools',
+                                style: TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: foreground,
+                                ),
+                              ),
+                              const Spacer(),
+                              Icon(Icons.chevron_right_rounded,
+                                  size: 19, color: muted),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -8315,12 +8430,16 @@ class _ChatMenuPopover extends StatelessWidget {
   const _ChatMenuPopover({
     required this.anchor,
     required this.isGroup,
+    required this.peerName,
+    required this.photoUrl,
     required this.muted,
     required this.blocked,
   });
 
   final Rect anchor;
   final bool isGroup;
+  final String peerName;
+  final String photoUrl;
   final bool muted;
   final bool blocked;
 
@@ -8328,18 +8447,110 @@ class _ChatMenuPopover extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final media = MediaQuery.of(context);
-    final width = math.min(media.size.width - 24, math.max(220.0, media.size.width * .72)).toDouble();
+    final width = math.min(media.size.width - 24, 286.0).toDouble();
     final top = anchor.bottom + 6;
-    final maxHeight = math.max(120.0, media.size.height - top - media.padding.bottom - 12).toDouble();
-    const danger = Color(0xFFE3453B);
+    final maxHeight = math.max(
+      150.0,
+      media.size.height - top - media.padding.bottom - 12,
+    ).toDouble();
 
-    Widget divider() => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 14),
-          child: Divider(height: 1, color: scheme.outlineVariant.withValues(alpha: .6)),
-        );
+    void select(String value) => Navigator.of(context).pop(value);
+
+    Widget shortcut({
+      required IconData icon,
+      required String label,
+      required String value,
+      required Color tint,
+    }) {
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: () => select(value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: tint.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(icon, size: 18, color: tint),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget dangerAction(String label, IconData icon, String value) {
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => select(value),
+          child: Container(
+            height: 38,
+            decoration: BoxDecoration(
+              color: scheme.error.withValues(alpha: .055),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: scheme.error.withValues(alpha: .18),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 15, color: scheme.error),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Stack(
       children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).pop(),
+            child: const SizedBox.expand(),
+          ),
+        ),
         Positioned(
           top: top,
           right: 10,
@@ -8349,79 +8560,167 @@ class _ChatMenuPopover extends StatelessWidget {
             child: Material(
               color: scheme.surface,
               elevation: 14,
-              shadowColor: Colors.black.withValues(alpha: .28),
-              borderRadius: BorderRadius.circular(22),
+              shadowColor: Colors.black.withValues(alpha: .24),
+              borderRadius: BorderRadius.circular(20),
               clipBehavior: Clip.antiAlias,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _MenuRow(
-                      value: 'info',
-                      icon: isGroup ? Icons.groups_rounded : Icons.person_outline_rounded,
-                      title: isGroup ? 'Group info' : 'View profile',
-                      tint: const Color(0xFF705DF4),
-                      chevron: true,
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => select('info'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 3, vertical: 3),
+                        child: Row(
+                          children: [
+                            UserAvatar(
+                              name: peerName,
+                              photoUrl: photoUrl,
+                              radius: 20,
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    peerName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: scheme.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isGroup ? 'Group info' : 'View profile',
+                                    style: TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded,
+                                size: 19, color: scheme.onSurfaceVariant),
+                          ],
+                        ),
+                      ),
                     ),
-                    divider(),
-                    const _MenuRow(
-                      value: 'search',
-                      icon: Icons.search_rounded,
-                      title: 'Search in chat',
-                      tint: Color(0xFF2684D9),
+                    const SizedBox(height: 7),
+                    Row(
+                      children: [
+                        shortcut(
+                          icon: Icons.search_rounded,
+                          label: 'Search',
+                          value: 'search',
+                          tint: const Color(0xFF3984D6),
+                        ),
+                        shortcut(
+                          icon: Icons.photo_library_outlined,
+                          label: 'Media',
+                          value: 'shared',
+                          tint: const Color(0xFF26976D),
+                        ),
+                        shortcut(
+                          icon: Icons.palette_outlined,
+                          label: 'Themes',
+                          value: 'wallpaper',
+                          tint: const Color(0xFF8065D9),
+                        ),
+                        shortcut(
+                          icon: Icons.ios_share_rounded,
+                          label: 'Export',
+                          value: 'export',
+                          tint: const Color(0xFFC18A34),
+                        ),
+                      ],
                     ),
-                    const _MenuRow(
-                      value: 'shared',
-                      icon: Icons.photo_library_outlined,
-                      title: 'Shared media',
-                      tint: Color(0xFF4388D7),
-                    ),
-                    const _MenuRow(
-                      value: 'wallpaper',
-                      icon: Icons.palette_outlined,
-                      title: 'Chat themes',
-                      tint: Color(0xFF718F5F),
-                    ),
+                    const SizedBox(height: 5),
                     if (!isGroup)
-                      _MenuRow(
-                        value: 'mute',
-                        icon: muted
-                            ? Icons.notifications_active_outlined
-                            : Icons.notifications_off_outlined,
-                        title: 'Mute',
-                        tint: const Color(0xFFB8791E),
-                        trailing: Transform.scale(
-                          scale: .78,
-                          child: Switch.adaptive(
-                            value: muted,
-                            activeTrackColor: scheme.primary,
-                            onChanged: (v) =>
-                                Navigator.of(context).pop(v ? 'mute-on' : 'mute-off'),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: () => select('mute'),
+                        child: Container(
+                          height: 43,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest
+                                .withValues(alpha: .48),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                muted
+                                    ? Icons.notifications_active_outlined
+                                    : Icons.notifications_off_outlined,
+                                size: 18,
+                                color: scheme.primary,
+                              ),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Mute notifications',
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: scheme.onSurface,
+                                      ),
+                                    ),
+                                    Text(
+                                      muted ? 'Muted' : 'Notifications on',
+                                      style: TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        fontSize: 9.5,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch.adaptive(
+                                value: muted,
+                                activeTrackColor: scheme.primary,
+                                onChanged: (value) =>
+                                    select(value ? 'mute-on' : 'mute-off'),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    const _MenuRow(
-                      value: 'export',
-                      icon: Icons.file_upload_outlined,
-                      title: 'Export chat',
-                      tint: Color(0xFF13856F),
-                    ),
                     if (!isGroup) ...[
-                      divider(),
-                      const _MenuRow(
-                        value: 'clear',
-                        icon: Icons.delete_outline_rounded,
-                        title: 'Clear chat history',
-                        tint: danger,
-                        danger: true,
-                      ),
-                      _MenuRow(
-                        value: 'block',
-                        icon: blocked ? Icons.lock_open_rounded : Icons.block_rounded,
-                        title: blocked ? 'Unblock contact' : 'Block contact',
-                        tint: danger,
-                        danger: true,
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          dangerAction(
+                            'Clear chat',
+                            Icons.delete_outline_rounded,
+                            'clear',
+                          ),
+                          const SizedBox(width: 7),
+                          dangerAction(
+                            blocked ? 'Unblock' : 'Block',
+                            blocked ? Icons.lock_open_rounded : Icons.block_rounded,
+                            'block',
+                          ),
+                        ],
                       ),
                     ],
                   ],
@@ -8431,74 +8730,6 @@ class _ChatMenuPopover extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.value,
-    required this.icon,
-    required this.title,
-    required this.tint,
-    this.trailing,
-    this.chevron = false,
-    this.danger = false,
-  });
-
-  final String value;
-  final IconData icon;
-  final String title;
-  final Color tint;
-  final Widget? trailing;
-  final bool chevron;
-  final bool danger;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      // Soft violet feedback instead of the default grey highlight.
-      highlightColor: scheme.primary.withValues(alpha: .08),
-      splashColor: scheme.primary.withValues(alpha: .10),
-      onTap: () => Navigator.of(context).pop(value),
-      child: SizedBox(
-        height: 52,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: tint, size: 19),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: danger ? tint : scheme.onSurface,
-                  ),
-                ),
-              ),
-              if (trailing != null) trailing!,
-              if (chevron)
-                Icon(Icons.chevron_right_rounded,
-                    size: 20, color: scheme.onSurfaceVariant.withValues(alpha: .7)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
