@@ -39,9 +39,11 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
+class _MainScreenState extends State<MainScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
-  int _previousSelectedIndex = 0;
+  int _previousSelectedIndex = -1;
+  late final AnimationController _tabTransitionController;
   int _tabTransitionDirection = 1;
   double _horizontalDragDistance = 0;
   int? _dockSwipePointer;
@@ -70,6 +72,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _tabTransitionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 265),
+    )..value = 1;
+    _tabTransitionController.addStatusListener((status) {
+      if (status == AnimationStatus.completed &&
+          mounted &&
+          _previousSelectedIndex != -1) {
+        setState(() => _previousSelectedIndex = -1);
+      }
+    });
     _incomingShareService = context.read<IncomingShareService>();
     _incomingShareService!.addListener(_handleIncomingShareChanged);
     _shareSettingsService = context.read<SettingsService>();
@@ -413,6 +426,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _tabTransitionController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _profileLinkSubscription?.cancel();
     _incomingShareService?.removeListener(_handleIncomingShareChanged);
@@ -447,11 +461,15 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   void _setSelectedTab(int index) {
     if (index == _selectedIndex) return;
+    _tabTransitionController.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 265);
     setState(() {
       _previousSelectedIndex = _selectedIndex;
       _tabTransitionDirection = index > _selectedIndex ? 1 : -1;
       _selectedIndex = index;
     });
+    _tabTransitionController.forward(from: 0);
   }
 
   void _onTabTap(int index) => _setSelectedTab(index);
@@ -607,57 +625,82 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     onHorizontalDragStart: _onMainSwipeStart,
                     onHorizontalDragUpdate: _onMainSwipeUpdate,
                     onHorizontalDragEnd: _onMainSwipeEnd,
-                    child: Stack(
-                    fit: StackFit.expand,
-                    children: List.generate(_screens.length, (index) {
-                      final isSelected = index == _selectedIndex;
-                      final isOutgoing =
-                          index == _previousSelectedIndex && !isSelected;
-                      final slideDirection = isOutgoing
-                          ? -_tabTransitionDirection
-                          : _tabTransitionDirection;
-                      final slideOffset = isSelected
-                          ? Offset.zero
-                          : Offset(slideDirection * 0.025, 0);
+                    child: AnimatedBuilder(
+                      animation: _tabTransitionController,
+                      builder: (context, _) {
+                        final progress = Curves.easeInOutCubic.transform(
+                          _tabTransitionController.value,
+                        );
+                        final orderedTabs = <int>[
+                          if (_previousSelectedIndex >= 0 &&
+                              _previousSelectedIndex != _selectedIndex)
+                            _previousSelectedIndex,
+                          _selectedIndex,
+                          for (var index = 0; index < _screens.length; index++)
+                            if (index != _selectedIndex &&
+                                index != _previousSelectedIndex)
+                              index,
+                        ];
 
-                      return Positioned.fill(
-                        child: IgnorePointer(
-                          ignoring: !isSelected,
-                          child: ExcludeSemantics(
-                            excluding: !isSelected,
-                            child: RepaintBoundary(
-                              child: AnimatedSlide(
-                                offset: slideOffset,
-                                duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOutCubic,
-                                child: AnimatedOpacity(
-                                  opacity: isSelected ? 1 : 0,
-                                  duration: const Duration(milliseconds: 180),
-                                  curve: Curves.easeOut,
-                                  child: TickerMode(
-                                    enabled: isSelected,
-                                    child: index == 0
-                                        ? Builder(
-                                            builder: (tabContext) => MediaQuery(
-                                              // The parent Scaffold resizes the tab viewport and
-                                              // consumes viewInsets. Restore the original keyboard
-                                              // inset for ChatsScreen so its FAB can dock to the
-                                              // keyboard edge instead of keeping the idle dock gap.
-                                              data: MediaQuery.of(tabContext).copyWith(
-                                                viewInsets: rootViewInsets,
-                                              ),
-                                              child: _screens[index],
+                        return Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            for (final index in orderedTabs)
+                              Builder(
+                                builder: (tabContext) {
+                                  final isSelected = index == _selectedIndex;
+                                  final isOutgoing =
+                                      index == _previousSelectedIndex &&
+                                      !isSelected;
+                                  final horizontalOffset = isSelected
+                                      ? _tabTransitionDirection *
+                                          (1 - progress) *
+                                          .035
+                                      : isOutgoing
+                                          ? -_tabTransitionDirection *
+                                              progress *
+                                              .025
+                                          : 0.0;
+                                  final tabScreen = index == 0
+                                      ? MediaQuery(
+                                          // Restore the keyboard inset consumed by
+                                          // the parent Scaffold for the Chats FAB.
+                                          data: MediaQuery.of(tabContext).copyWith(
+                                            viewInsets: rootViewInsets,
+                                          ),
+                                          child: _screens[index],
+                                        )
+                                      : _screens[index];
+
+                                  return Positioned.fill(
+                                    key: ValueKey<String>('main-tab-$index'),
+                                    child: Offstage(
+                                      offstage: !isSelected && !isOutgoing,
+                                      child: IgnorePointer(
+                                        ignoring: !isSelected,
+                                        child: ExcludeSemantics(
+                                          excluding: !isSelected,
+                                          child: FractionalTranslation(
+                                            translation: Offset(
+                                              horizontalOffset,
+                                              0,
                                             ),
-                                          )
-                                        : _screens[index],
-                                  ),
-                                ),
+                                            child: RepaintBoundary(
+                                              child: TickerMode(
+                                                enabled: isSelected,
+                                                child: tabScreen,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
