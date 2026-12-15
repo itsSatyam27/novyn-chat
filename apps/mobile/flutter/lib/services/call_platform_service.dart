@@ -40,6 +40,7 @@ class CallPlatformService {
       });
     } on PlatformException catch (error) {
       debugPrint('[CallPlatformService] Foreground call service start failed: $error');
+      rethrow;
     } on MissingPluginException {
       // The native foreground service is Android-only.
     }
