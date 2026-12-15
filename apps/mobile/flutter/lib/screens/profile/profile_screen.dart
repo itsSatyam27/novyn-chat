@@ -36,6 +36,7 @@ import 'settings/chat_settings_screen.dart';
 import 'settings/about_novyn_screen.dart';
 import 'settings/help_support_screen.dart';
 import 'settings/feedback_screen.dart';
+import '../people/manage_feeds_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
 
 double _settingsLerp(double a, double b, double t) => a + (b - a) * t;
@@ -695,6 +696,20 @@ Container(
                     ),
                   ),
                   _SettingsListTile(
+                    title: 'Discover & Feeds',
+                    icon: Icons.tune_rounded,
+                    tint: const Color(0xFFD7E8F2),
+                    onTap: () => Navigator.push(
+                      context,
+                      NovynPageRoute<void>(
+                        child: ManageFeedsScreen(
+                          accountKey: context.read<AuthService?>()?.user?.username ?? 'guest',
+                        ),
+                        settingsPage: true,
+                      ),
+                    ),
+                  ),
+                  _SettingsListTile(
                     title: 'Chats',
                     icon: Icons.chat_bubble_outline_rounded,
                     tint: const Color(0xFFCDE8FA),
@@ -1256,6 +1271,7 @@ Container(
       {'title': 'Appearance', 'subtitle': 'Theme, colours and text size', 'icon': Icons.palette_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AppearanceScreen(), settingsPage: true))},
       {'title': 'Sound & Vibration', 'subtitle': 'Ringtones and haptics', 'icon': Icons.volume_up_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const SoundVibrationScreen(), settingsPage: true))},
       {'title': 'Notifications', 'subtitle': 'Messages and call alerts', 'icon': Icons.notifications_none_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const NotificationSettingsScreen(), settingsPage: true))},
+      {'title': 'Discover & Feeds', 'subtitle': 'Manage Discover sections and rooms', 'icon': Icons.tune_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: ManageFeedsScreen(accountKey: context.read<AuthService?>()?.user?.username ?? 'guest'), settingsPage: true))},
       {'title': 'Language & Region', 'subtitle': 'App language and region', 'icon': Icons.language_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const LanguageRegionScreen(), settingsPage: true))},
       {'title': 'Chat Settings', 'subtitle': 'Chat behavior and backup & restore', 'icon': Icons.chat_bubble_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const ChatSettingsScreen(), settingsPage: true))},
       {'title': 'Data & Storage', 'subtitle': 'Storage usage and downloads', 'icon': Icons.storage_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const DataStorageScreen(), settingsPage: true))},
