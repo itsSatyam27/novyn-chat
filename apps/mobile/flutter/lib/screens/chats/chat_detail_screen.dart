@@ -4377,7 +4377,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               : mime.startsWith('audio/')
                   ? 'audio'
                   : 'file';
-      final saved = await MediaStorageService.exportToDevice(file, kind);
+      final saved = await MediaStorageService.exportToDevice(
+        file,
+        kind,
+        filename: name,
+        mimeType: mime,
+      );
       if (!context.mounted || !saved) return false;
       if (message != null) {
         await MediaStorageService.markAttachmentDownloaded(
@@ -4388,9 +4393,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       }
       NovynAlert.show(
         context,
-        kind == 'image' || kind == 'video'
-            ? 'Saved to your Gallery and Novyn Downloads.'
-            : 'Saved using the system Files picker.',
+        Platform.isAndroid
+            ? 'Saved to Internal storage/Novyn/${kind == 'image' ? 'Images' : kind == 'video' ? 'Videos' : kind == 'audio' ? 'Audio' : 'Files'}.'
+            : (kind == 'image' || kind == 'video'
+                ? 'Saved to your Gallery and Novyn Downloads.'
+                : 'Saved using the system Files picker.'),
         title: 'Saved',
         icon: Icons.download_done_rounded,
         tone: NovynAlertTone.success,
