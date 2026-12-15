@@ -581,8 +581,15 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       data: theme.copyWith(
         textTheme: GoogleFonts.plusJakartaSansTextTheme(theme.textTheme),
       ),
-      child: Navigator(
-        key: _discoverNavigatorKey,
+      // The main tab host keeps inactive tabs mounted but disables their
+      // tickers. Discover owns a nested Navigator, whose initial route must
+      // finish its route animation even before Discover becomes the selected
+      // tab; otherwise the opaque route can remain on its grey transition
+      // backdrop when the user first opens Discover.
+      child: TickerMode(
+        enabled: true,
+        child: Navigator(
+          key: _discoverNavigatorKey,
         onGenerateRoute: (_) => PageRouteBuilder<void>(
           settings: const RouteSettings(name: 'discover-home'),
           // This is the nested Navigator's root tab, not a pushed subpage.
@@ -592,6 +599,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           reverseTransitionDuration: Duration.zero,
           pageBuilder: (routeContext, animation, secondaryAnimation) =>
               _buildDiscoverHome(routeContext),
+        ),
         ),
       ),
     );
