@@ -7,10 +7,12 @@ import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/discover_service.dart';
+import '../../services/discover_feed_preferences.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/novyn_header_actions.dart';
 import 'discover_screen.dart' as people;
 import 'discover_room_screen.dart';
+import 'manage_feeds_screen.dart';
 
 IconData _communityIconForCategory(String category) {
   switch (category.toLowerCase()) {
@@ -90,6 +92,9 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
   List<Map<String, dynamic>> _communities = <Map<String, dynamic>>[];
   bool _postsLoading = true;
   bool _communitiesLoading = true;
+  Map<String, bool> _feedVisibility = {
+    ...DiscoverFeedPreferences.defaults,
+  };
   bool _creatingPost = false;
   bool _creatingCommunity = false;
   bool _searchExpanded = false;
@@ -103,6 +108,37 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     super.initState();
     unawaited(_loadPosts());
     unawaited(_loadCommunities());
+    unawaited(_loadFeedVisibility());
+  }
+
+  Future<void> _loadFeedVisibility() async {
+    try {
+      final accountKey =
+          context.read<AuthService?>()?.user?.username ?? 'guest';
+      final values = await DiscoverFeedPreferences.loadForAccount(accountKey);
+      if (mounted) setState(() => _feedVisibility = values);
+    } catch (error) {
+      debugPrint('[DiscoverFeeds] Could not load visibility settings: $error');
+    }
+  }
+
+  bool _feedVisible(String id) => _feedVisibility[id] ?? true;
+
+  bool get _hasVisibleGlobalRooms =>
+      _feedVisible('global') ||
+      _feedVisible('gaming') ||
+      _feedVisible('tech') ||
+      _feedVisible('casual');
+
+  Future<void> _openManageFeeds() async {
+    final accountKey =
+        context.read<AuthService?>()?.user?.username ?? 'guest';
+    await _pushDiscoverSubpage<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ManageFeedsScreen(accountKey: accountKey),
+      ),
+    );
+    await _loadFeedVisibility();
   }
 
   @override
@@ -1055,7 +1091,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'One shared world chat. Messages disappear after 24 hours.',
+                'Choose a live room and meet people across Novyn.',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: scheme.onSurface, height: 1.35,
                   fontSize: 15.5, fontWeight: FontWeight.w500,
@@ -1109,6 +1145,44 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         ],
       ),
     ),
+    );
+  }
+
+  Widget _buildNoVisibleFeedsCard() {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .7)),
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.tune_rounded, color: scheme.primary, size: 28),
+          const SizedBox(height: 8),
+          Text(
+            'Your feeds are hidden',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Choose which sections you want to see on Discover.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _openManageFeeds,
+            icon: const Icon(Icons.tune_rounded, size: 17),
+            label: const Text('Manage feeds'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1178,6 +1252,17 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                             Icons.person_search_rounded, color: scheme.primary, size: 24,
                           ),
                         ),
+                        Container(
+                          width: 1, height: 25,
+                          color: scheme.primary.withValues(alpha: .25),
+                        ),
+                        IconButton(
+                          tooltip: 'Manage feeds',
+                          onPressed: _openManageFeeds,
+                          icon: Icon(
+                            Icons.tune_rounded, color: scheme.primary, size: 23,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1236,11 +1321,19 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(18, 2, 18, 120),
                 children: [
-                  _buildForYouLandingCard(),
-                  const SizedBox(height: 14),
-                  _buildCommunitiesLandingCard(),
-                  const SizedBox(height: 16),
-                  _buildGlobalLandingCard(),
+                  if (_feedVisible('forYou')) ...[
+                    _buildForYouLandingCard(),
+                    const SizedBox(height: 14),
+                  ],
+                  if (_feedVisible('communities')) ...[
+                    _buildCommunitiesLandingCard(),
+                    const SizedBox(height: 16),
+                  ],
+                  if (_hasVisibleGlobalRooms) _buildGlobalLandingCard(),
+                  if (!_feedVisible('forYou') &&
+                      !_feedVisible('communities') &&
+                      !_hasVisibleGlobalRooms)
+                    _buildNoVisibleFeedsCard(),
                 ],
               ),
             ),
@@ -1688,6 +1781,30 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     final scheme = theme.colorScheme;
     final strongAccent = _accentShade(scheme.primary, -.12);
     final deepAccent = _accentShade(scheme.primary, -.27);
+    final topicRooms = <_DiscoverRoomInfo>[
+      if (_feedVisible('gaming')) _rooms[1],
+      if (_feedVisible('tech')) _rooms[2],
+      if (_feedVisible('casual')) _rooms[3],
+    ];
+    final topicRows = <Widget>[];
+    for (var index = 0; index < topicRooms.length; index += 2) {
+      topicRows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _globalTopicCard(topicRooms[index]),
+            if (index + 1 < topicRooms.length) ...[
+              const SizedBox(width: 12),
+              _globalTopicCard(topicRooms[index + 1]),
+            ] else
+              const Spacer(),
+          ],
+        ),
+      );
+      if (index + 2 < topicRooms.length) {
+        topicRows.add(const SizedBox(height: 10));
+      }
+    }
     return Column(
       children: [
         Expanded(
@@ -1696,6 +1813,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_feedVisible('global')) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(28),
                   child: Container(
@@ -1818,52 +1936,48 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                   ),
                 ),
                 const SizedBox(height: 21),
-                Text(
-                  'Topic rooms',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: scheme.onSurface,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -.45,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _globalTopicCard(_rooms[1]),
-                    const SizedBox(width: 12),
-                    _globalTopicCard(_rooms[2]),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                CustomPaint(
-                  painter: _DashedRoundedRectPainter(
-                    color: scheme.primary.withValues(alpha: .55),
-                  ),
-                  child: SizedBox(
-                    height: 51,
-                    width: double.infinity,
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 20),
-                        Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 21),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Text(
-                            'More rooms are on the way',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                      ],
+                ],
+                if (topicRooms.isNotEmpty) ...[
+                  Text(
+                    'Topic rooms',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: scheme.onSurface,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.45,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 9),
+                  ...topicRows,
+                  const SizedBox(height: 10),
+                  CustomPaint(
+                    painter: _DashedRoundedRectPainter(
+                      color: scheme.primary.withValues(alpha: .55),
+                    ),
+                    child: SizedBox(
+                      height: 51,
+                      width: double.infinity,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 20),
+                          Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 21),
+                          const SizedBox(width: 15),
+                          Expanded(
+                            child: Text(
+                              'More rooms are on the way',
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
