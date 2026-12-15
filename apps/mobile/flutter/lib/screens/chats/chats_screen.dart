@@ -1462,7 +1462,17 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     final auth = context.watch<AuthService>();
     final allChats = isDecoy ? <ChatPreview>[] : _filtered;
     final activeChats = allChats;
-
+    final showChatSections = !_selectionMode &&
+        !_showingArchivedChats &&
+        !_showingLockedChats &&
+        _chatFilter == 'all' &&
+        _search.trim().isEmpty;
+    final pinnedChats = showChatSections
+        ? activeChats.where((chat) => chat.isPinned).toList()
+        : <ChatPreview>[];
+    final regularChats = showChatSections
+        ? activeChats.where((chat) => !chat.isPinned).toList()
+        : activeChats;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -1714,7 +1724,25 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
-                          if (activeChats.isNotEmpty) _buildChatGroupSliver(activeChats),
+                          if (activeChats.isNotEmpty && showChatSections) ...[
+                            if (pinnedChats.isNotEmpty) ...[
+                              SliverToBoxAdapter(
+                                child: _buildSectionLabel('PINNED'),
+                              ),
+                              _buildChatGroupSliver(
+                                pinnedChats,
+                                individualPills: true,
+                              ),
+                            ],
+                            if (regularChats.isNotEmpty) ...[
+                              SliverToBoxAdapter(
+                                child: _buildSectionLabel('ALL CHATS'),
+                              ),
+                              _buildChatGroupSliver(regularChats),
+                            ],
+                          ],
+                          if (activeChats.isNotEmpty && !showChatSections)
+                            _buildChatGroupSliver(activeChats),
                           if (activeChats.isEmpty)
                             SliverFillRemaining(
                               hasScrollBody: false,
@@ -2440,17 +2468,51 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
   }
 
-  Widget _buildChatGroupSliver(List<ChatPreview> chats) {
+  Widget _buildChatGroupSliver(
+    List<ChatPreview> chats, {
+    bool individualPills = false,
+  }) {
     if (chats.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
+
+    final cardColor = NovynTheme.cardBg(context);
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
-          (context, index) => RepaintBoundary(
-            child: _buildChatCard(chats[index]),
-          ),
+          (context, index) {
+            final isFirst = index == 0;
+            final isLast = index == chats.length - 1;
+            final borderRadius = individualPills
+                ? BorderRadius.circular(30)
+                : BorderRadius.only(
+                    topLeft: isFirst ? const Radius.circular(30) : Radius.zero,
+                    topRight: isFirst ? const Radius.circular(30) : Radius.zero,
+                    bottomLeft: isLast ? const Radius.circular(30) : Radius.zero,
+                    bottomRight: isLast ? const Radius.circular(30) : Radius.zero,
+                  );
+
+            final card = RepaintBoundary(
+              child: Material(
+                color: cardColor,
+                elevation: individualPills ? 1.5 : 0,
+                shadowColor: Colors.black.withValues(alpha: .08),
+                borderRadius: borderRadius,
+                clipBehavior: Clip.antiAlias,
+                child: _buildChatCard(chats[index]),
+              ),
+            );
+
+            return individualPills
+                ? Padding(
+                    padding: EdgeInsets.only(
+                      bottom: isLast ? 0 : 10,
+                    ),
+                    child: card,
+                  )
+                : card;
+          },
           childCount: chats.length,
           addAutomaticKeepAlives: false,
           addRepaintBoundaries: false,
