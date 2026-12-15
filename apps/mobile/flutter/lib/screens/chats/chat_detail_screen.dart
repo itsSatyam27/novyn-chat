@@ -5662,10 +5662,10 @@ class _MessageBubble extends StatelessWidget {
                                       : const Color(0x166D5DFC),
                                 ),
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(18),
-                        topRight: const Radius.circular(18),
-                        bottomLeft: Radius.circular(isMe ? 18 : 5),
-                        bottomRight: Radius.circular(isMe ? 5 : 18),
+                        topLeft: const Radius.circular(23),
+                        topRight: const Radius.circular(23),
+                        bottomLeft: Radius.circular(isMe ? 23 : 5),
+                        bottomRight: Radius.circular(isMe ? 5 : 23),
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -7565,8 +7565,7 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final media = MediaQuery.of(context);
     final accent = colors.primary;
     final items = _showMore
