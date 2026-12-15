@@ -3049,7 +3049,9 @@ class _ChatCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (preview.lastMessage.trim().isNotEmpty)
+                  // Show the activity date whenever a real message timestamp
+                  // exists, even if an older encrypted/cache row has no preview text.
+                  if (preview.lastTime.year > 2000)
                     Text(
                       _formatTime(
                         preview.lastTime,
