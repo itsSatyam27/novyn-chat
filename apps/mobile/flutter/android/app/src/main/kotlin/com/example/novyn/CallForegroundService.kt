@@ -38,7 +38,8 @@ class CallForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
+        val startIntent = intent ?: return START_NOT_STICKY
+        when (startIntent.action) {
             ACTION_STOP -> {
                 releaseWakeLock()
                 stopForegroundCompat()
@@ -52,12 +53,12 @@ class CallForegroundService : Service() {
             }
         }
 
-        val peerName = intent.getStringExtra(EXTRA_PEER_NAME)
+        val peerName = startIntent.getStringExtra(EXTRA_PEER_NAME)
             ?.trim()
             ?.take(60)
             ?.takeIf { it.isNotEmpty() }
             ?: "Active call"
-        val isVideo = intent.getBooleanExtra(EXTRA_IS_VIDEO, false)
+        val isVideo = startIntent.getBooleanExtra(EXTRA_IS_VIDEO, false)
 
         try {
             val notification = buildCallNotification(peerName, isVideo)
@@ -65,7 +66,7 @@ class CallForegroundService : Service() {
                 val foregroundTypes = when {
                     Build.VERSION.SDK_INT >= 34 -> {
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
-                            if (isVideo) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0
+                            (if (isVideo) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0)
                     }
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isVideo ->
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
@@ -106,12 +107,13 @@ class CallForegroundService : Service() {
         val openAppIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+        val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or (
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 PendingIntent.FLAG_IMMUTABLE
             } else {
                 0
             }
+        )
         val openApp = PendingIntent.getActivity(
             this,
             NOTIFICATION_ID,
