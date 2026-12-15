@@ -109,6 +109,11 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
     unawaited(_loadPosts());
     unawaited(_loadCommunities());
     unawaited(_loadFeedVisibility());
+    DiscoverFeedPreferences.revision.addListener(_onFeedPreferencesChanged);
+  }
+
+  void _onFeedPreferencesChanged() {
+    unawaited(_loadFeedVisibility());
   }
 
   Future<void> _loadFeedVisibility() async {
@@ -143,6 +148,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
 
   @override
   void dispose() {
+    DiscoverFeedPreferences.revision.removeListener(_onFeedPreferencesChanged);
     _searchController.dispose();
     super.dispose();
   }
