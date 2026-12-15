@@ -10,6 +10,7 @@ import '../../../services/game_history_service.dart';
 import '../../../services/socket_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_header_actions.dart';
+import '../../../widgets/novyn_main_tab_header.dart';
 import '../../../widgets/user_avatar.dart';
 import '../shared/history/game_history_screen.dart';
 import '../achievements/game_achievements_screen.dart';
@@ -428,78 +429,61 @@ class _GamesScreenState extends State<GamesScreen> {
           body: SafeArea(
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(top: 16, bottom: 116),
+              padding: const EdgeInsets.only(bottom: 116),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Games',
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: 28,
-                            height: 1.12,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -1.25,
-                            color: Theme.of(context).colorScheme.onSurface,
+                NovynMainTabHeader(
+                  title: 'Games',
+                  actions: NovynHeaderActions(
+                    searchVisible: _showSearch,
+                    onSearchTap: () {
+                      setState(() {
+                        _showSearch = !_showSearch;
+                        if (!_showSearch) {
+                          _searchController.clear();
+                          _searchQuery = '';
+                          _searchFocusNode.unfocus();
+                        }
+                      });
+                      if (_showSearch) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _searchFocusNode.requestFocus();
+                        });
+                      }
+                    },
+                    trailingAction: _GamesOverflowMenu(
+                      pendingInviteCount: _pendingInviteCount,
+                      onInvitations: _openInvitations,
+                      onLeaderboard: () {
+                        _searchFocusNode.unfocus();
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const LeaderboardScreen(),
                           ),
-                        ),
-                      ),
-                      NovynHeaderActions(
-                        searchVisible: _showSearch,
-                        onSearchTap: () {
-                          setState(() {
-                            _showSearch = !_showSearch;
-                            if (!_showSearch) {
-                              _searchController.clear();
-                              _searchQuery = '';
-                              _searchFocusNode.unfocus();
-                            }
-                          });
-                          if (_showSearch) {
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (mounted) _searchFocusNode.requestFocus();
-                            });
-                          }
-                        },
-                        trailingAction: _GamesOverflowMenu(
-                          pendingInviteCount: _pendingInviteCount,
-                          onInvitations: _openInvitations,
-                          onLeaderboard: () {
-                            _searchFocusNode.unfocus();
-                            Navigator.of(context).push<void>(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const LeaderboardScreen(),
-                              ),
-                            );
-                          },
-                          onHistory: () => _openHistory(username),
-                          onAchievements: () {
-                            _searchFocusNode.unfocus();
-                            Navigator.of(context).push<void>(
-                              MaterialPageRoute<void>(
-                                builder: (_) => GameAchievementsScreen(
-                                  matches: _stats.matches,
-                                  username: username,
-                                  onPlayNow: _openGameByType,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      if (widget.onOpenSettings != null) ...[
-                        const SizedBox(width: 8),
-                        NovynHeaderAvatarAction(
+                        );
+                      },
+                      onHistory: () => _openHistory(username),
+                      onAchievements: () {
+                        _searchFocusNode.unfocus();
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => GameAchievementsScreen(
+                              matches: _stats.matches,
+                              username: username,
+                              onPlayNow: _openGameByType,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  avatarAction: widget.onOpenSettings == null
+                      ? null
+                      : NovynHeaderAvatarAction(
                           name: user?.displayName ?? 'Settings',
                           photoUrl: user?.photoUrl ?? '',
                           onTap: widget.onOpenSettings!,
                         ),
-                      ],
-                    ],
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 14, 8),
                 ),
                 // Player card: level ring, XP bar and quick stats.
                 Padding(

@@ -22,6 +22,7 @@ import '../../widgets/novyn_page_route.dart';
 import '../../widgets/novyn_shimmer.dart';
 import '../../widgets/novyn_ui.dart';
 import '../../widgets/novyn_header_actions.dart';
+import '../../widgets/novyn_main_tab_header.dart';
 import '../../widgets/user_avatar.dart';
 import '../calls/call_screen.dart';
 import '../people/people_screen.dart';
@@ -609,39 +610,21 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Calls',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 36,
-                        height: 1.12,
-                        letterSpacing: -1.25,
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  NovynHeaderActions(
-                    searchVisible: _searchOpen,
-                    onSearchTap: _toggleSearch,
-                    trailingAction: _buildMenu(theme),
-                  ),
-                  if (widget.onOpenSettings != null) ...[
-                    const SizedBox(width: 8),
-                    NovynHeaderAvatarAction(
+            NovynMainTabHeader(
+              title: 'Calls',
+              actions: NovynHeaderActions(
+                searchVisible: _searchOpen,
+                onSearchTap: _toggleSearch,
+                trailingAction: _buildMenu(theme),
+              ),
+              avatarAction: widget.onOpenSettings == null
+                  ? null
+                  : NovynHeaderAvatarAction(
                       name: user?.displayName ?? 'Settings',
                       photoUrl: user?.photoUrl ?? '',
                       onTap: widget.onOpenSettings!,
                     ),
-                  ],
-                ],
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 14, 8),
             ),
             AnimatedSize(
               duration: const Duration(milliseconds: 280),

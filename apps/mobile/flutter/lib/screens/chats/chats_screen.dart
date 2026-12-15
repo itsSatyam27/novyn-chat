@@ -29,6 +29,7 @@ import '../security/app_lock_screen.dart';
 import 'starred_messages_screen.dart';
 import '../../widgets/chat_overflow_menu.dart';
 import '../../widgets/novyn_header_actions.dart';
+import '../../widgets/novyn_main_tab_header.dart';
 import '../../widgets/message_status_indicator.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:novyn/services/haptic_service.dart';
@@ -81,7 +82,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _searchController = TextEditingController();
   final GlobalKey _headerMoreButtonKey = GlobalKey();
-  final ValueNotifier<double> _headerCollapseProgress = ValueNotifier<double>(0);
   final Object _searchTapRegionGroup = Object();
   AuthService? _authService;
   String? _observedUsername;
@@ -995,7 +995,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     } catch (_) {}
     _searchFocusNode.dispose();
     _searchController.dispose();
-    _headerCollapseProgress.dispose();
     super.dispose();
   }
 
@@ -1184,6 +1183,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   void _openChat(ChatPreview chat) async {
     await Navigator.of(context).push<void>(
       NovynPageRoute<void>(
+        chatPage: true,
         child: ChatDetailScreen(
           peer: chat.peer,
           isGroup: chat.isGroup,
@@ -1507,55 +1507,35 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 14, 4),
-              child: Row(
-                children: [
-                  if (_selectionMode || _showingArchivedChats || _showingLockedChats) ...[
-                    IconButton(
+            NovynMainTabHeader(
+              title: _selectionMode
+                  ? 'Select chats'
+                  : _showingArchivedChats
+                      ? 'Archived chats'
+                      : _showingLockedChats
+                          ? 'Locked chats'
+                          : 'Chats',
+              leading: _selectionMode || _showingArchivedChats || _showingLockedChats
+                  ? IconButton(
                       tooltip: 'Back',
-                      onPressed: _selectionMode ? _toggleSelectionMode : _returnToAllChats,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 44,
+                      ),
+                      onPressed: _selectionMode
+                          ? _toggleSelectionMode
+                          : _returnToAllChats,
                       icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  Expanded(
-                    child: ValueListenableBuilder<double>(
-                      valueListenable: _headerCollapseProgress,
-                      builder: (context, progress, _) {
-                        final isDefaultTitle = !_selectionMode &&
-                            !_showingArchivedChats &&
-                            !_showingLockedChats;
-                        return Text(
-                          _selectionMode
-                              ? 'Select chats'
-                              : _showingArchivedChats
-                                  ? 'Archived chats'
-                                  : _showingLockedChats
-                                      ? 'Locked chats'
-                                      : 'Chats',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'PlusJakartaSans',
-                            fontSize: isDefaultTitle ? 36 - (14 * progress) : 29,
-                            height: 1,
-                            letterSpacing: isDefaultTitle ? -1.4 + (progress * 1.0) : -1,
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  if (_selectionMode)
-                    IconButton(
+                    )
+                  : null,
+              actions: _selectionMode
+                  ? IconButton(
                       tooltip: 'Select all',
                       onPressed: _selectAllVisibleChats,
                       icon: const Icon(Icons.select_all_rounded),
                     )
-                  else ...[
-                    NovynHeaderActions(
+                  : NovynHeaderActions(
                       searchVisible: _isSearchVisible,
                       searchTapRegionGroupId: _searchTapRegionGroup,
                       onSearchTap: () {
@@ -1594,17 +1574,13 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
-                    if (widget.onOpenSettings != null) ...[
-                      const SizedBox(width: 6),
-                      NovynHeaderAvatarAction(
-                        name: auth.user?.displayName ?? 'Settings',
-                        photoUrl: auth.user?.photoUrl ?? '',
-                        onTap: widget.onOpenSettings!,
-                      ),
-                    ],
-                  ],
-                ],
-              ),
+              avatarAction: _selectionMode || widget.onOpenSettings == null
+                  ? null
+                  : NovynHeaderAvatarAction(
+                      name: auth.user?.displayName ?? 'Settings',
+                      photoUrl: auth.user?.photoUrl ?? '',
+                      onTap: widget.onOpenSettings!,
+                    ),
             ),
             if (!_selectionMode && !_showingArchivedChats && !_showingLockedChats)
               Padding(
@@ -1724,8 +1700,6 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       child: NotificationListener<ScrollNotification>(
                         onNotification: (notification) {
                           if (notification.metrics.axis == Axis.vertical) {
-                            _headerCollapseProgress.value =
-                                (notification.metrics.pixels / 70).clamp(0.0, 1.0).toDouble();
                           }
                           if (notification is ScrollStartNotification ||
                               notification is ScrollUpdateNotification ||
@@ -2470,48 +2444,14 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     if (chats.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
-
-    final pinned = chats.where((chat) => chat.isPinned).toList();
-    final regular = chats.where((chat) => !chat.isPinned).toList();
-    final entries = <Object>[];
-    if (pinned.isNotEmpty) {
-      entries.add('PINNED');
-      entries.addAll(pinned);
-    }
-    if (regular.isNotEmpty) {
-      entries.add('ALL CHATS');
-      entries.addAll(regular);
-    }
-
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            final entry = entries[index];
-            if (entry is String) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-                child: Text(
-                  entry,
-                  style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.35,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant
-                        .withValues(alpha: .72),
-                  ),
-                ),
-              );
-            }
-            // Keep chat pills at the compact spacing used before the grouped
-            // Chats redesign; the extra bottom padding made each row float.
-            return RepaintBoundary(
-              child: _buildChatCard(entry as ChatPreview),
-            );
-          },
-          childCount: entries.length,
+          (context, index) => RepaintBoundary(
+            child: _buildChatCard(chats[index]),
+          ),
+          childCount: chats.length,
           addAutomaticKeepAlives: false,
           addRepaintBoundaries: false,
         ),
@@ -2919,11 +2859,7 @@ class _ChatCard extends StatelessWidget {
         ? 'sent'
         : preview.lastMessageStatus;
 
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    return InkWell(
       onTap: () {
         HapticService.vibrate(
           NovynHapticType.light,
@@ -2933,7 +2869,7 @@ class _ChatCard extends StatelessWidget {
       },
       onLongPress: onOptions == null ? null : () => onOptions!(context),
       child: Padding(
-        padding: const EdgeInsets.only(left: 10, right: 14, top: 10, bottom: 10),
+        padding: const EdgeInsets.only(left: 10, right: 16, top: 12, bottom: 12),
         child: Row(
           children: [
             if (selectionMode) ...[
@@ -2979,7 +2915,7 @@ class _ChatCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: 15.5,
+                            fontSize: 16.5,
                             fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500,
                             letterSpacing: -.25,
                             color: titleColor,
@@ -3026,7 +2962,7 @@ class _ChatCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'PlusJakartaSans',
-                            fontSize: 13.2,
+                            fontSize: 14,
                             color: isTyping
                                 ? colors.primary
                                 : hasUnread
@@ -3093,7 +3029,6 @@ class _ChatCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
       ),
     );
   }
