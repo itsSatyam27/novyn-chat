@@ -592,6 +592,16 @@ class _CallScreenState extends State<CallScreen>
     }
   }
 
+
+  void _toggleCamera() {
+    if (!_mediaStarted || !_isVideo || _state != CallState.connected ||
+        _screenShareTransitioning) return;
+    HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
+    setState(() => _cameraOff = !_cameraOff);
+    _webrtc.toggleCamera(_cameraOff);
+    _refreshMiniOverlay();
+  }
+
   void _handleNotificationCallAction(String actionId) {
     if (!mounted || _state != CallState.connected) return;
     switch (actionId) {
@@ -1318,61 +1328,12 @@ class _CallScreenState extends State<CallScreen>
           ),
         ),
         Positioned(
-          left: 20, right: 20, bottom: 30,
+          left: 0,
+          right: 0,
+          bottom: 0,
           child: SafeArea(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xDD151525),
-                borderRadius: BorderRadius.circular(36),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  if (!_isScreenSharingLocal)
-                    _CallDockButton(
-                      icon: Icons.swap_horiz_rounded,
-                      onTap: () => setState(() => _showSharedScreenFirst = !_showSharedScreenFirst),
-                      active: true,
-                    ),
-                  _CallDockButton(
-                    icon: _screenShareTransitioning
-                        ? Icons.hourglass_top_rounded
-                        : (_isScreenSharingLocal
-                            ? Icons.stop_screen_share_rounded
-                            : Icons.screen_share_rounded),
-                    onTap: _toggleScreenShare,
-                    active: _isScreenSharingLocal,
-                    disabled: _screenShareTransitioning || _cameraSwitching,
-                  ),
-                  _CallDockButton(
-                    icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                    onTap: _toggleMute,
-                    active: _muted,
-                    disabled: !_mediaStarted,
-                  ),
-                  if (_isVideo)
-                    _CallDockButton(
-                      icon: _cameraOff ? Icons.videocam_off_rounded : Icons.videocam_rounded,
-                      onTap: () {
-                        HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-                        setState(() => _cameraOff = !_cameraOff);
-                        _webrtc.toggleCamera(_cameraOff);
-                      },
-                      active: _cameraOff,
-                      disabled: !_mediaStarted,
-                    ),
-                  _CallDockButton(
-                    icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
-                    onTap: _toggleSpeaker,
-                    active: _speakerOn,
-                    disabled: _speakerRouteChanging,
-                  ),
-                  _CallDockButton(icon: Icons.call_end_rounded, onTap: _endCall, danger: true),
-                ],
-              ),
-            ),
+            top: false,
+            child: _buildConnectedCallTray(overVideo: true),
           ),
         ),
       ],
@@ -1840,165 +1801,301 @@ class _CallScreenState extends State<CallScreen>
     }
   }
 
-  void _toggleControlsTray() {
-    HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-    setState(() => _controlsExpanded = !_controlsExpanded);
+
+  Future<void> _showAudioRouteSheet() async {
+    final theme = Theme.of(context);
+    final routes = <Map<String, dynamic>>[
+      {'id': 'earpiece', 'name': 'Phone', 'icon': Icons.phone_android_rounded},
+      {'id': 'speaker', 'name': 'Speaker', 'icon': Icons.volume_up_rounded},
+      ..._audioRoutes
+          .where((route) => route['kind'] == 'bluetooth')
+          .map((route) => <String, dynamic>{
+                'id': route['id']?.toString() ?? '',
+                'name': route['name']?.toString() ?? 'Bluetooth',
+                'icon': Icons.bluetooth_audio_rounded,
+              })
+          .where((route) => (route['id'] as String).isNotEmpty),
+    ];
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 38, height: 4,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(8),
+                )),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Audio output',
+                  style: TextStyle(color: theme.colorScheme.onSurface,
+                    fontSize: 18, fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(height: 8),
+              for (final route in routes)
+                ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  leading: Icon(route['icon'] as IconData,
+                    color: route['id'] == _activeAudioRoute
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant),
+                  title: Text(route['name'] as String,
+                    style: TextStyle(color: theme.colorScheme.onSurface,
+                      fontWeight: route['id'] == _activeAudioRoute
+                          ? FontWeight.w700 : FontWeight.w500)),
+                  trailing: route['id'] == _activeAudioRoute
+                      ? Icon(Icons.check_circle_rounded,
+                          color: theme.colorScheme.primary)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext)
+                      .pop(route['id'] as String),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      await _selectAudioRoute(selected);
+      _refreshMiniOverlay();
+      _publishActiveCallNotification();
+    }
   }
 
-  Widget _buildSwipeCallTray() {
-    final expanded = _controlsExpanded;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onVerticalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0;
-        if (velocity < -140 && !_controlsExpanded) {
-          HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-          setState(() => _controlsExpanded = true);
-        } else if (velocity > 140 && _controlsExpanded) {
-          HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-          setState(() => _controlsExpanded = false);
-        }
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 9, 16, 13),
-        decoration: BoxDecoration(
-          color: const Color(0xE8171628),
-          borderRadius: BorderRadius.circular(34),
-          border: Border.all(color: Colors.white.withValues(alpha: .12)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .22),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
+  Future<void> _showMoreCallOptions() async {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        Widget option(IconData icon, String title, String value,
+            {String? subtitle}) {
+          return ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: Container(
+              width: 42, height: 42,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: .11),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: accent, size: 21),
             ),
-          ],
+            title: Text(title, style: TextStyle(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w600)),
+            subtitle: subtitle == null ? null : Text(subtitle),
+            onTap: () => Navigator.of(sheetContext).pop(value),
+          );
+        }
+        return SafeArea(
+          top: false,
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(width: 38, height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(8))),
+                const SizedBox(height: 14),
+                Align(alignment: Alignment.centerLeft,
+                  child: Text('More options',
+                    style: TextStyle(color: theme.colorScheme.onSurface,
+                      fontSize: 18, fontWeight: FontWeight.w700))),
+                const SizedBox(height: 8),
+                if (_isVideo)
+                  option(Icons.flip_camera_android_rounded, 'Flip camera',
+                    'flip-camera',
+                    subtitle: 'Switch between front and rear camera'),
+                option(
+                  _isScreenSharingLocal
+                      ? Icons.stop_screen_share_rounded
+                      : Icons.screen_share_rounded,
+                  _isScreenSharingLocal ? 'Stop sharing' : 'Share screen',
+                  'screen-share',
+                ),
+                if (_hasAnyScreenShare && !_isScreenSharingLocal)
+                  option(Icons.swap_horiz_rounded, 'Switch shared view',
+                    'switch-shared-view'),
+                option(Icons.person_add_alt_1_rounded,
+                  _groupTransitioning ? 'Preparing invite…' : 'Add people',
+                  'add-people',
+                  subtitle: 'Invite another person to this call'),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'flip-camera':
+        await _switchCamera();
+        break;
+      case 'screen-share':
+        await _toggleScreenShare();
+        break;
+      case 'switch-shared-view':
+        setState(() => _showSharedScreenFirst = !_showSharedScreenFirst);
+        break;
+      case 'add-people':
+        await _promoteToGroupCall();
+        break;
+    }
+  }
+
+  Widget _buildConnectedCallTray({bool overVideo = false}) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final dark = theme.brightness == Brightness.dark && !overVideo;
+    final panel = overVideo
+        ? Colors.white
+        : (dark ? const Color(0xFF252233) : Colors.white);
+    final ink = overVideo
+        ? const Color(0xFF1E1A46)
+        : theme.colorScheme.onSurface;
+    final mutedInk = overVideo
+        ? const Color(0xFF6B6793)
+        : theme.colorScheme.onSurfaceVariant;
+    final inactive = overVideo
+        ? const Color(0xFFF0EDFF)
+        : (dark ? const Color(0xFF39344F) : const Color(0xFFF0EDFF));
+    final border = overVideo
+        ? const Color(0xFFE4E0FB)
+        : theme.colorScheme.outlineVariant.withValues(alpha: .75);
+
+    Widget action({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+      bool active = false,
+      bool disabled = false,
+    }) {
+      return Expanded(
+        child: Opacity(
+          opacity: disabled ? .45 : 1,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Material(
+                color: active ? accent : inactive,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: disabled ? null : onTap,
+                  child: SizedBox(width: 53, height: 53,
+                    child: Icon(icon,
+                      color: active ? Colors.white : ink, size: 24)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: mutedInk, fontSize: 11.5,
+                  fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _toggleControlsTray,
-              child: SizedBox(
-                width: double.infinity,
-                height: 18,
-                child: Center(
-                  child: Container(
-                    width: 48,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .48),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+      decoration: BoxDecoration(
+        color: panel.withValues(alpha: overVideo ? .96 : 1),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: border),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: .10),
+            blurRadius: 24, offset: const Offset(0, 8)),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            action(
+              icon: _speakerRouteChanging
+                  ? Icons.hourglass_top_rounded
+                  : (_speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded),
+              label: _speakerRouteChanging ? 'Switching…' : 'Speaker',
+              active: _speakerOn,
+              disabled: _speakerRouteChanging,
+              onTap: _showAudioRouteSheet,
+            ),
+            action(
+              icon: _isVideo
+                  ? (_cameraOff ? Icons.videocam_off_rounded : Icons.videocam_rounded)
+                  : Icons.videocam_rounded,
+              label: 'Video',
+              active: _isVideo ? _cameraOff : _videoUpgradeQueued,
+              disabled: _isVideo && (!_mediaStarted || _screenShareTransitioning),
+              onTap: _isVideo ? _toggleCamera : _handleVideoAction,
+            ),
+            action(
+              icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+              label: 'Mute',
+              active: _muted,
+              disabled: !_mediaStarted,
+              onTap: _toggleMute,
+            ),
+            action(
+              icon: Icons.more_horiz_rounded,
+              label: 'More',
+              onTap: _showMoreCallOptions,
+            ),
+          ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: Material(
+              color: const Color(0xFFEF343A),
+              borderRadius: BorderRadius.circular(19),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(19),
+                onTap: _endCall,
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.call_end_rounded, color: Colors.white, size: 23),
+                    SizedBox(width: 9),
+                    Text('End call', style: TextStyle(color: Colors.white,
+                      fontSize: 14, fontWeight: FontWeight.w700)),
+                  ],
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: expanded
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: 9, bottom: 13),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _CallTrayActionTile(
-                              icon: _cameraSwitching
-                                  ? Icons.hourglass_top_rounded
-                                  : Icons.flip_camera_android_rounded,
-                              label: _cameraSwitching ? 'Switching…' : 'Flip camera',
-                              disabled: !_isVideo || !_mediaStarted || _cameraSwitching || _screenShareTransitioning,
-                              onTap: _switchCamera,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _CallTrayActionTile(
-                              icon: _screenShareTransitioning
-                                  ? Icons.hourglass_top_rounded
-                                  : (_isScreenSharingLocal
-                                      ? Icons.stop_screen_share_rounded
-                                      : Icons.screen_share_rounded),
-                              label: _screenShareTransitioning
-                                  ? 'Please wait…'
-                                  : (_isScreenSharingLocal ? 'Stop sharing' : 'Share screen'),
-                              active: _isScreenSharingLocal,
-                              disabled: _screenShareTransitioning || _cameraSwitching || !_mediaStarted,
-                              onTap: _toggleScreenShare,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _CallTrayActionTile(
-                              icon: _groupTransitioning
-                                  ? Icons.hourglass_top_rounded
-                                  : Icons.person_add_alt_1_rounded,
-                              label: _groupTransitioning
-                                  ? 'Starting…'
-                                  : (!_webrtc.hasPeerConnection ? 'Connecting…' : 'Add people'),
-                              active: false,
-                              disabled: _groupTransitioning ||
-                                  !_webrtc.hasPeerConnection ||
-                                  _state != CallState.connected,
-                              onTap: _promoteToGroupCall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : const SizedBox(width: double.infinity, height: 0),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _CallDockButton(
-                  icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                  onTap: _toggleMute,
-                  active: _muted,
-                  disabled: !_mediaStarted,
-                ),
-                if (_isVideo)
-                  _CallDockButton(
-                    icon: _cameraOff ? Icons.videocam_off_rounded : Icons.videocam_rounded,
-                    onTap: () {
-                      HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-                      setState(() => _cameraOff = !_cameraOff);
-                      _webrtc.toggleCamera(_cameraOff);
-                    },
-                    active: _cameraOff,
-                    disabled: !_mediaStarted || _screenShareTransitioning,
-                  )
-                else
-                  _CallDockButton(
-                    icon: Icons.videocam_rounded,
-                    onTap: _handleVideoAction,
-                    active: _videoUpgradeQueued,
-                  ),
-                _CallDockButton(
-                  icon: _speakerOn ? Icons.volume_up_rounded : Icons.volume_down_rounded,
-                  onTap: _toggleSpeaker,
-                  active: _speakerOn,
-                  disabled: _speakerRouteChanging,
-                ),
-                _CallDockButton(
-                  icon: Icons.call_end_rounded,
-                  onTap: _endCall,
-                  danger: true,
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  // ── Video call UI ──────────────────────────────────────────────────────
+  // ── Video call UI  // ── Video call UI ──────────────────────────────────────────────────────
   Widget _buildVideoCall() {
     final connected = _state == CallState.connected;
     final localVideoIsMain =
@@ -2267,7 +2364,7 @@ class _CallScreenState extends State<CallScreen>
                         else if (_state == CallState.calling)
                           _buildCallingControls()
                         else
-                          _buildSwipeCallTray(),
+                          _buildConnectedCallTray(overVideo: true),
                       ],
                     ),
                   ),
@@ -2285,7 +2382,164 @@ class _CallScreenState extends State<CallScreen>
     );
   }
 
+
+  Widget _buildConnectedVoiceCall() {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final accent = theme.colorScheme.primary;
+    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF1E1A46);
+    final mutedInk = dark ? const Color(0xFFAAA8C6) : const Color(0xFF6B6793);
+    final surface = dark ? const Color(0xFF252233) : Colors.white;
+    final border = dark ? const Color(0xFF403A50) : const Color(0xFFE4E0FB);
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? [
+                  const Color(0xFF17172F),
+                  Color.lerp(const Color(0xFF17172F), accent, .13)!,
+                ]
+              : [
+                  Color.lerp(Colors.white, accent, .055)!,
+                  Color.lerp(const Color(0xFFF7F5FF), accent, .09)!,
+                ],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -105, top: 150,
+            child: Container(
+              width: 300, height: 300,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [
+                  accent.withValues(alpha: dark ? .16 : .10),
+                  accent.withValues(alpha: 0),
+                ]),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                  child: Row(
+                    children: [
+                      _CallLightHeaderButton(
+                        icon: Icons.keyboard_arrow_down_rounded,
+                        foreground: ink, background: surface, border: border,
+                        onTap: _minimizeCall,
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: dark ? .18 : .09),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: accent.withValues(alpha: dark ? .30 : .20)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.call_rounded, size: 16, color: accent),
+                                const SizedBox(width: 7),
+                                Text('Voice call', style: TextStyle(
+                                  color: ink, fontSize: 12.5,
+                                  fontWeight: FontWeight.w700)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      _buildConnectedNetworkBadge(compact: true),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final avatarSize =
+                          constraints.maxHeight < 380 ? 148.0 : 184.0;
+                      return Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 10),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: avatarSize, height: avatarSize,
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: surface,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white.withValues(
+                                      alpha: dark ? .22 : .95),
+                                    width: 5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accent.withValues(alpha: .14),
+                                      blurRadius: 30, spreadRadius: 8,
+                                      offset: const Offset(0, 12)),
+                                  ],
+                                ),
+                                child: ClipOval(
+                                  child: UserAvatar(
+                                    name: widget.peer.name,
+                                    photoUrl: widget.peer.photoUrl,
+                                    radius: avatarSize / 2 - 6,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 25),
+                              Text(widget.peer.name,
+                                textAlign: TextAlign.center,
+                                maxLines: 2, overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: ink, fontSize: 29, height: 1.12,
+                                  letterSpacing: -.55,
+                                  fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 8),
+                              ValueListenableBuilder<int>(
+                                valueListenable: _seconds,
+                                builder: (_, seconds, __) => Text(
+                                  _isReconnecting
+                                      ? 'Reconnecting…'
+                                      : _formatDuration(seconds),
+                                  style: TextStyle(
+                                    color: mutedInk, fontSize: 16,
+                                    fontWeight: FontWeight.w600)),
+                              ),
+                              const SizedBox(height: 15),
+                              _buildConnectedNetworkBadge(),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                _buildConnectedCallTray(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildVoiceCall() {
+    if (_state == CallState.connected) return _buildConnectedVoiceCall();
+
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF1E1B49);
     final mutedInk = dark ? const Color(0xFFAAA8C6) : const Color(0xFF5D5A85);
@@ -2459,7 +2713,7 @@ class _CallScreenState extends State<CallScreen>
                 if (incoming)
                   _buildIncomingControls()
                 else if (connected)
-                  _buildSwipeCallTray()
+                  _buildConnectedCallTray(overVideo: true)
                 else if (calling)
                   _buildCallingControls()
                 else
@@ -2637,6 +2891,79 @@ class _CallScreenState extends State<CallScreen>
             Text(label, style: TextStyle(color: mutedInk, fontSize: 12.5,
               fontWeight: FontWeight.w700)),
           ]),
+        );
+      },
+    );
+  }
+
+
+  Widget _buildConnectedNetworkBadge({
+    bool onDark = false,
+    bool compact = false,
+  }) {
+    return ListenableBuilder(
+      listenable: _webrtc,
+      builder: (context, _) {
+        final quality = _webrtc.networkQuality.toLowerCase();
+        final reconnecting = _isReconnecting ||
+            quality.contains('reconnect') || quality == 'disconnected';
+        final poor = quality == 'poor';
+        final good = quality == 'good' || quality == 'excellent';
+        final color = reconnecting
+            ? const Color(0xFFEF4444)
+            : poor
+                ? const Color(0xFFF97316)
+                : good
+                    ? const Color(0xFF16A34A)
+                    : (onDark ? Colors.white70 : const Color(0xFF8B87A8));
+        final label = reconnecting
+            ? 'Reconnecting'
+            : poor
+                ? 'Poor connection'
+                : quality == 'excellent'
+                    ? 'Excellent connection'
+                    : good
+                        ? 'Good connection'
+                        : 'Checking connection';
+        final shortLabel = reconnecting
+            ? 'Retrying'
+            : poor
+                ? 'Poor'
+                : good
+                    ? 'Good'
+                    : 'Checking';
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 9 : 13,
+            vertical: compact ? 8 : 9),
+          decoration: BoxDecoration(
+            color: onDark
+                ? Colors.black.withValues(alpha: .30)
+                : (Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white.withValues(alpha: .07)
+                    : Colors.white.withValues(alpha: .86)),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: onDark
+                  ? Colors.white.withValues(alpha: .16)
+                  : Theme.of(context).colorScheme.outlineVariant
+                      .withValues(alpha: .7)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.signal_cellular_alt_rounded,
+                size: compact ? 17 : 16, color: color),
+              const SizedBox(width: 5),
+              Text(compact ? shortLabel : label,
+                style: TextStyle(
+                  color: onDark
+                      ? Colors.white
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: compact ? 10.5 : 12,
+                  fontWeight: FontWeight.w700)),
+            ],
+          ),
         );
       },
     );
