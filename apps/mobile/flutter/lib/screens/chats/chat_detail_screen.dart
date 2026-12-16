@@ -1977,6 +1977,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               onSwipe: () => _startReply(current),
               child: _MessageBubble(
                 message: current,
+                scrollController: _scroll,
                 showAvatar: !current.isFromMe && lastInGroup,
                 showMeta: showMeta,
                 peer: widget.peer,
@@ -5654,6 +5655,134 @@ class _AttachmentDownloadButtonState
   }
 }
 
+/// Defers network thumbnail decoding until chat scrolling settles.
+///
+/// Video messages stay a fixed-size lightweight placeholder while the user is
+/// moving through the conversation. The thumbnail is requested once scrolling
+/// has been idle briefly, so image decode/texture upload does not compete with
+/// the scroll frames. Once loaded, the image remains mounted during later
+/// scrolls to avoid placeholder/image flicker.
+class _DeferredChatVideoThumbnail extends StatefulWidget {
+  const _DeferredChatVideoThumbnail({
+    super.key,
+    required this.url,
+    required this.scrollController,
+    required this.headers,
+    required this.cacheWidth,
+    required this.cacheHeight,
+  });
+
+  final String url;
+  final ScrollController scrollController;
+  final Map<String, String> headers;
+  final int cacheWidth;
+  final int cacheHeight;
+
+  @override
+  State<_DeferredChatVideoThumbnail> createState() =>
+      _DeferredChatVideoThumbnailState();
+}
+
+class _DeferredChatVideoThumbnailState
+    extends State<_DeferredChatVideoThumbnail> {
+  ScrollPosition? _position;
+  Timer? _loadTimer;
+  bool _shouldLoadImage = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _attachScrollPosition();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DeferredChatVideoThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _loadTimer?.cancel();
+      _shouldLoadImage = false;
+    }
+    if (oldWidget.scrollController != widget.scrollController) {
+      _attachScrollPosition();
+    } else if (oldWidget.url != widget.url) {
+      _scheduleImageLoadWhenIdle();
+    }
+  }
+
+  void _attachScrollPosition() {
+    final nextPosition = widget.scrollController.hasClients
+        ? widget.scrollController.position
+        : null;
+    if (!identical(nextPosition, _position)) {
+      _position?.isScrollingNotifier.removeListener(_handleScrollChanged);
+      _position = nextPosition;
+      _position?.isScrollingNotifier.addListener(_handleScrollChanged);
+    }
+    _scheduleImageLoadWhenIdle();
+  }
+
+  void _handleScrollChanged() {
+    if (_position?.isScrollingNotifier.value == true) {
+      _loadTimer?.cancel();
+      _loadTimer = null;
+    } else {
+      _scheduleImageLoadWhenIdle();
+    }
+  }
+
+  void _scheduleImageLoadWhenIdle() {
+    _loadTimer?.cancel();
+    if (_shouldLoadImage || _position?.isScrollingNotifier.value == true) {
+      return;
+    }
+    _loadTimer = Timer(const Duration(milliseconds: 180), () {
+      if (!mounted || _position?.isScrollingNotifier.value == true) return;
+      setState(() => _shouldLoadImage = true);
+    });
+  }
+
+  Widget _placeholder() => const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF454078), Color(0xFF211D43)],
+          ),
+        ),
+        child: Center(
+          child: Icon(Icons.videocam_rounded,
+              color: Colors.white70, size: 48),
+        ),
+      );
+
+  @override
+  void dispose() {
+    _loadTimer?.cancel();
+    _position?.isScrollingNotifier.removeListener(_handleScrollChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_shouldLoadImage) return _placeholder();
+    final placeholder = _placeholder();
+    return Image.network(
+      widget.url,
+      headers: widget.headers,
+      width: 236,
+      height: 188,
+      cacheWidth: widget.cacheWidth,
+      cacheHeight: widget.cacheHeight,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.low,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
+          wasSynchronouslyLoaded || frame != null ? child : placeholder,
+      errorBuilder: (_, __, ___) => placeholder,
+    );
+  }
+}
+
 class _MessageBubble extends StatelessWidget {
   String? _extractFirstUrl(String text) => extractFirstChatUrl(text);
 
@@ -5682,6 +5811,7 @@ class _MessageBubble extends StatelessWidget {
       );
 
   final dynamic message;
+  final ScrollController scrollController;
   final bool showAvatar;
   final bool showMeta;
   final UserModel peer;
@@ -5695,6 +5825,7 @@ class _MessageBubble extends StatelessWidget {
 
   const _MessageBubble({
     required this.message,
+    required this.scrollController,
     required this.showAvatar,
     this.showMeta = true,
     required this.peer,
@@ -6779,17 +6910,15 @@ class _MessageBubble extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (thumbnailUrl.isNotEmpty)
-                Image.network(
-                  thumbnailUrl,
+                _DeferredChatVideoThumbnail(
+                  key: ValueKey<String>('video-thumbnail:$thumbnailUrl'),
+                  url: thumbnailUrl,
+                  scrollController: scrollController,
                   headers: ApiService.imageHeaders,
-                  cacheWidth:
-                      (236 * MediaQuery.devicePixelRatioOf(context)).round(),
-                  cacheHeight:
-                      (188 * mediaDpr).round(),
-                  fit: BoxFit.cover,
-                  gaplessPlayback: true,
-                  filterQuality: FilterQuality.low,
-                  errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF302B59)),
+                  // Cap decode dimensions so unusually high-density devices do
+                  // not decode a larger bitmap than this compact preview needs.
+                  cacheWidth: (236 * mediaDpr).round().clamp(1, 640),
+                  cacheHeight: (188 * mediaDpr).round().clamp(1, 512),
                 )
               else
                 const DecoratedBox(
