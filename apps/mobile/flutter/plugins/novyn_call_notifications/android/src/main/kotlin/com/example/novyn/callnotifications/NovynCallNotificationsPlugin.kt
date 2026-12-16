@@ -114,7 +114,7 @@ class NovynCallNotificationsPlugin : FlutterPlugin, MethodChannel.MethodCallHand
             .setShowWhen(false)
             .setTimeoutAfter(timeoutAfterMs)
             .setColorized(true)
-            .setColor(Color.rgb(104, 70, 245))
+            .setColor(Color.rgb(250, 249, 255))
             .setLocalOnly(true)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
