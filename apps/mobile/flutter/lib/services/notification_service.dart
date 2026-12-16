@@ -624,8 +624,8 @@ class NotificationService {
   /// Posts an incoming call using Android's native CallStyle notification.
   /// The caller avatar is hydrated after the alert is visible, so image loading
   /// never delays the ringing notification itself.
-  /// Shows the standard Android call notification for socket-delivered
-  /// incoming calls while the app is open. No in-app call banner is displayed.
+  /// Shows the standard Android CallStyle notification for backgrounded
+  /// socket-delivered calls. Foreground calls use the Flutter CallScreen.
   static Future<void> showIncomingCallSystemNotificationFromSocket(
     Map<String, dynamic> data,
   ) async {
