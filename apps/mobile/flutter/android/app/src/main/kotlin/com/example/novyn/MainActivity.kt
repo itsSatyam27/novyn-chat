@@ -50,11 +50,15 @@ class MainActivity : FlutterFragmentActivity() {
     private val SECURITY_CHANNEL = "com.example.novyn/security"
     private val CALL_PIP_CHANNEL = "com.example.novyn/call_pip"
     private val CALL_FOREGROUND_CHANNEL = "com.example.novyn/call_foreground"
+    private val INCOMING_CALL_ACTIONS_CHANNEL = "com.example.novyn/incoming_call_actions"
     private var callPipChannel: MethodChannel? = null
     @Volatile private var callActive = false
     private var callNotificationEventsReady = false
     private var pendingCallNotificationDetailsOpen = false
     private val pendingCallNotificationActions = mutableListOf<String>()
+    private var incomingCallActionsReady = false
+    private var incomingCallActionsChannel: MethodChannel? = null
+    private val pendingIncomingCallActions = mutableListOf<Map<String, String>>()
     private val CALL_CHANNEL = "com.example.novyn/call"
 
     companion object {
@@ -62,6 +66,9 @@ class MainActivity : FlutterFragmentActivity() {
         const val ACTION_CALL_NOTIFICATION_ACTION = "com.example.novyn.action.CALL_NOTIFICATION_ACTION"
         const val EXTRA_OPEN_CALL_DETAILS = "openCallDetails"
         const val EXTRA_CALL_NOTIFICATION_ACTION = "callNotificationAction"
+        const val ACTION_INCOMING_CALL_NOTIFICATION = "com.example.novyn.action.INCOMING_CALL_NOTIFICATION"
+        const val EXTRA_INCOMING_CALL_ACTION = "incomingCallAction"
+        const val EXTRA_INCOMING_CALL_PAYLOAD = "incomingCallPayload"
     }
     private val AUDIO_ROUTE_EVENTS = "com.example.novyn/audio_routes"
     private var audioRouteSink: EventChannel.EventSink? = null
@@ -256,9 +263,26 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
-        // Preserve a notification tap/action that launched a fresh Activity
-        // before the Flutter event listener was registered.
+        // Queue incoming CallStyle actions until Flutter's notification service is ready.
+        incomingCallActionsChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            INCOMING_CALL_ACTIONS_CHANNEL
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "takePendingIncomingCallActions" -> {
+                        incomingCallActionsReady = true
+                        val pending = pendingIncomingCallActions.toList()
+                        pendingIncomingCallActions.clear()
+                        result.success(pending)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+        // Preserve notification taps/actions that arrive before Flutter is ready.
         handleCallNotificationIntent(intent)
+        handleIncomingCallNotificationIntent(intent)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -797,6 +821,7 @@ class MainActivity : FlutterFragmentActivity() {
         setIntent(intent)
         handleIncomingShareIntent(intent)
         handleCallNotificationIntent(intent)
+        handleIncomingCallNotificationIntent(intent)
         val link = intent.dataString
         if (!link.isNullOrEmpty()) {
             val channel = deepLinkChannel
@@ -838,6 +863,25 @@ class MainActivity : FlutterFragmentActivity() {
             notificationIntent.removeExtra(EXTRA_OPEN_CALL_DETAILS)
             notificationIntent.removeExtra(EXTRA_CALL_NOTIFICATION_ACTION)
         }
+    }
+
+    private fun handleIncomingCallNotificationIntent(source: Intent?) {
+        val notificationIntent = source ?: return
+        if (notificationIntent.action != ACTION_INCOMING_CALL_NOTIFICATION) return
+        val actionId = notificationIntent.getStringExtra(EXTRA_INCOMING_CALL_ACTION)
+            ?.takeIf { it in setOf("incoming_call_open", "incoming_call_answer", "incoming_call_decline") }
+            ?: return
+        val payload = notificationIntent.getStringExtra(EXTRA_INCOMING_CALL_PAYLOAD).orEmpty()
+        val event = mapOf("actionId" to actionId, "payload" to payload)
+        if (incomingCallActionsReady) {
+            incomingCallActionsChannel?.invokeMethod("onIncomingCallAction", event)
+        } else {
+            pendingIncomingCallActions.add(event)
+        }
+        // Prevent Android Activity recreation from replaying the same call action.
+        notificationIntent.action = null
+        notificationIntent.removeExtra(EXTRA_INCOMING_CALL_ACTION)
+        notificationIntent.removeExtra(EXTRA_INCOMING_CALL_PAYLOAD)
     }
 
     private fun getCallAudioRoutes(audioManager: AudioManager): List<Map<String, Any>> {
