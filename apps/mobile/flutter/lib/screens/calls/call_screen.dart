@@ -919,11 +919,15 @@ class _CallScreenState extends State<CallScreen>
       );
 
   void _refreshMiniOverlay() {
-    if (_isMinimized) {
-      CallOverlayService.show(
-        _isSystemPip ? _buildSystemPipContent() : _buildMiniCallWindow(),
-      );
+    // Voice calls stay in the background with the ongoing-call notification.
+    // Only a video call gets a floating mini-window or system PiP surface.
+    if (!_isMinimized || !_showVideo) {
+      _removeMiniOverlay();
+      return;
     }
+    CallOverlayService.show(
+      _isSystemPip ? _buildSystemPipContent() : _buildMiniCallWindow(),
+    );
   }
 
   void _removeMiniOverlay() {
