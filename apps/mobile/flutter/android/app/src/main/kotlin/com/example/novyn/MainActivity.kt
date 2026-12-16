@@ -52,7 +52,17 @@ class MainActivity : FlutterFragmentActivity() {
     private val CALL_FOREGROUND_CHANNEL = "com.example.novyn/call_foreground"
     private var callPipChannel: MethodChannel? = null
     @Volatile private var callActive = false
+    private var callNotificationEventsReady = false
+    private var pendingCallNotificationDetailsOpen = false
+    private val pendingCallNotificationActions = mutableListOf<String>()
     private val CALL_CHANNEL = "com.example.novyn/call"
+
+    companion object {
+        const val ACTION_OPEN_CALL_DETAILS = "com.example.novyn.action.OPEN_CALL_DETAILS"
+        const val ACTION_CALL_NOTIFICATION_ACTION = "com.example.novyn.action.CALL_NOTIFICATION_ACTION"
+        const val EXTRA_OPEN_CALL_DETAILS = "openCallDetails"
+        const val EXTRA_CALL_NOTIFICATION_ACTION = "callNotificationAction"
+    }
     private val AUDIO_ROUTE_EVENTS = "com.example.novyn/audio_routes"
     private var audioRouteSink: EventChannel.EventSink? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
@@ -192,6 +202,24 @@ class MainActivity : FlutterFragmentActivity() {
                             result.error("CALL_FOREGROUND_START_FAILED", error.message, null)
                         }
                     }
+                    "updateCall" -> {
+                        try {
+                            val serviceIntent = Intent(this, CallForegroundService::class.java).apply {
+                                action = CallForegroundService.ACTION_UPDATE
+                                putExtra(CallForegroundService.EXTRA_PEER_NAME, call.argument<String>("peerName") ?: "Active call")
+                                putExtra(CallForegroundService.EXTRA_IS_VIDEO, call.argument<Boolean>("isVideo") ?: false)
+                                putExtra(CallForegroundService.EXTRA_CONNECTED, call.argument<Boolean>("connected") ?: false)
+                                putExtra(CallForegroundService.EXTRA_MUTED, call.argument<Boolean>("muted") ?: false)
+                                putExtra(CallForegroundService.EXTRA_SPEAKER_ON, call.argument<Boolean>("speakerOn") ?: false)
+                                putExtra(CallForegroundService.EXTRA_RECONNECTING, call.argument<Boolean>("reconnecting") ?: false)
+                                putExtra(CallForegroundService.EXTRA_CALL_STARTED_AT, call.argument<Number>("callStartedAtMillis")?.toLong() ?: 0L)
+                            }
+                            startService(serviceIntent)
+                            result.success(null)
+                        } catch (error: Exception) {
+                            result.error("CALL_FOREGROUND_UPDATE_FAILED", error.message, null)
+                        }
+                    }
                     "stopCall" -> {
                         try {
                             stopService(Intent(this, CallForegroundService::class.java))
@@ -206,13 +234,31 @@ class MainActivity : FlutterFragmentActivity() {
 
         callPipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CALL_PIP_CHANNEL)
         callPipChannel?.setMethodCallHandler { call, result ->
-            if (call.method == "setCallActive") {
-                callActive = call.argument<Boolean>("active") ?: false
-                result.success(null)
-            } else {
-                result.notImplemented()
+            when (call.method) {
+                "setCallActive" -> {
+                    val active = call.argument<Boolean>("active") ?: false
+                    val isVideo = call.argument<Boolean>("isVideo") ?: false
+                    // System PiP is useful for video. Voice calls stay in the
+                    // background and use the native call chip/notification.
+                    callActive = active && isVideo
+                    result.success(null)
+                }
+                "listenForCallNotificationEvents" -> {
+                    callNotificationEventsReady = true
+                    val pending = hashMapOf<String, Any>(
+                        "openDetails" to pendingCallNotificationDetailsOpen,
+                        "actions" to pendingCallNotificationActions.toList()
+                    )
+                    pendingCallNotificationDetailsOpen = false
+                    pendingCallNotificationActions.clear()
+                    result.success(pending)
+                }
+                else -> result.notImplemented()
             }
         }
+        // Preserve a notification tap/action that launched a fresh Activity
+        // before the Flutter event listener was registered.
+        handleCallNotificationIntent(intent)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -750,12 +796,37 @@ class MainActivity : FlutterFragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingShareIntent(intent)
-        val link = intent.dataString ?: return
-        val channel = deepLinkChannel
-        if (channel != null) {
-            channel.invokeMethod("onLink", link)
-        } else {
-            pendingDeepLink = link
+        handleCallNotificationIntent(intent)
+        val link = intent.dataString
+        if (!link.isNullOrEmpty()) {
+            val channel = deepLinkChannel
+            if (channel != null) {
+                channel.invokeMethod("onLink", link)
+            } else {
+                pendingDeepLink = link
+            }
+        }
+    }
+
+    private fun handleCallNotificationIntent(source: Intent?) {
+        when (source?.action) {
+            ACTION_OPEN_CALL_DETAILS -> {
+                if (callNotificationEventsReady) {
+                    callPipChannel?.invokeMethod("onCallNotificationTap", null)
+                } else {
+                    pendingCallNotificationDetailsOpen = true
+                }
+            }
+            ACTION_CALL_NOTIFICATION_ACTION -> {
+                val actionId = source.getStringExtra(EXTRA_CALL_NOTIFICATION_ACTION)
+                    ?.takeIf { it in setOf("call_toggle_mute", "call_toggle_speaker", "call_end") }
+                    ?: return
+                if (callNotificationEventsReady) {
+                    callPipChannel?.invokeMethod("onCallNotificationAction", actionId)
+                } else {
+                    pendingCallNotificationActions.add(actionId)
+                }
+            }
         }
     }
 
