@@ -42,8 +42,12 @@ class _ChatVideoPlayerScreenState extends State<ChatVideoPlayerScreen> {
       if (!mounted) return;
 
       await controller.setLooping(false);
-      setState(() => _loading = false);
+      // Start the native texture before exposing the player widget. Showing a
+      // newly initialized but not-yet-playing texture caused a brief black
+      // frame on some devices when older clips were opened.
       await controller.play();
+      if (!mounted) return;
+      setState(() => _loading = false);
     } catch (error) {
       await controller?.dispose();
       if (!mounted) return;
@@ -128,7 +132,9 @@ class _ChatVideoPlayerScreenState extends State<ChatVideoPlayerScreen> {
                               aspectRatio: controller.value.aspectRatio > 0
                                   ? controller.value.aspectRatio
                                   : 16 / 9,
-                              child: VideoPlayer(controller),
+                              child: RepaintBoundary(
+                                child: VideoPlayer(controller),
+                              ),
                             ),
                           ),
                         ),
