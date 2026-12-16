@@ -10,6 +10,7 @@ import '../../services/audio_manager_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/call_overlay_service.dart';
 import '../../services/call_platform_service.dart';
+import '../../widgets/active_call_details_sheet.dart';
 import '../../services/friend_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/socket_service.dart';
@@ -92,6 +93,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   Route<dynamic>? _callRoute;
   final ValueNotifier<int> _seconds = ValueNotifier<int>(0);
   Timer? _timer;
+  DateTime? _callStartedAt;
+  bool _callDetailsSheetOpen = false;
 
   String get _meKey => _me.trim().toLowerCase();
   List<Map<String, dynamic>> get _participantList =>
@@ -133,7 +136,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       _syncReconnectState();
     });
     NotificationService.setActiveCallActionHandler(_handleNotificationCallAction);
-    unawaited(CallPlatformService.setCallActive(true));
+    CallPlatformService.setCallNotificationListeners(
+      onTap: _showCallDetailsPopup,
+      onAction: _handleNotificationCallAction,
+    );
+    unawaited(CallPlatformService.setCallActive(true, isVideo: widget.isVideo));
     unawaited(_initializeCall());
   }
 
@@ -541,6 +548,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       _error = 'Reconnecting…';
     });
     _refreshMiniOverlay();
+    _publishActiveCallNotification();
     _reconnectGraceTimer?.cancel();
     _reconnectGraceTimer = Timer(_reconnectGracePeriod, () {
       if (!mounted || _ended || _leaving || !_isReconnecting ||
@@ -610,10 +618,14 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   }
 
   void _startTimer() {
+    _callStartedAt ??= DateTime.now().subtract(
+      Duration(seconds: _seconds.value),
+    );
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) _seconds.value++;
     });
+    _publishActiveCallNotification();
   }
 
   Future<void> _retryConnection() async {
@@ -767,8 +779,50 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     }
   }
 
+  void _showCallDetailsPopup() {
+    if (!mounted || _ended || _leaving || _callDetailsSheetOpen) return;
+    _callDetailsSheetOpen = true;
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: false,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        builder: (sheetContext) => ActiveCallDetailsSheet(
+          title: 'Group call',
+          subtitle: (widget.isVideo ? 'Video call' : 'Voice call') +
+              ' · ' + _participants.length.toString() + ' participants',
+          photoUrl: null,
+          seconds: _seconds,
+          muted: _muted,
+          speakerOn: _speakerOn,
+          onToggleMute: _toggleMute,
+          onToggleSpeaker: () => unawaited(_toggleSpeaker()),
+          onEnd: () {
+            Navigator.of(sheetContext).pop();
+            unawaited(_leaveCall());
+          },
+          onReturnToCall: _expandCall,
+        ),
+      ).whenComplete(() => _callDetailsSheetOpen = false),
+    );
+  }
+
   void _publishActiveCallNotification() {
     if (_initializing || _ended || !mounted) return;
+    if (WebRTC.platformIsAndroid) {
+      unawaited(CallPlatformService.updateForegroundCall(
+        peerName: 'Group call',
+        isVideo: widget.isVideo,
+        connected: _hasConnectedPeer,
+        muted: _muted,
+        speakerOn: _speakerOn,
+        reconnecting: _isReconnecting,
+        callStartedAtMillis: _callStartedAt?.millisecondsSinceEpoch,
+      ));
+      return;
+    }
     unawaited(NotificationService.showActiveCallNotification(
       callId: widget.groupCallId,
       caller: 'Group (' + _participants.length.toString() + ')',
@@ -1071,6 +1125,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _reconnectGraceTimer = null;
     _isReconnecting = false;
     NotificationService.setActiveCallActionHandler(null);
+    CallPlatformService.setCallNotificationListeners();
     unawaited(NotificationService.clearActiveCallNotification());
     final screen = _groupScreenStream;
     _groupScreenStream = null;
@@ -1924,6 +1979,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _reconnectGraceTimer?.cancel();
     _socketAuthenticatedSubscription?.cancel();
     _seconds.dispose();
+    CallPlatformService.setCallNotificationListeners();
     CallOverlayService.hide();
     _socket.onGroupCallSignalCallback = null;
     _socket.onGroupCallParticipantJoinedCallback = null;
