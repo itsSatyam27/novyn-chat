@@ -6622,6 +6622,13 @@ class _MessageBubble extends StatelessWidget {
 
     if ((isImage || isVideo) && url.isNotEmpty) {
       final scheme = Theme.of(context).colorScheme;
+      final mediaDpr = MediaQuery.devicePixelRatioOf(context);
+      // Full-screen photos are decoded close to display resolution instead
+      // of decoding an arbitrarily large original into the chat UI isolate.
+      final fullscreenImageCacheWidth = math.min(
+        4096,
+        (MediaQuery.sizeOf(context).width * mediaDpr * 2).round(),
+      ).toInt();
       // Do not download/decrypt an entire encrypted video just to render its
       // thumbnail. Video bytes are loaded only after the user opens the clip.
       final imageFuture = encrypted && isImage
@@ -6643,12 +6650,16 @@ class _MessageBubble extends StatelessWidget {
             width: width,
             height: height,
             cacheWidth: width == null
-                ? null
-                : (width * MediaQuery.devicePixelRatioOf(context)).round(),
+                ? fullscreenImageCacheWidth
+                : (width * mediaDpr).round(),
             cacheHeight: height == null
                 ? null
-                : (height * MediaQuery.devicePixelRatioOf(context)).round(),
+                : (height * mediaDpr).round(),
             fit: fit,
+            gaplessPlayback: true,
+            filterQuality: width == null
+                ? FilterQuality.medium
+                : FilterQuality.low,
             errorBuilder: (_, __, ___) => SizedBox(
               width: width,
               height: height,
@@ -6665,12 +6676,16 @@ class _MessageBubble extends StatelessWidget {
                 width: width,
                 height: height,
                 cacheWidth: width == null
-                    ? null
-                    : (width * MediaQuery.devicePixelRatioOf(context)).round(),
+                    ? fullscreenImageCacheWidth
+                    : (width * mediaDpr).round(),
                 cacheHeight: height == null
                     ? null
-                    : (height * MediaQuery.devicePixelRatioOf(context)).round(),
+                    : (height * mediaDpr).round(),
                 fit: fit,
+                gaplessPlayback: true,
+                filterQuality: width == null
+                    ? FilterQuality.medium
+                    : FilterQuality.low,
                 errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
               );
             }
@@ -6770,8 +6785,10 @@ class _MessageBubble extends StatelessWidget {
                   cacheWidth:
                       (236 * MediaQuery.devicePixelRatioOf(context)).round(),
                   cacheHeight:
-                      (188 * MediaQuery.devicePixelRatioOf(context)).round(),
+                      (188 * mediaDpr).round(),
                   fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.low,
                   errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF302B59)),
                 )
               else
@@ -6852,7 +6869,7 @@ class _MessageBubble extends StatelessWidget {
               onTap: openMedia,
               child: Stack(
                 children: [
-                  mediaFrame,
+                  RepaintBoundary(child: mediaFrame),
                   if (isImage && isOutgoing)
                     Positioned.fill(
                       child: IgnorePointer(
