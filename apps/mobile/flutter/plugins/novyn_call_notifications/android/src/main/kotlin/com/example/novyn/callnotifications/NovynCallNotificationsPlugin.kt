@@ -81,6 +81,7 @@ class NovynCallNotificationsPlugin : FlutterPlugin, MethodChannel.MethodCallHand
 
         val avatarBytes = args["avatarBytes"] as? ByteArray
         val avatar = avatarBytes?.let(::decodeAvatar)
+            ?.let(::toCircularAvatar)
             ?: createInitialsAvatar(callerName)
         val caller = Person.Builder()
             .setName(callerName)
@@ -213,6 +214,31 @@ class NovynCallNotificationsPlugin : FlutterPlugin, MethodChannel.MethodCallHand
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    }
+
+    /**
+     * Android's CallStyle/Person templates may render a bitmap icon as a square.
+     * Crop to a centered square and apply an alpha circle mask before passing it
+     * to Person, so real photos match the circular initials fallback.
+     */
+    private fun toCircularAvatar(source: Bitmap): Bitmap {
+        val size = minOf(source.width, source.height)
+        val left = (source.width - size) / 2
+        val top = (source.height - size) / 2
+        val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val path = android.graphics.Path().apply {
+            addCircle(size / 2f, size / 2f, size / 2f, android.graphics.Path.Direction.CW)
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        val sourceRect = android.graphics.Rect(left, top, left + size, top + size)
+        val targetRect = android.graphics.Rect(0, 0, size, size)
+        canvas.save()
+        canvas.clipPath(path)
+        canvas.drawBitmap(source, sourceRect, targetRect, paint)
+        canvas.restore()
+        if (source !== output && !source.isRecycled) source.recycle()
+        return output
     }
 
     private fun createInitialsAvatar(name: String): Bitmap {
