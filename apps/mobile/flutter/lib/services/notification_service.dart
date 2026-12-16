@@ -2635,18 +2635,6 @@ class NotificationService {
         ),
         actions: [
           InAppNotificationAction(
-            label: 'Decline',
-            destructive: true,
-            onPressed: () {
-              unawaited(_declineIncomingCall(
-                caller,
-                callId,
-                context,
-                dismiss,
-              ));
-            },
-          ),
-          InAppNotificationAction(
             label: 'Answer',
             primary: true,
             onPressed: () {
@@ -2656,6 +2644,18 @@ class NotificationService {
                 isVideo,
                 context,
                 expiresAt,
+                dismiss,
+              ));
+            },
+          ),
+          InAppNotificationAction(
+            label: 'Decline',
+            destructive: true,
+            onPressed: () {
+              unawaited(_declineIncomingCall(
+                caller,
+                callId,
+                context,
                 dismiss,
               ));
             },
