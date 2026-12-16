@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -1640,7 +1639,8 @@ class NotificationService {
           _backupCancelHandler?.call();
           return;
         }
-        if (actionId == 'incoming_call_answer' ||
+        if (actionId == 'incoming_call_open' ||
+            actionId == 'incoming_call_answer' ||
             actionId == 'incoming_call_decline') {
           unawaited(_handleIncomingCallAction(
             actionId,
@@ -1694,6 +1694,34 @@ class NotificationService {
         }
       },
     );
+    _incomingCallActionsChannel.setMethodCallHandler((call) async {
+      if (call.method != 'onIncomingCallAction' || !context.mounted) return;
+      final args = call.arguments is Map
+          ? Map<String, dynamic>.from(call.arguments as Map)
+          : <String, dynamic>{};
+      final actionId = args['actionId']?.toString() ?? '';
+      final payload = args['payload']?.toString() ?? '';
+      if (actionId.isNotEmpty && payload.isNotEmpty) {
+        unawaited(_handleIncomingCallAction(actionId, payload, context));
+      }
+    });
+    try {
+      final pending = await _incomingCallActionsChannel
+          .invokeMethod<List<dynamic>>('takePendingIncomingCallActions');
+      for (final item in pending ?? const <dynamic>[]) {
+        if (!context.mounted || item is! Map) continue;
+        final args = Map<String, dynamic>.from(item);
+        final actionId = args['actionId']?.toString() ?? '';
+        final payload = args['payload']?.toString() ?? '';
+        if (actionId.isNotEmpty && payload.isNotEmpty) {
+          unawaited(_handleIncomingCallAction(actionId, payload, context));
+        }
+      }
+    } on PlatformException catch (error) {
+      debugPrint('[NovynCalls] Could not receive incoming notification actions: $error');
+    } on MissingPluginException {
+      // The native CallStyle bridge is Android-only.
+    }
     if (_localNotificationsReady) return;
     const channel = AndroidNotificationChannel(
       _messageChannelId,
@@ -2568,9 +2596,6 @@ class NotificationService {
     final displayName = data['fromDisplayName']?.toString().trim().isNotEmpty == true
         ? data['fromDisplayName'].toString().trim()
         : caller;
-    final isVideo = data['isVideo'] == true ||
-        data['isVideo']?.toString() == '1' ||
-        data['isVideo']?.toString().toLowerCase() == 'true';
     final expiry = int.tryParse(data['callExpiresAt']?.toString() ?? '');
     final expiresAt = expiry == null
         ? null
@@ -2580,12 +2605,13 @@ class NotificationService {
       context,
       persistent: true,
       builder: (dismiss) => InAppNotificationBanner(
-        title: isVideo ? 'Incoming video call' : 'Incoming voice call',
-        body: '$displayName is calling you',
-        leading: _notificationIcon(
-          context,
-          isVideo ? Icons.videocam_rounded : Icons.call_rounded,
-          tone: Theme.of(context).colorScheme.primary,
+        title: displayName,
+        body: '',
+        leading: UserAvatar(
+          name: displayName,
+          photoUrl: data['fromAvatarUrl']?.toString() ??
+              data['avatarUrl']?.toString() ?? '',
+          radius: 24,
         ),
         actions: [
           InAppNotificationAction(
@@ -3178,6 +3204,7 @@ class NotificationService {
       if (parts.length < 4 || parts[0].isEmpty || parts[1].isEmpty) return;
       final callId = parts[0];
       final groupCallId = parts[1];
+      await clearIncomingCallNotification(callId);
       if (actionId == 'incoming_call_decline') {
         await context.read<SocketService>().declineGroupCall(groupCallId);
         return;
@@ -3188,7 +3215,7 @@ class NotificationService {
         'invitedBy': parts[2],
         'isVideo': parts[3] == '1',
         if (parts.length > 4) 'expiresAt': parts[4],
-      }, context, autoAccept: true);
+      }, context, autoAccept: actionId == 'incoming_call_answer');
       return;
     }
     if (!payload.startsWith('call:')) return;
@@ -3230,7 +3257,7 @@ class NotificationService {
       isVideo,
       context,
       expiresAt: expiresAt,
-      autoAccept: true,
+      autoAccept: actionId == 'incoming_call_answer',
     );
   }
 
