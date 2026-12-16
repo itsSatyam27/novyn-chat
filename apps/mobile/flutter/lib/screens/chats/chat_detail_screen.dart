@@ -322,7 +322,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   final FocusNode _messageFocusNode = FocusNode();
   final ScrollController _scroll = ScrollController();
   final GlobalKey _headerMenuButtonKey = GlobalKey();
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  // Created on first use: constructing native audio plugins in the field
+  // initializers ran on the UI thread while the route was still sliding in.
+  AudioPlayer? _audioPlayerInstance;
+  AudioPlayer get _audioPlayer => _audioPlayerInstance ??= AudioPlayer();
   bool _loading = true;
   bool _sending = false;
   bool _loadingOlder = false;
@@ -348,7 +351,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   Future<void> Function()? _retryAttachment;
   String? _pendingUploadFilePath;
   final ImagePicker _imagePicker = ImagePicker();
-  final AudioRecorder _voiceRecorder = AudioRecorder();
+  AudioRecorder? _voiceRecorderInstance;
+  AudioRecorder get _voiceRecorder =>
+      _voiceRecorderInstance ??= AudioRecorder();
   Timer? _voiceTimer;
   bool _isRecordingVoice = false;
   bool _showJumpToLatest = false;
@@ -465,7 +470,36 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         }
       }
     }
+    if (!mounted) return;
+    await _waitForRouteTransition();
     if (mounted) await _init();
+  }
+
+  /// Heavy work (Hive cache read, socket openChat, first list build) starts
+  /// only after the push animation ends, so the slide never competes with it.
+  Future<void> _waitForRouteTransition() async {
+    // ModalRoute.of is not allowed synchronously inside initState.
+    await Future<void>.delayed(Duration.zero);
+    if (!mounted) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || animation.status == AnimationStatus.completed) {
+      return;
+    }
+    final done = Completer<void>();
+    void listener(AnimationStatus status) {
+      if (status == AnimationStatus.completed ||
+          status == AnimationStatus.dismissed) {
+        if (!done.isCompleted) done.complete();
+      }
+    }
+
+    animation.addStatusListener(listener);
+    try {
+      await done.future
+          .timeout(const Duration(milliseconds: 450), onTimeout: () {});
+    } finally {
+      animation.removeStatusListener(listener);
+    }
   }
 
   bool _isOfflinePresenceState() =>
@@ -897,7 +931,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _keyboardMetricsTimer?.cancel();
     if (_isRecordingVoice) unawaited(_voiceRecorder.stop());
     _socketService.stopVoiceActivity();
-    unawaited(_voiceRecorder.dispose());
+    unawaited(_voiceRecorderInstance?.dispose());
     _socketService.removeListener(_syncTypingAnimation);
     _socketService.contacts.removeListener(_handlePeerPresenceChanged);
     _socketService.closeChat(notify: false);
@@ -906,7 +940,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _ctrl.dispose();
     _messageFocusNode.dispose();
     _scroll.dispose();
-    _audioPlayer.dispose();
+    _audioPlayerInstance?.dispose();
     _uploadProgressListenable.dispose();
     super.dispose();
   }
@@ -5713,7 +5747,7 @@ class _MessageBubble extends StatelessWidget {
     final time = _formatTime(
         message.createdAt, context.read<SettingsService>().timeFormat);
     final reactions = Map<String, String>.from(message.reactions ?? {});
-    final labelScale = context.watch<SettingsService>().chatLabelSize;
+    final labelScale = context.select<SettingsService, double>((s) => s.chatLabelSize);
     // The message object is stable across ordinary chat rebuilds, so this
     // GlobalObjectKey remains stable without keeping a separate key per row.
     final bubbleKey = GlobalObjectKey<State<StatefulWidget>>(message);
@@ -5780,7 +5814,7 @@ class _MessageBubble extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 8),
                     constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.78,
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.78,
                     ),
                     decoration: BoxDecoration(
                       // Dino uses its own fixed palette; Default follows the
@@ -5976,7 +6010,7 @@ class _MessageBubble extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               fontSize: 15 *
-                                  context.watch<SettingsService>().messageTextSize,
+                                  context.select<SettingsService, double>((s) => s.messageTextSize),
                               height: 1.35,
                               color: useDinoTheme
                                   ? _dinoChatInk
@@ -5985,7 +6019,7 @@ class _MessageBubble extends StatelessWidget {
                                       : Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
-                        if (context.watch<SettingsService>().chatLinkPreviews &&
+                        if (context.select<SettingsService, bool>((s) => s.chatLinkPreviews) &&
                             _extractFirstUrl(message.text as String) != null)
                           _buildLinkPreview(context,
                               _extractFirstUrl(message.text as String)!),
@@ -6039,7 +6073,7 @@ class _MessageBubble extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               fontSize: 10 *
-                                  context.watch<SettingsService>().chatLabelSize,
+                                  context.select<SettingsService, double>((s) => s.chatLabelSize),
                               fontStyle: FontStyle.italic,
                               color: Color(0xFF94A3B8),
                             ),
@@ -6050,7 +6084,7 @@ class _MessageBubble extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
                           fontSize:
-                              10 * context.watch<SettingsService>().chatLabelSize,
+                              10 * context.select<SettingsService, double>((s) => s.chatLabelSize),
                           color: Color(0xFF94A3B8),
                         ),
                       ),
@@ -6420,7 +6454,7 @@ class _MessageBubble extends StatelessWidget {
                   style: TextStyle(
                       fontFamily: 'PlusJakartaSans',
                       fontSize:
-                          10 * context.watch<SettingsService>().chatLabelSize,
+                          10 * context.select<SettingsService, double>((s) => s.chatLabelSize),
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1)),
               const Spacer(),
@@ -6428,7 +6462,7 @@ class _MessageBubble extends StatelessWidget {
                   style: TextStyle(
                       fontFamily: 'PlusJakartaSans',
                       fontSize:
-                          10 * context.watch<SettingsService>().chatLabelSize,
+                          10 * context.select<SettingsService, double>((s) => s.chatLabelSize),
                       color: scheme.onSurfaceVariant)),
             ],
           ),
@@ -7623,7 +7657,7 @@ class _GifPickerSheetState extends State<_GifPickerSheet> {
           Text('Powered by GIPHY',
               style: TextStyle(
                   fontFamily: 'PlusJakartaSans',
-                  fontSize: 10 * context.watch<SettingsService>().chatLabelSize,
+                  fontSize: 10 * context.select<SettingsService, double>((s) => s.chatLabelSize),
                   color: scheme.onSurfaceVariant)),
         ],
       ),

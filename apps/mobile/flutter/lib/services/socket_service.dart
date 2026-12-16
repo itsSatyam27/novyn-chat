@@ -3267,8 +3267,12 @@ class SocketService extends ChangeNotifier {
 
     // Ask the server whether this chat partner has enabled Stealth Mode.
     // Their preference protects their messages from being exported by us.
-    _activeChatCaptureProtected = false;
-    unawaited(SecurityService.setSafeMode(false));
+    // Toggling FLAG_SECURE re-configures the Android window; only do it when
+    // protection was actually on, not on every chat open/close.
+    if (_activeChatCaptureProtected) {
+      _activeChatCaptureProtected = false;
+      unawaited(SecurityService.setSafeMode(false));
+    }
     final connection = _socket;
     connection?.emit('set_active_chat',
         {'to': peerUsername, 'kind': isGroup ? 'group' : 'friend'});
@@ -3356,8 +3360,12 @@ class SocketService extends ChangeNotifier {
     _lastHistoryNextBefore = null;
     _currentChatWith = null;
     _currentChatIsGroup = false;
-    _activeChatCaptureProtected = false;
-    unawaited(SecurityService.setSafeMode(false));
+    // Toggling FLAG_SECURE re-configures the Android window; only do it when
+    // protection was actually on, not on every chat open/close.
+    if (_activeChatCaptureProtected) {
+      _activeChatCaptureProtected = false;
+      unawaited(SecurityService.setSafeMode(false));
+    }
     _messages = [];
     _peerIsTyping = false;
     _peerIsRecordingVoice = false;
