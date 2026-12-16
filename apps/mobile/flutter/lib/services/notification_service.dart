@@ -178,7 +178,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     if (callStatus == 'ended') {
       if (callId.isNotEmpty) {
         await plugin.cancel(_callNotificationId(callId));
-        await NovynCallNotifications.cancelIncomingCall(_callNotificationId(callId));
+        if (Platform.isAndroid) {
+          await NovynCallNotifications.cancelIncomingCall(_callNotificationId(callId));
+        }
       }
       return;
     }
@@ -223,7 +225,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     final incomingTimeoutMs = callExpiresAt == null
         ? 45000
         : callExpiresAt.difference(DateTime.now()).inMilliseconds.clamp(1, 45000).toInt();
-    if (isIncoming) {
+    if (isIncoming && Platform.isAndroid) {
       await NotificationService.showIncomingCallSystemNotification(
         data: data,
         caller: caller,
@@ -237,8 +239,12 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       );
       return;
     }
-    final title = data['title']?.toString() ?? 'Missed call';
-    final body = data['body']?.toString() ?? 'You missed a call from ' + caller;
+    final title = data['title']?.toString() ??
+        (isIncoming
+            ? (isVideo ? 'Incoming video call' : 'Incoming voice call')
+            : 'Missed call');
+    final body = data['body']?.toString() ??
+        (isIncoming ? caller + ' is calling you' : 'You missed a call from ' + caller);
     await plugin.show(
         _callNotificationId(callId),
         title,
@@ -1445,7 +1451,9 @@ class NotificationService {
     final id = _callNotificationId(callId);
     try {
       await _localNotifications.cancel(id);
-      await NovynCallNotifications.cancelIncomingCall(id);
+      if (Platform.isAndroid) {
+        await NovynCallNotifications.cancelIncomingCall(id);
+      }
     } catch (error) {
       debugPrint('[NovynCalls] Could not clear incoming notification: $error');
     }
@@ -2430,6 +2438,9 @@ class NotificationService {
       if (callStatus == 'ended') {
         if (callId.isNotEmpty) {
           unawaited(_localNotifications.cancel(_callNotificationId(callId)));
+          if (Platform.isAndroid) {
+            unawaited(NovynCallNotifications.cancelIncomingCall(_callNotificationId(callId)));
+          }
         }
         return;
       }
@@ -2530,7 +2541,7 @@ class NotificationService {
               .inMilliseconds
               .clamp(1, 45000)
               .toInt();
-      if (isIncoming) {
+      if (isIncoming && Platform.isAndroid) {
         unawaited(showIncomingCallSystemNotification(
           data: message.data,
           caller: caller,
@@ -2546,8 +2557,14 @@ class NotificationService {
       }
       unawaited(_localNotifications.show(
         _callNotificationId(callId),
-        message.data['title']?.toString() ?? 'Missed call',
-        message.data['body']?.toString() ?? 'You missed a call from ' + caller,
+        message.data['title']?.toString() ??
+            (isIncoming
+                ? (isVideo ? 'Incoming video call' : 'Incoming voice call')
+                : 'Missed call'),
+        message.data['body']?.toString() ??
+            (isIncoming
+                ? caller + ' is calling you'
+                : 'You missed a call from ' + caller),
         NotificationDetails(
           android: AndroidNotificationDetails(
             channelId,
