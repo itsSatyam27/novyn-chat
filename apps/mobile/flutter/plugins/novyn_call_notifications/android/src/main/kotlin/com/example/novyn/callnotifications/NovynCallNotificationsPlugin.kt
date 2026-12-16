@@ -80,9 +80,8 @@ class NovynCallNotificationsPlugin : FlutterPlugin, MethodChannel.MethodCallHand
         createNotificationChannel(channelId, channelName, playSound, vibrate)
 
         val avatarBytes = args["avatarBytes"] as? ByteArray
-        val avatar = avatarBytes?.let {
-            BitmapFactory.decodeByteArray(it, 0, it.size)
-        } ?: createInitialsAvatar(callerName)
+        val avatar = avatarBytes?.let(::decodeAvatar)
+            ?: createInitialsAvatar(callerName)
         val caller = Person.Builder()
             .setName(callerName)
             .setImportant(true)
@@ -196,6 +195,26 @@ class NovynCallNotificationsPlugin : FlutterPlugin, MethodChannel.MethodCallHand
         )
     }
 
+    private fun decodeAvatar(bytes: ByteArray): Bitmap? {
+        if (bytes.isEmpty()) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        var sampleSize = 1
+        while (
+            bounds.outWidth / sampleSize > MAX_AVATAR_DIMENSION ||
+            bounds.outHeight / sampleSize > MAX_AVATAR_DIMENSION
+        ) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    }
+
     private fun createInitialsAvatar(name: String): Bitmap {
         val size = 144
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -241,6 +260,7 @@ class NovynCallNotificationsPlugin : FlutterPlugin, MethodChannel.MethodCallHand
             "com.example.novyn.action.INCOMING_CALL_NOTIFICATION"
         private const val EXTRA_ACTION_ID = "incomingCallAction"
         private const val EXTRA_PAYLOAD = "incomingCallPayload"
+        private const val MAX_AVATAR_DIMENSION = 256
         private const val ANSWER_GREEN = 0xFF16A34A.toInt()
         private const val DECLINE_RED = 0xFFEF4444.toInt()
         private val dismissedCallIds = ConcurrentHashMap.newKeySet<Int>()
