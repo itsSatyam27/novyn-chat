@@ -95,7 +95,8 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.15.0")
+    // 1.17.0 includes the Android 16 promoted ongoing notification APIs.
+    implementation("androidx.core:core-ktx:1.17.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
