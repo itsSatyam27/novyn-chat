@@ -322,7 +322,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   final FocusNode _messageFocusNode = FocusNode();
   final ScrollController _scroll = ScrollController();
   final GlobalKey _headerMenuButtonKey = GlobalKey();
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  AudioPlayer? _audioPlayer;
+  AudioPlayer get _audioPlayerInstance =>
+      _audioPlayer ??= AudioPlayer();
   bool _loading = true;
   bool _sending = false;
   bool _loadingOlder = false;
@@ -348,7 +350,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   Future<void> Function()? _retryAttachment;
   String? _pendingUploadFilePath;
   final ImagePicker _imagePicker = ImagePicker();
-  final AudioRecorder _voiceRecorder = AudioRecorder();
+  AudioRecorder? _voiceRecorder;
+  AudioRecorder get _voiceRecorderInstance =>
+      _voiceRecorder ??= AudioRecorder();
   Timer? _voiceTimer;
   bool _isRecordingVoice = false;
   bool _showJumpToLatest = false;
@@ -895,9 +899,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _presenceTransitionTimer?.cancel();
     _lastSeenRefreshTimer?.cancel();
     _keyboardMetricsTimer?.cancel();
-    if (_isRecordingVoice) unawaited(_voiceRecorder.stop());
+    final voiceRecorder = _voiceRecorder;
+    if (voiceRecorder != null) {
+      unawaited(() async {
+        if (_isRecordingVoice) {
+          try {
+            await voiceRecorder.stop();
+          } catch (_) {
+            // The recorder may already have stopped during route teardown.
+          }
+        }
+        await voiceRecorder.dispose();
+      }());
+    }
     _socketService.stopVoiceActivity();
-    unawaited(_voiceRecorder.dispose());
     _socketService.removeListener(_syncTypingAnimation);
     _socketService.contacts.removeListener(_handlePeerPresenceChanged);
     _socketService.closeChat(notify: false);
@@ -906,7 +921,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _ctrl.dispose();
     _messageFocusNode.dispose();
     _scroll.dispose();
-    _audioPlayer.dispose();
+    _audioPlayer?.dispose();
     _uploadProgressListenable.dispose();
     super.dispose();
   }
@@ -926,14 +941,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     // Audio plugin setup must never hold the composer or the next send.
     unawaited(() async {
       try {
-        await _audioPlayer.setAudioContext(AudioContext(
+        final player = _audioPlayerInstance;
+        await player.setAudioContext(AudioContext(
           android: AudioContextAndroid(
             audioFocus: AndroidAudioFocus.none,
             usageType: AndroidUsageType.notification,
             contentType: AndroidContentType.sonification,
           ),
         ));
-        await _audioPlayer.play(AssetSource('audio/message_sent.mp3'));
+        await player.play(AssetSource('audio/message_sent.mp3'));
       } catch (error) {
         debugPrint('[NovynChat] Sent sound playback failed: $error');
       }
@@ -1071,9 +1087,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
             _isDinoChatTheme(snapshot.chatWallpaper))
           Positioned.fill(
             child: IgnorePointer(
-              child: SvgPicture.asset(
-                'assets/images/chat_theme_dino.svg',
-                fit: BoxFit.cover,
+              child: RepaintBoundary(
+                child: SvgPicture.asset(
+                  'assets/images/chat_theme_dino.svg',
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ),
@@ -4108,7 +4126,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       return;
     }
     try {
-      final allowed = await _voiceRecorder.hasPermission();
+      final allowed = await _voiceRecorderInstance.hasPermission();
       if (!allowed) {
         if (mounted) {
           NovynAlert.show(context,
@@ -4123,7 +4141,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       final directory = await getTemporaryDirectory();
       final path =
           '${directory.path}/novyn_voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
-      await _voiceRecorder.start(
+      await _voiceRecorderInstance.start(
         const RecordConfig(
           encoder: AudioEncoder.aacLc,
           bitRate: 128000,
@@ -4132,7 +4150,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         path: path,
       );
       if (!mounted) {
-        await _voiceRecorder.stop();
+        await _voiceRecorderInstance.stop();
         return;
       }
       HapticService.vibrate(NovynHapticType.medium,
@@ -4180,7 +4198,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _socketService.stopVoiceActivity();
     _syncTypingAnimation();
     try {
-      final recordedPath = await _voiceRecorder.stop();
+      final recordedPath = await _voiceRecorderInstance.stop();
       final filePath = recordedPath ?? path;
       if (filePath == null) throw StateError('Voice recording was not saved.');
       final file = File(filePath);
@@ -4284,7 +4302,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _socketService.stopVoiceActivity();
     final path = _voiceRecordingPath;
     try {
-      await _voiceRecorder.stop();
+      await _voiceRecorderInstance.stop();
     } catch (_) {
       // Recorder may already have stopped during a lifecycle transition.
     }
@@ -5844,7 +5862,15 @@ class _MessageBubble extends StatelessWidget {
     final time = _formatTime(
         message.createdAt, context.read<SettingsService>().timeFormat);
     final reactions = Map<String, String>.from(message.reactions ?? {});
-    final labelScale = context.watch<SettingsService>().chatLabelSize;
+    final labelScale = context.select<SettingsService, double>(
+      (settings) => settings.chatLabelSize,
+    );
+    final messageTextScale = context.select<SettingsService, double>(
+      (settings) => settings.messageTextSize,
+    );
+    final linkPreviewsEnabled = context.select<SettingsService, bool>(
+      (settings) => settings.chatLinkPreviews,
+    );
     // The message object is stable across ordinary chat rebuilds, so this
     // GlobalObjectKey remains stable without keeping a separate key per row.
     final bubbleKey = GlobalObjectKey<State<StatefulWidget>>(message);
@@ -5911,7 +5937,7 @@ class _MessageBubble extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 8),
                     constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.78,
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.78,
                     ),
                     decoration: BoxDecoration(
                       // Dino uses its own fixed palette; Default follows the
@@ -6009,9 +6035,7 @@ class _MessageBubble extends StatelessWidget {
                                   style: TextStyle(
                                     fontFamily: 'PlusJakartaSans',
                                     fontSize: 11 *
-                                        context
-                                            .watch<SettingsService>()
-                                            .chatLabelSize,
+                                        labelScale,
                                     fontWeight: FontWeight.w700,
                                     color: useDinoTheme
                                         ? _dinoChatAccent
@@ -6026,9 +6050,7 @@ class _MessageBubble extends StatelessWidget {
                                   style: TextStyle(
                                     fontFamily: 'PlusJakartaSans',
                                     fontSize: 12 *
-                                        context
-                                            .watch<SettingsService>()
-                                            .chatLabelSize,
+                                        labelScale,
                                     color: useDinoTheme
                                         ? _dinoChatInk.withValues(alpha: .76)
                                         : isMe
@@ -6054,9 +6076,7 @@ class _MessageBubble extends StatelessWidget {
                                     style: TextStyle(
                                         fontFamily: 'PlusJakartaSans',
                                         fontSize: 10 *
-                                            context
-                                                .watch<SettingsService>()
-                                                .chatLabelSize,
+                                            labelScale,
                                         fontWeight: FontWeight.w700)),
                               ],
                             ),
@@ -6107,7 +6127,7 @@ class _MessageBubble extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               fontSize: 15 *
-                                  context.watch<SettingsService>().messageTextSize,
+                                  messageTextScale,
                               height: 1.35,
                               color: useDinoTheme
                                   ? _dinoChatInk
@@ -6116,7 +6136,7 @@ class _MessageBubble extends StatelessWidget {
                                       : Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
-                        if (context.watch<SettingsService>().chatLinkPreviews &&
+                        if (linkPreviewsEnabled &&
                             _extractFirstUrl(message.text as String) != null)
                           _buildLinkPreview(context,
                               _extractFirstUrl(message.text as String)!),
@@ -6128,9 +6148,7 @@ class _MessageBubble extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
                                 fontSize: 10 *
-                                    context
-                                        .watch<SettingsService>()
-                                        .chatLabelSize,
+                                    labelScale,
                                 fontStyle: FontStyle.italic,
                                 color: useDinoTheme
                                     ? _dinoChatMeta
@@ -6170,7 +6188,7 @@ class _MessageBubble extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               fontSize: 10 *
-                                  context.watch<SettingsService>().chatLabelSize,
+                                  labelScale,
                               fontStyle: FontStyle.italic,
                               color: Color(0xFF94A3B8),
                             ),
@@ -6181,7 +6199,7 @@ class _MessageBubble extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
                           fontSize:
-                              10 * context.watch<SettingsService>().chatLabelSize,
+                              10 * labelScale,
                           color: Color(0xFF94A3B8),
                         ),
                       ),
