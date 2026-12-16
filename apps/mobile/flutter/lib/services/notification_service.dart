@@ -2557,11 +2557,7 @@ class NotificationService {
       final isAppResumed =
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
               context.mounted;
-      if (isAppResumed && !isGroupCall) {
-        if (isIncoming) {
-          showIncomingCallBanner(message.data, context);
-          return;
-        }
+      if (isAppResumed && !isGroupCall && !isIncoming) {
         _presentInAppNotification(
           context,
           builder: (dismiss) => InAppNotificationBanner(
