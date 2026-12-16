@@ -58,6 +58,8 @@ dependencies:
   pointycastle: ^3.8.0
   flutter_secure_storage: ^10.3.4
   workmanager: ^0.10.10
+  novyn_call_notifications:
+    path: plugins/novyn_call_notifications
 
 dev_dependencies:
   flutter_test:
