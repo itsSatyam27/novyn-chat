@@ -52,6 +52,25 @@ Future<Map<String, dynamic>> _encryptAttachmentPayloadInBackground(
   };
 }
 
+/// Decrypts large attachment payloads away from Flutter's UI isolate.
+Future<Uint8List> _decryptAttachmentPayloadInBackground(
+  Map<String, dynamic> input,
+) async {
+  final ciphertext = input['ciphertext'] as Uint8List;
+  final keyBytes = input['key'] as Uint8List;
+  final nonce = input['nonce'] as Uint8List;
+  final box = SecretBox(
+    ciphertext.sublist(0, ciphertext.length - 16),
+    nonce: nonce,
+    mac: Mac(ciphertext.sublist(ciphertext.length - 16)),
+  );
+  final clear = await AesGcm.with256bits().decrypt(
+    box,
+    secretKey: SecretKey(keyBytes),
+  );
+  return Uint8List.fromList(clear);
+}
+
 /// Flutter E2EE compatible with the web client: P-256 ECDH + AES-GCM-256.
 /// The private identity is stored only in platform secure storage.
 class _EcdhIdentity {
@@ -684,15 +703,21 @@ class MessageEncryptionService {
     if (ciphertext.length < 16) throw const FormatException('Encrypted attachment is damaged.');
     final nonce = base64Decode(ivBase64);
     if (nonce.length != 12) throw const FormatException('Encrypted attachment has an invalid nonce.');
-    final bytes = ciphertext;
-    final box = SecretBox(
-      bytes.sublist(0, bytes.length - 16),
-      nonce: nonce,
-      mac: Mac(bytes.sublist(bytes.length - 16)),
-    );
     final key = await _sharedKey(username, peerPublicKeyJwk, requireExistingIdentity: true);
-    final clear = await _aes.decrypt(box, secretKey: key);
-    return Uint8List.fromList(clear);
+    final keyBytes = Uint8List.fromList(await key.extractBytes());
+
+    // Scrolling through an older conversation can decode many encrypted
+    // image attachments. Keep AES-GCM work off the UI isolate so image
+    // decryption cannot stall the message list's frame rendering.
+    return compute(
+      _decryptAttachmentPayloadInBackground,
+      {
+        'ciphertext': ciphertext,
+        'key': keyBytes,
+        'nonce': Uint8List.fromList(nonce),
+      },
+      debugLabel: 'novyn-attachment-decryption',
+    );
   }
 
   /// Encrypts using this Flutter device's ECDH identity and the peer's JWK.

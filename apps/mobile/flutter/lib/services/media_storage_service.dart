@@ -70,16 +70,31 @@ class MediaStorageService {
     );
   }
 
+  /// Encrypted attachments must be fetched and decrypted only when the
+  /// recipient opens them. Auto-downloading their ciphertext here both wastes
+  /// bandwidth and can export an unplayable encrypted video to the gallery.
+  @visibleForTesting
+  static bool shouldAutoDownloadIncomingAttachment(
+    Map<String, dynamic>? attachment,
+    String messageId,
+  ) {
+    if (attachment == null || messageId.isEmpty || attachment['encrypted'] == true) {
+      return false;
+    }
+    final url = attachment['url']?.toString() ?? '';
+    final kind = attachment['kind']?.toString().toLowerCase() ?? '';
+    return url.isNotEmpty && ['image', 'video', 'audio', 'file'].contains(kind);
+  }
+
   static Future<void> handleIncomingAttachment(
     Map<String, dynamic>? attachment,
     String messageId,
   ) async {
-    if (attachment == null || messageId.isEmpty) return;
+    if (!shouldAutoDownloadIncomingAttachment(attachment, messageId)) return;
     final generation = _logoutGeneration;
-    final url = attachment['url']?.toString() ?? '';
+    final url = attachment!['url']?.toString() ?? '';
     final name = attachment['name']?.toString() ?? 'Novyn media';
     final kind = attachment['kind']?.toString().toLowerCase() ?? '';
-    if (url.isEmpty || !['image', 'video', 'audio', 'file'].contains(kind)) return;
 
     final prefs = await SharedPreferences.getInstance();
     if (generation != _logoutGeneration) return;
@@ -233,6 +248,10 @@ class MediaStorageService {
       for (final item in queue) {
         final id = item['id']?.toString() ?? '';
         final kind = item['kind']?.toString() ?? '';
+        // Remove legacy queued ciphertext from older app versions too. It
+        // must never be exported as a playable gallery item; encrypted media
+        // is fetched and decrypted by the chat loader only when opened.
+        if (item['encrypted'] == true) continue;
         if (id.isEmpty || _inFlight.contains(id)) continue;
         if (policy == 'photos' && kind != 'image') {
           remaining.add(item);

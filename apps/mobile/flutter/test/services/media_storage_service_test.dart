@@ -9,6 +9,28 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test('encrypted incoming media is not auto-downloaded or exported', () {
+    expect(
+      MediaStorageService.shouldAutoDownloadIncomingAttachment({
+        'url': 'https://cdn.example.test/video/clip.mp4',
+        'kind': 'video',
+        'encrypted': true,
+      }, 'encrypted-video-message'),
+      isFalse,
+    );
+  });
+
+  test('unencrypted incoming media remains eligible for auto-download', () {
+    expect(
+      MediaStorageService.shouldAutoDownloadIncomingAttachment({
+        'url': 'https://cdn.example.test/video/clip.mp4',
+        'kind': 'video',
+        'encrypted': false,
+      }, 'plain-video-message'),
+      isTrue,
+    );
+  });
+
   test('download state is remembered per message and attachment URL', () async {
     const messageId = 'message-download-state-test';
     const originalUrl = 'https://cdn.example.test/files/report.pdf';
