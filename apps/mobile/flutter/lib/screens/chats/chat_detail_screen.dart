@@ -6917,8 +6917,8 @@ class _MessageBubble extends StatelessWidget {
                   headers: ApiService.imageHeaders,
                   // Cap decode dimensions so unusually high-density devices do
                   // not decode a larger bitmap than this compact preview needs.
-                  cacheWidth: (236 * mediaDpr).round().clamp(1, 640),
-                  cacheHeight: (188 * mediaDpr).round().clamp(1, 512),
+                  cacheWidth: (236 * mediaDpr).round().clamp(1, 640).toInt(),
+                  cacheHeight: (188 * mediaDpr).round().clamp(1, 512).toInt(),
                 )
               else
                 const DecoratedBox(
