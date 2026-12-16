@@ -2272,29 +2272,20 @@ class NotificationService {
       }
       if (!context.mounted) return;
       final lifecycleState = WidgetsBinding.instance.lifecycleState;
-      if (lifecycleState == AppLifecycleState.paused ||
-          lifecycleState == AppLifecycleState.hidden ||
-          lifecycleState == AppLifecycleState.detached) {
-        // Background alerts are rendered by FCM; showing from both transports
-        // creates duplicate notifications when the socket remains connected.
+      if (lifecycleState != AppLifecycleState.resumed) {
+        // Socket delivery owns only the visible in-app banner. FCM owns OS
+        // notifications as soon as the app is not actively resumed, including
+        // the inactive transition while Android is moving the app to background.
+        // Rendering from both transports during that transition creates twins.
         return;
       }
-      if (lifecycleState == AppLifecycleState.resumed) {
-        unawaited(showInAppMessage(
-          username,
-          body,
-          context,
-          isGroup: isGroup,
-          mentionOrReply: mentionOrReply,
-        ));
-      } else {
-        unawaited(_showForegroundMessageNotification(
-          username,
-          body,
-          isGroup: isGroup,
-          mentionOrReply: mentionOrReply,
-        ));
-      }
+      unawaited(showInAppMessage(
+        username,
+        body,
+        context,
+        isGroup: isGroup,
+        mentionOrReply: mentionOrReply,
+      ));
     };
     _socket!.onGroupCallInvitationCallback = (data) {
       if (!context.mounted) return;
@@ -2719,10 +2710,20 @@ class NotificationService {
     // Prefer the live socket callback; FCM is a fallback for disconnected
     // sockets or app lifecycle states where the socket callback was missed.
     if (type == 'message') {
-      // The authenticated socket handles live foreground message events.
-      // FCM remains the fallback for disconnected sockets. Its encrypted
-      // direct-message preview is decrypted locally; ciphertext is never shown.
-      if (_socket?.isConnected == true) return;
+      // While Novyn is resumed, an authenticated socket owns the in-app
+      // banner. If Android is in the inactive transition, its socket callback
+      // intentionally stays quiet and FCM becomes the single notification path.
+      // iOS keeps native foreground presentation when the socket is connected.
+      final lifecycleState = WidgetsBinding.instance.lifecycleState;
+      final socketOwnsVisibleBanner =
+          lifecycleState == AppLifecycleState.resumed &&
+          _socket?.isConnected == true &&
+          _socket?.isAuthenticated == true;
+      if (socketOwnsVisibleBanner) return;
+      if (!Platform.isAndroid && _socket?.isConnected == true) return;
+      // FCM is the fallback when the socket cannot present a visible banner or
+      // when Android is no longer in the resumed foreground state. Encrypted
+      // previews are decrypted locally; ciphertext is never shown.
       unawaited(_showPushMessageNotification(message.data));
     }
   }
