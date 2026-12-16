@@ -431,6 +431,13 @@ class SocketService extends ChangeNotifier {
   bool get isAuthenticated => _isAuthenticated;
   /// Whether the current chat partner has Stealth Mode enabled.
   bool get activeChatCaptureProtected => _activeChatCaptureProtected;
+
+  bool _setActiveChatCaptureProtected(bool protected) {
+    if (_activeChatCaptureProtected == protected) return false;
+    _activeChatCaptureProtected = protected;
+    unawaited(SecurityService.setSafeMode(protected));
+    return true;
+  }
   String? get myUsername => _myUsername;
   bool get hasLoadedConversations => _hasLoadedConversations;
   bool get peerIsTyping => _peerIsTyping;
@@ -1295,9 +1302,7 @@ class SocketService extends ChangeNotifier {
       final username = data['username']?.toString() ?? '';
       if (username.toLowerCase() != _currentChatWith!.toLowerCase()) return;
       final protected = data['protected'] == true;
-      _activeChatCaptureProtected = protected;
-      notifyListeners();
-      unawaited(SecurityService.setSafeMode(protected));
+      if (_setActiveChatCaptureProtected(protected)) notifyListeners();
     });
     _socket!.on('block_updated', (data) {
       if (data is! Map) return;
@@ -3261,14 +3266,13 @@ class SocketService extends ChangeNotifier {
         _voiceUsersInChats[peerUsername.toLowerCase()]?.isNotEmpty == true;
     _restorePendingMessagesForOpenChat();
     unawaited(_restorePersistedMessageStatuses(peerUsername));
+    _setActiveChatCaptureProtected(false);
     notifyListeners();
 
     unawaited(decryptCurrentMessages());
 
     // Ask the server whether this chat partner has enabled Stealth Mode.
     // Their preference protects their messages from being exported by us.
-    _activeChatCaptureProtected = false;
-    unawaited(SecurityService.setSafeMode(false));
     final connection = _socket;
     connection?.emit('set_active_chat',
         {'to': peerUsername, 'kind': isGroup ? 'group' : 'friend'});
@@ -3281,9 +3285,7 @@ class SocketService extends ChangeNotifier {
         final protected = result is Map &&
             result['ok'] == true &&
             result['protected'] == true;
-        _activeChatCaptureProtected = protected;
-        notifyListeners();
-        unawaited(SecurityService.setSafeMode(protected));
+        if (_setActiveChatCaptureProtected(protected)) notifyListeners();
       });
     }
     connection?.emit('get_history', {
@@ -3356,8 +3358,7 @@ class SocketService extends ChangeNotifier {
     _lastHistoryNextBefore = null;
     _currentChatWith = null;
     _currentChatIsGroup = false;
-    _activeChatCaptureProtected = false;
-    unawaited(SecurityService.setSafeMode(false));
+    _setActiveChatCaptureProtected(false);
     _messages = [];
     _peerIsTyping = false;
     _peerIsRecordingVoice = false;
