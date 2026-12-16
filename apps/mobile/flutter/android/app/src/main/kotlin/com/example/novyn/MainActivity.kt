@@ -828,6 +828,14 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+        // Do not replay a notification action if Android later recreates this
+        // Activity with its last delivered Intent.
+        if (source?.action == ACTION_OPEN_CALL_DETAILS ||
+            source?.action == ACTION_CALL_NOTIFICATION_ACTION) {
+            source.action = null
+            source.removeExtra(EXTRA_OPEN_CALL_DETAILS)
+            source.removeExtra(EXTRA_CALL_NOTIFICATION_ACTION)
+        }
     }
 
     private fun getCallAudioRoutes(audioManager: AudioManager): List<Map<String, Any>> {
