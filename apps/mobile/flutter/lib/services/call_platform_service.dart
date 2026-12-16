@@ -17,7 +17,6 @@ class CallPlatformService {
   static VoidCallback? _callNotificationTapListener;
   static ValueChanged<String>? _callNotificationActionListener;
   static bool _handlerInstalled = false;
-  static bool _notificationEventsActivated = false;
   static bool _foregroundServiceStarted = false;
   static bool _callActive = false;
 
@@ -60,9 +59,7 @@ class CallPlatformService {
     _callNotificationTapListener = onTap;
     _callNotificationActionListener = onAction;
     _ensureMethodHandler();
-    if (!_notificationEventsActivated &&
-        (onTap != null || onAction != null)) {
-      _notificationEventsActivated = true;
+    if (onTap != null || onAction != null) {
       unawaited(_activateCallNotificationEvents());
     }
   }
