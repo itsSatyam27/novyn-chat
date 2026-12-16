@@ -248,6 +248,10 @@ class MediaStorageService {
       for (final item in queue) {
         final id = item['id']?.toString() ?? '';
         final kind = item['kind']?.toString() ?? '';
+        // Remove legacy queued ciphertext from older app versions too. It
+        // must never be exported as a playable gallery item; encrypted media
+        // is fetched and decrypted by the chat loader only when opened.
+        if (item['encrypted'] == true) continue;
         if (id.isEmpty || _inFlight.contains(id)) continue;
         if (policy == 'photos' && kind != 'image') {
           remaining.add(item);
