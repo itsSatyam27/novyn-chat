@@ -63,6 +63,16 @@ function makeDeps({ aliceCalls = true, bobCalls = true } = {}) {
       },
     },
     usersAreBlocked: () => false,
+    getProfilePhotoUrl: (ownerKey, viewerKey) => {
+      const owner = users.get(ownerKey);
+      if (!owner || !owner.avatarId) return '';
+      const privacy = owner.profilePhotoPrivacy || 'everyone';
+      const allowed = privacy === 'everyone' ||
+        (privacy === 'friends' && owner.friends?.has(viewerKey));
+      return allowed
+        ? `https://novyn.example/uploads/${owner.avatarId}?token=signed&inline=1`
+        : '';
+    },
     sendPushToUser: (userKey, payload) => {
       pushes.push({ userKey, payload });
       return Promise.resolve();
@@ -112,7 +122,7 @@ test('incoming call payload uses the caller name and only exposes permitted avat
   const caller = makeSocket('alice');
   const profile = deps.users.get('alice');
   profile.displayName = 'Alice Pandey';
-  profile.avatarId = 'https://novyn.example/uploads/alice.png?token=signed';
+  profile.avatarId = 'alice.png';
   profile.profilePhotoPrivacy = 'friends';
   registerCallHandlers(caller, deps);
 
@@ -121,8 +131,10 @@ test('incoming call payload uses the caller name and only exposes permitted avat
   const incomingEvent = deps.delivered.find((event) =>
     event.name === 'call_incoming' && event.socketId === 'bob-socket',
   );
+  const expectedAvatarUrl =
+    'https://novyn.example/uploads/alice.png?token=signed&inline=1';
   assert.equal(incomingEvent?.payload.fromDisplayName, 'Alice Pandey');
-  assert.equal(incomingEvent?.payload.fromAvatarUrl, profile.avatarId);
+  assert.equal(incomingEvent?.payload.fromAvatarUrl, expectedAvatarUrl);
 
   const push = deps.pushes.find((entry) =>
     entry.userKey === 'bob' && entry.payload.callStatus === 'incoming',
@@ -130,7 +142,7 @@ test('incoming call payload uses the caller name and only exposes permitted avat
   assert.equal(push?.payload.title, 'Alice Pandey');
   assert.equal(push?.payload.body, '');
   assert.equal(push?.payload.displayName, 'Alice Pandey');
-  assert.equal(push?.payload.avatarUrl, profile.avatarId);
+  assert.equal(push?.payload.avatarUrl, expectedAvatarUrl);
 
   const privateDeps = makeDeps();
   const privateCaller = makeSocket('alice');
