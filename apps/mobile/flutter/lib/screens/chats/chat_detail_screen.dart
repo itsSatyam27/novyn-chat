@@ -4500,6 +4500,38 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         .toList()
         .reversed
         .toList();
+
+    bool isMediaMessage(Message message) {
+      final attachment = message.attachment as Map;
+      final mime = attachment['mime']?.toString().toLowerCase() ?? '';
+      return attachment['kind'] == 'image' ||
+          attachment['kind'] == 'video' ||
+          mime.startsWith('image/') ||
+          mime.startsWith('video/');
+    }
+
+    bool isDocumentMessage(Message message) {
+      final attachment = message.attachment as Map;
+      final mime = attachment['mime']?.toString().toLowerCase() ?? '';
+      return attachment['kind'] == 'file' &&
+          !mime.startsWith('audio/') &&
+          !mime.startsWith('image/') &&
+          !mime.startsWith('video/');
+    }
+
+    bool isVoiceMessage(Message message) {
+      final attachment = message.attachment as Map;
+      final mime = attachment['mime']?.toString().toLowerCase() ?? '';
+      return attachment['kind'] == 'audio' || mime.startsWith('audio/');
+    }
+
+    // Filter the conversation once. Re-scanning a long history every time a
+    // tab, search query, or thumbnail changes was adding avoidable UI work.
+    final mediaItems = messages.where(isMediaMessage).toList(growable: false);
+    final documentItems =
+        messages.where(isDocumentMessage).toList(growable: false);
+    final voiceItems = messages.where(isVoiceMessage).toList(growable: false);
+
     var activeTab = 0;
     var searchQuery = '';
     await showModalBottomSheet<void>(
@@ -4507,30 +4539,23 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(builder: (context, refresh) {
-        final media = messages.where((message) {
-          final attachment = message.attachment as Map;
-          final mime = attachment['mime']?.toString().toLowerCase() ?? '';
-          return attachment['kind'] == 'image' ||
-              attachment['kind'] == 'video' ||
-              mime.startsWith('image/') ||
-              mime.startsWith('video/');
-        }).toList();
-        final docs = messages.where((message) {
-          final attachment = message.attachment as Map;
-          final mime = attachment['mime']?.toString().toLowerCase() ?? '';
-          return attachment['kind'] == 'file' &&
-              !mime.startsWith('audio/') &&
-              !mime.startsWith('image/') &&
-              !mime.startsWith('video/') &&
-              (attachment['name']?.toString() ?? '')
-                  .toLowerCase()
-                  .contains(searchQuery);
-        }).toList();
-        final voice = messages.where((message) {
-          final attachment = message.attachment as Map;
-          final mime = attachment['mime']?.toString().toLowerCase() ?? '';
-          return attachment['kind'] == 'audio' || mime.startsWith('audio/');
-        }).toList();
+        final media = mediaItems;
+        final docs = documentItems
+            .where((message) => (message.attachment as Map)['name']
+                ?.toString()
+                .toLowerCase()
+                .contains(searchQuery) ?? false)
+            .toList(growable: false);
+        final voice = voiceItems;
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final gridCacheWidth = math.max(
+          1,
+          ((MediaQuery.sizeOf(context).width - 32 - 16) / 3 * dpr).round(),
+        ).toInt();
+        final fullscreenCacheWidth = math.min(
+          4096,
+          (MediaQuery.sizeOf(context).width * dpr * 2).round(),
+        ).toInt();
         final activeItems = activeTab == 0
             ? media
             : activeTab == 1
@@ -4591,6 +4616,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                   ? const Center(child: Text('Nothing shared here yet'))
                   : activeTab == 0
                       ? GridView.builder(
+                          key: const PageStorageKey<String>(
+                              'novyn-shared-media-grid'),
                           itemCount: activeItems.length,
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
@@ -4615,9 +4642,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                       if (!context.mounted) return;
                                       showDialog<void>(
                                         context: context,
-                                        builder: (_) => Dialog(
-                                          backgroundColor: Colors.transparent,
-                                          child: InteractiveViewer(child: Image.memory(bytes)),
+                                        barrierColor: Colors.black,
+                                        builder: (viewerContext) => Dialog.fullscreen(
+                                          backgroundColor: Colors.black,
+                                          child: InteractiveViewer(
+                                            minScale: .75,
+                                            maxScale: 4,
+                                            child: Image.memory(
+                                              bytes,
+                                              cacheWidth: fullscreenCacheWidth,
+                                              fit: BoxFit.contain,
+                                              gaplessPlayback: true,
+                                              filterQuality: FilterQuality.medium,
+                                            ),
+                                          ),
                                         ),
                                       );
                                     } catch (error) {
@@ -4631,10 +4669,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                 if (mime.startsWith('image/')) {
                                   showDialog<void>(
                                     context: context,
-                                    builder: (_) => Dialog(
-                                      backgroundColor: Colors.transparent,
+                                    barrierColor: Colors.black,
+                                    builder: (viewerContext) => Dialog.fullscreen(
+                                      backgroundColor: Colors.black,
                                       child: InteractiveViewer(
-                                        child: Image.network(url, headers: ApiService.imageHeaders),
+                                        minScale: .75,
+                                        maxScale: 4,
+                                        child: Image.network(
+                                          url,
+                                          headers: ApiService.imageHeaders,
+                                          cacheWidth: fullscreenCacheWidth,
+                                          fit: BoxFit.contain,
+                                          gaplessPlayback: true,
+                                          filterQuality: FilterQuality.medium,
+                                        ),
                                       ),
                                     ),
                                   );
@@ -4642,22 +4690,56 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                   launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
                                 }
                               },
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: mime.startsWith('image/')
-                                    ? encrypted
-                                        ? FutureBuilder<Uint8List>(
-                                            future: imageFuture,
-                                            builder: (_, snapshot) => snapshot.hasData
-                                                ? Image.memory(snapshot.data!, fit: BoxFit.cover)
-                                                : const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                                          )
-                                        : Image.network(url, headers: ApiService.imageHeaders, fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined))
-                                    : Container(
-                                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                        child: const Center(child: Icon(Icons.play_circle_outline_rounded, size: 30)),
-                                      ),
+                              child: RepaintBoundary(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: mime.startsWith('image/')
+                                      ? encrypted
+                                          ? FutureBuilder<Uint8List>(
+                                              future: imageFuture,
+                                              builder: (_, snapshot) => snapshot.hasData
+                                                  ? Image.memory(
+                                                      snapshot.data!,
+                                                      cacheWidth: gridCacheWidth,
+                                                      fit: BoxFit.cover,
+                                                      gaplessPlayback: true,
+                                                      filterQuality: FilterQuality.low,
+                                                    )
+                                                  : ColoredBox(
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .surfaceContainerHighest,
+                                                      child: Center(
+                                                        child: snapshot.hasError
+                                                            ? const Icon(Icons.lock_outline_rounded)
+                                                            : const Icon(Icons.image_outlined),
+                                                      ),
+                                                    ),
+                                            )
+                                          : Image.network(
+                                              url,
+                                              headers: ApiService.imageHeaders,
+                                              cacheWidth: gridCacheWidth,
+                                              fit: BoxFit.cover,
+                                              gaplessPlayback: true,
+                                              filterQuality: FilterQuality.low,
+                                              frameBuilder: (_, child, frame, syncLoaded) =>
+                                                  syncLoaded || frame != null
+                                                      ? child
+                                                      : ColoredBox(
+                                                          color: Theme.of(context)
+                                                              .colorScheme
+                                                              .surfaceContainerHighest,
+                                                        ),
+                                              errorBuilder: (_, __, ___) => const Center(
+                                                child: Icon(Icons.broken_image_outlined),
+                                              ),
+                                            )
+                                      : Container(
+                                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                          child: const Center(child: Icon(Icons.play_circle_outline_rounded, size: 30)),
+                                        ),
+                                ),
                               ),
                             );
                           },
