@@ -1607,6 +1607,13 @@ class SocketService extends ChangeNotifier {
       }
       if (_myUsername != account) return;
 
+      // Resolve only this message's reply preview. The full timeline was
+      // already persisted above with saveMessage(); rescanning and rewriting
+      // every historical message for each new message caused avoidable I/O.
+      if (_currentChatWith?.toLowerCase() == chatPartner.toLowerCase()) {
+        msg = _resolveReplyPreviewForMessage(msg);
+      }
+
       // Reconcile the durable local outbox with the server echo. The same
       // clientTempId makes a late echo safe after an acknowledged retry.
       if (isOwn && clientTempId != null && clientTempId.isNotEmpty) {
@@ -1687,12 +1694,6 @@ class SocketService extends ChangeNotifier {
         }
         final vibrate = notificationsVibrate;
         if (vibrate != null) unawaited(vibrate(chatPartner));
-      }
-
-      // Resolve encrypted reply metadata against locally decrypted originals.
-      if (_currentChatWith?.toLowerCase() == chatPartner.toLowerCase()) {
-        _messages = _resolveReplyPreviews(_messages);
-        HybridDbService.saveMessages(_messages);
       }
 
       // Update conversations list preview
@@ -4612,6 +4613,25 @@ class SocketService extends ChangeNotifier {
       }
     }
     if (changed) notifyListeners();
+  }
+
+  Message _resolveReplyPreviewForMessage(Message message) {
+    final replyId = message.replyToId;
+    if (replyId == null || replyId.isEmpty) return message;
+    for (final original in _messages) {
+      if (original.id != replyId ||
+          original.text.isEmpty ||
+          original.text == '🔒 Encrypted message') {
+        continue;
+      }
+      return message.copyWith(
+        replyToText: original.text,
+        replyToSender: message.replyToSender?.isNotEmpty == true
+            ? message.replyToSender
+            : (original.isFromMe ? 'You' : original.senderId),
+      );
+    }
+    return message;
   }
 
   List<Message> _resolveReplyPreviews(List<Message> messages) {
