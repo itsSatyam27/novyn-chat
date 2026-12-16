@@ -10,7 +10,6 @@ import '../../services/audio_manager_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/call_overlay_service.dart';
 import '../../services/call_platform_service.dart';
-import '../../widgets/active_call_details_sheet.dart';
 import '../../services/friend_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/socket_service.dart';
@@ -95,7 +94,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   final ValueNotifier<int> _seconds = ValueNotifier<int>(0);
   Timer? _timer;
   DateTime? _callStartedAt;
-  bool _callDetailsSheetOpen = false;
 
   String get _meKey => _me.trim().toLowerCase();
   List<Map<String, dynamic>> get _participantList =>
@@ -149,7 +147,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     });
     NotificationService.setActiveCallActionHandler(_handleNotificationCallAction);
     CallPlatformService.setCallNotificationListeners(
-      onTap: _showCallDetailsPopup,
+      onTap: _expandCall,
       onAction: _handleNotificationCallAction,
     );
     CallPlatformService.setPipListener((inPip) {
@@ -794,36 +792,6 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
         unawaited(_leaveCall());
         break;
     }
-  }
-
-  void _showCallDetailsPopup() {
-    if (!mounted || _ended || _leaving || _callDetailsSheetOpen) return;
-    _callDetailsSheetOpen = true;
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        isScrollControlled: false,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        builder: (sheetContext) => ActiveCallDetailsSheet(
-          title: 'Group call',
-          subtitle: (widget.isVideo ? 'Video call' : 'Voice call') +
-              ' · ' + _participants.length.toString() + ' participants',
-          photoUrl: null,
-          seconds: _seconds,
-          muted: _muted,
-          speakerOn: _speakerOn,
-          onToggleMute: _toggleMute,
-          onToggleSpeaker: () => unawaited(_toggleSpeaker()),
-          onEnd: () {
-            Navigator.of(sheetContext).pop();
-            unawaited(_leaveCall());
-          },
-          onReturnToCall: _expandCall,
-        ),
-      ).whenComplete(() => _callDetailsSheetOpen = false),
-    );
   }
 
   void _publishActiveCallNotification() {
