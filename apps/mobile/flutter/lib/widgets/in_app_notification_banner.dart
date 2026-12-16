@@ -70,7 +70,6 @@ class InAppNotificationBanner extends StatelessWidget {
 //  • Settle  : tiny scale 0.94 -> 1 with easeOutBack (soft overshoot)
 //  • Swipe up: pill follows the finger, dismisses past 18px or a 350px/s flick
 //  • Cancel  : spring back (mass 1, stiffness 320, damping 26)
-//  • Ringing : two green rings pulse around the avatar (calls only)
 //  • Press   : action buttons scale to 0.88 for 120ms
 // The slide-in from above is provided by the overlay that hosts the banner.
 
@@ -122,11 +121,6 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
     duration: const Duration(milliseconds: 220),
   );
   late final AnimationController _drag = AnimationController.unbounded(vsync: this);
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
-
   late final Animation<double> _width = CurvedAnimation(
     parent: _enter,
     curve: const Interval(0, .75, curve: Curves.easeOutCubic),
@@ -147,12 +141,6 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
       widget.actions.any((a) => a.label.trim().toLowerCase() == 'answer');
 
   @override
-  void initState() {
-    super.initState();
-    if (_ringing) _pulse.repeat();
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
@@ -166,21 +154,10 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
   }
 
   @override
-  void didUpdateWidget(covariant _CapsuleBanner oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_ringing && !_pulse.isAnimating) {
-      _pulse.repeat();
-    } else if (!_ringing && _pulse.isAnimating) {
-      _pulse.stop();
-    }
-  }
-
-  @override
   void dispose() {
     _enter.dispose();
     _exit.dispose();
     _drag.dispose();
-    _pulse.dispose();
     super.dispose();
   }
 
@@ -466,45 +443,12 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
   }
 
   Widget _buildLeading() {
-    final base = SizedBox(
-      width: 42,
-      height: 42,
-      child: ClipOval(child: widget.leading),
-    );
-    if (!_ringing) return base;
+    // Keep incoming-call photos and initials clipped to the same circle.
+    // No online dot or ringing pulse is displayed around the caller avatar.
     return SizedBox(
       width: 42,
       height: 42,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          // Two rings half a cycle apart. Scale stays <= 1.3 so the rings are
-          // never clipped by the pill's 58px height.
-          for (final phase in const [0.0, .5])
-            AnimatedBuilder(
-              animation: _pulse,
-              builder: (_, __) {
-                final t = (_pulse.value + phase) % 1.0;
-                return Opacity(
-                  opacity: (1 - t) * .9,
-                  child: Transform.scale(
-                    scale: 1 + t * .3,
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          base,
-        ],
-      ),
+      child: ClipOval(child: widget.leading),
     );
   }
 }
