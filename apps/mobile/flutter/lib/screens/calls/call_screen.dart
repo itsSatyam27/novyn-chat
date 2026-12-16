@@ -597,7 +597,7 @@ class _CallScreenState extends State<CallScreen>
         unawaited(_toggleSpeaker());
         break;
       case 'call_end':
-        unawaited(_endCall());
+        _endCall();
         break;
     }
   }
@@ -625,7 +625,7 @@ class _CallScreenState extends State<CallScreen>
           onToggleSpeaker: () => unawaited(_toggleSpeaker()),
           onEnd: () {
             Navigator.of(sheetContext).pop();
-            unawaited(_endCall());
+            _endCall();
           },
           onReturnToCall: _expandCall,
         ),
@@ -1041,6 +1041,7 @@ class _CallScreenState extends State<CallScreen>
     _reconnectGraceTimer?.cancel();
     setState(() => _isReconnecting = true);
     _refreshMiniOverlay();
+    _publishActiveCallNotification();
     _reconnectGraceTimer = Timer(const Duration(seconds: 15), () {
       if (!mounted ||
           _state != CallState.connected ||
@@ -1493,7 +1494,6 @@ class _CallScreenState extends State<CallScreen>
       if (WebRTC.platformIsAndroid) unawaited(AudioManagerService.resetMode());
     }
     CallPlatformService.setPipListener(null);
-    CallPlatformService.setCallNotificationListeners();
     _timer?.cancel();
     _callTimeoutTimer?.cancel();
     _reconnectGraceTimer?.cancel();
