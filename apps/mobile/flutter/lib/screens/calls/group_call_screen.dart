@@ -83,6 +83,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   bool _ended = false;
   bool _cleaned = false;
   bool _isMinimized = false;
+  bool _isSystemPip = false;
   bool _inviting = false;
   bool _switchingCamera = false;
   bool _screenShareBusy = false;
@@ -140,6 +141,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       onTap: _showCallDetailsPopup,
       onAction: _handleNotificationCallAction,
     );
+    CallPlatformService.setPipListener((inPip) {
+      if (!mounted) return;
+      setState(() => _isSystemPip = inPip);
+      _refreshMiniOverlay();
+    });
     unawaited(CallPlatformService.setCallActive(true, isVideo: widget.isVideo));
     unawaited(_initializeCall());
   }
@@ -1640,13 +1646,21 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   }
 
   void _refreshMiniOverlay() {
-    if (_isMinimized) CallOverlayService.show(_buildMiniOverlay());
+    // Voice calls never create a floating PiP-style overlay. Video calls keep
+    // the remote participant (or shared screen) visible while minimized.
+    if (!_isMinimized || !widget.isVideo) {
+      CallOverlayService.hide();
+      return;
+    }
+    CallOverlayService.show(
+      _isSystemPip ? _buildSystemPipContent() : _buildMiniOverlay(),
+    );
   }
 
   void _minimizeCall() {
     if (_isMinimized || _ended || !mounted) return;
     setState(() => _isMinimized = true);
-    CallOverlayService.show(_buildMiniOverlay());
+    _refreshMiniOverlay();
     Navigator.of(context).push(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 220),
@@ -1801,6 +1815,69 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     );
   }
 
+  Widget _buildSystemPipContent() {
+    final remoteParticipant = _participantList
+        .where((participant) =>
+            (participant['username']?.toString().toLowerCase() ?? '') != _meKey)
+        .firstOrNull;
+    final remoteName = remoteParticipant?['displayName']?.toString() ??
+        remoteParticipant?['username']?.toString() ??
+        'Group call';
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: Color(0xFF090B14)),
+          _miniVideo(),
+          Positioned(
+            left: 10,
+            right: 10,
+            bottom: 10,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: .58),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        remoteName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ValueListenableBuilder<int>(
+                      valueListenable: _seconds,
+                      builder: (_, value, __) => Text(
+                        _isReconnecting
+                            ? 'Reconnecting…'
+                            : _formatDuration(value),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _miniVideo() {
     final screenSharerKey = _screenSharer?.toLowerCase();
     if (screenSharerKey != null && screenSharerKey != _meKey) {
@@ -1821,7 +1898,13 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     }
     return Container(
       color: const Color(0xFF25283A),
-      child: Center(child: UserAvatar(name: _me, photoUrl: '', radius: 36)),
+      child: Center(child: UserAvatar(
+        name: _participantList.where((participant) =>
+          (participant['username']?.toString().toLowerCase() ?? '') != _meKey
+        ).firstOrNull?['displayName']?.toString() ?? 'Group call',
+        photoUrl: '',
+        radius: 36,
+      )),
     );
   }
 
@@ -1835,7 +1918,9 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF0C0E18),
-        body: SafeArea(
+        body: _isSystemPip
+            ? _buildSystemPipContent()
+            : SafeArea(
           child: Column(
             children: [
               Padding(
@@ -1980,6 +2065,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _socketAuthenticatedSubscription?.cancel();
     _seconds.dispose();
     CallPlatformService.setCallNotificationListeners();
+    CallPlatformService.setPipListener(null);
     CallOverlayService.hide();
     _socket.onGroupCallSignalCallback = null;
     _socket.onGroupCallParticipantJoinedCallback = null;
