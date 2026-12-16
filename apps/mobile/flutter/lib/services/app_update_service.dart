@@ -15,8 +15,8 @@ import 'package:workmanager/workmanager.dart';
 
 import 'notification_service.dart';
 
-const String _releasesApi =
-    'https://api.github.com/repos/itsSatyam27/novyn-chat/releases?per_page=100';
+const String _latestReleaseApi =
+    'https://api.github.com/repos/itsSatyam27/novyn-chat/releases/latest';
 const String _arm64ApkName = 'Novyn-Android-ARM64.apk';
 const String _updateTaskName = 'novyn_periodic_update_check';
 const String _lastNotifiedBuildKey = 'novyn_last_notified_update_build';
@@ -155,15 +155,17 @@ class AppUpdateService extends ChangeNotifier {
     final installedInfo = await PackageInfo.fromPlatform();
     final installedBuild = int.tryParse(installedInfo.buildNumber) ?? 0;
 
+    // The /releases/latest endpoint returns one stable release. Avoid fetching
+    // and scanning up to 100 historical releases every time About Novyn opens.
     final response = await http
         .get(
-          Uri.parse(_releasesApi),
+          Uri.parse(_latestReleaseApi),
           headers: const {
             'Accept': 'application/vnd.github+json',
             'User-Agent': 'Novyn-Android-Updater',
           },
         )
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 404) {
       if (_currentRelease != null) {
@@ -179,66 +181,63 @@ class AppUpdateService extends ChangeNotifier {
       );
     }
     if (response.statusCode != 200) {
-      throw FormatException('GitHub release lookup failed (HTTP ${response.statusCode}).');
+      throw FormatException(
+        'GitHub release lookup failed (HTTP ${response.statusCode}).',
+      );
     }
 
     final dynamic decoded = jsonDecode(response.body);
-    if (decoded is! List) {
-      throw const FormatException('The update service returned an invalid release list.');
+    if (decoded is! Map) {
+      throw const FormatException(
+        'The update service returned invalid release metadata.',
+      );
+    }
+    final releaseJson = Map<String, dynamic>.from(decoded);
+    if (releaseJson['draft'] == true || releaseJson['prerelease'] == true) {
+      throw const FormatException(
+        'The latest public release is not a stable Android release.',
+      );
     }
 
-    // Match the installed APK to its published release for an accurate date,
-    // while independently selecting the newest available ARM64 update.
-    final tagPattern = RegExp(r'^novyn-arm64-build-(\d+)(?:-\d+)*$');
+    final tag = (releaseJson['tag_name'] ?? '').toString();
+    final tagMatch =
+        RegExp(r'^novyn-arm64-build-(\\d+)(?:-\\d+)*$').firstMatch(tag);
+    final selectedBuild =
+        int.tryParse(tagMatch?.group(1) ?? '') ?? -1;
+    if (selectedBuild < 0) {
+      throw const FormatException(
+        'The latest release does not contain a valid ARM64 build tag.',
+      );
+    }
+
+    final assets = releaseJson['assets'];
+    if (assets is! List) {
+      throw const FormatException(
+        'The latest release has no valid asset list.',
+      );
+    }
     Map<String, dynamic>? selectedAsset;
-    Map<String, dynamic>? selectedRelease;
-    var selectedBuild = -1;
-    DateTime? installedReleaseDate;
-
-    for (final rawRelease in decoded) {
-      if (rawRelease is! Map ||
-          rawRelease['draft'] == true ||
-          rawRelease['prerelease'] == true) {
-        continue;
+    for (final item in assets) {
+      if (item is Map && item['name'] == _arm64ApkName) {
+        selectedAsset = Map<String, dynamic>.from(item);
+        break;
       }
-      final release = Map<String, dynamic>.from(rawRelease);
-      final match = tagPattern.firstMatch((release['tag_name'] ?? '').toString());
-      if (match == null) continue;
-      final candidateBuild = int.tryParse(match.group(1) ?? '') ?? -1;
-
-      final assets = release['assets'];
-      if (assets is! List) continue;
-      Map<String, dynamic>? candidateAsset;
-      for (final item in assets) {
-        if (item is Map && item['name'] == _arm64ApkName) {
-          candidateAsset = Map<String, dynamic>.from(item);
-          break;
-        }
-      }
-      if (candidateAsset == null) continue;
-
-      if (candidateBuild == installedBuild) {
-        final publishedAt = DateTime.tryParse(
-          (release['published_at'] ?? '').toString(),
-        );
-        if (publishedAt != null &&
-            (installedReleaseDate == null ||
-                publishedAt.isAfter(installedReleaseDate))) {
-          installedReleaseDate = publishedAt;
-        }
-      }
-
-      if (candidateBuild <= selectedBuild) continue;
-      selectedBuild = candidateBuild;
-      selectedAsset = candidateAsset;
-      selectedRelease = release;
+    }
+    if (selectedAsset == null) {
+      throw const FormatException(
+        'The latest release is missing the ARM64 APK.',
+      );
     }
 
-    if (selectedAsset == null || selectedBuild < 0) {
-      throw const FormatException('No published stable ARM64 APK release was found.');
-    }
+    final publishedAt = DateTime.tryParse(
+      (releaseJson['published_at'] ?? '').toString(),
+    );
+    final installedReleaseDate =
+        selectedBuild == installedBuild ? publishedAt : null;
 
-    final url = Uri.tryParse((selectedAsset['browser_download_url'] ?? '').toString());
+    final url = Uri.tryParse(
+      (selectedAsset['browser_download_url'] ?? '').toString(),
+    );
     final digest = (selectedAsset['digest'] ?? '').toString();
     final size = int.tryParse((selectedAsset['size'] ?? '').toString());
     if (url == null ||
@@ -273,8 +272,8 @@ class AppUpdateService extends ChangeNotifier {
       url: url.toString(),
       sha256: digest.substring(7).toLowerCase(),
       size: size,
-      name: (selectedRelease?['name'] ?? '').toString().trim(),
-      notes: _parseReleaseNotes((selectedRelease?['body'] ?? '').toString()),
+      name: (releaseJson['name'] ?? '').toString().trim(),
+      notes: _parseReleaseNotes((releaseJson['body'] ?? '').toString()),
     );
     await prepareForUpdate(release);
     if (notifyIfAvailable) {
