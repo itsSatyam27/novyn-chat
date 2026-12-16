@@ -105,13 +105,24 @@ test("group messages include OS-visible alerts and preserve group routing metada
   assert.equal(group.android.ttl, 28 * 24 * 60 * 60 * 1000);
 });
 
-test("calls use a short high-priority delivery window", () => {
+test("incoming calls keep a name-only title and carry an optional caller avatar", () => {
   const call = createFcmMessage("alice", { username: "alice" }, {
-    type: "call", callStatus: "incoming", callId: "call-123", chat: "bob",
+    type: "call",
+    callStatus: "incoming",
+    callId: "call-123",
+    chat: "bob",
+    title: "Bob Pandey",
+    body: "",
+    displayName: "Bob Pandey",
+    avatarUrl: "https://novyn.example/uploads/bob.png?token=signed",
   });
   assert.equal(call.notification, undefined);
   assert.equal(call.data.recipient, "alice");
   assert.equal(call.data.callStatus, "incoming");
+  assert.equal(call.data.title, "Bob Pandey");
+  assert.equal(call.data.body, "");
+  assert.equal(call.data.displayName, "Bob Pandey");
+  assert.equal(call.data.avatarUrl, "https://novyn.example/uploads/bob.png?token=signed");
   assert.equal(call.android.priority, "high");
   assert.equal(call.android.ttl, 45 * 1000);
 });
