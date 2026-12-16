@@ -23,6 +23,7 @@ function registerGroupCallHandlers(socket, deps) {
     clearCallPair,
     usersAreBlocked,
     sendPushToUser,
+    getProfilePhotoUrl,
     allowSocketAction,
   } = deps;
   const scheduleDisconnectTimeout = deps.scheduleDisconnectTimeout || ((callback, delay) => {
@@ -154,11 +155,7 @@ function registerGroupCallHandlers(socket, deps) {
       expirePendingInvite(session, inviteeKey, invite);
     }, GROUP_CALL_INVITE_TTL_MS);
     const inviter = users.get(invitedByKey);
-    const canShowInviterAvatar = inviter?.profilePhotoPrivacy === 'everyone' ||
-      (inviter?.profilePhotoPrivacy === 'friends' && inviter?.friends?.has(inviteeKey));
-    const inviterAvatarUrl = canShowInviterAvatar && typeof inviter?.avatarId === 'string'
-      ? inviter.avatarId.slice(0, 1800)
-      : '';
+    const inviterAvatarUrl = getProfilePhotoUrl?.(invitedByKey, inviteeKey) || '';
     const invitation = {
       ...sessionView(session),
       invitedBy: inviter?.username || invitedByKey,
