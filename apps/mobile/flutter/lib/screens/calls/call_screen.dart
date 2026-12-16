@@ -173,6 +173,11 @@ class _CallScreenState extends State<CallScreen>
     CallPlatformService.setPipListener((inPip) {
       if (!mounted) return;
       setState(() => _isSystemPip = inPip);
+      if (inPip) {
+        _videoControlsHideTimer?.cancel();
+      } else {
+        _keepVideoControlsVisible();
+      }
       _refreshMiniOverlay();
     });
     CallPlatformService.setCallNotificationListeners(
@@ -800,6 +805,7 @@ class _CallScreenState extends State<CallScreen>
         await _webrtc.addVideoTrackAndRenegotiate(socket, _peerId, _callId);
         if (mounted) {
           setState(() => _isVideo = true);
+          _keepVideoControlsVisible();
           await CallPlatformService.setCallActive(true, isVideo: true);
           _publishActiveCallNotification();
         }
