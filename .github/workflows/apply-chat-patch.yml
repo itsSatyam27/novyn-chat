@@ -1,0 +1,36 @@
+name: apply-chat-smooth-navigation-patch
+
+# One-off helper: applies patches/chat-smooth-navigation.patch to this branch,
+# commits the real source changes and removes the patch file. Safe to delete
+# this workflow file afterwards.
+on:
+  push:
+    branches: [perf/chat-smooth-navigation]
+    paths: ['.github/workflows/apply-chat-patch.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: perf/chat-smooth-navigation
+      - name: Apply patch and commit
+        run: |
+          PATCH=patches/chat-smooth-navigation.patch
+          if [ ! -f "$PATCH" ]; then
+            echo "Patch already applied; nothing to do."
+            exit 0
+          fi
+          git apply --check "$PATCH"
+          git apply "$PATCH"
+          git rm -q "$PATCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "perf: smoother chat open/close navigation (lazy audio plugins, defer init until route settles, cheaper bubble rebuilds)"
+          git push origin HEAD:perf/chat-smooth-navigation
