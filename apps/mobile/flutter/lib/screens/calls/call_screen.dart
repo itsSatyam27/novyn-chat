@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:novyn/widgets/novyn_alert.dart';
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -12,7 +11,6 @@ import '../main_screen.dart';
 import '../chats/chat_detail_screen.dart';
 import '../../services/call_platform_service.dart';
 import '../../services/call_overlay_service.dart';
-import '../../widgets/active_call_details_sheet.dart';
 import '../../models/user_model.dart';
 import '../../services/socket_service.dart';
 import '../../services/webrtc_service.dart';
@@ -85,7 +83,6 @@ class _CallScreenState extends State<CallScreen>
   bool _hasLoggedCall = false;
   bool _isMinimized = false;
   bool _isSystemPip = false;
-  bool _callDetailsSheetOpen = false;
   DateTime? _callStartedAt;
   Route<dynamic>? _callRoute;
   bool _mediaStarted = false;
@@ -176,7 +173,7 @@ class _CallScreenState extends State<CallScreen>
       _refreshMiniOverlay();
     });
     CallPlatformService.setCallNotificationListeners(
-      onTap: _showCallDetailsPopup,
+      onTap: _expandCall,
       onAction: _handleNotificationCallAction,
     );
     unawaited(CallPlatformService.setCallActive(true, isVideo: _isVideo));
@@ -600,37 +597,6 @@ class _CallScreenState extends State<CallScreen>
         _endCall();
         break;
     }
-  }
-
-  void _showCallDetailsPopup() {
-    if (!mounted || _state != CallState.connected || _callDetailsSheetOpen) {
-      return;
-    }
-    _callDetailsSheetOpen = true;
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        isScrollControlled: false,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        builder: (sheetContext) => ActiveCallDetailsSheet(
-          title: widget.peer.name,
-          subtitle: _isVideo ? 'Video call' : 'Voice call',
-          photoUrl: widget.peer.photoUrl,
-          seconds: _seconds,
-          muted: _muted,
-          speakerOn: _speakerOn,
-          onToggleMute: _toggleMute,
-          onToggleSpeaker: () => unawaited(_toggleSpeaker()),
-          onEnd: () {
-            Navigator.of(sheetContext).pop();
-            _endCall();
-          },
-          onReturnToCall: _expandCall,
-        ),
-      ).whenComplete(() => _callDetailsSheetOpen = false),
-    );
   }
 
   void _publishActiveCallNotification() {
