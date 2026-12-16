@@ -142,6 +142,7 @@ function registerCallHandlers(socket, deps) {
     io,
     usersAreBlocked,
     sendPushToUser,
+    getProfilePhotoUrl,
     recordCallLog
   } = deps;
 
@@ -234,11 +235,7 @@ function registerCallHandlers(socket, deps) {
 
     const callerName = me?.username || userKey;
     const callerDisplayName = me?.displayName || callerName;
-    const canShowCallerAvatar = me?.profilePhotoPrivacy === "everyone" ||
-      (me?.profilePhotoPrivacy === "friends" && me?.friends?.has(friendKey));
-    const callerAvatarUrl = canShowCallerAvatar && typeof me?.avatarId === "string"
-      ? me.avatarId.slice(0, 1800)
-      : "";
+    const callerAvatarUrl = getProfilePhotoUrl?.(userKey, friendKey) || "";
 
     if (friendSocketId) {
       if (activeCalls.has(userKey) || activeCalls.has(friendKey) ||
