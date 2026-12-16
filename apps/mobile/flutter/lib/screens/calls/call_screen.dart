@@ -1497,7 +1497,7 @@ class _CallScreenState extends State<CallScreen>
       unawaited(_webrtc.stopLocalMediaCapture());
       if (WebRTC.platformIsAndroid) unawaited(AudioManagerService.resetMode());
     }
-    CallPlatformService.setPipListener(null);
+    if (!_groupTransitioning) CallPlatformService.setPipListener(null);
     _timer?.cancel();
     _callTimeoutTimer?.cancel();
     _reconnectGraceTimer?.cancel();
