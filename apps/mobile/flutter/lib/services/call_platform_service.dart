@@ -18,6 +18,7 @@ class CallPlatformService {
   static ValueChanged<String>? _callNotificationActionListener;
   static bool _handlerInstalled = false;
   static bool _notificationEventsActivated = false;
+  static bool _foregroundServiceStarted = false;
   static bool _callActive = false;
 
   static bool get isCallActive => _callActive;
@@ -100,6 +101,7 @@ class CallPlatformService {
         'peerName': peerName,
         'isVideo': isVideo,
       });
+      _foregroundServiceStarted = true;
     } on PlatformException catch (error) {
       debugPrint('[CallPlatformService] Foreground call service start failed: $error');
       rethrow;
@@ -119,6 +121,7 @@ class CallPlatformService {
     required bool reconnecting,
     int? callStartedAtMillis,
   }) async {
+    if (!_foregroundServiceStarted) return;
     final arguments = <String, Object>{
       'peerName': peerName,
       'isVideo': isVideo,
@@ -142,6 +145,7 @@ class CallPlatformService {
   static Future<void> stopForegroundCall() async {
     try {
       await _foregroundChannel.invokeMethod<void>('stopCall');
+      _foregroundServiceStarted = false;
     } on PlatformException catch (error) {
       debugPrint('[CallPlatformService] Foreground call service stop failed: $error');
     } on MissingPluginException {
