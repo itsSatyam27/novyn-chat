@@ -20,7 +20,7 @@ jobs:
     if: >-
       ${{ github.event_name == 'workflow_dispatch' ||
           (github.event_name == 'workflow_run' &&
-           github.event.workflow_run.conclusion != 'success' &&
+           github.event.workflow_run.conclusion == 'success' &&
            github.event.workflow_run.head_branch == 'main') }}
     runs-on: ubuntu-latest
     env:
@@ -124,6 +124,7 @@ jobs:
           BUILD_TOOLS="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           test -f "${APK}" || (echo "::error::Shorebird APK not found at ${APK}" && exit 1)
           "${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${APK}"
+          "${BUILD_TOOLS}/zipalign" -c -v 4 "${APK}"
           BADGING="$("${BUILD_TOOLS}/aapt" dump badging "${APK}")"
           if ! grep -Fq "package: name='com.example.novyn'" <<< "${BADGING}"; then
             echo "::error::Unexpected package ID in APK"
@@ -151,7 +152,11 @@ jobs:
             printf '%s\n' "${NON_ARM64_LIBS}"
             exit 1
           fi
-          echo "ARM64-only Shorebird APK package, version, ZIP structure, and signature verified." >> "${GITHUB_STEP_SUMMARY}"
+          if ! grep -Fq "native-code: 'arm64-v8a'" <<< "${BADGING}"; then
+            echo "::error::APK metadata does not declare ARM64 native code"
+            exit 1
+          fi
+          echo "ARM64-only Shorebird APK package, version, ZIP structure, alignment, and signature verified." >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Report ARM64 APK size
         id: apk-size
@@ -182,6 +187,7 @@ jobs:
           RELEASE_APK="${RELEASE_DIR}/Novyn-Android-ARM64.apk"
           mkdir -p "${RELEASE_DIR}"
           cp "${SOURCE_APK}" "${RELEASE_APK}"
+          sha256sum "${RELEASE_APK}" > "${RELEASE_APK}.sha256"
           # Read the actual versionCode embedded in the signed APK. Never
           # derive release metadata from a separate timestamp that can race.
           BUILD_CODE="${{ steps.apk-verify.outputs.apk_version_code }}"
@@ -192,7 +198,7 @@ jobs:
           else
             RELEASE_CHANNEL_ARGS=(--prerelease)
           fi
-          gh release create "${TAG}" "${RELEASE_APK}" \
+          gh release create "${TAG}" "${RELEASE_APK}" "${RELEASE_APK}.sha256" \
             --repo "${GITHUB_REPOSITORY}" \
             --target "${GITHUB_SHA}" \
             --title "Novyn Android ARM64 APK — ${MB} MB" \
