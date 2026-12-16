@@ -142,6 +142,7 @@ function registerCallHandlers(socket, deps) {
     io,
     usersAreBlocked,
     sendPushToUser,
+    getProfilePhotoUrl,
     recordCallLog
   } = deps;
 
@@ -232,6 +233,10 @@ function registerCallHandlers(socket, deps) {
 
     console.log(`[Call] Call started from ${userKey} to ${friendKey} (socket: ${friendSocketId})`);
 
+    const callerName = me?.username || userKey;
+    const callerDisplayName = me?.displayName || callerName;
+    const callerAvatarUrl = getProfilePhotoUrl?.(userKey, friendKey) || "";
+
     if (friendSocketId) {
       if (activeCalls.has(userKey) || activeCalls.has(friendKey) ||
           isUserInGroupCall?.(userKey) || isUserInGroupCall?.(friendKey)) {
@@ -240,11 +245,10 @@ function registerCallHandlers(socket, deps) {
       }
       setCallPair(userKey, friendKey, "ringing", callId, { type: isVideo ? "video" : "voice", callerKey: userKey });
       scheduleRingingTimeout(userKey, friendKey, callId, isVideo);
-      const callerName = me?.username || userKey;
-      const callerDisplayName = me?.displayName || callerName;
       io.to(friendSocketId).emit("call_incoming", {
         from: callerName,
         fromDisplayName: callerDisplayName,
+        fromAvatarUrl: callerAvatarUrl,
         isVideo,
         callId,
         callExpiresAt,
@@ -254,8 +258,10 @@ function registerCallHandlers(socket, deps) {
       Promise.resolve(sendPushToUser?.(friendKey, {
         type: "call",
         callStatus: "incoming",
-        title: isVideo ? "Incoming video call" : "Incoming voice call",
-        body: callerDisplayName + " is calling you",
+        title: callerDisplayName,
+        body: "",
+        displayName: callerDisplayName,
+        avatarUrl: callerAvatarUrl,
         chat: callerName,
         kind: "friend",
         callId,

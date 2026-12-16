@@ -410,17 +410,19 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
                     height: 1.2,
                   ),
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  widget.body,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: bodyColor,
-                    fontSize: 11.5,
-                    height: 1.2,
+                if (widget.body.trim().isNotEmpty) ...[
+                  const SizedBox(height: 1),
+                  Text(
+                    widget.body,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: bodyColor,
+                      fontSize: 11.5,
+                      height: 1.2,
+                    ),
                   ),
-                ),
+                ],
                 if (subtitle.isNotEmpty)
                   Text(
                     subtitle,

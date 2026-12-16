@@ -11766,6 +11766,20 @@ io.on("connection", (socket) => {
     });
   });
 
+  const getProfilePhotoUrl = (ownerKey, viewerKey) => {
+    const owner = users.get(normalizeName(ownerKey));
+    const viewer = normalizeName(viewerKey);
+    if (!owner || !viewer ||
+        usersAreBlocked(normalizeName(ownerKey), viewer) ||
+        !privacyAllows(owner, viewer, "profilePhotoPrivacy")) {
+      return "";
+    }
+    const filename = mediaNames(owner.avatarId || "")[0];
+    if (!filename) return "";
+    const token = signUploadToken(filename);
+    return `${PUBLIC_PROFILE_API_ORIGIN}/uploads/${encodeURIComponent(filename)}?token=${encodeURIComponent(token)}&inline=1`;
+  };
+
   registerCallHandlers(socket, {
     resolveChatTargetForUser,
     toDisplayName,
@@ -11781,6 +11795,7 @@ io.on("connection", (socket) => {
     allowSocketAction,
     usersAreBlocked,
     sendPushToUser,
+    getProfilePhotoUrl,
     recordCallLog: (userKey, entry) => {
       const user = users.get(normalizeName(userKey));
       if (!user) return;
@@ -11804,6 +11819,7 @@ io.on("connection", (socket) => {
     clearCallPair,
     usersAreBlocked,
     sendPushToUser,
+    getProfilePhotoUrl,
     allowSocketAction,
   });
 

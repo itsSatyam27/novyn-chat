@@ -23,6 +23,7 @@ function registerGroupCallHandlers(socket, deps) {
     clearCallPair,
     usersAreBlocked,
     sendPushToUser,
+    getProfilePhotoUrl,
     allowSocketAction,
   } = deps;
   const scheduleDisconnectTimeout = deps.scheduleDisconnectTimeout || ((callback, delay) => {
@@ -153,19 +154,26 @@ function registerGroupCallHandlers(socket, deps) {
     invite.timer = scheduleInviteTimeout(() => {
       expirePendingInvite(session, inviteeKey, invite);
     }, GROUP_CALL_INVITE_TTL_MS);
+    const inviter = users.get(invitedByKey);
+    const inviterAvatarUrl = getProfilePhotoUrl?.(invitedByKey, inviteeKey) || '';
     const invitation = {
       ...sessionView(session),
-      invitedBy: users.get(invitedByKey)?.username || invitedByKey,
+      invitedBy: inviter?.username || invitedByKey,
       invitedByDisplayName: displayName(invitedByKey),
+      invitedByAvatarUrl: inviterAvatarUrl,
       expiresAt,
     };
     emitUser(inviteeKey, 'group_call_invitation', invitation);
     Promise.resolve(sendPushToUser?.(inviteeKey, {
       type: 'call',
       callStatus: 'incoming',
-      title: session.isVideo ? 'Incoming group video call' : 'Incoming group voice call',
-      body: displayName(invitedByKey) + ' invited you to a group call',
-      chat: users.get(invitedByKey)?.username || invitedByKey,
+      title: displayName(invitedByKey),
+      body: '',
+      displayName: displayName(invitedByKey),
+      avatarUrl: inviterAvatarUrl,
+      invitedBy: inviter?.username || invitedByKey,
+      invitedByDisplayName: displayName(invitedByKey),
+      chat: inviter?.username || invitedByKey,
       kind: 'friend',
       callId: session.callId,
       groupCallId: session.groupCallId,

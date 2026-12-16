@@ -135,9 +135,11 @@ function createFcmMessage(userKey, user, payload = {}) {
   // E2EE plaintext never enters FCM. Background OS delivery uses a private
   // fallback for encrypted DMs; plaintext previews are only used when the
   // server receives an unencrypted message and previews are explicitly enabled.
-  const body = type === "message" && (!previewAllowed || encryptedDirectMessage)
-    ? genericBody
-    : String(payload.body || "You have a new notification").slice(0, 900);
+  const body = isCall && payload.callStatus === "incoming"
+    ? ""
+    : type === "message" && (!previewAllowed || encryptedDirectMessage)
+      ? genericBody
+      : String(payload.body || "You have a new notification").slice(0, 900);
 
   const data = {
     type,
@@ -159,7 +161,7 @@ function createFcmMessage(userKey, user, payload = {}) {
   const optionalFields = [
     "url", "tag", "groupId", "callStatus", "callId", "callExpiresAt", "isVideo",
     "groupCall", "groupCallId", "invitedBy", "invitedByDisplayName",
-    "from", "displayName", "action", "build", "releaseTag", "releaseUrl",
+    "from", "displayName", "avatarUrl", "action", "build", "releaseTag", "releaseUrl",
     "gameId", "gameType", "expiresAt", "mentionOrReply", "ciphertext", "iv",
     "senderPublicKey", "messageId",
   ];
@@ -184,7 +186,7 @@ function createFcmMessage(userKey, user, payload = {}) {
   // Trim optional routing/display fields first; otherwise oversized payloads
   // silently degrade every encrypted preview to the generic fallback.
   for (const key of [
-    "releaseUrl", "url", "displayName", "gameType", "gameId", "action",
+    "releaseUrl", "url", "avatarUrl", "displayName", "gameType", "gameId", "action",
     "from", "tag", "mentionOrReply", "messageId",
     "ciphertext", "senderPublicKey", "iv",
   ]) {
