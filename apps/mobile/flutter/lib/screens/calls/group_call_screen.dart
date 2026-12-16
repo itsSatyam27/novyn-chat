@@ -101,6 +101,17 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   List<Map<String, dynamic>> get _participantList =>
       _participants.values.toList(growable: false);
 
+  String get _remoteParticipantName {
+    for (final participant in _participantList) {
+      final username = participant['username']?.toString().trim() ?? '';
+      if (username.isEmpty || username.toLowerCase() == _meKey) continue;
+      final displayName =
+          participant['displayName']?.toString().trim() ?? '';
+      return displayName.isNotEmpty ? displayName : username;
+    }
+    return 'Group call';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1816,13 +1827,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   }
 
   Widget _buildSystemPipContent() {
-    final remoteParticipant = _participantList
-        .where((participant) =>
-            (participant['username']?.toString().toLowerCase() ?? '') != _meKey)
-        .firstOrNull;
-    final remoteName = remoteParticipant?['displayName']?.toString() ??
-        remoteParticipant?['username']?.toString() ??
-        'Group call';
+    final remoteName = _remoteParticipantName;
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Stack(
@@ -1898,13 +1903,13 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     }
     return Container(
       color: const Color(0xFF25283A),
-      child: Center(child: UserAvatar(
-        name: _participantList.where((participant) =>
-          (participant['username']?.toString().toLowerCase() ?? '') != _meKey
-        ).firstOrNull?['displayName']?.toString() ?? 'Group call',
-        photoUrl: '',
-        radius: 36,
-      )),
+      child: Center(
+        child: UserAvatar(
+          name: _remoteParticipantName,
+          photoUrl: '',
+          radius: 36,
+        ),
+      ),
     );
   }
 
