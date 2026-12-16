@@ -1,5 +1,6 @@
 name: novyn
 description: A premium chat application built with Flutter.
+publish_to: none
 version: 1.0.0-beta+1
 
 environment:
