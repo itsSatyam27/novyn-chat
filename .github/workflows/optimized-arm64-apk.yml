@@ -187,7 +187,7 @@ jobs:
           RELEASE_APK="${RELEASE_DIR}/Novyn-Android-ARM64.apk"
           mkdir -p "${RELEASE_DIR}"
           cp "${SOURCE_APK}" "${RELEASE_APK}"
-          sha256sum "${RELEASE_APK}" > "${RELEASE_APK}.sha256"
+          (cd "${RELEASE_DIR}" && sha256sum "Novyn-Android-ARM64.apk" > "Novyn-Android-ARM64.apk.sha256")
           # Read the actual versionCode embedded in the signed APK. Never
           # derive release metadata from a separate timestamp that can race.
           BUILD_CODE="${{ steps.apk-verify.outputs.apk_version_code }}"
