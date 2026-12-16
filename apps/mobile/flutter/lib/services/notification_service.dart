@@ -589,11 +589,43 @@ class NotificationService {
   static VoidCallback? _backupCancelHandler;
   static ValueChanged<BuildContext>? _appUpdateTapHandler;
 
+  /// Routes foreground socket calls straight to the Flutter call screen.
+  /// Native Android CallStyle is only used while the app is backgrounded, so
+  /// the OS full-screen notification and Flutter call UI are never stacked.
+  static Future<void> handleIncomingCallFromSocket(
+    Map<String, dynamic> data,
+    BuildContext context,
+  ) async {
+    if (!context.mounted) return;
+    final caller = (data['from'] ?? data['callerId'] ?? '').toString().trim();
+    final callId = data['callId']?.toString().trim() ?? '';
+    if (caller.isEmpty || callId.isEmpty) return;
+
+    final isVideo = data['isVideo'] == true ||
+        data['isVideo']?.toString() == '1' ||
+        data['isVideo']?.toString().toLowerCase() == 'true';
+    final expiresAt = _callExpiryFromData(data);
+
+    if (WidgetsBinding.instance.lifecycleState ==
+        AppLifecycleState.resumed) {
+      await _openIncomingCall(
+        caller,
+        callId,
+        isVideo,
+        context,
+        expiresAt: expiresAt?.millisecondsSinceEpoch,
+      );
+      return;
+    }
+
+    await showIncomingCallSystemNotificationFromSocket(data);
+  }
+
   /// Posts an incoming call using Android's native CallStyle notification.
   /// The caller avatar is hydrated after the alert is visible, so image loading
   /// never delays the ringing notification itself.
-  /// Shows the standard Android call notification for socket-delivered
-  /// incoming calls while the app is open. No in-app call banner is displayed.
+  /// Shows the standard Android CallStyle notification for backgrounded
+  /// socket-delivered calls. Foreground calls use the Flutter CallScreen.
   static Future<void> showIncomingCallSystemNotificationFromSocket(
     Map<String, dynamic> data,
   ) async {
@@ -2525,6 +2557,28 @@ class NotificationService {
         }
         return;
       }
+      final isIncoming = callStatus == 'incoming';
+      final isAppResumed =
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+              context.mounted;
+      if (isIncoming && isAppResumed) {
+        final caller = message.data['chat']?.toString().trim() ?? '';
+        if (caller.isNotEmpty && callId.isNotEmpty) {
+          final expiry = _callExpiryFromData(message.data);
+          final isVideo = message.data['isVideo']?.toString() == '1' ||
+              message.data['isVideo']?.toString().toLowerCase() == 'true';
+          // Foreground calls always use the redesigned Flutter CallScreen.
+          // Do not show the legacy in-app/OS incoming-call presentation here.
+          unawaited(_openIncomingCall(
+            caller,
+            callId,
+            isVideo,
+            context,
+            expiresAt: expiry?.millisecondsSinceEpoch,
+          ));
+        }
+        return;
+      }
       if (!(_settings?.notificationsOn ?? false) ||
           _presenceAuth?.user?.presenceMode == 'busy' ||
           _presenceAuth?.user?.presenceMode == 'invisible') return;
@@ -2534,7 +2588,6 @@ class NotificationService {
           !activeSettings!.favoriteChatIds
               .contains(caller.trim().toLowerCase())) return;
       if (_socket?.isConnected == true && callStatus == 'incoming') return;
-      final isIncoming = callStatus == 'incoming';
       final callExpiresAt = _callExpiryFromData(message.data);
       if (isIncoming && callExpiresAt != null &&
           !callExpiresAt.isAfter(DateTime.now())) {
@@ -2554,9 +2607,6 @@ class NotificationService {
 
       final isGroupCall =
           message.data['groupCall']?.toString().toLowerCase() == 'true';
-      final isAppResumed =
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
-              context.mounted;
       if (isAppResumed && !isGroupCall && !isIncoming) {
         _presentInAppNotification(
           context,
