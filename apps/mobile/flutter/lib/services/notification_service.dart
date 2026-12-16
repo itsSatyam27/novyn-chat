@@ -2607,9 +2607,6 @@ class NotificationService {
 
       final isGroupCall =
           message.data['groupCall']?.toString().toLowerCase() == 'true';
-      final isAppResumed =
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
-              context.mounted;
       if (isAppResumed && !isGroupCall && !isIncoming) {
         _presentInAppNotification(
           context,
