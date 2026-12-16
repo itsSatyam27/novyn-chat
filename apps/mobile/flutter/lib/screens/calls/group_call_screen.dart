@@ -155,6 +155,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     CallPlatformService.setPipListener((inPip) {
       if (!mounted) return;
       setState(() => _isSystemPip = inPip);
+      if (inPip) {
+        _videoControlsHideTimer?.cancel();
+      } else {
+        _keepVideoControlsVisible();
+      }
       _refreshMiniOverlay();
     });
     unawaited(CallPlatformService.setCallActive(true, isVideo: widget.isVideo));
