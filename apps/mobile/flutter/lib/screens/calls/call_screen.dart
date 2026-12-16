@@ -70,6 +70,8 @@ class _CallScreenState extends State<CallScreen>
   // Use ValueNotifier so only the timer text widget rebuilds each second
   final ValueNotifier<int> _seconds = ValueNotifier(0);
   Timer? _timer;
+  Timer? _videoControlsHideTimer;
+  bool _videoControlsVisible = true;
   late AnimationController _pulseCtrl;
   late Animation<double> _pulse;
   final AudioPlayer _audioPlayer = AudioPlayer();
@@ -903,6 +905,7 @@ class _CallScreenState extends State<CallScreen>
 
   void _minimizeCall() {
     if (_isMinimized || _state == CallState.ended || !mounted) return;
+    _videoControlsHideTimer?.cancel();
     setState(() => _isMinimized = true);
     _refreshMiniOverlay();
     Navigator.of(context).push(
@@ -944,6 +947,7 @@ class _CallScreenState extends State<CallScreen>
     if (!mounted) return;
     _removeMiniOverlay();
     setState(() => _isMinimized = false);
+    _keepVideoControlsVisible();
     final navigator = Navigator.of(context);
     final route = _callRoute;
     if (route != null) {
@@ -960,6 +964,7 @@ class _CallScreenState extends State<CallScreen>
       _seconds.value++;
     });
     _publishActiveCallNotification();
+    _scheduleVideoControlsAutoHide();
   }
 
   bool get _isWebRTCConnectionHealthy {
@@ -1466,6 +1471,7 @@ class _CallScreenState extends State<CallScreen>
     }
     if (!_groupTransitioning) CallPlatformService.setPipListener(null);
     _timer?.cancel();
+    _videoControlsHideTimer?.cancel();
     _callTimeoutTimer?.cancel();
     _reconnectGraceTimer?.cancel();
     _socketAuthenticatedSubscription?.cancel();
@@ -1779,6 +1785,53 @@ class _CallScreenState extends State<CallScreen>
         ),
       ),
     );
+  }
+
+  void _scheduleVideoControlsAutoHide() {
+    _videoControlsHideTimer?.cancel();
+    if (!mounted ||
+        !_showVideo ||
+        _state != CallState.connected ||
+        _isMinimized ||
+        _isSystemPip ||
+        !_videoControlsVisible) {
+      return;
+    }
+    _videoControlsHideTimer = Timer(const Duration(seconds: 4), () {
+      if (!mounted ||
+          !_showVideo ||
+          _state != CallState.connected ||
+          _isMinimized ||
+          _isSystemPip ||
+          !_videoControlsVisible) {
+        return;
+      }
+      setState(() => _videoControlsVisible = false);
+    });
+  }
+
+  void _keepVideoControlsVisible() {
+    if (!mounted ||
+        !_showVideo ||
+        _state != CallState.connected ||
+        _isMinimized ||
+        _isSystemPip) {
+      return;
+    }
+    if (!_videoControlsVisible) {
+      setState(() => _videoControlsVisible = true);
+    }
+    _scheduleVideoControlsAutoHide();
+  }
+
+  void _handleVideoSurfaceTap() {
+    if (!mounted || !_showVideo || _state != CallState.connected) return;
+    if (_videoControlsVisible) {
+      _videoControlsHideTimer?.cancel();
+      setState(() => _videoControlsVisible = false);
+    } else {
+      _keepVideoControlsVisible();
+    }
   }
 
   void _toggleControlsTray() {
@@ -2101,7 +2154,13 @@ class _CallScreenState extends State<CallScreen>
     return Stack(
       fit: StackFit.expand,
       children: [
-        Positioned.fill(child: mainVideo),
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _handleVideoSurfaceTap,
+            child: mainVideo,
+          ),
+        ),
         Positioned.fill(
           child: IgnorePointer(
             child: DecoratedBox(
@@ -2125,60 +2184,89 @@ class _CallScreenState extends State<CallScreen>
         SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 18, 0),
-                child: Row(
-                  children: [
-                    _CallGlassButton(
-                      icon: Icons.keyboard_arrow_down_rounded,
-                      onTap: _minimizeCall,
-                    ),
-                    const Spacer(),
-                    Column(
-                      children: [
-                        Text(
-                          widget.peer.name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
+              Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (_) => _keepVideoControlsVisible(),
+                child: AnimatedOpacity(
+                  opacity: _videoControlsVisible ? 1 : 0,
+                  duration: const Duration(milliseconds: 190),
+                  curve: Curves.easeOut,
+                  child: IgnorePointer(
+                    ignoring: !_videoControlsVisible,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 18, 0),
+                      child: Row(
+                        children: [
+                          _CallGlassButton(
+                            icon: Icons.keyboard_arrow_down_rounded,
+                            onTap: _minimizeCall,
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        ValueListenableBuilder<int>(
-                          valueListenable: _seconds,
-                          builder: (_, secs, __) => Text(
-                            connected
-                                ? (_isReconnecting
-                                    ? 'Reconnecting…'
-                                    : _formatDuration(secs))
-                                : _statusText(secs),
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
+                          const Spacer(),
+                          Column(
+                            children: [
+                              Text(
+                                widget.peer.name,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              ValueListenableBuilder<int>(
+                                valueListenable: _seconds,
+                                builder: (_, secs, __) => Text(
+                                  connected
+                                      ? (_isReconnecting
+                                          ? 'Reconnecting…'
+                                          : _formatDuration(secs))
+                                      : _statusText(secs),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                          const Spacer(),
+                          _CallNetworkIndicator(webrtc: _webrtc),
+                        ],
+                      ),
                     ),
-                    const Spacer(),
-                    _CallNetworkIndicator(webrtc: _webrtc),
-                  ],
+                  ),
                 ),
               ),
               const Spacer(),
-              if (_audioRoutes.any((route) => route['kind'] == 'bluetooth'))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _buildAudioRouteSelector(),
+              Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (_) => _keepVideoControlsVisible(),
+                child: AnimatedOpacity(
+                  opacity: _videoControlsVisible ? 1 : 0,
+                  duration: const Duration(milliseconds: 190),
+                  curve: Curves.easeOut,
+                  child: IgnorePointer(
+                    ignoring: !_videoControlsVisible,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_audioRoutes.any((route) => route['kind'] == 'bluetooth'))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _buildAudioRouteSelector(),
+                          ),
+                        if (_state == CallState.calling && widget.isIncoming)
+                          _buildIncomingControls()
+                        else if (_state == CallState.calling)
+                          _buildCallingControls()
+                        else
+                          _buildSwipeCallTray(),
+                      ],
+                    ),
+                  ),
                 ),
-              if (_state == CallState.calling && widget.isIncoming)
-                _buildIncomingControls()
-              else if (_state == CallState.calling)
-                _buildCallingControls()
-              else
-                _buildSwipeCallTray(),
+              ),
             ],
           ),
         ),
@@ -3668,7 +3756,7 @@ class _CallGlassButton extends StatelessWidget {
     child: InkWell(
       customBorder: const CircleBorder(),
       onTap: onTap,
-      child: SizedBox(width: 46, height: 46, child: Icon(icon, color: Colors.white, size: 27)),
+      child: SizedBox(width: 42, height: 42, child: Icon(icon, color: Colors.white, size: 24)),
     ),
   );
 }
@@ -3699,11 +3787,11 @@ class _CallTrayActionTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(23),
           onTap: disabled ? null : onTap,
           child: SizedBox(
-            height: 86,
+            height: 80,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: Colors.white, size: 25),
+                Icon(icon, color: Colors.white, size: 24),
                 const SizedBox(height: 8),
                 Text(
                   label,
@@ -3759,8 +3847,8 @@ class _CallDockButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: disabled ? null : onTap,
           child: SizedBox(
-            width: 54,
-            height: 54,
+            width: 50,
+            height: 50,
             child: Icon(icon, color: foreground, size: 24),
           ),
         ),
