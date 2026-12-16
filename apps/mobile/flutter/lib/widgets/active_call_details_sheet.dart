@@ -1,5 +1,6 @@
 import 'dart:ui' show FontFeature;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'user_avatar.dart';
 
@@ -123,7 +124,7 @@ class ActiveCallDetailsSheet extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: [
-                UserAvatar(name: title, photoUrl: photoUrl, radius: 25),
+                UserAvatar(name: title, photoUrl: photoUrl ?? '', radius: 25),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
