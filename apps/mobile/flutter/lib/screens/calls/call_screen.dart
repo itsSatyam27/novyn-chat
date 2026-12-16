@@ -107,7 +107,6 @@ class _CallScreenState extends State<CallScreen>
   bool _networkAudioOnly = false;
   bool get _showVideo => _isVideo && !_networkAudioOnly;
   bool _isScreenSharingLocal = false;
-  bool _controlsExpanded = false;
   bool _screenShareTransitioning = false;
   bool _showSharedScreenFirst = true;
   bool _videoUpgradeQueued = false;
@@ -3124,78 +3123,6 @@ class _CallScreenState extends State<CallScreen>
     );
   }
 
-  Widget _buildConnectedControls() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
-        children: [
-          if (_audioRoutes.any((route) => route['kind'] == 'bluetooth')) ...[
-            _buildAudioRouteSelector(),
-            const SizedBox(height: 20),
-          ],
-          // ── Toggle buttons row ──────────────────────────────────
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _ToggleButton(
-                icon: _muted
-                    ? Icons.mic_off_rounded
-                    : Icons.mic_rounded,
-                label: _muted ? 'Unmute' : 'Mute',
-                active: _muted,
-                onTap: _toggleMute,
-              ),
-              _ToggleButton(
-                icon: _speakerOn
-                    ? Icons.volume_up_rounded
-                    : Icons.volume_off_rounded,
-                label: 'Speaker',
-                active: _speakerOn,
-                onTap: _toggleSpeaker,
-              ),
-              _ToggleButton(
-                icon: _isScreenSharingLocal ? Icons.stop_screen_share_rounded : Icons.screen_share_rounded,
-                label: _isScreenSharingLocal ? 'Stop share' : 'Share screen',
-                active: _isScreenSharingLocal,
-                onTap: _toggleScreenShare,
-              ),
-              if (_isVideo)
-                _ToggleButton(
-                  icon: _cameraOff
-                      ? Icons.videocam_off_rounded
-                      : Icons.videocam_rounded,
-                  label: _cameraOff ? 'Cam off' : 'Camera',
-                  active: _cameraOff,
-                  onTap: () {
-                    HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-                    setState(() => _cameraOff = !_cameraOff);
-                    _webrtc.toggleCamera(_cameraOff);
-                  },
-                )
-              else
-                _ToggleButton(
-                  icon: Icons.videocam_rounded,
-                  label: 'Video',
-                  active: false,
-                  onTap: _requestVideoUpgrade,
-                ),
-            ],
-          ),
-
-          const SizedBox(height: 36),
-
-          // ── End call button ─────────────────────────────────────
-          _CallButton(
-            icon: Icons.call_end_rounded,
-            label: 'End Call',
-            color: const Color(0xFFEF4444),
-            onTap: _endCall,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildAudioRouteSelector() {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = dark ? Colors.white : const Color(0xFF1E1B49);
@@ -3738,60 +3665,6 @@ class _IncomingCallSwipeControlState
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ── Toggle button ──────────────────────────────────────────────────────────
-class _ToggleButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-  final bool disabled;
-
-  const _ToggleButton({
-    required this.icon,
-    required this.label,
-    required this.active,
-    required this.onTap,
-    this.disabled = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final background = active
-        ? Colors.white.withValues(alpha: 0.92)
-        : Colors.white.withValues(alpha: 0.1);
-    final foreground = active ? const Color(0xFF1A1D2E) : Colors.white;
-    return Opacity(
-      opacity: disabled ? 0.35 : 1.0,
-      child: Tooltip(
-        message: label,
-        child: Semantics(
-          button: true,
-          enabled: !disabled,
-          label: label,
-          child: GestureDetector(
-            onTap: disabled ? null : onTap,
-            child: Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: background,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: active
-                      ? Colors.transparent
-                      : Colors.white.withValues(alpha: 0.15),
-                  width: 1,
-                ),
-              ),
-              child: Icon(icon, color: foreground, size: 26),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -4464,57 +4337,6 @@ class _CallGlassButton extends StatelessWidget {
       child: SizedBox(width: 42, height: 42, child: Icon(icon, color: Colors.white, size: 24)),
     ),
   );
-}
-
-class _CallTrayActionTile extends StatelessWidget {
-  const _CallTrayActionTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.active = false,
-    this.disabled = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool active;
-  final bool disabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: disabled ? .42 : 1,
-      child: Material(
-        color: active ? const Color(0xFF514A78) : const Color(0x3DFFFFFF),
-        borderRadius: BorderRadius.circular(23),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(23),
-          onTap: disabled ? null : onTap,
-          child: SizedBox(
-            height: 80,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: Colors.white, size: 24),
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _CallDockButton extends StatelessWidget {
