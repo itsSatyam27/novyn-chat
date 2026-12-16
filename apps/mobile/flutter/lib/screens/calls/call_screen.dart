@@ -591,7 +591,6 @@ class _CallScreenState extends State<CallScreen>
     }
   }
 
-
   void _toggleCamera() {
     if (!_mediaStarted || !_isVideo || _state != CallState.connected ||
         _screenShareTransitioning) return;
@@ -2094,7 +2093,7 @@ class _CallScreenState extends State<CallScreen>
     );
   }
 
-  // ── Video call UI  // ── Video call UI ──────────────────────────────────────────────────────
+  // ── Video call UI ──────────────────────────────────────────────────────
   Widget _buildVideoCall() {
     final connected = _state == CallState.connected;
     final localVideoIsMain =
@@ -2380,7 +2379,6 @@ class _CallScreenState extends State<CallScreen>
       ],
     );
   }
-
 
   Widget _buildConnectedVoiceCall() {
     final theme = Theme.of(context);
@@ -2712,7 +2710,7 @@ class _CallScreenState extends State<CallScreen>
                 if (incoming)
                   _buildIncomingControls()
                 else if (connected)
-                  _buildConnectedCallTray(overVideo: true)
+                  _buildConnectedCallTray()
                 else if (calling)
                   _buildCallingControls()
                 else
@@ -2894,7 +2892,6 @@ class _CallScreenState extends State<CallScreen>
       },
     );
   }
-
 
   Widget _buildConnectedNetworkBadge({
     bool onDark = false,
