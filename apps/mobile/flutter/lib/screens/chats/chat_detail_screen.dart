@@ -1866,24 +1866,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         });
       }
     }
-    if (!identical(_timelineSource, messages)) {
-      final indices = <int>[];
-      final childIndices = <String, int>{};
-      for (var index = 0; index < messages.length; index++) {
-        if (index == 0 ||
-            !_isSameChatDay(
-                messages[index - 1].createdAt, messages[index].createdAt)) {
-          // Negative entries represent a date divider for the following message.
-          indices.add(-index - 1);
-        }
-        indices.add(index);
-        // ListView item zero is the history/loading header.
-        childIndices[messages[index].id] = indices.length;
-      }
-      _timelineSource = messages;
-      _timelineIndices = List<int>.unmodifiable(indices);
-      _timelineChildIndices = Map<String, int>.unmodifiable(childIndices);
-    }
+    _updateTimelineIndex(messages);
     final timelineIndices = _timelineIndices;
     if (peerIsTyping && _isNearLatest) {
       WidgetsBinding.instance
@@ -2010,6 +1993,60 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         );
       },
     );
+  }
+
+  void _updateTimelineIndex(List<Message> messages) {
+    final previous = _timelineSource;
+    final canAppend = previous != null &&
+        messages.length > previous.length &&
+        (previous.isEmpty ||
+            (messages.first.id == previous.first.id &&
+                messages[previous.length - 1].id == previous.last.id));
+
+    if (canAppend) {
+      // Incoming and optimistic messages are appended to the active timeline.
+      // Extend the existing indexes in place instead of rescanning every old
+      // message and rebuilding the entire keyed-child map on each send.
+      for (var index = previous.length; index < messages.length; index++) {
+        if (index == 0 ||
+            !_isSameChatDay(
+                messages[index - 1].createdAt, messages[index].createdAt)) {
+          _timelineIndices.add(-index - 1);
+        }
+        _timelineIndices.add(index);
+        _timelineChildIndices[messages[index].id] = _timelineIndices.length;
+      }
+      _timelineSource = messages;
+      return;
+    }
+
+    final sameTimelineShape = previous != null &&
+        messages.length == previous.length &&
+        (messages.isEmpty ||
+            (messages.first.id == previous.first.id &&
+                messages.last.id == previous.last.id));
+    if (sameTimelineShape) {
+      // Edits, reactions, and optimistic-to-server ID replacements do not
+      // change row positions or date separators.
+      _timelineSource = messages;
+      return;
+    }
+
+    // A prepend, deletion, or reorder is uncommon and needs a full rebuild.
+    final indices = <int>[];
+    final childIndices = <String, int>{};
+    for (var index = 0; index < messages.length; index++) {
+      if (index == 0 ||
+          !_isSameChatDay(
+              messages[index - 1].createdAt, messages[index].createdAt)) {
+        indices.add(-index - 1);
+      }
+      indices.add(index);
+      childIndices[messages[index].id] = indices.length;
+    }
+    _timelineSource = messages;
+    _timelineIndices = indices;
+    _timelineChildIndices = childIndices;
   }
 
   bool _isSameChatDay(DateTime first, DateTime second) {
