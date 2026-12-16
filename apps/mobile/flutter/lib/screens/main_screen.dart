@@ -438,11 +438,12 @@ class _MainScreenState extends State<MainScreen>
           !mounted) {
         return;
       }
-      // Keep the user on the current screen and show the compact in-app call
-      // card. The full call UI opens only after they tap Answer.
-      NotificationService.showIncomingCallBanner(
-        Map<String, dynamic>.from(data),
-        context,
+      // Keep the user on the current screen and use Android's standard
+      // incoming-call notification instead of an in-app overlay.
+      unawaited(
+        NotificationService.showIncomingCallSystemNotificationFromSocket(
+          Map<String, dynamic>.from(data),
+        ),
       );
     });
   }
