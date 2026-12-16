@@ -809,7 +809,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun handleCallNotificationIntent(source: Intent?) {
-        when (source?.action) {
+        val notificationIntent = source ?: return
+        when (notificationIntent.action) {
             ACTION_OPEN_CALL_DETAILS -> {
                 if (callNotificationEventsReady) {
                     callPipChannel?.invokeMethod("onCallNotificationTap", null)
@@ -818,7 +819,8 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
             ACTION_CALL_NOTIFICATION_ACTION -> {
-                val actionId = source.getStringExtra(EXTRA_CALL_NOTIFICATION_ACTION)
+                val actionId = notificationIntent
+                    .getStringExtra(EXTRA_CALL_NOTIFICATION_ACTION)
                     ?.takeIf { it in setOf("call_toggle_mute", "call_toggle_speaker", "call_end") }
                     ?: return
                 if (callNotificationEventsReady) {
@@ -830,11 +832,11 @@ class MainActivity : FlutterFragmentActivity() {
         }
         // Do not replay a notification action if Android later recreates this
         // Activity with its last delivered Intent.
-        if (source?.action == ACTION_OPEN_CALL_DETAILS ||
-            source?.action == ACTION_CALL_NOTIFICATION_ACTION) {
-            source.action = null
-            source.removeExtra(EXTRA_OPEN_CALL_DETAILS)
-            source.removeExtra(EXTRA_CALL_NOTIFICATION_ACTION)
+        if (notificationIntent.action == ACTION_OPEN_CALL_DETAILS ||
+            notificationIntent.action == ACTION_CALL_NOTIFICATION_ACTION) {
+            notificationIntent.action = null
+            notificationIntent.removeExtra(EXTRA_OPEN_CALL_DETAILS)
+            notificationIntent.removeExtra(EXTRA_CALL_NOTIFICATION_ACTION)
         }
     }
 
