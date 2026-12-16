@@ -76,7 +76,6 @@ class NovynCallNotificationsPlugin : FlutterPlugin, MethodChannel.MethodCallHand
         // A repeated avatar refresh for a notification the user already acted
         // on must never recreate the incoming-call alert.
         if (dismissedCallIds.contains(id)) return
-        if (callId.isNotBlank()) activeCallIds[id] = callId
 
         createNotificationChannel(channelId, channelName, playSound, vibrate)
 
@@ -245,6 +244,5 @@ class NovynCallNotificationsPlugin : FlutterPlugin, MethodChannel.MethodCallHand
         private const val ANSWER_GREEN = 0xFF16A34A.toInt()
         private const val DECLINE_RED = 0xFFEF4444.toInt()
         private val dismissedCallIds = ConcurrentHashMap.newKeySet<Int>()
-        private val activeCallIds = ConcurrentHashMap<Int, String>()
     }
 }
