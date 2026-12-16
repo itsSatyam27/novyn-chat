@@ -2613,6 +2613,9 @@ class NotificationService {
     final displayName = data['fromDisplayName']?.toString().trim().isNotEmpty == true
         ? data['fromDisplayName'].toString().trim()
         : caller;
+    final isVideo = data['isVideo'] == true ||
+        data['isVideo']?.toString() == '1' ||
+        data['isVideo']?.toString().toLowerCase() == 'true';
     final expiry = int.tryParse(data['callExpiresAt']?.toString() ?? '');
     final expiresAt = expiry == null
         ? null
