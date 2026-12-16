@@ -3119,19 +3119,29 @@ class _CallMiniWindow extends StatefulWidget {
 }
 
 class _CallMiniWindowState extends State<_CallMiniWindow> {
-  Offset? _position;
+  final ValueNotifier<Offset?> _position = ValueNotifier<Offset?>(null);
   String _style = 'top_banner';
   String? _positionedForStyle;
 
-  static const _green = Color(0xFF18A979);
-  static const _coral = Color(0xFFE94A54);
-  static const _ink = Color(0xFF151515);
-  static const _paper = Color(0xFFF7F5EF);
+  static const _green = Color(0xFF168A61);
+  static const _softGreen = Color(0xFFE8F6EF);
+  static const _coral = Color(0xFFE94F5D);
+  static const _text = Color(0xFF29263A);
+  static const _muted = Color(0xFF756F82);
+  static const _paper = Color(0xFFF8F7FC);
+  static const _border = Color(0xFFE6E2EF);
+  static const _controlSurface = Color(0xFFEDEAF4);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _style = context.watch<SettingsService>().callMiniStyle;
+  }
+
+  @override
+  void dispose() {
+    _position.dispose();
+    super.dispose();
   }
 
   @override
@@ -3171,61 +3181,81 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
             .toDouble();
         final minX = _style == 'top_banner' ? 0.0 : 6.0.clamp(0.0, maxX);
         final minY = 6.0.clamp(0.0, maxY);
+
         if (_positionedForStyle != _style) {
-          _position = switch (_style) {
+          _position.value = switch (_style) {
             'top_banner' => Offset(0, MediaQuery.paddingOf(context).top + 4),
-            'floating_avatar' => Offset(maxX, (constraints.maxHeight * .38).clamp(minY, maxY).toDouble()),
+            'floating_avatar' => Offset(
+                maxX,
+                (constraints.maxHeight * .38).clamp(minY, maxY).toDouble(),
+              ),
             'edge_chip' => Offset(0, maxY),
             _ => Offset(maxX, maxY),
           };
           _positionedForStyle = _style;
         }
-        _position ??= Offset(maxX, maxY);
-        final position = Offset(
-          _position!.dx.clamp(minX, maxX).toDouble(),
-          _position!.dy.clamp(minY, maxY).toDouble(),
+        _position.value ??= Offset(maxX, maxY);
+
+        final miniContent = SizedBox(
+          width: width,
+          height: height,
+          child: ListenableBuilder(
+            listenable: widget.webrtc,
+            builder: (context, _) => switch (_style) {
+              'top_banner' => _buildTopBanner(),
+              'floating_avatar' => _buildFloatingAvatar(),
+              'compact_pill' => _buildCompactPill(),
+              'bottom_bar' => _buildBottomBar(),
+              'video_card' => _buildVideoCard(),
+              _ => _buildEdgeChip(),
+            },
+          ),
         );
+
+        // Keep the expensive call/video subtree stable while dragging. Only
+        // the Positioned wrapper listens to pointer movement.
+        final miniCard = Material(
+          color: Colors.transparent,
+          elevation: _style == 'top_banner' ? 8 : 18,
+          borderRadius: BorderRadius.circular(radius),
+          child: InkWell(
+            onTap: widget.onExpand,
+            borderRadius: BorderRadius.circular(radius),
+            child: miniContent,
+          ),
+        );
+
         return Stack(
           children: [
-            Positioned(
-              left: position.dx,
-              top: position.dy,
-              child: GestureDetector(
-                // Dragging moves the card, but there is intentionally no
-                // parent onTap recognizer: child action buttons must receive taps.
-                onPanUpdate: (details) {
-                  setState(() {
-                    _position = Offset(
-                      (position.dx + details.delta.dx)
-                          .clamp(minX, maxX)
-                          .toDouble(),
-                      (position.dy + details.delta.dy)
-                          .clamp(minY, maxY)
-                          .toDouble(),
-                    );
-                  });
-                },
-                child: Material(
-                  color: Colors.transparent,
-                  elevation: _style == 'top_banner' ? 8 : 18,
-                  borderRadius: BorderRadius.circular(radius),
-                  child: SizedBox(
-                    width: width,
-                    height: height,
-                    child: ListenableBuilder(
-                      listenable: widget.webrtc,
-                      builder: (context, _) => switch (_style) {
-                        'top_banner' => _buildTopBanner(),
-                        'floating_avatar' => _buildFloatingAvatar(),
-                        'compact_pill' => _buildCompactPill(),
-                        'bottom_bar' => _buildBottomBar(),
-                        'video_card' => _buildVideoCard(),
-                        _ => _buildEdgeChip(),
-                      },
-                    ),
+            ValueListenableBuilder<Offset?>(
+              valueListenable: _position,
+              child: miniCard,
+              builder: (context, currentPosition, child) {
+                final raw = currentPosition ?? Offset(maxX, maxY);
+                final position = Offset(
+                  raw.dx.clamp(minX, maxX).toDouble(),
+                  raw.dy.clamp(minY, maxY).toDouble(),
+                );
+                return Positioned(
+                  left: position.dx,
+                  top: position.dy,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanUpdate: (details) {
+                      final current = _position.value ?? position;
+                      _position.value = Offset(
+                        (current.dx + details.delta.dx)
+                            .clamp(minX, maxX)
+                            .toDouble(),
+                        (current.dy + details.delta.dy)
+                            .clamp(minY, maxY)
+                            .toDouble(),
+                      );
+                    },
+                    child: child!,
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ],
         );
@@ -3234,27 +3264,34 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
   }
 
   Widget _buildTopBanner() => Material(
-        color: _green,
+        color: _softGreen,
         child: InkWell(
           onTap: widget.onExpand,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
               children: [
-                const Icon(Icons.call_rounded, color: Colors.white, size: 25),
+                const Icon(Icons.call_rounded, color: _green, size: 25),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Tap to return to call',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      color: _text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-                _timerText(color: Colors.white, size: 15, bold: true),
+                _timerText(color: _text, size: 15, bold: true),
                 const SizedBox(width: 8),
-                Icon(widget.isVideo ? Icons.videocam_rounded : Icons.call_rounded,
-                    color: Colors.white70, size: 18),
+                Icon(
+                  widget.isVideo ? Icons.videocam_rounded : Icons.call_rounded,
+                  color: _muted,
+                  size: 18,
+                ),
               ],
             ),
           ),
@@ -3268,7 +3305,7 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
             Material(
               color: _paper,
               shape: const CircleBorder(),
-              elevation: 9,
+              elevation: 8,
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: widget.onExpand,
@@ -3278,7 +3315,7 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
                   padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: _green, width: 4),
+                    border: Border.all(color: _green, width: 3),
                   ),
                   child: _avatar(64),
                 ),
@@ -3287,11 +3324,15 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
             const SizedBox(height: 5),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(
+                color: _paper,
+                border: Border.all(color: _border),
+                borderRadius: BorderRadius.circular(20),
+              ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.circle, color: _green, size: 7),
                 const SizedBox(width: 5),
-                _timerText(color: Colors.white, size: 12),
+                _timerText(color: _text, size: 12),
               ]),
             ),
           ],
@@ -3299,13 +3340,16 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
       );
 
   Widget _buildCompactPill() => Material(
-        color: _ink,
+        color: _paper,
         borderRadius: BorderRadius.circular(40),
-        elevation: 12,
         child: InkWell(
           onTap: widget.onExpand,
           borderRadius: BorderRadius.circular(40),
-          child: Padding(
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(40),
+              border: Border.all(color: _border),
+            ),
             padding: const EdgeInsets.fromLTRB(11, 9, 10, 9),
             child: Row(
               children: [
@@ -3313,10 +3357,14 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
                 const SizedBox(width: 11),
                 Expanded(child: _waveform()),
                 const SizedBox(width: 9),
-                _timerText(color: Colors.white, size: 14),
+                _timerText(color: _text, size: 14),
                 const SizedBox(width: 12),
-                _callAction(Icons.call_end_rounded, widget.onEnd,
-                    size: 47, background: _coral),
+                _callAction(
+                  Icons.call_end_rounded,
+                  widget.onEnd,
+                  size: 47,
+                  background: _coral,
+                ),
               ],
             ),
           ),
@@ -3324,10 +3372,13 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
       );
 
   Widget _buildBottomBar() => Material(
-        color: _ink,
+        color: _paper,
         borderRadius: BorderRadius.circular(35),
-        elevation: 16,
-        child: Padding(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(35),
+            border: Border.all(color: _border),
+          ),
           padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
           child: Row(
             children: [
@@ -3340,25 +3391,52 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.peer.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                      Text(
+                        widget.peer.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: _text,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       const SizedBox(height: 3),
                       Row(children: [
-                        Text(widget.state == CallState.connected ? 'On call · ' : 'Calling · ',
-                            style: const TextStyle(color: _green, fontSize: 13, fontWeight: FontWeight.w600)),
-                        _timerText(color: _green, size: 13, isStateful: false),
+                        Text(
+                          widget.state == CallState.connected
+                              ? 'On call · '
+                              : 'Calling · ',
+                          style: const TextStyle(
+                            color: _green,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        _timerText(
+                          color: _green,
+                          size: 13,
+                          isStateful: false,
+                        ),
                       ]),
                     ],
                   ),
                 ),
               ),
-              _callAction(widget.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                  widget.onToggleMute, size: 52, background: const Color(0xFF383838)),
+              _callAction(
+                widget.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                widget.onToggleMute,
+                size: 52,
+                background: _controlSurface,
+                foreground: _text,
+              ),
               const SizedBox(width: 11),
-              _callAction(Icons.call_end_rounded, widget.onEnd,
-                  size: 58, background: _coral),
+              _callAction(
+                Icons.call_end_rounded,
+                widget.onEnd,
+                size: 58,
+                background: _coral,
+              ),
             ],
           ),
         ),
@@ -3367,15 +3445,16 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
   Widget _buildVideoCard() => Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(25),
-        elevation: 16,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(25),
           child: Stack(
             fit: StackFit.expand,
             children: [
               if (widget.isVideo && widget.webrtc.remoteStream != null)
-                RTCVideoView(widget.webrtc.remoteRenderer,
-                    objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
+                RTCVideoView(
+                  widget.webrtc.remoteRenderer,
+                  objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                )
               else
                 const DecoratedBox(
                   decoration: BoxDecoration(
@@ -3391,8 +3470,12 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
                 left: 11,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                  decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(22)),
-                  child: _timerText(color: Colors.white, size: 13, bold: true),
+                  decoration: BoxDecoration(
+                    color: _paper,
+                    border: Border.all(color: _border),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: _timerText(color: _text, size: 13, bold: true),
                 ),
               ),
               Center(child: _avatar(72)),
@@ -3400,18 +3483,37 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
                 bottom: 12,
                 left: 0,
                 right: 0,
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  _callAction(widget.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                      widget.onToggleMute, size: 43, background: Colors.white24),
-                  const SizedBox(width: 12),
-                  _callAction(Icons.call_end_rounded, widget.onEnd,
-                      size: 48, background: _coral),
-                  if (widget.isVideo) ...[
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _callAction(
+                      widget.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                      widget.onToggleMute,
+                      size: 43,
+                      background: _paper.withValues(alpha: .94),
+                      foreground: _text,
+                    ),
                     const SizedBox(width: 12),
-                    _callAction(widget.cameraOff ? Icons.videocam_off_rounded : Icons.videocam_rounded,
-                        widget.onToggleCamera, size: 43, background: Colors.white24),
+                    _callAction(
+                      Icons.call_end_rounded,
+                      widget.onEnd,
+                      size: 48,
+                      background: _coral,
+                    ),
+                    if (widget.isVideo) ...[
+                      const SizedBox(width: 12),
+                      _callAction(
+                        widget.cameraOff
+                            ? Icons.videocam_off_rounded
+                            : Icons.videocam_rounded,
+                        widget.onToggleCamera,
+                        size: 43,
+                        background: _paper.withValues(alpha: .94),
+                        foreground: _text,
+                      ),
+                    ],
                   ],
-                ]),
+                ),
               ),
             ],
           ),
@@ -3419,10 +3521,13 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
       );
 
   Widget _buildEdgeChip() => Material(
-        color: _ink,
+        color: _paper,
         borderRadius: BorderRadius.circular(39),
-        elevation: 12,
-        child: Padding(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(39),
+            border: Border.all(color: _border),
+          ),
           padding: const EdgeInsets.fromLTRB(8, 8, 9, 8),
           child: Row(
             children: [
@@ -3435,18 +3540,28 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.peer.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text(
+                        widget.peer.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: _text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       _timerText(color: _green, size: 13),
                     ],
                   ),
                 ),
               ),
               const SizedBox(width: 7),
-              _callAction(Icons.call_end_rounded, widget.onEnd,
-                  size: 49, background: _coral),
+              _callAction(
+                Icons.call_end_rounded,
+                widget.onEnd,
+                size: 49,
+                background: _coral,
+              ),
             ],
           ),
         ),
@@ -3460,13 +3575,17 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
 
   Widget _waveform() => Row(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: [for (final height in const [13.0, 22.0, 31.0, 20.0, 12.0])
-          Container(
-            width: 4,
-            height: height,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(4)),
-          ),
+        children: [
+          for (final height in const [13.0, 22.0, 31.0, 20.0, 12.0])
+            Container(
+              width: 4,
+              height: height,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                color: _green,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
         ],
       );
 
@@ -3476,7 +3595,11 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
     bool bold = false,
     bool isStateful = true,
   }) {
-    final textStyle = TextStyle(color: color, fontSize: size, fontWeight: bold ? FontWeight.w800 : FontWeight.w500);
+    final textStyle = TextStyle(
+      color: color,
+      fontSize: size,
+      fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+    );
     if (!isStateful) {
       return ValueListenableBuilder<int>(
         valueListenable: widget.seconds,
@@ -3505,7 +3628,9 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
     VoidCallback onTap, {
     required double size,
     required Color background,
-  }) => Material(
+    Color foreground = Colors.white,
+  }) =>
+      Material(
         color: background,
         shape: const CircleBorder(),
         child: InkWell(
@@ -3514,7 +3639,7 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(icon, color: Colors.white, size: size * .48),
+            child: Icon(icon, color: foreground, size: size * .48),
           ),
         ),
       );
@@ -3523,12 +3648,12 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
     final m = (seconds % 3600) ~/ 60;
     final s = seconds % 60;
     final h = seconds ~/ 3600;
-    return h > 0
-        ? '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}'
-        : '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    final mm = m.toString().padLeft(2, '0');
+    final ss = s.toString().padLeft(2, '0');
+    final hh = h.toString().padLeft(2, '0');
+    return h > 0 ? hh + ':' + mm + ':' + ss : mm + ':' + ss;
   }
 }
-
 
 
 class _CallGlassButton extends StatelessWidget {
