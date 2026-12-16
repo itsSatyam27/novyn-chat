@@ -592,6 +592,87 @@ class NotificationService {
   /// Posts an incoming call using Android's native CallStyle notification.
   /// The caller avatar is hydrated after the alert is visible, so image loading
   /// never delays the ringing notification itself.
+  /// Shows the standard Android call notification for socket-delivered
+  /// incoming calls while the app is open. No in-app call banner is displayed.
+  static Future<void> showIncomingCallSystemNotificationFromSocket(
+    Map<String, dynamic> data,
+  ) async {
+    final caller = (data['from'] ?? data['callerId'] ?? '').toString().trim();
+    final callId = data['callId']?.toString().trim() ?? '';
+    if (caller.isEmpty || callId.isEmpty) return;
+
+    final settings = _settings;
+    if (!(settings?.notificationsOn ?? false)) return;
+    final presenceMode = _presenceAuth?.user?.presenceMode;
+    if (presenceMode == 'busy' || presenceMode == 'invisible') return;
+    if (settings?.doNotDisturbEnabled == true &&
+        !settings!.favoriteChatIds
+            .contains(caller.toLowerCase())) {
+      return;
+    }
+
+    final isVideo = data['isVideo'] == true ||
+        data['isVideo']?.toString() == '1' ||
+        data['isVideo']?.toString().toLowerCase() == 'true';
+    if (!(settings?.notificationPreference(
+          isVideo ? 'videoCallsEnabled' : 'voiceCallsEnabled',
+        ) ??
+        true)) {
+      return;
+    }
+
+    final expiresAt = _callExpiryFromData(data);
+    if (expiresAt != null && !expiresAt.isAfter(DateTime.now())) return;
+
+    final sound =
+        settings?.notificationPreference('notificationSoundEnabled') ?? true;
+    final vibration =
+        settings?.notificationPreference('notificationVibrationEnabled') ??
+            true;
+    final channelId = _notificationChannelVariant(
+      'novyn_incoming_calls',
+      sound,
+      vibration,
+    );
+    final android = _localNotifications.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(AndroidNotificationChannel(
+      channelId,
+      'Incoming calls',
+      description: 'Voice and video call alerts',
+      importance: Importance.max,
+      playSound: sound,
+      enableVibration: vibration,
+    ));
+
+    final normalizedData = Map<String, dynamic>.from(data)
+      ..['displayName'] = data['fromDisplayName'] ??
+          data['displayName'] ??
+          caller
+      ..['avatarUrl'] = data['fromAvatarUrl'] ??
+          data['avatarUrl'] ??
+          '';
+    final remainingMs = expiresAt == null
+        ? 45000
+        : expiresAt
+            .difference(DateTime.now())
+            .inMilliseconds
+            .clamp(1, 45000)
+            .toInt();
+
+    await showIncomingCallSystemNotification(
+      data: normalizedData,
+      caller: caller,
+      callId: callId,
+      isVideo: isVideo,
+      channelId: channelId,
+      playSound: sound,
+      vibrate: vibration,
+      timeoutAfterMs: remainingMs,
+      expiresAt: expiresAt,
+    );
+  }
+
   static Future<void> showIncomingCallSystemNotification({
     required Map<String, dynamic> data,
     required String caller,
