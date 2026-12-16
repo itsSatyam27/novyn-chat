@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     hide Message;
@@ -11,6 +13,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     as fln;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'message_encryption_service.dart';
+import 'api_service.dart';
 import 'backup_progress.dart';
 import 'firebase_configuration.dart';
 import 'notification_delivery_policy.dart';
@@ -29,6 +32,7 @@ import '../screens/calls/call_screen.dart';
 import '../screens/calls/group_call_screen.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/in_app_notification_banner.dart';
+import 'package:novyn_call_notifications/novyn_call_notifications.dart';
 
 int _callNotificationId(String callId) {
   var hash = 0x811c9dc5;
@@ -45,22 +49,6 @@ DateTime? _callExpiryFromData(Map<String, dynamic> data) {
   if (milliseconds == null || milliseconds <= 0) return null;
   return DateTime.fromMillisecondsSinceEpoch(milliseconds);
 }
-
-const _incomingCallActions = <AndroidNotificationAction>[
-  AndroidNotificationAction(
-    'incoming_call_answer',
-    'Answer',
-    showsUserInterface: true,
-    cancelNotification: true,
-  ),
-  AndroidNotificationAction(
-    'incoming_call_decline',
-    'Decline',
-    showsUserInterface: true,
-    cancelNotification: true,
-  ),
-];
-
 
 bool _preferenceEnabled(SharedPreferences prefs, String key) =>
     prefs.getBool(key) ?? true;
@@ -189,7 +177,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     final callId = data['callId']?.toString() ?? '';
     final callExpiresAt = _callExpiryFromData(data);
     if (callStatus == 'ended') {
-      if (callId.isNotEmpty) await plugin.cancel(_callNotificationId(callId));
+      if (callId.isNotEmpty) {
+        await plugin.cancel(_callNotificationId(callId));
+        await NovynCallNotifications.cancelIncomingCall(_callNotificationId(callId));
+      }
       return;
     }
     if (isIncoming && callExpiresAt != null &&
@@ -233,14 +224,22 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     final incomingTimeoutMs = callExpiresAt == null
         ? 45000
         : callExpiresAt.difference(DateTime.now()).inMilliseconds.clamp(1, 45000).toInt();
-    final title = data['title']?.toString() ??
-        (isIncoming
-            ? (isVideo ? 'Incoming video call' : 'Incoming voice call')
-            : 'Missed call');
-    final body = data['body']?.toString() ??
-        (isIncoming
-            ? caller + ' is calling you'
-            : 'You missed a call from ' + caller);
+    if (isIncoming) {
+      await NotificationService.showIncomingCallSystemNotification(
+        data: data,
+        caller: caller,
+        callId: callId,
+        isVideo: isVideo,
+        channelId: channelId,
+        playSound: sound,
+        vibrate: vibration,
+        timeoutAfterMs: incomingTimeoutMs,
+        expiresAt: callExpiresAt,
+      );
+      return;
+    }
+    final title = data['title']?.toString() ?? 'Missed call';
+    final body = data['body']?.toString() ?? 'You missed a call from ' + caller;
     await plugin.show(
         _callNotificationId(callId),
         title,
@@ -259,7 +258,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
               ongoing: isIncoming,
               autoCancel: !isIncoming,
               timeoutAfter: isIncoming ? incomingTimeoutMs : null,
-              actions: isIncoming ? _incomingCallActions : const [],
               playSound: sound,
               enableVibration: vibration,
               icon: '@drawable/novyn_heart_icon'),
@@ -532,6 +530,8 @@ class NotificationService {
   static final FirebaseMessaging _fcm = FirebaseMessaging.instance;
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
+  static const MethodChannel _incomingCallActionsChannel =
+      MethodChannel('com.example.novyn/incoming_call_actions');
   static const String _messageChannelId = 'novyn_messages';
   static const String _messageChannelName = 'Messages';
   static bool _localNotificationsReady = false;
@@ -583,6 +583,107 @@ class NotificationService {
   static const int _backupProgressNotificationId = 781207;
   static VoidCallback? _backupCancelHandler;
   static ValueChanged<BuildContext>? _appUpdateTapHandler;
+
+  /// Posts an incoming call using Android's native CallStyle notification.
+  /// The caller avatar is hydrated after the alert is visible, so image loading
+  /// never delays the ringing notification itself.
+  static Future<void> showIncomingCallSystemNotification({
+    required Map<String, dynamic> data,
+    required String caller,
+    required String callId,
+    required bool isVideo,
+    required String channelId,
+    required bool playSound,
+    required bool vibrate,
+    required int timeoutAfterMs,
+    DateTime? expiresAt,
+  }) async {
+    if (callId.trim().isEmpty) return;
+    final isGroup = data['groupCall'] == true ||
+        data['groupCall']?.toString().toLowerCase() == 'true';
+    final displayName = (data['displayName'] ??
+            data['invitedByDisplayName'] ??
+            data['title'] ??
+            caller)
+        .toString()
+        .trim();
+    final callerName = displayName.isEmpty ? caller : displayName;
+    final expiry = expiresAt?.millisecondsSinceEpoch;
+    final payload = isGroup
+        ? 'groupcall:$callId|'
+            '${data['groupCallId']?.toString() ?? ''}|'
+            '${data['invitedBy']?.toString() ?? caller}|'
+            '${isVideo ? '1' : '0'}|'
+            '${expiry?.toString() ?? ''}'
+        : 'call:$callId|$caller|${isVideo ? '1' : '0'}|'
+            '${expiry?.toString() ?? ''}';
+    final id = _callNotificationId(callId);
+    final avatarUrl = data['avatarUrl']?.toString().trim() ?? '';
+
+    await NovynCallNotifications.showIncomingCall(
+      id: id,
+      callId: callId,
+      callerName: callerName,
+      isVideo: isVideo,
+      payload: payload,
+      channelId: channelId,
+      channelName: 'Incoming calls',
+      playSound: playSound,
+      vibrate: vibrate,
+      timeoutAfterMs: timeoutAfterMs,
+    );
+
+    if (avatarUrl.isNotEmpty) {
+      unawaited(_refreshIncomingCallAvatar(
+        id: id,
+        callId: callId,
+        callerName: callerName,
+        isVideo: isVideo,
+        payload: payload,
+        channelId: channelId,
+        playSound: playSound,
+        vibrate: vibrate,
+        timeoutAfterMs: timeoutAfterMs,
+        avatarUrl: avatarUrl,
+        expiresAt: expiresAt,
+      ));
+    }
+  }
+
+  static Future<void> _refreshIncomingCallAvatar({
+    required int id,
+    required String callId,
+    required String callerName,
+    required bool isVideo,
+    required String payload,
+    required String channelId,
+    required bool playSound,
+    required bool vibrate,
+    required int timeoutAfterMs,
+    required String avatarUrl,
+    DateTime? expiresAt,
+  }) async {
+    try {
+      final bytes = await ApiService.downloadMediaBytes(avatarUrl)
+          .timeout(const Duration(seconds: 5));
+      if (expiresAt != null && !expiresAt.isAfter(DateTime.now())) return;
+      await NovynCallNotifications.showIncomingCall(
+        id: id,
+        callId: callId,
+        callerName: callerName,
+        isVideo: isVideo,
+        payload: payload,
+        channelId: channelId,
+        channelName: 'Incoming calls',
+        playSound: playSound,
+        vibrate: vibrate,
+        timeoutAfterMs: timeoutAfterMs,
+        avatarBytes: bytes,
+      );
+    } catch (error) {
+      debugPrint('[NovynCalls] Could not load caller avatar for notification: $error');
+    }
+  }
 
   static void setSocialNotificationTapHandler(ValueChanged<String>? handler) {
     _socialNotificationTapHandler = handler;
@@ -1342,8 +1443,10 @@ class NotificationService {
 
   static Future<void> clearIncomingCallNotification(String callId) async {
     if (callId.trim().isEmpty) return;
+    final id = _callNotificationId(callId);
     try {
-      await _localNotifications.cancel(_callNotificationId(callId));
+      await _localNotifications.cancel(id);
+      await NovynCallNotifications.cancelIncomingCall(id);
     } catch (error) {
       debugPrint('[NovynCalls] Could not clear incoming notification: $error');
     }
