@@ -89,7 +89,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   bool _controlsExpanded = false;
   bool _retrying = false;
   String? _error;
-  Offset? _miniPosition;
+  final ValueNotifier<Offset?> _miniPosition = ValueNotifier<Offset?>(null);
   Route<dynamic>? _callRoute;
   final ValueNotifier<int> _seconds = ValueNotifier<int>(0);
   Timer? _timer;
@@ -1699,101 +1699,131 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
             .clamp(0.0, double.infinity).toDouble();
         final minX = maxX < 4 ? maxX : 4.0;
         final minY = maxY < 24 ? maxY : 24.0;
-        _miniPosition ??= Offset(maxX, maxY * .45);
-        final position = Offset(
-          _miniPosition!.dx.clamp(minX, maxX).toDouble(),
-          _miniPosition!.dy.clamp(minY, maxY).toDouble(),
-        );
-        return Stack(
-          children: [
-            Positioned(
-              left: position.dx,
-              top: position.dy,
-              width: width,
-              height: height,
-              child: Material(
-                color: const Color(0xFF171927),
-                elevation: 18,
-                borderRadius: BorderRadius.circular(22),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onPanUpdate: (details) {
-                          _miniPosition = Offset(
-                            (position.dx + details.delta.dx).clamp(minX, maxX).toDouble(),
-                            (position.dy + details.delta.dy).clamp(minY, maxY).toDouble(),
-                          );
-                          CallOverlayService.show(_buildMiniOverlay());
-                        },
-                        child: InkWell(
-                          onTap: _expandCall,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              _miniVideo(),
-                              Positioned(
-                                left: 9,
-                                top: 9,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: .55),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                    child: Text(
-                                      _participants.length.toString() + '/' + _maxParticipants.toString(),
-                                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                                    ),
-                                  ),
-                                ),
+        _miniPosition.value ??= Offset(maxX, maxY * .45);
+
+        final miniCard = Material(
+          color: const Color(0xFFF8F7FC),
+          elevation: 14,
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _expandCall,
+            child: Column(
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _miniVideo(),
+                      Positioned(
+                        left: 9,
+                        top: 9,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8F7FC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFE6E2EF)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            child: Text(
+                              _participants.length.toString() +
+                                  '/' +
+                                  _maxParticipants.toString(),
+                              style: const TextStyle(
+                                color: Color(0xFF29263A),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                               ),
-                              const Positioned(
-                                right: 9,
-                                top: 8,
-                                child: Icon(Icons.open_in_full_rounded, color: Colors.white, size: 17),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      height: 48,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _MiniAction(
-                            icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                            onTap: () {
-                              _toggleMute();
-                              _refreshMiniOverlay();
-                            },
-                          ),
-                          _MiniAction(
-                            icon: Icons.open_in_full_rounded,
-                            onTap: _expandCall,
-                          ),
-                          _MiniAction(
-                            icon: Icons.call_end_rounded,
-                            color: const Color(0xFFE84B58),
-                            onTap: _leaveCall,
-                          ),
-                        ],
+                      const Positioned(
+                        right: 9,
+                        top: 8,
+                        child: Icon(
+                          Icons.open_in_full_rounded,
+                          color: Colors.white,
+                          size: 17,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _MiniAction(
+                        icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                        color: const Color(0xFF29263A),
+                        onTap: () {
+                          _toggleMute();
+                          _refreshMiniOverlay();
+                        },
+                      ),
+                      _MiniAction(
+                        icon: Icons.open_in_full_rounded,
+                        color: const Color(0xFF29263A),
+                        onTap: _expandCall,
+                      ),
+                      _MiniAction(
+                        icon: Icons.call_end_rounded,
+                        color: const Color(0xFFE84B58),
+                        onTap: _leaveCall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        return Stack(
+          children: [
+            ValueListenableBuilder<Offset?>(
+              valueListenable: _miniPosition,
+              child: miniCard,
+              builder: (context, currentPosition, child) {
+                final raw = currentPosition ?? Offset(maxX, maxY * .45);
+                final position = Offset(
+                  raw.dx.clamp(minX, maxX).toDouble(),
+                  raw.dy.clamp(minY, maxY).toDouble(),
+                );
+                return Positioned(
+                  left: position.dx,
+                  top: position.dy,
+                  width: width,
+                  height: height,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanUpdate: (details) {
+                      final current = _miniPosition.value ?? position;
+                      _miniPosition.value = Offset(
+                        (current.dx + details.delta.dx)
+                            .clamp(minX, maxX)
+                            .toDouble(),
+                        (current.dy + details.delta.dy)
+                            .clamp(minY, maxY)
+                            .toDouble(),
+                      );
+                    },
+                    child: child!,
+                  ),
+                );
+              },
             ),
           ],
         );
       },
     );
   }
-
   Widget _buildSystemPipContent() {
     final remoteName = _remoteParticipantName;
     return ClipRRect(
@@ -2037,6 +2067,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     _reconnectGraceTimer?.cancel();
     _socketAuthenticatedSubscription?.cancel();
     _seconds.dispose();
+    _miniPosition.dispose();
     CallPlatformService.setCallNotificationListeners();
     CallPlatformService.setPipListener(null);
     CallOverlayService.hide();
