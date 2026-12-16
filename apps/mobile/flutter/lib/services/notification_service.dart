@@ -2677,72 +2677,6 @@ class NotificationService {
     }
   }
 
-  static void showIncomingCallBanner(
-    Map<String, dynamic> data,
-    BuildContext context,
-  ) {
-    if (!context.mounted) return;
-    final caller = data['from']?.toString().trim() ??
-        data['callerId']?.toString().trim() ??
-        '';
-    final callId = data['callId']?.toString().trim() ?? '';
-    if (caller.isEmpty || callId.isEmpty) return;
-    final displayName = data['fromDisplayName']?.toString().trim().isNotEmpty == true
-        ? data['fromDisplayName'].toString().trim()
-        : caller;
-    final isVideo = data['isVideo'] == true ||
-        data['isVideo']?.toString() == '1' ||
-        data['isVideo']?.toString().toLowerCase() == 'true';
-    final expiry = int.tryParse(data['callExpiresAt']?.toString() ?? '');
-    final expiresAt = expiry == null
-        ? null
-        : DateTime.fromMillisecondsSinceEpoch(expiry);
-
-    _presentInAppNotification(
-      context,
-      persistent: true,
-      builder: (dismiss) => InAppNotificationBanner(
-        title: displayName,
-        body: '',
-        leading: UserAvatar(
-          name: displayName,
-          photoUrl: data['fromAvatarUrl']?.toString() ??
-              data['avatarUrl']?.toString() ?? '',
-          radius: 24,
-        ),
-        actions: [
-          InAppNotificationAction(
-            label: 'Answer',
-            primary: true,
-            onPressed: () {
-              unawaited(_answerIncomingCall(
-                caller,
-                callId,
-                isVideo,
-                context,
-                expiresAt,
-                dismiss,
-              ));
-            },
-          ),
-          InAppNotificationAction(
-            label: 'Decline',
-            destructive: true,
-            onPressed: () {
-              unawaited(_declineIncomingCall(
-                caller,
-                callId,
-                context,
-                dismiss,
-              ));
-            },
-          ),
-        ],
-        onDismiss: dismiss,
-      ),
-    );
-  }
-
   static Future<bool> _ensureNotificationSocketReady(
     BuildContext context,
   ) async {
@@ -2762,45 +2696,6 @@ class NotificationService {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       const SnackBar(content: Text('Could not connect. Please try again.')),
     );
-  }
-
-  static Future<void> _answerIncomingCall(
-    String caller,
-    String callId,
-    bool isVideo,
-    BuildContext context,
-    DateTime? expiresAt,
-    VoidCallback dismiss,
-  ) async {
-    if (!await _ensureNotificationSocketReady(context)) {
-      _showNotificationConnectionError(context);
-      return;
-    }
-    if (!context.mounted) return;
-    dismiss();
-    await _openIncomingCall(
-      caller,
-      callId,
-      isVideo,
-      context,
-      expiresAt: expiresAt?.millisecondsSinceEpoch,
-      autoAccept: true,
-    );
-  }
-
-  static Future<void> _declineIncomingCall(
-    String caller,
-    String callId,
-    BuildContext context,
-    VoidCallback dismiss,
-  ) async {
-    if (!await _ensureNotificationSocketReady(context)) {
-      _showNotificationConnectionError(context);
-      return;
-    }
-    if (!context.mounted) return;
-    context.read<SocketService>().rejectCall(caller, callId);
-    dismiss();
   }
 
   static Future<void> _callBackFromNotification(
