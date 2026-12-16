@@ -12,6 +12,7 @@ import '../main_screen.dart';
 import '../chats/chat_detail_screen.dart';
 import '../../services/call_platform_service.dart';
 import '../../services/call_overlay_service.dart';
+import '../../widgets/active_call_details_sheet.dart';
 import '../../models/user_model.dart';
 import '../../services/socket_service.dart';
 import '../../services/webrtc_service.dart';
@@ -84,6 +85,8 @@ class _CallScreenState extends State<CallScreen>
   bool _hasLoggedCall = false;
   bool _isMinimized = false;
   bool _isSystemPip = false;
+  bool _callDetailsSheetOpen = false;
+  DateTime? _callStartedAt;
   Route<dynamic>? _callRoute;
   bool _mediaStarted = false;
   bool _mediaInitializing = false;
@@ -172,7 +175,11 @@ class _CallScreenState extends State<CallScreen>
       setState(() => _isSystemPip = inPip);
       _refreshMiniOverlay();
     });
-    unawaited(CallPlatformService.setCallActive(true));
+    CallPlatformService.setCallNotificationListeners(
+      onTap: _showCallDetailsPopup,
+      onAction: _handleNotificationCallAction,
+    );
+    unawaited(CallPlatformService.setCallActive(true, isVideo: _isVideo));
     _callId = widget.callId ?? '';
     _socketAuthenticatedSubscription =
         context.read<SocketService>().authenticatedEvents.listen((_) {
@@ -321,6 +328,8 @@ class _CallScreenState extends State<CallScreen>
       peerName: widget.peer.name,
       isVideo: true,
     );
+    await CallPlatformService.setCallActive(true, isVideo: true);
+    _publishActiveCallNotification();
   }
 
   Future<void> _ensureLocalMedia() async {
@@ -351,6 +360,7 @@ class _CallScreenState extends State<CallScreen>
           peerName: widget.peer.name,
           isVideo: _isVideo,
         );
+        if (_state == CallState.connected) _publishActiveCallNotification();
       }
       await _webrtc.startLocalStream(video: _isVideo);
       if (!mounted || _state == CallState.ended) {
@@ -592,8 +602,51 @@ class _CallScreenState extends State<CallScreen>
     }
   }
 
+  void _showCallDetailsPopup() {
+    if (!mounted || _state != CallState.connected || _callDetailsSheetOpen) {
+      return;
+    }
+    _callDetailsSheetOpen = true;
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: false,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        builder: (sheetContext) => ActiveCallDetailsSheet(
+          title: widget.peer.name,
+          subtitle: _isVideo ? 'Video call' : 'Voice call',
+          photoUrl: widget.peer.photoUrl,
+          seconds: _seconds,
+          muted: _muted,
+          speakerOn: _speakerOn,
+          onToggleMute: _toggleMute,
+          onToggleSpeaker: () => unawaited(_toggleSpeaker()),
+          onEnd: () {
+            Navigator.of(sheetContext).pop();
+            _endCall();
+          },
+          onReturnToCall: _expandCall,
+        ),
+      ).whenComplete(() => _callDetailsSheetOpen = false),
+    );
+  }
+
   void _publishActiveCallNotification() {
     if (!mounted || _state != CallState.connected) return;
+    if (WebRTC.platformIsAndroid) {
+      unawaited(CallPlatformService.updateForegroundCall(
+        peerName: widget.peer.name,
+        isVideo: _isVideo,
+        connected: true,
+        muted: _muted,
+        speakerOn: _speakerOn,
+        reconnecting: _isReconnecting,
+        callStartedAtMillis: _callStartedAt?.millisecondsSinceEpoch,
+      ));
+      return;
+    }
     unawaited(NotificationService.showActiveCallNotification(
       callId: _callId,
       caller: widget.peer.username,
@@ -676,9 +729,14 @@ class _CallScreenState extends State<CallScreen>
       }
       await _webrtc.handleOffer(Map<String, dynamic>.from(data), socket, _peerId, _callId);
       if (mounted) {
+        final offerIncludesVideo = data['sdp']?.toString().contains('m=video') == true;
         setState(() {
-          if (data['sdp']?.toString().contains('m=video') == true) _isVideo = true;
+          if (offerIncludesVideo) _isVideo = true;
         });
+        if (offerIncludesVideo) {
+          unawaited(CallPlatformService.setCallActive(true, isVideo: true));
+          _publishActiveCallNotification();
+        }
       }
     };
 
@@ -771,7 +829,11 @@ class _CallScreenState extends State<CallScreen>
       try {
         await _ensureVideoCallForegroundService();
         await _webrtc.addVideoTrackAndRenegotiate(socket, _peerId, _callId);
-        if (mounted) setState(() => _isVideo = true);
+        if (mounted) {
+          setState(() => _isVideo = true);
+          await CallPlatformService.setCallActive(true, isVideo: true);
+          _publishActiveCallNotification();
+        }
       } catch (error) {
         if (mounted) {
           context.showNovynAlert(
@@ -857,11 +919,15 @@ class _CallScreenState extends State<CallScreen>
       );
 
   void _refreshMiniOverlay() {
-    if (_isMinimized) {
-      CallOverlayService.show(
-        _isSystemPip ? _buildSystemPipContent() : _buildMiniCallWindow(),
-      );
+    // Voice calls stay in the background with the ongoing-call notification.
+    // Only a video call gets a floating mini-window or system PiP surface.
+    if (!_isMinimized || !_showVideo) {
+      _removeMiniOverlay();
+      return;
     }
+    CallOverlayService.show(
+      _isSystemPip ? _buildSystemPipContent() : _buildMiniCallWindow(),
+    );
   }
 
   void _removeMiniOverlay() {
@@ -919,10 +985,14 @@ class _CallScreenState extends State<CallScreen>
   }
 
   void _startTimer() {
+    _callStartedAt ??= DateTime.now().subtract(
+      Duration(seconds: _seconds.value),
+    );
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       _seconds.value++;
     });
+    _publishActiveCallNotification();
   }
 
   bool get _isWebRTCConnectionHealthy {
@@ -975,6 +1045,7 @@ class _CallScreenState extends State<CallScreen>
     _reconnectGraceTimer?.cancel();
     setState(() => _isReconnecting = true);
     _refreshMiniOverlay();
+    _publishActiveCallNotification();
     _reconnectGraceTimer = Timer(const Duration(seconds: 15), () {
       if (!mounted ||
           _state != CallState.connected ||
@@ -1420,12 +1491,13 @@ class _CallScreenState extends State<CallScreen>
     _removeMiniOverlay();
     if (!_groupTransitioning) {
       NotificationService.setActiveCallActionHandler(null);
+      CallPlatformService.setCallNotificationListeners();
       unawaited(NotificationService.clearActiveCallNotification());
       unawaited(CallPlatformService.setCallActive(false));
       unawaited(_webrtc.stopLocalMediaCapture());
       if (WebRTC.platformIsAndroid) unawaited(AudioManagerService.resetMode());
     }
-    CallPlatformService.setPipListener(null);
+    if (!_groupTransitioning) CallPlatformService.setPipListener(null);
     _timer?.cancel();
     _callTimeoutTimer?.cancel();
     _reconnectGraceTimer?.cancel();
