@@ -2557,6 +2557,28 @@ class NotificationService {
         }
         return;
       }
+      final isIncoming = callStatus == 'incoming';
+      final isAppResumed =
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+              context.mounted;
+      if (isIncoming && isAppResumed) {
+        final caller = message.data['chat']?.toString().trim() ?? '';
+        if (caller.isNotEmpty && callId.isNotEmpty) {
+          final expiry = _callExpiryFromData(message.data);
+          final isVideo = message.data['isVideo']?.toString() == '1' ||
+              message.data['isVideo']?.toString().toLowerCase() == 'true';
+          // Foreground calls always use the redesigned Flutter CallScreen.
+          // Do not show the legacy in-app/OS incoming-call presentation here.
+          unawaited(_openIncomingCall(
+            caller,
+            callId,
+            isVideo,
+            context,
+            expiresAt: expiry?.millisecondsSinceEpoch,
+          ));
+        }
+        return;
+      }
       if (!(_settings?.notificationsOn ?? false) ||
           _presenceAuth?.user?.presenceMode == 'busy' ||
           _presenceAuth?.user?.presenceMode == 'invisible') return;
@@ -2566,7 +2588,6 @@ class NotificationService {
           !activeSettings!.favoriteChatIds
               .contains(caller.trim().toLowerCase())) return;
       if (_socket?.isConnected == true && callStatus == 'incoming') return;
-      final isIncoming = callStatus == 'incoming';
       final callExpiresAt = _callExpiryFromData(message.data);
       if (isIncoming && callExpiresAt != null &&
           !callExpiresAt.isAfter(DateTime.now())) {
