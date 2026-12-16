@@ -438,11 +438,13 @@ class _MainScreenState extends State<MainScreen>
           !mounted) {
         return;
       }
-      // Keep the user on the current screen and use Android's standard
-      // incoming-call notification instead of an in-app overlay.
+      // Foreground calls open the redesigned Flutter call screen directly.
+      // Android CallStyle is reserved for background/minimized app states so
+      // its full-screen notification cannot overlap the in-app call UI.
       unawaited(
-        NotificationService.showIncomingCallSystemNotificationFromSocket(
+        NotificationService.handleIncomingCallFromSocket(
           Map<String, dynamic>.from(data),
+          context,
         ),
       );
     });
