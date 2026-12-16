@@ -93,6 +93,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   Route<dynamic>? _callRoute;
   final ValueNotifier<int> _seconds = ValueNotifier<int>(0);
   Timer? _timer;
+  Timer? _videoControlsHideTimer;
+  bool _videoControlsVisible = true;
   DateTime? _callStartedAt;
 
   String get _meKey => _me.trim().toLowerCase();
@@ -153,6 +155,11 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     CallPlatformService.setPipListener((inPip) {
       if (!mounted) return;
       setState(() => _isSystemPip = inPip);
+      if (inPip) {
+        _videoControlsHideTimer?.cancel();
+      } else {
+        _keepVideoControlsVisible();
+      }
       _refreshMiniOverlay();
     });
     unawaited(CallPlatformService.setCallActive(true, isVideo: widget.isVideo));
@@ -396,6 +403,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
       _speakerOn = widget.isVideo;
       _error = null;
       if (mounted) setState(() => _initializing = false);
+      _scheduleVideoControlsAutoHide();
       await _ensurePeerConnections();
       _publishMediaState();
       _publishActiveCallNotification();
@@ -1474,6 +1482,61 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     );
   }
 
+  void _scheduleVideoControlsAutoHide() {
+    _videoControlsHideTimer?.cancel();
+    if (!mounted ||
+        !widget.isVideo ||
+        _initializing ||
+        _leaving ||
+        _ended ||
+        _isMinimized ||
+        _isSystemPip ||
+        !_videoControlsVisible) {
+      return;
+    }
+    _videoControlsHideTimer = Timer(const Duration(seconds: 4), () {
+      if (!mounted ||
+          !widget.isVideo ||
+          _initializing ||
+          _leaving ||
+          _ended ||
+          _isMinimized ||
+          _isSystemPip ||
+          !_videoControlsVisible) {
+        return;
+      }
+      setState(() => _videoControlsVisible = false);
+    });
+  }
+
+  void _keepVideoControlsVisible() {
+    if (!mounted ||
+        !widget.isVideo ||
+        _initializing ||
+        _leaving ||
+        _ended ||
+        _isMinimized ||
+        _isSystemPip) {
+      return;
+    }
+    if (!_videoControlsVisible) {
+      setState(() => _videoControlsVisible = true);
+    }
+    _scheduleVideoControlsAutoHide();
+  }
+
+  void _handleVideoSurfaceTap() {
+    if (!mounted || !widget.isVideo || _initializing || _leaving || _ended) {
+      return;
+    }
+    if (_videoControlsVisible) {
+      _videoControlsHideTimer?.cancel();
+      setState(() => _videoControlsVisible = false);
+    } else {
+      _keepVideoControlsVisible();
+    }
+  }
+
   void _toggleControlsTray() {
     setState(() => _controlsExpanded = !_controlsExpanded);
   }
@@ -1638,6 +1701,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
 
   void _minimizeCall() {
     if (_isMinimized || _ended || !mounted) return;
+    _videoControlsHideTimer?.cancel();
     setState(() => _isMinimized = true);
     _refreshMiniOverlay();
     Navigator.of(context).push(
@@ -1672,12 +1736,14 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
     if (!mounted || !_isMinimized) return;
     CallOverlayService.hide();
     setState(() => _isMinimized = false);
+    _keepVideoControlsVisible();
   }
 
   void _expandCall() {
     if (!mounted) return;
     CallOverlayService.hide();
     setState(() => _isMinimized = false);
+    _keepVideoControlsVisible();
     final route = _callRoute;
     if (route != null) {
       Navigator.of(context).popUntil((candidate) => identical(candidate, route));
@@ -1926,46 +1992,58 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
             : SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: _minimizeCall,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 28),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (_) => _keepVideoControlsVisible(),
+                child: AnimatedOpacity(
+                  opacity: _videoControlsVisible ? 1 : 0,
+                  duration: const Duration(milliseconds: 190),
+                  curve: Curves.easeOut,
+                  child: IgnorePointer(
+                    ignoring: !_videoControlsVisible,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                      child: Row(
                         children: [
-                          Text(
-                            widget.isVideo ? 'Group video call' : 'Group voice call',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                          IconButton(
+                            onPressed: _minimizeCall,
+                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 28),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _initializing
-                                ? 'Preparing call…'
-                                : _isReconnecting
-                                    ? 'Reconnecting…'
-                                    : _connectedPeers.isEmpty
-                                        ? 'Connecting audio…'
-                                        : _connectedPeers.length.toString() + ' connected · ' +
-                                            names.length.toString() + '/' + _maxParticipants.toString() + ' participants',
-                            style: const TextStyle(color: Colors.white70, fontSize: 12),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.isVideo ? 'Group video call' : 'Group voice call',
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _initializing
+                                      ? 'Preparing call…'
+                                      : _isReconnecting
+                                          ? 'Reconnecting…'
+                                          : _connectedPeers.isEmpty
+                                              ? 'Connecting audio…'
+                                              : _connectedPeers.length.toString() + ' connected · ' +
+                                                  names.length.toString() + '/' + _maxParticipants.toString() + ' participants',
+                                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ValueListenableBuilder<int>(
+                            valueListenable: _seconds,
+                            builder: (context, value, _) => Text(
+                              _isReconnecting ? 'Reconnecting…' : _formatDuration(value),
+                              style: const TextStyle(color: Colors.white70),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    ValueListenableBuilder<int>(
-                      valueListenable: _seconds,
-                      builder: (context, value, _) => Text(
-                        _isReconnecting ? 'Reconnecting…' : _formatDuration(value),
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               if (_isReconnecting)
@@ -2042,11 +2120,27 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                   ),
                 ),
               Expanded(
-                child: _screenSharer != null
-                    ? _buildScreenShareArea()
-                    : _buildParticipantGrid(),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _handleVideoSurfaceTap,
+                  child: _screenSharer != null
+                      ? _buildScreenShareArea()
+                      : _buildParticipantGrid(),
+                ),
               ),
-              _buildControls(),
+              Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (_) => _keepVideoControlsVisible(),
+                child: AnimatedOpacity(
+                  opacity: _videoControlsVisible ? 1 : 0,
+                  duration: const Duration(milliseconds: 190),
+                  curve: Curves.easeOut,
+                  child: IgnorePointer(
+                    ignoring: !_videoControlsVisible,
+                    child: _buildControls(),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -2064,6 +2158,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _videoControlsHideTimer?.cancel();
     _reconnectGraceTimer?.cancel();
     _socketAuthenticatedSubscription?.cancel();
     _seconds.dispose();
@@ -2117,11 +2212,11 @@ class _GroupTrayActionTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(23),
           onTap: disabled ? null : onTap,
           child: SizedBox(
-            height: 86,
+            height: 80,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: Colors.white, size: 25),
+                Icon(icon, color: Colors.white, size: 24),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
