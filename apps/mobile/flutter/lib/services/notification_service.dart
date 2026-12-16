@@ -2502,16 +2502,24 @@ class NotificationService {
               .inMilliseconds
               .clamp(1, 45000)
               .toInt();
+      if (isIncoming) {
+        unawaited(showIncomingCallSystemNotification(
+          data: message.data,
+          caller: caller,
+          callId: callId,
+          isVideo: isVideo,
+          channelId: channelId,
+          playSound: sound,
+          vibrate: vibration,
+          timeoutAfterMs: incomingTimeoutMs,
+          expiresAt: callExpiresAt,
+        ));
+        return;
+      }
       unawaited(_localNotifications.show(
         _callNotificationId(callId),
-        message.data['title']?.toString() ??
-            (isIncoming
-                ? (isVideo ? 'Incoming video call' : 'Incoming voice call')
-                : 'Missed call'),
-        message.data['body']?.toString() ??
-            (isIncoming
-                ? caller + ' is calling you'
-                : 'You missed a call from ' + caller),
+        message.data['title']?.toString() ?? 'Missed call',
+        message.data['body']?.toString() ?? 'You missed a call from ' + caller,
         NotificationDetails(
           android: AndroidNotificationDetails(
             channelId,
@@ -2526,7 +2534,6 @@ class NotificationService {
             ongoing: isIncoming,
             autoCancel: !isIncoming,
             timeoutAfter: isIncoming ? incomingTimeoutMs : null,
-            actions: isIncoming ? _incomingCallActions : const [],
             playSound: sound,
             enableVibration: vibration,
           ),
