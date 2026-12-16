@@ -589,6 +589,38 @@ class NotificationService {
   static VoidCallback? _backupCancelHandler;
   static ValueChanged<BuildContext>? _appUpdateTapHandler;
 
+  /// Routes foreground socket calls straight to the Flutter call screen.
+  /// Native Android CallStyle is only used while the app is backgrounded, so
+  /// the OS full-screen notification and Flutter call UI are never stacked.
+  static Future<void> handleIncomingCallFromSocket(
+    Map<String, dynamic> data,
+    BuildContext context,
+  ) async {
+    if (!context.mounted) return;
+    final caller = (data['from'] ?? data['callerId'] ?? '').toString().trim();
+    final callId = data['callId']?.toString().trim() ?? '';
+    if (caller.isEmpty || callId.isEmpty) return;
+
+    final isVideo = data['isVideo'] == true ||
+        data['isVideo']?.toString() == '1' ||
+        data['isVideo']?.toString().toLowerCase() == 'true';
+    final expiresAt = _callExpiryFromData(data);
+
+    if (WidgetsBinding.instance.lifecycleState ==
+        AppLifecycleState.resumed) {
+      await _openIncomingCall(
+        caller,
+        callId,
+        isVideo,
+        context,
+        expiresAt: expiresAt?.millisecondsSinceEpoch,
+      );
+      return;
+    }
+
+    await showIncomingCallSystemNotificationFromSocket(data);
+  }
+
   /// Posts an incoming call using Android's native CallStyle notification.
   /// The caller avatar is hydrated after the alert is visible, so image loading
   /// never delays the ringing notification itself.
