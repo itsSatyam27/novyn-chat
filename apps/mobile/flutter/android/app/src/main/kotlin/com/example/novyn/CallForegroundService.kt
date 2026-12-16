@@ -32,7 +32,8 @@ class CallForegroundService : Service() {
         const val EXTRA_SPEAKER_ON = "speakerOn"
         const val EXTRA_RECONNECTING = "reconnecting"
 
-        private const val CHANNEL_ID = "novyn_ongoing_calls"
+        // New ID migrates existing installs from DEFAULT to HIGH channel importance.
+        private const val CHANNEL_ID = "novyn_ongoing_calls_v2"
         private const val NOTIFICATION_ID = 7401
         private const val WAKE_LOCK_TAG = "Novyn:ActiveCall"
         private const val REQUEST_OPEN_DETAILS = 7402
@@ -132,10 +133,10 @@ class CallForegroundService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Ongoing calls",
-            NotificationManager.IMPORTANCE_DEFAULT
+            "Active calls",
+            NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Live status and controls for ongoing Novyn calls."
+            description = "Live call preview, status and controls for ongoing Novyn calls."
             setShowBadge(false)
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             setSound(null, null)
@@ -182,6 +183,16 @@ class CallForegroundService : Service() {
             }
         )
 
+    private fun callStatusText(): String {
+        if (isReconnecting) return "Connection interrupted · Reconnecting…"
+        if (!isConnected) return "Connecting · Waiting for the other person"
+
+        val details = mutableListOf("Connected")
+        details += if (isMuted) "Microphone muted" else "Microphone on"
+        details += if (speakerOn) "Speaker on" else "Earpiece"
+        return details.joinToString(" · ")
+    }
+
     private fun buildCallNotification(): Notification {
         val openDetails = openCallDetailsPendingIntent()
         val muteIntent = callActionPendingIntent("call_toggle_mute", REQUEST_MUTE)
@@ -190,21 +201,19 @@ class CallForegroundService : Service() {
         val callKind = if (isVideo) "Video call" else "Voice call"
         val startedAt = callStartedAtMillis.takeIf { isConnected && it > 0L }
             ?: System.currentTimeMillis()
+        val statusText = callStatusText()
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.novyn_heart_icon)
             .setContentTitle("$callKind with $peerName")
-            .setContentText(
-                when {
-                    isReconnecting -> "Reconnecting…"
-                    isConnected -> "Tap to view call details"
-                    else -> "Connecting…"
-                }
-            )
+            // Put the current call state directly in the notification rather
+            // than hiding all useful information behind a generic prompt.
+            .setContentText(statusText)
             .setContentIntent(openDetails)
+            .setTicker("$callKind with $peerName")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
@@ -212,7 +221,15 @@ class CallForegroundService : Service() {
             .setWhen(startedAt)
             .setUsesChronometer(isConnected && !isReconnecting)
             .setChronometerCountDown(false)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setLocalOnly(true)
+
+        // Android 16 Live Updates may promote an ongoing CallStyle notification
+        // into the compact status-bar chip. System/OEM policy and user settings
+        // still decide whether the requested promotion is actually shown.
+        if (Build.VERSION.SDK_INT >= 36) {
+            builder.setRequestPromotedOngoing(true)
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val caller = Person.Builder()
