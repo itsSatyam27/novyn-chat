@@ -4,10 +4,17 @@ import 'package:flutter/foundation.dart';
 class SecurityService {
   static const _channel = MethodChannel('com.example.novyn/security');
 
+  /// Last value successfully sent to the native side. Chat open/close used to
+  /// call setSafeMode(false) every time, and each call re-configures the
+  /// Android window (FLAG_SECURE), which causes a visible stutter.
+  static bool? _lastSafeMode;
+
   /// Toggle FLAG_SECURE on Android (Screenshot protection & App Switcher blur)
   static Future<void> setSafeMode(bool enable) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
+    if (_lastSafeMode == enable) return;
     await _channel.invokeMethod<void>('setSafeMode', {'enable': enable});
+    _lastSafeMode = enable;
   }
 
   /// Toggle app icon between Novyn and "Calculator" alias
