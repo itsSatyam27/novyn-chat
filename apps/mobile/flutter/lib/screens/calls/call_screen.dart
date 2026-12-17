@@ -3322,7 +3322,7 @@ class _IncomingCallSwipeControlState
       required VoidCallback onTap,
     }) {
       return SizedBox(
-        width: 64,
+        width: 72,
         height: 72,
         child: Center(
           child: Opacity(
@@ -3334,8 +3334,8 @@ class _IncomingCallSwipeControlState
                 customBorder: const CircleBorder(),
                 onTap: widget.busy ? null : onTap,
                 child: SizedBox(
-                  width: 54,
-                  height: 54,
+                  width: 72,
+                  height: 72,
                   child: Icon(icon, color: color, size: 28),
                 ),
               ),
@@ -3361,14 +3361,14 @@ class _IncomingCallSwipeControlState
               if (!dark)
                 BoxShadow(
                   color: const Color(0xFF3B2A8A).withValues(alpha: .12),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
+                  blurRadius: 34,
+                  offset: const Offset(0, 12),
                 ),
             ],
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final maxOffset = ((constraints.maxWidth - 128) / 2 - 39)
+              final maxOffset = ((constraints.maxWidth - 144) / 2 - 39)
                   .clamp(0.0, 112.0)
                   .toDouble();
               final progress = maxOffset == 0
