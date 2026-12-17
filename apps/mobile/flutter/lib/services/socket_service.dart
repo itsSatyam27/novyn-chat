@@ -266,6 +266,14 @@ class SocketService extends ChangeNotifier {
   List<Message>? _messagesViewSource;
   UnmodifiableListView<Message>? _messagesView;
   String? _currentChatWith; // username for DMs or group ID for group chats
+  String? _historyReceivedFor;
+
+  /// True only after the server has answered the current conversation history
+  /// request. A timeout or a pending local-first replay is not an empty chat.
+  bool get activeChatHistoryReceived {
+    final current = _currentChatWith?.trim().toLowerCase();
+    return current != null && current.isNotEmpty && _historyReceivedFor == current;
+  }
   bool _currentChatIsGroup = false;
   String _chatWallpaper = '';
   bool _chatWallpaperReady = false;
@@ -1512,6 +1520,7 @@ class SocketService extends ChangeNotifier {
           );
           olderRequest.complete(data['hasMore'] == true && pageMadeProgress);
         }
+        _historyReceivedFor = withUser.trim().toLowerCase();
         notifyListeners();
         final pendingHistory = _chatHistoryCompleter;
         if (pendingHistory != null &&
@@ -3235,6 +3244,7 @@ class SocketService extends ChangeNotifier {
     final historyRequest = Completer<List<Message>>();
     _chatHistoryCompleter = historyRequest;
     _chatHistoryTarget = peerUsername.trim().toLowerCase();
+    _historyReceivedFor = null;
     _lastHistoryNextBefore = null;
 
     if (_typingTargetKey != null) _stopActiveTyping();
@@ -3292,13 +3302,21 @@ class SocketService extends ChangeNotifier {
       'to': peerUsername,
       'kind': isGroup ? 'group' : 'friend',
     });
+    // Local-first encrypted messages are excluded from server history. Once
+    // this chat is active, ask the server to replay any still-pending messages
+    // so their private_message event can land in this in-memory timeline.
+    if (connection != null && !isGroup) {
+      connection.emit('request_pending_local_messages');
+    }
     connection?.emit('get_chat_wallpaper',
         {'to': peerUsername, 'toType': isGroup ? 'group' : 'friend'});
 
     return historyRequest.future
         .timeout(
       const Duration(seconds: 12),
-      onTimeout: () => List<Message>.unmodifiable(_messages),
+      onTimeout: () => throw TimeoutException(
+        'The conversation history did not arrive in time.',
+      ),
     )
         .whenComplete(() {
       if (identical(_chatHistoryCompleter, historyRequest)) {
