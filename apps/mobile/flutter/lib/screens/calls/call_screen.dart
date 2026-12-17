@@ -3737,7 +3737,7 @@ class _IncomingCallSwipeControlState
                             children: [
                               Opacity(
                                 opacity: widget.isVideo
-                                    ? (1 - progress.clamp(0.0, 1.0))
+                                    ? (1 - progress.clamp(0.0, 1.0)).toDouble()
                                     : 1,
                                 child: Transform.rotate(
                                   angle: 2.35619449,
@@ -3752,7 +3752,7 @@ class _IncomingCallSwipeControlState
                               ),
                               if (widget.isVideo)
                                 Opacity(
-                                  opacity: progress.clamp(0.0, 1.0),
+                                  opacity: progress.clamp(0.0, 1.0).toDouble(),
                                   child: Icon(
                                     Icons.videocam_rounded,
                                     color: progress > .45
