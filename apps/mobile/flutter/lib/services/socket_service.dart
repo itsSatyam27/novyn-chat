@@ -4551,14 +4551,33 @@ class SocketService extends ChangeNotifier {
         .toList(growable: false);
     var changed = false;
     if (pending.isNotEmpty) {
-      final decrypted = await Future.wait(pending.map((message) {
-        final peerKey = message.isFromMe
-            ? _peerKeys[peer.toLowerCase()]
-            : (message.senderPublicKey?.isNotEmpty == true
-                ? message.senderPublicKey
-                : _peerKeys[peer.toLowerCase()]);
-        return _decryptMessageOnce(message, account, peerKey);
-      }));
+      // Decrypt in small batches instead of scheduling every cached encrypted
+      // message at once. AES work shares the UI isolate on some devices; a
+      // single large Future.wait can starve route transitions and scrolling.
+      const batchSize = 8;
+      final decrypted = <Message>[];
+      for (var offset = 0; offset < pending.length; offset += batchSize) {
+        if (_myUsername != account || _currentChatWith != peer) return;
+        final end = offset + batchSize < pending.length
+            ? offset + batchSize
+            : pending.length;
+        final batch = await Future.wait(
+          pending.sublist(offset, end).map((message) {
+            final peerKey = message.isFromMe
+                ? _peerKeys[peer.toLowerCase()]
+                : (message.senderPublicKey?.isNotEmpty == true
+                    ? message.senderPublicKey
+                    : _peerKeys[peer.toLowerCase()]);
+            return _decryptMessageOnce(message, account, peerKey);
+          }),
+        );
+        decrypted.addAll(batch);
+        // Yield to the event loop between batches so Flutter can produce
+        // pending animation/scroll frames before more crypto is scheduled.
+        if (end < pending.length) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
       if (_myUsername != account || _currentChatWith != peer) return;
 
       final byId = {for (final message in decrypted) message.id: message};
