@@ -32,7 +32,7 @@ class CallForegroundService : Service() {
         const val EXTRA_SPEAKER_ON = "speakerOn"
         const val EXTRA_RECONNECTING = "reconnecting"
 
-        // New ID migrates existing installs from DEFAULT to HIGH channel importance.
+        // Versioned channel moves older HIGH-priority call alerts to a quiet ongoing-call channel.
         private const val CHANNEL_ID = "novyn_ongoing_calls_v3"
         private const val NOTIFICATION_ID = 7401
         private const val WAKE_LOCK_TAG = "Novyn:ActiveCall"
