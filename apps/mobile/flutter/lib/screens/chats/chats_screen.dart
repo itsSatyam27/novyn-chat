@@ -2850,11 +2850,12 @@ class _ChatCard extends StatelessWidget {
 
   Widget _buildAvatar(BuildContext context) {
     final color = _groupAvatarColor();
+    final Widget avatar;
     if (!preview.isGroup || preview.peer.photoUrl.isNotEmpty) {
       final displayName = preview.peer.name.trim().isNotEmpty
           ? preview.peer.name.trim()
           : preview.peer.username.trim();
-      return UserAvatar(
+      avatar = UserAvatar(
         name: displayName,
         photoUrl: preview.peer.photoUrl.trim(),
         radius: 26,
@@ -2862,17 +2863,26 @@ class _ChatCard extends StatelessWidget {
         isOnline: preview.peer.isOnline,
         presence: preview.peer.status,
       );
+    } else {
+      avatar = Container(
+        width: 52,
+        height: 52,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.groups_rounded, color: Colors.white, size: 27),
+      );
     }
 
-    return Container(
-      width: 52,
-      height: 52,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(Icons.groups_rounded, color: Colors.white, size: 27),
+    // Match the destination Hero in ChatDetailScreen's contact pill so the
+    // tapped row avatar travels into the chat header and reverses on pop.
+    final uid = preview.peer.uid.trim();
+    if (uid.isEmpty) return avatar;
+    return Hero(
+      tag: 'avatar_$uid',
+      child: avatar,
     );
   }
 
