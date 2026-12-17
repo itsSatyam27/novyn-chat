@@ -2542,60 +2542,47 @@ class _CallScreenState extends State<CallScreen>
     final mutedInk = dark ? const Color(0xFFAAA8C6) : const Color(0xFF5D5A85);
     final surface = dark ? const Color(0xFF17172B) : Colors.white;
     final border = dark ? const Color(0xFF39345F) : const Color(0xFFDDD8FF);
-    final accent = Theme.of(context).colorScheme.primary;
     final incoming = _state == CallState.calling && widget.isIncoming;
+    final accent = incoming
+        ? const Color(0xFF6C52F0)
+        : Theme.of(context).colorScheme.primary;
     final connected = _state == CallState.connected;
     final calling = _state == CallState.calling;
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark
-              ? [
-                  const Color(0xFF17172F),
-                  Color.lerp(const Color(0xFF11182D), accent, .10)!,
-                ]
-              : [
-                  Color.lerp(Colors.white, accent, .055)!,
-                  Color.lerp(const Color(0xFFF5F1FF), accent, .10)!,
-                ],
-        ),
+        gradient: incoming
+            ? (dark
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF141526), Color(0xFF0A0B14)],
+                  )
+                : const RadialGradient(
+                    center: Alignment(0, -0.44),
+                    radius: 1.05,
+                    colors: [Color(0xFFE6E0FF), Color(0xFFF8F7FF)],
+                    stops: [0, 1],
+                  ))
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: dark
+                    ? [
+                        const Color(0xFF17172F),
+                        Color.lerp(const Color(0xFF11182D), accent, .10)!,
+                      ]
+                    : [
+                        Color.lerp(Colors.white, accent, .055)!,
+                        Color.lerp(const Color(0xFFF5F1FF), accent, .10)!,
+                      ],
+              ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned(
-            right: -110,
-            top: 170,
-            child: Container(
-              width: 330,
-              height: 330,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [
-                  accent.withValues(alpha: dark ? .14 : .12),
-                  accent.withValues(alpha: 0),
-                ]),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -145,
-            bottom: 20,
-            child: Container(
-              width: 350,
-              height: 350,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [
-                  accent.withValues(alpha: dark ? .10 : .08),
-                  accent.withValues(alpha: 0),
-                ]),
-              ),
-            ),
-          ),
+          if (!incoming) $radialA
+          if (!incoming) $radialB
           SafeArea(
             child: Column(
               children: [
@@ -2617,10 +2604,10 @@ class _CallScreenState extends State<CallScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                             decoration: BoxDecoration(
-                              color: accent.withValues(alpha: dark ? .18 : .09),
+                              color: incoming ? surface : accent.withValues(alpha: dark ? .18 : .09),
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
-                                color: accent.withValues(alpha: dark ? .30 : .20),
+                                color: incoming ? border : accent.withValues(alpha: dark ? .30 : .20),
                               ),
                             ),
                             child: Row(
@@ -2629,7 +2616,7 @@ class _CallScreenState extends State<CallScreen>
                                 Icon(
                                   _isVideo ? Icons.videocam_rounded : Icons.call_rounded,
                                   size: 16,
-                                  color: accent,
+                                  color: incoming ? const Color(0xFFEA580C) : accent,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
@@ -2667,6 +2654,7 @@ class _CallScreenState extends State<CallScreen>
                               border,
                               compact: incoming,
                               showVideoBadge: incoming && _isVideo,
+                              accentOverride: accent,
                             ),
                           ),
                           SizedBox(height: incoming ? 15 : 22),
@@ -2731,8 +2719,9 @@ class _CallScreenState extends State<CallScreen>
     Color border, {
     bool compact = false,
     bool showVideoBadge = false,
+    Color? accentOverride,
   }) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final accent = accentOverride ?? Theme.of(context).colorScheme.primary;
     final outerSize = compact ? 176.0 : 204.0;
     final middleSize = compact ? 132.0 : 150.0;
     final innerSize = compact ? 100.0 : 112.0;
@@ -2965,107 +2954,15 @@ class _CallScreenState extends State<CallScreen>
     );
   }
 
-  Future<void> _openPeerChat() async {
-    HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => ChatDetailScreen(peer: widget.peer)),
-    );
-  }
-
-  Future<void> _showReminderOptions() async {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final reminder = await showModalBottomSheet<Duration>(
-      context: context,
-      backgroundColor: dark ? const Color(0xFF17172B) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-          child: Column(mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(child: Container(width: 38, height: 4,
-                decoration: BoxDecoration(
-                  color: dark ? Colors.white24 : const Color(0xFFDDD8FF),
-                  borderRadius: BorderRadius.circular(8)))),
-              const SizedBox(height: 18),
-              Text('Remind me to call back', style: TextStyle(
-                color: dark ? Colors.white : const Color(0xFF1E1B49),
-                fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 7),
-              Text('Choose when Novyn should remind you.',
-                style: TextStyle(color: dark ? const Color(0xFFAAA8C6) :
-                  const Color(0xFF5D5A85), fontSize: 13)),
-              const SizedBox(height: 10),
-              ListTile(contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('In 5 minutes'),
-                onTap: () => Navigator.pop(sheetContext, const Duration(minutes: 5))),
-              ListTile(contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('In 15 minutes'),
-                onTap: () => Navigator.pop(sheetContext, const Duration(minutes: 15))),
-              ListTile(contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('In 1 hour'),
-                onTap: () => Navigator.pop(sheetContext, const Duration(hours: 1))),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (reminder == null || !mounted) return;
-    await NotificationService.scheduleCallReminder(caller: widget.peer.name, delay: reminder);
-    if (!mounted) return;
-    _rejectCall();
-  }
-
   Widget _buildIncomingControls() {
-    final primary = Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _CallLightAction(
-                icon: Icons.chat_bubble_outline_rounded,
-                label: 'Message',
-                active: false,
-                onTap: _openPeerChat,
-              ),
-              _CallLightAction(
-                icon: _speakerRouteChanging
-                    ? Icons.hourglass_top_rounded
-                    : (_speakerOn
-                        ? Icons.volume_up_rounded
-                        : Icons.volume_up_outlined),
-                label: _speakerRouteChanging ? 'Switching…' : 'Speaker',
-                active: _speakerOn,
-                disabled: _speakerRouteChanging,
-                onTap: _toggleSpeaker,
-              ),
-              _CallLightAction(
-                icon: Icons.schedule_rounded,
-                label: 'Remind me',
-                active: false,
-                onTap: _showReminderOptions,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _IncomingCallSwipeControl(
-            accent: primary,
-            isVideo: _isVideo,
-            busy: _acceptingCall,
-            onAnswer: _acceptCall,
-            onDecline: _rejectCall,
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 42),
+      child: _IncomingCallSwipeControl(
+        accent: const Color(0xFF6C52F0),
+        isVideo: _isVideo,
+        busy: _acceptingCall,
+        onAnswer: _acceptCall,
+        onDecline: _rejectCall,
       ),
     );
   }
@@ -3353,50 +3250,6 @@ class _CallLightAction extends StatelessWidget {
   }
 }
 
-class _CallLightPillAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _CallLightPillAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
-    final surface = dark ? const Color(0xFF22213A) : Colors.white;
-    final foreground = dark ? Colors.white : const Color(0xFF1E1B49);
-    return Material(
-      color: surface,
-      borderRadius: BorderRadius.circular(28),
-      elevation: dark ? 0 : 2,
-      shadowColor: const Color(0xFF4B3D9A).withValues(alpha: .10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(28),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: dark ? const Color(0xFF39345F) :
-              const Color(0xFFDDD8FF)),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: primary, size: 18),
-            const SizedBox(width: 8),
-            Text(label, style: TextStyle(color: foreground,
-              fontSize: 13, fontWeight: FontWeight.w700)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 class _IncomingCallSwipeControl extends StatefulWidget {
   const _IncomingCallSwipeControl({
     required this.accent,
@@ -3502,7 +3355,7 @@ class _IncomingCallSwipeControlState
           Text(
             widget.busy
                 ? 'Connecting…'
-                : 'Swipe left to decline · right to answer',
+                : 'Swipe to answer or decline',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: muted,
@@ -3573,12 +3426,14 @@ class _IncomingCallSwipeControlState
                         child: Container(
                           height: 54,
                           decoration: BoxDecoration(
-                            color: widget.accent.withValues(
-                              alpha: dark ? .16 : .08,
-                            ),
+                            color: dark
+                                ? const Color(0xFF22213A)
+                                : Colors.white.withValues(alpha: .72),
                             borderRadius: BorderRadius.circular(30),
                             border: Border.all(
-                              color: widget.accent.withValues(alpha: .20),
+                              color: dark
+                                  ? const Color(0xFF39345F)
+                                  : const Color(0xFFE4E0FB),
                             ),
                           ),
                           child: Stack(
@@ -3617,11 +3472,13 @@ class _IncomingCallSwipeControlState
                                   width: 50,
                                   height: 50,
                                   decoration: BoxDecoration(
-                                    color: Color.lerp(
-                                      widget.accent,
-                                      _dragOffset < 0 ? decline : answer,
-                                      progress.abs() * .58,
-                                    ),
+                                    color: progress.abs() < .08
+                                        ? Colors.white
+                                        : Color.lerp(
+                                            Colors.white,
+                                            _dragOffset < 0 ? decline : answer,
+                                            progress.abs(),
+                                          ),
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
@@ -3637,7 +3494,9 @@ class _IncomingCallSwipeControlState
                                     widget.isVideo
                                         ? Icons.videocam_rounded
                                         : Icons.call_rounded,
-                                    color: Colors.white,
+                                    color: progress.abs() > .45
+                                        ? Colors.white
+                                        : widget.accent,
                                     size: 23,
                                   ),
                                 ),
