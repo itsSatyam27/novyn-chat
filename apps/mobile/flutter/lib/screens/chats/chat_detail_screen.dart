@@ -743,55 +743,83 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _chatId = widget.isGroup
         ? (widget.peer.uid.isNotEmpty ? widget.peer.uid : widget.peer.username)
         : widget.peer.username;
-    // Restore the retry affordance after the first chat frame. Loading a
-    // saved attachment file must never delay the cached conversation render.
+    final chatId = _chatId!;
+
+    // Open the active socket target immediately. Waiting for local database
+    // initialization before requesting history made the chat feel unresponsive
+    // even when the server could return messages much sooner.
+    final historyRequest = socket.openChat(
+      chatId,
+      const <Message>[],
+      isGroup: widget.isGroup,
+    );
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _fetchingFromServer = socket.messages.isEmpty;
+      _historyLoadFailed = false;
+    });
+
+    // Keep the header, composer and loading shimmer visible while local cache
+    // opens. Restoring an upload and the secondary indexed cache must not hold
+    // the first usable chat frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_restorePendingAttachmentUpload());
+    });
+
     final cacheWatch = Stopwatch()..start();
-    List<Message> cachedMessages = [];
+    List<Message> cachedMessages = const <Message>[];
     try {
-      // Render the complete Hive cache first; Drift is warmed and merged later.
-      cachedMessages = await HybridDbService.getCachedMessages(_chatId!)
+      cachedMessages = await HybridDbService.getCachedMessages(chatId)
           .timeout(const Duration(seconds: 4), onTimeout: () => <Message>[]);
     } catch (error) {
       debugPrint('[NovynChat] Local message cache read failed: $error');
     }
     debugPrint(
         '[NovynPerf] chat_cache_ms=${cacheWatch.elapsedMilliseconds} count=${cachedMessages.length}');
-    if (!mounted) return;
+    if (!mounted || _chatId != chatId) return;
 
-    // openChat requests history from the authenticated Socket.IO session and
-    // completes only after the matching conversation response is processed.
-    // Avoid the legacy REST history endpoint, which can return an empty list
-    // independently of the live conversation and race the socket response.
-    final historyRequest = socket.openChat(
-      _chatId!,
-      cachedMessages,
-      isGroup: widget.isGroup,
-    );
-    unawaited(_hydrateIndexedCache(_chatId!, socket));
-    setState(() {
-      _loading = false;
-      _fetchingFromServer = cachedMessages.isEmpty;
-    });
-    // Cached history already exists in memory before this frame; position the
-    // viewport once after layout instead of running a repeated scroll poll.
     if (cachedMessages.isNotEmpty) {
+      // Only add IDs that have not already arrived from the server. Server
+      // versions win for duplicate IDs, preserving fresh reactions/statuses.
+      socket.mergeCachedChatHistory(
+        chatId,
+        cachedMessages,
+        isGroup: widget.isGroup,
+      );
+    }
+    final hasLocalTimeline = socket.messages.isNotEmpty;
+    setState(() {
+      _fetchingFromServer =
+          !hasLocalTimeline && !socket.activeChatHistoryReceived;
+    });
+
+    if (hasLocalTimeline) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _jumpToLatestOnce();
+        if (mounted && _chatId == chatId) _jumpToLatestOnce();
       });
     }
+
+    // Drift may contain additional retained rows not present in the fast
+    // local cache. Hydrate it only after the first visible frame and cache merge.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_restorePendingAttachmentUpload());
+      if (!mounted || _chatId != chatId) return;
+      unawaited(Future<void>.delayed(const Duration(milliseconds: 240), () {
+        if (mounted && _chatId == chatId) {
+          unawaited(_hydrateIndexedCache(chatId, socket));
+        }
+      }));
     });
 
     try {
       final history = await historyRequest;
-      if (!mounted) return;
+      if (!mounted || _chatId != chatId) return;
 
       if (history.isNotEmpty) {
         // The socket service has already merged these messages into the
         // active timeline. Persist the confirmed snapshot and reveal it.
         unawaited(HybridDbService.saveMessages(history));
-        unawaited(HybridDbService.setLastSync(_chatId!, DateTime.now()));
+        unawaited(HybridDbService.setLastSync(chatId, DateTime.now()));
         _jumpToLatestImmediately();
       } else if (socket.messages.isNotEmpty) {
         // A live message may have arrived while the history request was in flight.
@@ -801,24 +829,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       // Backfill older retained pages into local Hive/Drift in the
       // background. The visible timeline stays bounded to its current pages.
       unawaited(socket.backfillChatHistory(
-        _chatId!,
+        chatId,
         isGroup: widget.isGroup,
       ));
 
       socket.clearChatUnreadCount(widget.peer.username);
       final settings = context.read<SettingsService>();
       if (settings.readReceipts && !widget.isGroup) {
-        unawaited(ApiService.markRead(_chatId!, _myUid!));
+        unawaited(ApiService.markRead(chatId, _myUid!));
       }
     } catch (error) {
       debugPrint('[NovynChat] Conversation history load failed: $error');
-      if (mounted) {
-        if (socket.messages.isNotEmpty) {
-          _jumpToLatestImmediately();
-        }
+      if (mounted && _chatId == chatId && socket.messages.isNotEmpty) {
+        _jumpToLatestImmediately();
       }
     } finally {
-      if (mounted) {
+      if (mounted && _chatId == chatId) {
         setState(() {
           _fetchingFromServer = false;
           _historyLoadFailed =

@@ -3555,6 +3555,46 @@ class SocketService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Adds local cache rows that are still missing from the active timeline.
+  /// Unlike [mergeChatHistory], an existing server row is never replaced by
+  /// a potentially stale cached copy.
+  void mergeCachedChatHistory(
+    String chatId,
+    List<Message> cachedHistory, {
+    bool isGroup = false,
+  }) {
+    final target = chatId.trim().toLowerCase();
+    if (target.isEmpty ||
+        _currentChatWith?.trim().toLowerCase() != target ||
+        _currentChatIsGroup != isGroup ||
+        cachedHistory.isEmpty) {
+      return;
+    }
+
+    final now = DateTime.now();
+    final expiredIds = cachedHistory
+        .where((message) =>
+            message.expiresAt != null && !message.expiresAt!.isAfter(now))
+        .map((message) => message.id)
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    for (final id in expiredIds) {
+      unawaited(HybridDbService.deleteMessage(id));
+    }
+
+    final existingIds = _messages.map((message) => message.id).toSet();
+    final missing = cachedHistory
+        .where((message) =>
+            message.id.isNotEmpty &&
+            !expiredIds.contains(message.id) &&
+            !existingIds.contains(message.id))
+        .toList(growable: false);
+    if (missing.isEmpty) return;
+
+    mergeChatHistory(missing);
+    unawaited(decryptCurrentMessages());
+  }
+
   void prependOlderMessages(List<Message> older) {
     final merged = <String, Message>{};
     for (final message in [...older, ..._messages]) {
