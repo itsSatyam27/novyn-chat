@@ -9,16 +9,13 @@ class NovynPageRoute<T> extends PageRouteBuilder<T> {
     bool chatPage = false,
   }) : super(
           settings: settings,
-          // Keep chat open/close in the same quick, natural range as a
-          // regular native page push. A very small horizontal travel avoids
-          // the heavier "panel flying in" feel on mid-range devices.
+          // Keep chat navigation responsive while the shared avatar morphs.
+          // The old 440/380ms route duration made every chat open feel delayed.
           transitionDuration: Duration(
-            // Give the shared avatar enough time to travel cleanly from the
-            // chat row into the header without making the conversation feel slow.
-            milliseconds: chatPage ? 440 : (settingsPage ? 175 : 220),
+            milliseconds: chatPage ? 240 : (settingsPage ? 175 : 220),
           ),
           reverseTransitionDuration: Duration(
-            milliseconds: chatPage ? 380 : (settingsPage ? 155 : 185),
+            milliseconds: chatPage ? 200 : (settingsPage ? 155 : 185),
           ),
           pageBuilder: (context, animation, secondaryAnimation) => child,
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
