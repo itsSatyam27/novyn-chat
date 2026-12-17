@@ -9,7 +9,6 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../main_screen.dart';
-import '../chats/chat_detail_screen.dart';
 import '../../services/call_platform_service.dart';
 import '../../services/call_overlay_service.dart';
 import '../../models/user_model.dart';
@@ -1875,80 +1874,187 @@ class _CallScreenState extends State<CallScreen>
   }
 
   Future<void> _showMoreCallOptions() async {
+    if (_showVideo) {
+      _videoControlsHideTimer?.cancel();
+      if (mounted && !_videoControlsVisible) {
+        setState(() => _videoControlsVisible = true);
+      }
+    }
+
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     final action = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .54),
       builder: (sheetContext) {
-        Widget option(IconData icon, String title, String value,
-            {String? subtitle}) {
-          return ListTile(
-            dense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-            leading: Container(
-              width: 42, height: 42,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: .11),
-                shape: BoxShape.circle,
+        Widget option(
+          IconData icon,
+          String title,
+          String value, {
+          String? subtitle,
+          bool enabled = true,
+        }) {
+          return Opacity(
+            opacity: enabled ? 1 : .48,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(17),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(17),
+                onTap: enabled
+                    ? () => Navigator.of(sheetContext).pop(value)
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: .11),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, color: accent, size: 22),
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurface,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (subtitle != null) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontSize: 11.5,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: theme.colorScheme.onSurfaceVariant
+                            .withValues(alpha: .72),
+                        size: 22,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              child: Icon(icon, color: accent, size: 21),
             ),
-            title: Text(title, style: TextStyle(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w600)),
-            subtitle: subtitle == null ? null : Text(subtitle),
-            onTap: () => Navigator.of(sheetContext).pop(value),
           );
         }
+
         return SafeArea(
           top: false,
           child: Container(
+            width: double.infinity,
             margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(28),
               border: Border.all(color: theme.colorScheme.outlineVariant),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .16),
+                  blurRadius: 28,
+                  offset: const Offset(0, -5),
+                ),
+              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(width: 38, height: 4,
+                Container(
+                  width: 38,
+                  height: 4,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(8))),
-                const SizedBox(height: 14),
-                Align(alignment: Alignment.centerLeft,
-                  child: Text('More options',
-                    style: TextStyle(color: theme.colorScheme.onSurface,
-                      fontSize: 18, fontWeight: FontWeight.w700))),
-                const SizedBox(height: 8),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'More options',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 9),
                 if (_isVideo)
-                  option(Icons.flip_camera_android_rounded, 'Flip camera',
+                  option(
+                    Icons.flip_camera_android_rounded,
+                    'Flip camera',
                     'flip-camera',
-                    subtitle: 'Switch between front and rear camera'),
+                    subtitle: 'Switch between front and rear camera',
+                    enabled: !_cameraSwitching && !_screenShareTransitioning,
+                  ),
                 option(
                   _isScreenSharingLocal
                       ? Icons.stop_screen_share_rounded
                       : Icons.screen_share_rounded,
                   _isScreenSharingLocal ? 'Stop sharing' : 'Share screen',
                   'screen-share',
+                  subtitle: _isScreenSharingLocal
+                      ? 'Stop showing your screen to the call'
+                      : 'Share your screen with everyone in the call',
+                  enabled: !_screenShareTransitioning,
                 ),
                 if (_hasAnyScreenShare && !_isScreenSharingLocal)
-                  option(Icons.swap_horiz_rounded, 'Switch shared view',
-                    'switch-shared-view'),
-                option(Icons.person_add_alt_1_rounded,
+                  option(
+                    Icons.swap_horiz_rounded,
+                    'Switch shared view',
+                    'switch-shared-view',
+                    subtitle: 'Choose which shared screen is shown first',
+                  ),
+                option(
+                  Icons.person_add_alt_1_rounded,
                   _groupTransitioning ? 'Preparing invite…' : 'Add people',
                   'add-people',
-                  subtitle: 'Invite another person to this call'),
+                  subtitle: 'Invite another person to this call',
+                  enabled: !_groupTransitioning,
+                ),
               ],
             ),
           ),
         );
       },
     );
-    if (!mounted || action == null) return;
+
+    if (!mounted) return;
+    if (_showVideo) _keepVideoControlsVisible();
+    if (action == null) return;
+
     switch (action) {
       case 'flip-camera':
         await _switchCamera();
@@ -2534,7 +2640,132 @@ class _CallScreenState extends State<CallScreen>
     );
   }
 
+  Widget _buildIncomingVideoCall() {
+    final photoUrl = widget.peer.photoUrl.trim();
+    final hasPhoto = photoUrl.isNotEmpty;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.34),
+              radius: 1.15,
+              colors: [
+                Color(0xFF8C83C9),
+                Color(0xFF33345D),
+                Color(0xFF111326),
+              ],
+              stops: [0, .58, 1],
+            ),
+          ),
+        ),
+        if (hasPhoto)
+          Positioned.fill(
+            child: Image.network(
+              photoUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox.expand(),
+            ),
+          )
+        else
+          Positioned.fill(
+            child: Center(
+              child: Opacity(
+                opacity: .36,
+                child: UserAvatar(
+                  name: widget.peer.name,
+                  photoUrl: '',
+                  radius: 176,
+                ),
+              ),
+            ),
+          ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: .46),
+                    Colors.black.withValues(alpha: .08),
+                    Colors.black.withValues(alpha: .24),
+                    Colors.black.withValues(alpha: .78),
+                  ],
+                  stops: const [0, .28, .58, 1],
+                ),
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 16, 0),
+                child: Row(
+                  children: [
+                    _CallGlassButton(
+                      icon: Icons.keyboard_arrow_down_rounded,
+                      onTap: _minimizeCall,
+                    ),
+                    const Spacer(),
+                    _buildConnectedNetworkBadge(onDark: true, compact: true),
+                  ],
+                ),
+              ),
+              const Spacer(flex: 3),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.peer.name,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 30,
+                        height: 1.12,
+                        letterSpacing: -.65,
+                        fontWeight: FontWeight.w800,
+                        shadows: [
+                          Shadow(color: Colors.black38, blurRadius: 16),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      _acceptingCall ? 'Connecting…' : 'Incoming video call',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        shadows: [Shadow(color: Colors.black45, blurRadius: 12)],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(flex: 2),
+              _buildIncomingControls(overVideo: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildVoiceCall() {
+    if (_state == CallState.calling && widget.isIncoming && _isVideo) {
+      return _buildIncomingVideoCall();
+    }
     if (_state == CallState.connected) return _buildConnectedVoiceCall();
 
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -2542,31 +2773,46 @@ class _CallScreenState extends State<CallScreen>
     final mutedInk = dark ? const Color(0xFFAAA8C6) : const Color(0xFF5D5A85);
     final surface = dark ? const Color(0xFF17172B) : Colors.white;
     final border = dark ? const Color(0xFF39345F) : const Color(0xFFDDD8FF);
-    final accent = Theme.of(context).colorScheme.primary;
     final incoming = _state == CallState.calling && widget.isIncoming;
+    final accent = incoming
+        ? const Color(0xFF6C52F0)
+        : Theme.of(context).colorScheme.primary;
     final connected = _state == CallState.connected;
     final calling = _state == CallState.calling;
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark
-              ? [
-                  const Color(0xFF17172F),
-                  Color.lerp(const Color(0xFF11182D), accent, .10)!,
-                ]
-              : [
-                  Color.lerp(Colors.white, accent, .055)!,
-                  Color.lerp(const Color(0xFFF5F1FF), accent, .10)!,
-                ],
-        ),
+        gradient: incoming
+            ? (dark
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF141526), Color(0xFF0A0B14)],
+                  )
+                : const RadialGradient(
+                    center: Alignment(0, -0.44),
+                    radius: 1.05,
+                    colors: [Color(0xFFE6E0FF), Color(0xFFF8F7FF)],
+                    stops: [0, 1],
+                  ))
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: dark
+                    ? [
+                        const Color(0xFF17172F),
+                        Color.lerp(const Color(0xFF11182D), accent, .10)!,
+                      ]
+                    : [
+                        Color.lerp(Colors.white, accent, .055)!,
+                        Color.lerp(const Color(0xFFF5F1FF), accent, .10)!,
+                      ],
+              ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned(
+          if (!incoming) Positioned(
             right: -110,
             top: 170,
             child: Container(
@@ -2581,7 +2827,7 @@ class _CallScreenState extends State<CallScreen>
               ),
             ),
           ),
-          Positioned(
+          if (!incoming) Positioned(
             left: -145,
             bottom: 20,
             child: Container(
@@ -2617,10 +2863,10 @@ class _CallScreenState extends State<CallScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                             decoration: BoxDecoration(
-                              color: accent.withValues(alpha: dark ? .18 : .09),
+                              color: incoming ? surface : accent.withValues(alpha: dark ? .18 : .09),
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
-                                color: accent.withValues(alpha: dark ? .30 : .20),
+                                color: incoming ? border : accent.withValues(alpha: dark ? .30 : .20),
                               ),
                             ),
                             child: Row(
@@ -2629,7 +2875,7 @@ class _CallScreenState extends State<CallScreen>
                                 Icon(
                                   _isVideo ? Icons.videocam_rounded : Icons.call_rounded,
                                   size: 16,
-                                  color: accent,
+                                  color: incoming ? const Color(0xFFEA580C) : accent,
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
@@ -2652,7 +2898,12 @@ class _CallScreenState extends State<CallScreen>
                 Expanded(
                   child: Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        incoming ? MediaQuery.sizeOf(context).height * .04 : 12,
+                        20,
+                        12,
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -2667,14 +2918,15 @@ class _CallScreenState extends State<CallScreen>
                               border,
                               compact: incoming,
                               showVideoBadge: incoming && _isVideo,
+                              accentOverride: accent,
                             ),
                           ),
-                          SizedBox(height: incoming ? 15 : 22),
+                          SizedBox(height: incoming ? 52 : 22),
                           Text(widget.peer.name,
                             textAlign: TextAlign.center,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: ink, fontSize: incoming ? 27 : 31,
+                            style: TextStyle(color: ink, fontSize: incoming ? 29 : 31,
                               height: 1.12, letterSpacing: -.7,
                               fontWeight: FontWeight.w800)),
                           const SizedBox(height: 7),
@@ -2689,7 +2941,7 @@ class _CallScreenState extends State<CallScreen>
                                       ? 'Incoming ${widget.callType} call'
                                       : calling ? 'Ringing' : (_endReason ?? 'Call ended'),
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: mutedInk, fontSize: 15.5,
+                              style: TextStyle(color: mutedInk, fontSize: incoming ? 17 : 15.5,
                                 fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -2731,13 +2983,15 @@ class _CallScreenState extends State<CallScreen>
     Color border, {
     bool compact = false,
     bool showVideoBadge = false,
+    Color? accentOverride,
   }) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final outerSize = compact ? 176.0 : 204.0;
-    final middleSize = compact ? 132.0 : 150.0;
-    final innerSize = compact ? 100.0 : 112.0;
-    final avatarSize = compact ? 116.0 : 132.0;
-    final avatarRadius = compact ? 54.0 : 62.0;
+    final accent = accentOverride ?? Theme.of(context).colorScheme.primary;
+    final layoutSize = compact ? 184.0 : 204.0;
+    final outerSize = compact ? 244.0 : 204.0;
+    final middleSize = compact ? 208.0 : 150.0;
+    final innerSize = compact ? 184.0 : 112.0;
+    final avatarSize = compact ? 184.0 : 132.0;
+    final avatarRadius = compact ? 86.0 : 62.0;
     final hasPhoto = widget.peer.photoUrl.trim().isNotEmpty;
     final initial = widget.peer.name.trim().isNotEmpty
         ? widget.peer.name.trim().substring(0, 1).toUpperCase()
@@ -2765,65 +3019,88 @@ class _CallScreenState extends State<CallScreen>
               initial,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: compact ? 42 : 50,
+                fontSize: compact ? 64 : 50,
                 fontWeight: FontWeight.w700,
               ),
             ),
           );
 
     return SizedBox(
-      width: outerSize,
-      height: outerSize,
+      width: layoutSize,
+      height: layoutSize,
       child: Stack(
+        clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          Container(
-            width: outerSize,
-            height: outerSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: border.withValues(alpha: dark ? .25 : .58),
-                width: 1.3,
+          if (!compact) ...[
+            Container(
+              width: outerSize,
+              height: outerSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: border.withValues(alpha: dark ? .25 : .58),
+                  width: 1.3,
+                ),
               ),
             ),
-          ),
-          Container(
-            width: middleSize,
-            height: middleSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: accent.withValues(alpha: .20),
-                width: 1.4,
+            Container(
+              width: middleSize,
+              height: middleSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: accent.withValues(alpha: .20),
+                  width: 1.4,
+                ),
               ),
             ),
-          ),
-          Container(
-            width: innerSize,
-            height: innerSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: accent.withValues(alpha: .28),
-                width: 1.4,
+            Container(
+              width: innerSize,
+              height: innerSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: accent.withValues(alpha: .28),
+                  width: 1.4,
+                ),
               ),
             ),
-          ),
+          ],
           Container(
             width: avatarSize,
             height: avatarSize,
-            padding: const EdgeInsets.all(4),
+            padding: EdgeInsets.all(compact ? 6 : 4),
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: dark ? .18 : .16),
-                  blurRadius: compact ? 22 : 32,
-                  spreadRadius: compact ? 2 : 6,
-                ),
-              ],
+              border: compact
+                  ? Border.all(color: Colors.white, width: 0)
+                  : null,
+              boxShadow: compact
+                  ? [
+                      BoxShadow(
+                        color: accent.withValues(alpha: dark ? .16 : .12),
+                        spreadRadius: 12,
+                      ),
+                      BoxShadow(
+                        color: accent.withValues(alpha: dark ? .07 : .05),
+                        spreadRadius: 30,
+                      ),
+                      BoxShadow(
+                        color: const Color(0xFF3B2A8A)
+                            .withValues(alpha: dark ? .24 : .17),
+                        blurRadius: 45,
+                        offset: const Offset(0, 22),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: accent.withValues(alpha: dark ? .18 : .16),
+                        blurRadius: 32,
+                        spreadRadius: 6,
+                      ),
+                    ],
             ),
             child: ClipOval(child: avatar),
           ),
@@ -2965,107 +3242,16 @@ class _CallScreenState extends State<CallScreen>
     );
   }
 
-  Future<void> _openPeerChat() async {
-    HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.calls);
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => ChatDetailScreen(peer: widget.peer)),
-    );
-  }
-
-  Future<void> _showReminderOptions() async {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final reminder = await showModalBottomSheet<Duration>(
-      context: context,
-      backgroundColor: dark ? const Color(0xFF17172B) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-          child: Column(mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(child: Container(width: 38, height: 4,
-                decoration: BoxDecoration(
-                  color: dark ? Colors.white24 : const Color(0xFFDDD8FF),
-                  borderRadius: BorderRadius.circular(8)))),
-              const SizedBox(height: 18),
-              Text('Remind me to call back', style: TextStyle(
-                color: dark ? Colors.white : const Color(0xFF1E1B49),
-                fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 7),
-              Text('Choose when Novyn should remind you.',
-                style: TextStyle(color: dark ? const Color(0xFFAAA8C6) :
-                  const Color(0xFF5D5A85), fontSize: 13)),
-              const SizedBox(height: 10),
-              ListTile(contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('In 5 minutes'),
-                onTap: () => Navigator.pop(sheetContext, const Duration(minutes: 5))),
-              ListTile(contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('In 15 minutes'),
-                onTap: () => Navigator.pop(sheetContext, const Duration(minutes: 15))),
-              ListTile(contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('In 1 hour'),
-                onTap: () => Navigator.pop(sheetContext, const Duration(hours: 1))),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (reminder == null || !mounted) return;
-    await NotificationService.scheduleCallReminder(caller: widget.peer.name, delay: reminder);
-    if (!mounted) return;
-    _rejectCall();
-  }
-
-  Widget _buildIncomingControls() {
-    final primary = Theme.of(context).colorScheme.primary;
+  Widget _buildIncomingControls({bool overVideo = false}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _CallLightAction(
-                icon: Icons.chat_bubble_outline_rounded,
-                label: 'Message',
-                active: false,
-                onTap: _openPeerChat,
-              ),
-              _CallLightAction(
-                icon: _speakerRouteChanging
-                    ? Icons.hourglass_top_rounded
-                    : (_speakerOn
-                        ? Icons.volume_up_rounded
-                        : Icons.volume_up_outlined),
-                label: _speakerRouteChanging ? 'Switching…' : 'Speaker',
-                active: _speakerOn,
-                disabled: _speakerRouteChanging,
-                onTap: _toggleSpeaker,
-              ),
-              _CallLightAction(
-                icon: Icons.schedule_rounded,
-                label: 'Remind me',
-                active: false,
-                onTap: _showReminderOptions,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _IncomingCallSwipeControl(
-            accent: primary,
-            isVideo: _isVideo,
-            busy: _acceptingCall,
-            onAnswer: _acceptCall,
-            onDecline: _rejectCall,
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
+      child: _IncomingCallSwipeControl(
+        accent: const Color(0xFF6C52F0),
+        hintColor: overVideo ? Colors.white.withValues(alpha: .88) : null,
+        isVideo: _isVideo,
+        busy: _acceptingCall,
+        onAnswer: _acceptCall,
+        onDecline: _rejectCall,
       ),
     );
   }
@@ -3353,55 +3539,12 @@ class _CallLightAction extends StatelessWidget {
   }
 }
 
-class _CallLightPillAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _CallLightPillAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
-    final surface = dark ? const Color(0xFF22213A) : Colors.white;
-    final foreground = dark ? Colors.white : const Color(0xFF1E1B49);
-    return Material(
-      color: surface,
-      borderRadius: BorderRadius.circular(28),
-      elevation: dark ? 0 : 2,
-      shadowColor: const Color(0xFF4B3D9A).withValues(alpha: .10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(28),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: dark ? const Color(0xFF39345F) :
-              const Color(0xFFDDD8FF)),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: primary, size: 18),
-            const SizedBox(width: 8),
-            Text(label, style: TextStyle(color: foreground,
-              fontSize: 13, fontWeight: FontWeight.w700)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 class _IncomingCallSwipeControl extends StatefulWidget {
   const _IncomingCallSwipeControl({
     required this.accent,
     required this.isVideo,
     required this.busy,
+    this.hintColor,
     required this.onAnswer,
     required this.onDecline,
   });
@@ -3409,6 +3552,7 @@ class _IncomingCallSwipeControl extends StatefulWidget {
   final Color accent;
   final bool isVideo;
   final bool busy;
+  final Color? hintColor;
   final VoidCallback onAnswer;
   final VoidCallback onDecline;
 
@@ -3431,107 +3575,113 @@ class _IncomingCallSwipeControlState
 
     Widget endpoint({
       required IconData icon,
-      required String label,
       required Color color,
       required VoidCallback onTap,
     }) {
-      return SizedBox(
-        width: 62,
-        child: Opacity(
-          opacity: widget.busy ? .45 : 1,
-          child: Semantics(
-            button: true,
-            enabled: !widget.busy,
-            label: label,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: widget.busy ? null : onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: dark ? .20 : .12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(icon, color: color, size: 21),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      return Material(
+        color: color.withValues(alpha: dark ? .20 : .12),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: widget.busy ? null : onTap,
+          child: SizedBox(
+            width: 72,
+            height: 72,
+            child: Icon(icon, color: color, size: 28),
           ),
         ),
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF22213A) : Colors.white,
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(
-          color: dark ? const Color(0xFF39345F) : const Color(0xFFE4E0FB),
-        ),
-        boxShadow: [
-          if (!dark)
-            BoxShadow(
-              color: const Color(0xFF3B2A8A).withValues(alpha: .07),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: 92,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF22213A) : Colors.white,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(
+              color: dark ? const Color(0xFF39345F) : const Color(0xFFE4E0FB),
             ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            widget.busy
-                ? 'Connecting…'
-                : 'Swipe left to decline · right to answer',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: muted,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 7),
-          SizedBox(
-            height: 62,
-            child: Row(
-              children: [
-                endpoint(
-                  icon: Icons.call_end_rounded,
-                  label: 'Decline',
-                  color: decline,
-                  onTap: widget.onDecline,
+            boxShadow: [
+              if (!dark)
+                BoxShadow(
+                  color: const Color(0xFF3B2A8A).withValues(alpha: .12),
+                  blurRadius: 34,
+                  offset: const Offset(0, 12),
                 ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final maxOffset = ((constraints.maxWidth - 56) / 2)
-                          .clamp(0.0, 112.0)
-                          .toDouble();
-                      final progress = maxOffset == 0
-                          ? 0.0
-                          : (_dragOffset / maxOffset).clamp(-1.0, 1.0);
-                      return GestureDetector(
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxOffset = (constraints.maxWidth / 2 - 40)
+                  .clamp(0.0, 132.0)
+                  .toDouble();
+              final progress = maxOffset == 0
+                  ? 0.0
+                  : (_dragOffset / maxOffset).clamp(-1.0, 1.0);
+
+              void resetDrag() {
+                if (!mounted) return;
+                setState(() {
+                  _dragOffset = 0;
+                  _dragging = false;
+                });
+              }
+
+              return SizedBox(
+                height: 92,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 10,
+                      child: endpoint(
+                        icon: Icons.call_end_rounded,
+                        color: decline,
+                        onTap: widget.onDecline,
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      top: 10,
+                      child: endpoint(
+                        icon: widget.isVideo
+                            ? Icons.videocam_rounded
+                            : Icons.call_rounded,
+                        color: answer,
+                        onTap: widget.onAnswer,
+                      ),
+                    ),
+                    Positioned(
+                      left: 82,
+                      top: 35,
+                      child: Icon(
+                        Icons.keyboard_double_arrow_left_rounded,
+                        color: decline.withValues(alpha: .85),
+                        size: 22,
+                      ),
+                    ),
+                    Positioned(
+                      right: 82,
+                      top: 35,
+                      child: Icon(
+                        Icons.keyboard_double_arrow_right_rounded,
+                        color: answer.withValues(alpha: .85),
+                        size: 22,
+                      ),
+                    ),
+                    AnimatedPositioned(
+                      left: (constraints.maxWidth - 78) / 2 + _dragOffset,
+                      top: 7,
+                      duration: Duration(
+                        milliseconds: _dragging ? 0 : 350,
+                      ),
+                      curve: Curves.easeOutBack,
+                      child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onHorizontalDragStart: widget.busy
                             ? null
@@ -3553,121 +3703,89 @@ class _IncomingCallSwipeControlState
                                     maxOffset > 0;
                                 final declineCall = _dragOffset <= -threshold &&
                                     maxOffset > 0;
-                                setState(() {
-                                  _dragOffset = 0;
-                                  _dragging = false;
-                                });
+                                resetDrag();
                                 if (answerCall) {
                                   widget.onAnswer();
                                 } else if (declineCall) {
                                   widget.onDecline();
                                 }
                               },
-                        onHorizontalDragCancel: () {
-                          if (!mounted) return;
-                          setState(() {
-                            _dragOffset = 0;
-                            _dragging = false;
-                          });
-                        },
+                        onHorizontalDragCancel: resetDrag,
                         child: Container(
-                          height: 54,
+                          width: 78,
+                          height: 78,
                           decoration: BoxDecoration(
-                            color: widget.accent.withValues(
-                              alpha: dark ? .16 : .08,
-                            ),
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(
-                              color: widget.accent.withValues(alpha: .20),
-                            ),
+                            color: progress.abs() < .08
+                                ? Colors.white
+                                : Color.lerp(
+                                    Colors.white,
+                                    _dragOffset < 0 ? decline : answer,
+                                    progress.abs(),
+                                  ),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF3B2A8A)
+                                    .withValues(alpha: .25),
+                                blurRadius: 18,
+                                offset: const Offset(0, 7),
+                              ),
+                            ],
                           ),
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
-                              Positioned.fill(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Icon(
-                                        Icons.chevron_left_rounded,
-                                        color: decline.withValues(alpha: .75),
-                                        size: 22,
-                                      ),
-                                      Icon(
-                                        Icons.chevron_right_rounded,
-                                        color: answer.withValues(alpha: .75),
-                                        size: 22,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              AnimatedAlign(
-                                alignment: Alignment(progress, 0),
-                                duration: Duration(
-                                  milliseconds: _dragging ? 0 : 190,
-                                ),
-                                curve: Curves.easeOutBack,
-                                child: Container(
-                                  width: 50,
-                                  height: 50,
-                                  decoration: BoxDecoration(
-                                    color: Color.lerp(
-                                      widget.accent,
-                                      _dragOffset < 0 ? decline : answer,
-                                      progress.abs() * .58,
-                                    ),
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: widget.accent.withValues(
-                                          alpha: .22,
-                                        ),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
+                              Opacity(
+                                opacity: widget.isVideo
+                                    ? (1 - progress.clamp(0.0, 1.0)).toDouble()
+                                    : 1,
+                                child: Transform.rotate(
+                                  angle: 2.35619449,
                                   child: Icon(
-                                    widget.isVideo
-                                        ? Icons.videocam_rounded
-                                        : Icons.call_rounded,
-                                    color: Colors.white,
-                                    size: 23,
+                                    Icons.call_end_rounded,
+                                    color: progress.abs() > .45
+                                        ? Colors.white
+                                        : widget.accent,
+                                    size: 34,
                                   ),
                                 ),
                               ),
+                              if (widget.isVideo)
+                                Opacity(
+                                  opacity: progress.clamp(0.0, 1.0).toDouble(),
+                                  child: Icon(
+                                    Icons.videocam_rounded,
+                                    color: progress > .45
+                                        ? Colors.white
+                                        : widget.accent,
+                                    size: 32,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 5),
-                endpoint(
-                  icon: widget.isVideo
-                      ? Icons.videocam_rounded
-                      : Icons.call_rounded,
-                  label: 'Answer',
-                  color: answer,
-                  onTap: widget.onAnswer,
-                ),
-              ],
-            ),
+              );
+            },
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          widget.busy ? 'Connecting…' : 'Swipe to answer or decline',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: widget.hintColor ?? muted,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 }
-
-// ── Live call network indicator ─────────────────────────────────────────────
 class _CallNetworkIndicator extends StatelessWidget {
   final WebRTCService webrtc;
 

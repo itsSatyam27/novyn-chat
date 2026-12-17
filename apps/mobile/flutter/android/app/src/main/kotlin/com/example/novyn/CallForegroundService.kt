@@ -32,8 +32,8 @@ class CallForegroundService : Service() {
         const val EXTRA_SPEAKER_ON = "speakerOn"
         const val EXTRA_RECONNECTING = "reconnecting"
 
-        // New ID migrates existing installs from DEFAULT to HIGH channel importance.
-        private const val CHANNEL_ID = "novyn_ongoing_calls_v2"
+        // Versioned channel moves older HIGH-priority call alerts to a quiet ongoing-call channel.
+        private const val CHANNEL_ID = "novyn_ongoing_calls_v3"
         private const val NOTIFICATION_ID = 7401
         private const val WAKE_LOCK_TAG = "Novyn:ActiveCall"
         private const val REQUEST_OPEN_DETAILS = 7402
@@ -134,7 +134,7 @@ class CallForegroundService : Service() {
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Active calls",
-            NotificationManager.IMPORTANCE_HIGH
+            NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = "Live call preview, status and controls for ongoing Novyn calls."
             setShowBadge(false)
@@ -213,7 +213,7 @@ class CallForegroundService : Service() {
             .setTicker("$callKind with $peerName")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
