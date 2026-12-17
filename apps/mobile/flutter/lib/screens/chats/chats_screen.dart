@@ -701,7 +701,11 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   }
 
   void _handleSocketUpdate() {
-    if (!mounted) return;
+    // This route remains mounted underneath ChatDetailScreen. Processing every
+    // SocketService notification here needlessly filters/sorts the whole chat
+    // list while it is invisible, and can compete with the push/pop animation.
+    // Reconcile once when the chat route returns to the foreground.
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     final owner = context
         .read<AuthService>()
         .user
@@ -1191,8 +1195,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         ),
       ),
     );
-    // The socket listener keeps this screen's conversation snapshot current
-    // while the chat route is open; reopening both local databases is redundant.
+    // Socket updates are intentionally ignored while this route is covered.
+    // Catch up once after the pop animation has completed and the chat list is
+    // visible again, rather than rebuilding it behind the conversation.
+    if (mounted) _handleSocketUpdate();
   }
 
   void _showNovynAlert(String message) {
