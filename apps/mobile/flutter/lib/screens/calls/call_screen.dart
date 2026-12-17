@@ -2800,39 +2800,41 @@ class _CallScreenState extends State<CallScreen>
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          Container(
-            width: outerSize,
-            height: outerSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: border.withValues(alpha: dark ? .25 : .58),
-                width: 1.3,
+          if (!compact) ...[
+            Container(
+              width: outerSize,
+              height: outerSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: border.withValues(alpha: dark ? .25 : .58),
+                  width: 1.3,
+                ),
               ),
             ),
-          ),
-          Container(
-            width: middleSize,
-            height: middleSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: accent.withValues(alpha: .20),
-                width: 1.4,
+            Container(
+              width: middleSize,
+              height: middleSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: accent.withValues(alpha: .20),
+                  width: 1.4,
+                ),
               ),
             ),
-          ),
-          Container(
-            width: innerSize,
-            height: innerSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: accent.withValues(alpha: .28),
-                width: 1.4,
+            Container(
+              width: innerSize,
+              height: innerSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: accent.withValues(alpha: .28),
+                  width: 1.4,
+                ),
               ),
             ),
-          ),
+          ],
           Container(
             width: avatarSize,
             height: avatarSize,
@@ -2840,13 +2842,33 @@ class _CallScreenState extends State<CallScreen>
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: dark ? .18 : .16),
-                  blurRadius: compact ? 22 : 32,
-                  spreadRadius: compact ? 2 : 6,
-                ),
-              ],
+              border: compact
+                  ? Border.all(color: Colors.white, width: 0)
+                  : null,
+              boxShadow: compact
+                  ? [
+                      BoxShadow(
+                        color: accent.withValues(alpha: dark ? .16 : .12),
+                        spreadRadius: 12,
+                      ),
+                      BoxShadow(
+                        color: accent.withValues(alpha: dark ? .07 : .05),
+                        spreadRadius: 30,
+                      ),
+                      BoxShadow(
+                        color: const Color(0xFF3B2A8A)
+                            .withValues(alpha: dark ? .24 : .17),
+                        blurRadius: 45,
+                        offset: const Offset(0, 22),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: accent.withValues(alpha: dark ? .18 : .16),
+                        blurRadius: 32,
+                        spreadRadius: 6,
+                      ),
+                    ],
             ),
             child: ClipOval(child: avatar),
           ),
