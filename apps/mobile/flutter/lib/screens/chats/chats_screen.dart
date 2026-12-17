@@ -2878,7 +2878,7 @@ class _ChatCard extends StatelessWidget {
 
     // Match the destination Hero in ChatDetailScreen's contact pill so the
     // tapped row avatar travels into the chat header and reverses on pop.
-    final uid = preview.peer.uid.trim();
+    final uid = preview.peer.uid;
     if (uid.isEmpty) return avatar;
     return Hero(
       tag: 'avatar_$uid',
