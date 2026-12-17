@@ -3321,25 +3321,16 @@ class _IncomingCallSwipeControlState
       required Color color,
       required VoidCallback onTap,
     }) {
-      return SizedBox(
-        width: 72,
-        height: 72,
-        child: Center(
-          child: Opacity(
-            opacity: widget.busy ? .45 : 1,
-            child: Material(
-              color: color.withValues(alpha: dark ? .20 : .12),
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: widget.busy ? null : onTap,
-                child: SizedBox(
-                  width: 72,
-                  height: 72,
-                  child: Icon(icon, color: color, size: 28),
-                ),
-              ),
-            ),
+      return Material(
+        color: color.withValues(alpha: dark ? .20 : .12),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: widget.busy ? null : onTap,
+          child: SizedBox(
+            width: 72,
+            height: 72,
+            child: Icon(icon, color: color, size: 28),
           ),
         ),
       );
@@ -3368,138 +3359,142 @@ class _IncomingCallSwipeControlState
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final maxOffset = ((constraints.maxWidth - 144) / 2 - 39)
-                  .clamp(0.0, 112.0)
+              final maxOffset = (constraints.maxWidth / 2 - 40)
+                  .clamp(0.0, 132.0)
                   .toDouble();
               final progress = maxOffset == 0
                   ? 0.0
                   : (_dragOffset / maxOffset).clamp(-1.0, 1.0);
 
-              return Row(
-                children: [
-                  endpoint(
-                    icon: Icons.call_end_rounded,
-                    color: decline,
-                    onTap: widget.onDecline,
-                  ),
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragStart: widget.busy
-                          ? null
-                          : (_) => setState(() => _dragging = true),
-                      onHorizontalDragUpdate: widget.busy
-                          ? null
-                          : (details) {
-                              setState(() {
-                                _dragOffset = (_dragOffset + details.delta.dx)
-                                    .clamp(-maxOffset, maxOffset)
-                                    .toDouble();
-                              });
-                            },
-                      onHorizontalDragEnd: widget.busy
-                          ? null
-                          : (_) {
-                              final threshold = maxOffset * .64;
-                              final answerCall = _dragOffset >= threshold &&
-                                  maxOffset > 0;
-                              final declineCall = _dragOffset <= -threshold &&
-                                  maxOffset > 0;
-                              setState(() {
-                                _dragOffset = 0;
-                                _dragging = false;
-                              });
-                              if (answerCall) {
-                                widget.onAnswer();
-                              } else if (declineCall) {
-                                widget.onDecline();
-                              }
-                            },
-                      onHorizontalDragCancel: () {
-                        if (!mounted) return;
-                        setState(() {
-                          _dragOffset = 0;
-                          _dragging = false;
-                        });
-                      },
-                      child: SizedBox(
-                        height: 92,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned(
-                              left: 3,
-                              child: Icon(
-                                Icons.keyboard_double_arrow_left_rounded,
-                                color: decline.withValues(alpha: .85),
-                                size: 21,
-                              ),
-                            ),
-                            Positioned(
-                              right: 3,
-                              child: Icon(
-                                Icons.keyboard_double_arrow_right_rounded,
-                                color: answer.withValues(alpha: .85),
-                                size: 21,
-                              ),
-                            ),
-                            AnimatedAlign(
-                              alignment: Alignment(progress, 0),
-                              duration: Duration(
-                                milliseconds: _dragging ? 0 : 350,
-                              ),
-                              curve: Curves.easeOutBack,
-                              child: Container(
-                                width: 78,
-                                height: 78,
-                                decoration: BoxDecoration(
-                                  color: progress.abs() < .08
-                                      ? Colors.white
-                                      : Color.lerp(
-                                          Colors.white,
-                                          _dragOffset < 0 ? decline : answer,
-                                          progress.abs(),
-                                        ),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF3B2A8A)
-                                          .withValues(alpha: .25),
-                                      blurRadius: 18,
-                                      offset: const Offset(0, 7),
-                                    ),
-                                  ],
-                                ),
-                                child: Transform.rotate(
-                                  angle: 2.35619449,
-                                  child: Icon(
-                                    Icons.call_end_rounded,
-                                    color: progress.abs() > .45
-                                        ? Colors.white
-                                        : widget.accent,
-                                    size: 34,
+              void resetDrag() {
+                if (!mounted) return;
+                setState(() {
+                  _dragOffset = 0;
+                  _dragging = false;
+                });
+              }
+
+              return SizedBox(
+                height: 92,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 10,
+                      child: endpoint(
+                        icon: Icons.call_end_rounded,
+                        color: decline,
+                        onTap: widget.onDecline,
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      top: 10,
+                      child: endpoint(
+                        icon: widget.isVideo
+                            ? Icons.videocam_rounded
+                            : Icons.call_rounded,
+                        color: answer,
+                        onTap: widget.onAnswer,
+                      ),
+                    ),
+                    Positioned(
+                      left: 82,
+                      top: 35,
+                      child: Icon(
+                        Icons.keyboard_double_arrow_left_rounded,
+                        color: decline.withValues(alpha: .85),
+                        size: 22,
+                      ),
+                    ),
+                    Positioned(
+                      right: 82,
+                      top: 35,
+                      child: Icon(
+                        Icons.keyboard_double_arrow_right_rounded,
+                        color: answer.withValues(alpha: .85),
+                        size: 22,
+                      ),
+                    ),
+                    AnimatedPositioned(
+                      left: (constraints.maxWidth - 78) / 2 + _dragOffset,
+                      top: 7,
+                      duration: Duration(
+                        milliseconds: _dragging ? 0 : 350,
+                      ),
+                      curve: Curves.easeOutBack,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onHorizontalDragStart: widget.busy
+                            ? null
+                            : (_) => setState(() => _dragging = true),
+                        onHorizontalDragUpdate: widget.busy
+                            ? null
+                            : (details) {
+                                setState(() {
+                                  _dragOffset = (_dragOffset + details.delta.dx)
+                                      .clamp(-maxOffset, maxOffset)
+                                      .toDouble();
+                                });
+                              },
+                        onHorizontalDragEnd: widget.busy
+                            ? null
+                            : (_) {
+                                final threshold = maxOffset * .64;
+                                final answerCall = _dragOffset >= threshold &&
+                                    maxOffset > 0;
+                                final declineCall = _dragOffset <= -threshold &&
+                                    maxOffset > 0;
+                                resetDrag();
+                                if (answerCall) {
+                                  widget.onAnswer();
+                                } else if (declineCall) {
+                                  widget.onDecline();
+                                }
+                              },
+                        onHorizontalDragCancel: resetDrag,
+                        child: Container(
+                          width: 78,
+                          height: 78,
+                          decoration: BoxDecoration(
+                            color: progress.abs() < .08
+                                ? Colors.white
+                                : Color.lerp(
+                                    Colors.white,
+                                    _dragOffset < 0 ? decline : answer,
+                                    progress.abs(),
                                   ),
-                                ),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF3B2A8A)
+                                    .withValues(alpha: .25),
+                                blurRadius: 18,
+                                offset: const Offset(0, 7),
                               ),
+                            ],
+                          ),
+                          child: Transform.rotate(
+                            angle: 2.35619449,
+                            child: Icon(
+                              Icons.call_end_rounded,
+                              color: progress.abs() > .45
+                                  ? Colors.white
+                                  : widget.accent,
+                              size: 34,
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  endpoint(
-                    icon: widget.isVideo
-                        ? Icons.videocam_rounded
-                        : Icons.call_rounded,
-                    color: answer,
-                    onTap: widget.onAnswer,
-                  ),
-                ],
+                  ],
+                ),
               );
             },
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         Text(
           widget.busy ? 'Connecting…' : 'Swipe to answer or decline',
           textAlign: TextAlign.center,
