@@ -266,6 +266,14 @@ class SocketService extends ChangeNotifier {
   List<Message>? _messagesViewSource;
   UnmodifiableListView<Message>? _messagesView;
   String? _currentChatWith; // username for DMs or group ID for group chats
+  String? _historyReceivedFor;
+
+  /// True only after the server has answered the current conversation history
+  /// request. A timeout or pending local-first replay is not an empty chat.
+  bool get activeChatHistoryReceived {
+    final current = _currentChatWith?.trim().toLowerCase();
+    return current != null && current.isNotEmpty && _historyReceivedFor == current;
+  }
   bool _currentChatIsGroup = false;
   String _chatWallpaper = '';
   bool _chatWallpaperReady = false;
@@ -1512,6 +1520,7 @@ class SocketService extends ChangeNotifier {
           );
           olderRequest.complete(data['hasMore'] == true && pageMadeProgress);
         }
+        _historyReceivedFor = withUser.trim().toLowerCase();
         notifyListeners();
         final pendingHistory = _chatHistoryCompleter;
         if (pendingHistory != null &&
@@ -3206,7 +3215,8 @@ class SocketService extends ChangeNotifier {
   // ── Open a chat ────────────────────────────────────────────────────────────
   /// Opens the conversation and completes when the authenticated server has
   /// returned its history (including a legitimate empty-history response).
-  /// This avoids treating a delayed socket response as an empty conversation.
+  /// On timeout, returns the current local timeline for backward compatibility;
+  /// callers can check [activeChatHistoryReceived] to identify that fallback.
   Future<List<Message>> openChat(
     String peerUsername,
     List<Message> cachedHistory, {
@@ -3235,6 +3245,7 @@ class SocketService extends ChangeNotifier {
     final historyRequest = Completer<List<Message>>();
     _chatHistoryCompleter = historyRequest;
     _chatHistoryTarget = peerUsername.trim().toLowerCase();
+    _historyReceivedFor = null;
     _lastHistoryNextBefore = null;
 
     if (_typingTargetKey != null) _stopActiveTyping();
@@ -3292,6 +3303,11 @@ class SocketService extends ChangeNotifier {
       'to': peerUsername,
       'kind': isGroup ? 'group' : 'friend',
     });
+    // Local-first encrypted messages are excluded from server history. Ask
+    // for any still-pending messages after this chat becomes the active target.
+    if (connection != null && !isGroup) {
+      connection.emit('request_pending_local_messages');
+    }
     connection?.emit('get_chat_wallpaper',
         {'to': peerUsername, 'toType': isGroup ? 'group' : 'friend'});
 
