@@ -331,6 +331,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   bool _hasMore = true;
   bool _fetchingFromServer =
       false; // true only when cache empty + waiting for API
+  bool _historyLoadFailed = false;
+  bool _historyRetrying = false;
   String? _chatId;
   String? _myUid;
   bool _peerIsOnline = false;
@@ -816,7 +818,59 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         }
       }
     } finally {
-      if (mounted) setState(() => _fetchingFromServer = false);
+      if (mounted) {
+        setState(() {
+          _fetchingFromServer = false;
+          _historyLoadFailed =
+              socket.messages.isEmpty && !socket.activeChatHistoryReceived;
+        });
+      }
+    }
+  }
+
+  Future<void> _retryChatHistory() async {
+    final chatId = _chatId;
+    if (chatId == null || chatId.isEmpty || _historyRetrying) return;
+    final socket = context.read<SocketService>();
+    setState(() {
+      _historyRetrying = true;
+      _historyLoadFailed = false;
+      _fetchingFromServer = socket.messages.isEmpty;
+    });
+
+    try {
+      if (!socket.isAuthenticated) {
+        await socket.reconnectWithCurrentSession();
+        for (var attempt = 0; attempt < 24; attempt++) {
+          if (!mounted || socket.isAuthenticated) break;
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
+      }
+      if (!mounted) return;
+      final history = await socket.openChat(
+        chatId,
+        List<Message>.from(socket.messages),
+        isGroup: widget.isGroup,
+      );
+      if (!mounted) return;
+      if (history.isNotEmpty) {
+        unawaited(HybridDbService.saveMessages(history));
+        unawaited(HybridDbService.setLastSync(chatId, DateTime.now()));
+        _jumpToLatestImmediately();
+      }
+      unawaited(socket.backfillChatHistory(chatId, isGroup: widget.isGroup));
+      socket.clearChatUnreadCount(widget.peer.username);
+    } catch (error) {
+      debugPrint('[NovynChat] Notification/history retry failed: $error');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _historyRetrying = false;
+          _fetchingFromServer = false;
+          _historyLoadFailed =
+              socket.messages.isEmpty && !socket.activeChatHistoryReceived;
+        });
+      }
     }
   }
 
@@ -1069,6 +1123,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         chatWallpaperReady: service.chatWallpaperReady,
       ),
     );
+    final historyReceived = context.select<SocketService, bool>(
+      (service) => service.activeChatHistoryReceived,
+    );
     final messages = snapshot.messages;
 
     return Stack(
@@ -1141,7 +1198,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                             : messages.isEmpty
                                 ? _fetchingFromServer
                                     ? _buildLoadingShimmer()
-                                    : _buildEmptyChat()
+                                    : (_historyLoadFailed && !historyReceived)
+                                        ? _buildHistoryLoadError()
+                                        : _buildEmptyChat()
                                 : _buildMessageList(
                                     messages,
                                     snapshot.peerIsTyping,
@@ -1544,6 +1603,59 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
         _confirmToggleBlock();
         break;
     }
+  }
+
+  Widget _buildHistoryLoadError() {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.cloud_off_rounded,
+              size: 34,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Couldn’t load messages',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              'Your conversation is safe. Check your connection and retry.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 12,
+                height: 1.35,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _historyRetrying ? null : _retryChatHistory,
+              icon: _historyRetrying
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(_historyRetrying ? 'Retrying' : 'Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildEmptyChat() {
