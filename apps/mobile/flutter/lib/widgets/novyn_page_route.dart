@@ -13,10 +13,12 @@ class NovynPageRoute<T> extends PageRouteBuilder<T> {
           // regular native page push. A very small horizontal travel avoids
           // the heavier "panel flying in" feel on mid-range devices.
           transitionDuration: Duration(
-            milliseconds: chatPage ? 205 : (settingsPage ? 175 : 220),
+            // Give the shared avatar enough time to travel cleanly from the
+            // chat row into the header without making the conversation feel slow.
+            milliseconds: chatPage ? 440 : (settingsPage ? 175 : 220),
           ),
           reverseTransitionDuration: Duration(
-            milliseconds: chatPage ? 180 : (settingsPage ? 155 : 185),
+            milliseconds: chatPage ? 380 : (settingsPage ? 155 : 185),
           ),
           pageBuilder: (context, animation, secondaryAnimation) => child,
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
