@@ -3036,6 +3036,9 @@ class NotificationService {
     );
   }
 
+  // A message can arrive through both Socket.IO and FCM around app resume.
+  // Keep one destination route per conversation while the first push is active.
+  static final Set<String> _openingNotificationChats = <String>{};
   static final Set<String> _openingCallIds = <String>{};
   static final Set<String> _openingGroupCallIds = <String>{};
 
@@ -3374,53 +3377,100 @@ class NotificationService {
   }) async {
     final target = username.trim();
     if (target.isEmpty || !context.mounted) return;
+    final routeKey = '${isGroup ? 'group' : 'friend'}:${target.toLowerCase()}';
+    if (!_openingNotificationChats.add(routeKey)) {
+      debugPrint('[NovynNotifications] Ignored duplicate chat navigation: $routeKey');
+      return;
+    }
+
     try {
       final auth = context.read<AuthService>();
       final socket = context.read<SocketService>();
 
-      // Notification taps can arrive before the app has finished restoring
-      // its secure cookie and authenticating the socket after process resume.
+      // Notification taps can arrive before the app has restored its secure
+      // cookie and the socket has completed authentication.
       for (var attempt = 0; attempt < 40; attempt++) {
         if (!context.mounted) return;
         if (auth.authReady && auth.isLoggedIn && socket.isAuthenticated) break;
         await Future<void>.delayed(const Duration(milliseconds: 250));
       }
       if (!context.mounted || !auth.isLoggedIn || !socket.isAuthenticated) {
+        _showNotificationChatOpenError(context);
         return;
       }
 
+      final normalizedTarget = target.toLowerCase();
       UserModel? peer;
-      if (isGroup) {
-        for (final conversation in socket.conversations) {
-          if (conversation.isGroup &&
-              (conversation.chatId.toLowerCase() == target.toLowerCase() ||
-                  conversation.peerUid.toLowerCase() == target.toLowerCase() ||
-                  conversation.peer.uid.toLowerCase() == target.toLowerCase())) {
-            peer = conversation.peer;
-            break;
-          }
+
+      // Prefer the authenticated conversation snapshot when available. The
+      // direct user lookup is a fallback for message-request conversations
+      // that are not represented in the accepted-friends list.
+      for (final conversation in socket.conversations) {
+        final matches = conversation.chatId.trim().toLowerCase() == normalizedTarget ||
+            conversation.peerUid.trim().toLowerCase() == normalizedTarget ||
+            conversation.peer.uid.trim().toLowerCase() == normalizedTarget ||
+            conversation.peer.username.trim().toLowerCase() == normalizedTarget;
+        if (conversation.isGroup == isGroup && matches) {
+          peer = conversation.peer;
+          break;
         }
-      } else {
+      }
+
+      if (peer == null && isGroup) {
+        // Authentication can complete before friend_list/group-list hydration.
+        // Ask the server directly rather than silently dropping the group tap.
+        final group = await socket.getGroupInfo(target);
+        if (!context.mounted) return;
+        final groupId = group['id']?.toString().trim();
+        if (groupId != null && groupId.isNotEmpty) {
+          peer = UserModel(
+            uid: groupId,
+            name: group['name']?.toString().trim().isNotEmpty == true
+                ? group['name'].toString().trim()
+                : groupId,
+            username: groupId,
+            email: '',
+            bio: '',
+            createdAt: DateTime.tryParse(group['createdAt']?.toString() ?? '') ??
+                DateTime.now(),
+          );
+        }
+      } else if (peer == null) {
         peer = await context.read<FriendService>().getUser(target);
       }
-      if (peer == null || !context.mounted) return;
 
-      // A notification must take the user to the conversation, not leave an
-      // old Profile Details route visible underneath it. Normalize the root
-      // stack before opening the destination.
+      if (peer == null || !context.mounted) {
+        _showNotificationChatOpenError(context);
+        return;
+      }
+
+      // Normalize the root stack before opening the destination so a profile
+      // or another stale page cannot remain visible underneath the chat.
       final navigator = Navigator.of(context, rootNavigator: true);
       navigator.popUntil((route) => route.isFirst);
-      await navigator.push(
-        MaterialPageRoute(
+      await navigator.push<void>(
+        MaterialPageRoute<void>(
           builder: (_) => ChatDetailScreen(peer: peer!, isGroup: isGroup),
         ),
       );
     } catch (error) {
       debugPrint(
           '[NovynNotifications] Could not open chat from notification: $error');
+      if (context.mounted) _showNotificationChatOpenError(context);
+    } finally {
+      _openingNotificationChats.remove(routeKey);
     }
   }
 
+  static void _showNotificationChatOpenError(BuildContext context) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(
+        content: Text('Could not open this conversation. Check your connection and try again.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
   // ── Get current token ─────────────────────────────────────────────────────
   static Future<String?> getToken() async {
     return await _fcm.getToken();
