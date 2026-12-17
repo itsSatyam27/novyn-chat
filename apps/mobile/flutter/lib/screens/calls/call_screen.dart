@@ -9,7 +9,6 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../main_screen.dart';
-import '../chats/chat_detail_screen.dart';
 import '../../services/call_platform_service.dart';
 import '../../services/call_overlay_service.dart';
 import '../../models/user_model.dart';
@@ -2581,8 +2580,36 @@ class _CallScreenState extends State<CallScreen>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (!incoming) $radialA
-          if (!incoming) $radialB
+          if (!incoming) Positioned(
+            right: -110,
+            top: 170,
+            child: Container(
+              width: 330,
+              height: 330,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [
+                  accent.withValues(alpha: dark ? .14 : .12),
+                  accent.withValues(alpha: 0),
+                ]),
+              ),
+            ),
+          ),
+          if (!incoming) Positioned(
+            left: -145,
+            bottom: 20,
+            child: Container(
+              width: 350,
+              height: 350,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [
+                  accent.withValues(alpha: dark ? .10 : .08),
+                  accent.withValues(alpha: 0),
+                ]),
+              ),
+            ),
+          ),
           SafeArea(
             child: Column(
               children: [
