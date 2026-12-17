@@ -3215,7 +3215,9 @@ class SocketService extends ChangeNotifier {
   // ── Open a chat ────────────────────────────────────────────────────────────
   /// Opens the conversation and completes when the authenticated server has
   /// returned its history (including a legitimate empty-history response).
-  /// This avoids treating a delayed socket response as an empty conversation.
+  /// On timeout, returns the current local timeline for backward compatibility;
+  /// callers can check [activeChatHistoryReceived] to distinguish that fallback
+  /// from an authoritative empty conversation.
   Future<List<Message>> openChat(
     String peerUsername,
     List<Message> cachedHistory, {
@@ -3314,9 +3316,7 @@ class SocketService extends ChangeNotifier {
     return historyRequest.future
         .timeout(
       const Duration(seconds: 12),
-      onTimeout: () => throw TimeoutException(
-        'The conversation history did not arrive in time.',
-      ),
+      onTimeout: () => List<Message>.unmodifiable(_messages),
     )
         .whenComplete(() {
       if (identical(_chatHistoryCompleter, historyRequest)) {
