@@ -5811,6 +5811,202 @@ class _AttachmentDownloadButtonState
   }
 }
 
+/// Defers image fetch, decoding, and encrypted-media decryption until chat
+/// scrolling settles. Rows remain fixed-size placeholders during a fling,
+/// then load once idle. Loaded previews stay mounted on later scrolls.
+class _DeferredChatImagePreview extends StatefulWidget {
+  const _DeferredChatImagePreview({
+    super.key,
+    required this.url,
+    required this.encrypted,
+    required this.scrollController,
+    required this.headers,
+    required this.cacheWidth,
+    required this.cacheHeight,
+    required this.loadEncryptedBytes,
+  });
+
+  final String url;
+  final bool encrypted;
+  final ScrollController scrollController;
+  final Map<String, String> headers;
+  final int cacheWidth;
+  final int cacheHeight;
+  final Future<Uint8List> Function()? loadEncryptedBytes;
+
+  @override
+  State<_DeferredChatImagePreview> createState() =>
+      _DeferredChatImagePreviewState();
+}
+
+class _DeferredChatImagePreviewState extends State<_DeferredChatImagePreview> {
+  ScrollPosition? _position;
+  Timer? _loadTimer;
+  bool _shouldLoadImage = false;
+  bool _loading = false;
+  bool _failed = false;
+  Uint8List? _bytes;
+  int _requestGeneration = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _attachScrollPosition();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DeferredChatImagePreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final sourceChanged = oldWidget.url != widget.url ||
+        oldWidget.encrypted != widget.encrypted;
+    if (sourceChanged) {
+      _requestGeneration++;
+      _loadTimer?.cancel();
+      _shouldLoadImage = false;
+      _loading = false;
+      _failed = false;
+      _bytes = null;
+    }
+    if (oldWidget.scrollController != widget.scrollController) {
+      _attachScrollPosition();
+    } else if (sourceChanged) {
+      _scheduleImageLoadWhenIdle();
+    }
+  }
+
+  void _attachScrollPosition() {
+    final nextPosition = widget.scrollController.hasClients
+        ? widget.scrollController.position
+        : null;
+    if (!identical(nextPosition, _position)) {
+      _position?.isScrollingNotifier.removeListener(_handleScrollChanged);
+      _position = nextPosition;
+      _position?.isScrollingNotifier.addListener(_handleScrollChanged);
+    }
+    _scheduleImageLoadWhenIdle();
+  }
+
+  void _handleScrollChanged() {
+    if (_position?.isScrollingNotifier.value == true) {
+      _loadTimer?.cancel();
+      _loadTimer = null;
+    } else {
+      _scheduleImageLoadWhenIdle();
+    }
+  }
+
+  void _scheduleImageLoadWhenIdle() {
+    _loadTimer?.cancel();
+    if (_shouldLoadImage || _position?.isScrollingNotifier.value == true) {
+      return;
+    }
+    _loadTimer = Timer(const Duration(milliseconds: 180), () {
+      if (!mounted || _position?.isScrollingNotifier.value == true) return;
+      setState(() {
+        _shouldLoadImage = true;
+        _loading = widget.encrypted;
+      });
+      if (widget.encrypted) {
+        unawaited(_loadEncryptedImage(_requestGeneration));
+      }
+    });
+  }
+
+  Future<void> _loadEncryptedImage(int generation) async {
+    try {
+      final loader = widget.loadEncryptedBytes;
+      if (loader == null) {
+        throw StateError('Encrypted image loader is unavailable.');
+      }
+      final bytes = await loader();
+      if (!mounted || generation != _requestGeneration) return;
+      setState(() {
+        _bytes = bytes;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _requestGeneration) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+      });
+    }
+  }
+
+  Widget _placeholder(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: scheme.surfaceContainerHighest),
+      child: Center(
+        child: _failed
+            ? Icon(
+                widget.encrypted
+                    ? Icons.lock_outline_rounded
+                    : Icons.broken_image_outlined,
+                color: scheme.onSurfaceVariant,
+              )
+            : _loading
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: scheme.primary,
+                    ),
+                  )
+                : Icon(
+                    Icons.image_outlined,
+                    color: scheme.onSurfaceVariant.withValues(alpha: .55),
+                    size: 27,
+                  ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _requestGeneration++;
+    _loadTimer?.cancel();
+    _position?.isScrollingNotifier.removeListener(_handleScrollChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_shouldLoadImage) return _placeholder(context);
+    if (widget.encrypted) {
+      final bytes = _bytes;
+      if (bytes == null) return _placeholder(context);
+      return Image.memory(
+        bytes,
+        width: 236,
+        height: 188,
+        cacheWidth: widget.cacheWidth,
+        cacheHeight: widget.cacheHeight,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.low,
+        errorBuilder: (_, __, ___) => _placeholder(context),
+      );
+    }
+    final placeholder = _placeholder(context);
+    return Image.network(
+      widget.url,
+      headers: widget.headers,
+      width: 236,
+      height: 188,
+      cacheWidth: widget.cacheWidth,
+      cacheHeight: widget.cacheHeight,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.low,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
+          wasSynchronouslyLoaded || frame != null ? child : placeholder,
+      errorBuilder: (_, __, ___) => _placeholder(context),
+    );
+  }
+}
+
 /// Defers network thumbnail decoding until chat scrolling settles.
 ///
 /// Video messages stay a fixed-size lightweight placeholder while the user is
@@ -6918,9 +7114,9 @@ class _MessageBubble extends StatelessWidget {
       ).toInt();
       // Do not download/decrypt an entire encrypted video just to render its
       // thumbnail. Video bytes are loaded only after the user opens the clip.
-      final imageFuture = encrypted && isImage
-          ? _ChatAttachmentLoader.loadBytes(context, attachment, message!)
-          : null;
+      // Full-size encrypted image bytes are fetched only when the image is opened.
+      // The in-chat preview defers network/decryption work until scrolling settles.
+      Future<Uint8List>? fullscreenImageFuture;
       final thumbnailUrl = attachment['thumbnailUrl']?.toString() ??
           attachment['thumbnail']?.toString() ??
           '';
@@ -6955,7 +7151,7 @@ class _MessageBubble extends StatelessWidget {
           );
         }
         return FutureBuilder<Uint8List>(
-          future: imageFuture,
+          future: fullscreenImageFuture,
           builder: (context, snapshot) {
             if (snapshot.hasData) {
               return Image.memory(
@@ -7014,6 +7210,9 @@ class _MessageBubble extends StatelessWidget {
           );
           return;
         }
+        fullscreenImageFuture = encrypted && isImage
+            ? _ChatAttachmentLoader.loadBytes(context, attachment, message!)
+            : null;
         showDialog<void>(
           context: context,
           barrierColor: Colors.black,
@@ -7057,7 +7256,18 @@ class _MessageBubble extends StatelessWidget {
 
       Widget mediaFrame;
       if (isImage) {
-        mediaFrame = imageContent(width: 236, height: 188, fit: BoxFit.cover);
+        mediaFrame = _DeferredChatImagePreview(
+          key: ValueKey<String>('chat-image:${message?.id ?? url}:$url'),
+          url: url,
+          encrypted: encrypted,
+          scrollController: scrollController,
+          headers: ApiService.imageHeaders,
+          loadEncryptedBytes: encrypted
+              ? () => _ChatAttachmentLoader.loadBytes(context, attachment, message!)
+              : null,
+          cacheWidth: (236 * mediaDpr).round().clamp(1, 640).toInt(),
+          cacheHeight: (188 * mediaDpr).round().clamp(1, 512).toInt(),
+        );
       } else {
         mediaFrame = SizedBox(
           width: 236,
