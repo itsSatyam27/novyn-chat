@@ -9,13 +9,11 @@ class NovynPageRoute<T> extends PageRouteBuilder<T> {
     bool chatPage = false,
   }) : super(
           settings: settings,
-          // Keep chat navigation responsive while the shared avatar morphs.
-          // The old 440/380ms route duration made every chat open feel delayed.
           transitionDuration: Duration(
-            milliseconds: chatPage ? 240 : (settingsPage ? 175 : 220),
+            milliseconds: chatPage ? 200 : (settingsPage ? 175 : 220),
           ),
           reverseTransitionDuration: Duration(
-            milliseconds: chatPage ? 200 : (settingsPage ? 155 : 185),
+            milliseconds: chatPage ? 180 : (settingsPage ? 155 : 185),
           ),
           pageBuilder: (context, animation, secondaryAnimation) => child,
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -24,18 +22,33 @@ class NovynPageRoute<T> extends PageRouteBuilder<T> {
               curve: Curves.easeOutCubic,
               reverseCurve: Curves.easeInCubic,
             );
+
+            if (chatPage) {
+              final opacity = Tween<double>(
+                begin: 0,
+                end: 1,
+              ).animate(curved);
+              final scale = Tween<double>(
+                begin: 0.98,
+                end: 1,
+              ).animate(curved);
+
+              // Keep chat entry motion simple and avoid a second avatar morph.
+              return FadeTransition(
+                opacity: opacity,
+                child: ScaleTransition(
+                  scale: scale,
+                  child: RepaintBoundary(child: child),
+                ),
+              );
+            }
+
             final slide = Tween<Offset>(
-              begin: Offset(
-                chatPage ? 0.018 : (settingsPage ? 0.012 : 0.02),
-                0,
-              ),
+              begin: Offset(settingsPage ? 0.012 : 0.02, 0),
               end: Offset.zero,
             ).animate(curved);
 
-            if (settingsPage || chatPage) {
-              // Chat timelines are large and frequently repaint. Avoid the
-              // opacity save-layer so route motion stays smooth on mid-range
-              // devices; isolate the incoming page during the transition.
+            if (settingsPage) {
               return SlideTransition(
                 position: slide,
                 child: RepaintBoundary(child: child),
