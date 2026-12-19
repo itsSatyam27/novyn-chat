@@ -5811,6 +5811,90 @@ class _AttachmentDownloadButtonState
   }
 }
 
+/// Defers image network/decryption work until the message list has been
+/// idle briefly. This keeps image decode and encrypted attachment reads from
+/// competing with touch-driven scroll frames. Once requested, the image stays
+/// loaded when the user scrolls past it again.
+class _DeferredChatImage extends StatefulWidget {
+  const _DeferredChatImage({
+    super.key,
+    required this.scrollController,
+    required this.imageBuilder,
+    required this.placeholder,
+  });
+
+  final ScrollController scrollController;
+  final WidgetBuilder imageBuilder;
+  final Widget placeholder;
+
+  @override
+  State<_DeferredChatImage> createState() => _DeferredChatImageState();
+}
+
+class _DeferredChatImageState extends State<_DeferredChatImage> {
+  ScrollPosition? _position;
+  Timer? _loadTimer;
+  bool _shouldLoadImage = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _attachScrollPosition();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DeferredChatImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      _attachScrollPosition();
+    }
+  }
+
+  void _attachScrollPosition() {
+    final nextPosition = widget.scrollController.hasClients
+        ? widget.scrollController.position
+        : null;
+    if (!identical(nextPosition, _position)) {
+      _position?.isScrollingNotifier.removeListener(_handleScrollChanged);
+      _position = nextPosition;
+      _position?.isScrollingNotifier.addListener(_handleScrollChanged);
+    }
+    _scheduleImageLoadWhenIdle();
+  }
+
+  void _handleScrollChanged() {
+    if (_position?.isScrollingNotifier.value == true) {
+      _loadTimer?.cancel();
+      _loadTimer = null;
+    } else {
+      _scheduleImageLoadWhenIdle();
+    }
+  }
+
+  void _scheduleImageLoadWhenIdle() {
+    _loadTimer?.cancel();
+    if (_shouldLoadImage || _position?.isScrollingNotifier.value == true) {
+      return;
+    }
+    _loadTimer = Timer(const Duration(milliseconds: 180), () {
+      if (!mounted || _position?.isScrollingNotifier.value == true) return;
+      setState(() => _shouldLoadImage = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _loadTimer?.cancel();
+    _position?.isScrollingNotifier.removeListener(_handleScrollChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _shouldLoadImage ? widget.imageBuilder(context) : widget.placeholder;
+  }
+}
+
 /// Defers network thumbnail decoding until chat scrolling settles.
 ///
 /// Video messages stay a fixed-size lightweight placeholder while the user is
@@ -6009,10 +6093,6 @@ class _MessageBubble extends StatelessWidget {
     final linkPreviewsEnabled = context.select<SettingsService, bool>(
       (settings) => settings.chatLinkPreviews,
     );
-    // The message object is stable across ordinary chat rebuilds, so this
-    // GlobalObjectKey remains stable without keeping a separate key per row.
-    final bubbleKey = GlobalObjectKey<State<StatefulWidget>>(message);
-
     return Padding(
       padding: EdgeInsets.only(bottom: showMeta ? 8 : 3),
       child: Row(
@@ -6059,20 +6139,15 @@ class _MessageBubble extends StatelessWidget {
                   // Long-press opens the floating message actions and reaction popup.
                   onDoubleTap: () => _toggleReaction(context, '❤️'),
                   onLongPressStart: (details) {
-                    final bubbleContext = bubbleKey.currentContext;
-                    final renderObject = bubbleContext?.findRenderObject();
-                    final bubbleRect = renderObject is RenderBox
-                        ? (renderObject.localToGlobal(Offset.zero) & renderObject.size)
-                        : Rect.fromCenter(
-                            center: details.globalPosition,
-                            width: 240,
-                            height: 72,
-                          );
-                    _showReactionPicker(context, bubbleRect);
+                    final touchAnchor = Rect.fromCenter(
+                      center: details.globalPosition,
+                      width: 240,
+                      height: 72,
+                    );
+                    _showReactionPicker(context, touchAnchor);
                   },
                   child: Container(
-                    key: bubbleKey,
-                    padding: const EdgeInsets.symmetric(
+                                        padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 8),
                     constraints: BoxConstraints(
                       maxWidth: MediaQuery.sizeOf(context).width * 0.78,
@@ -6918,9 +6993,6 @@ class _MessageBubble extends StatelessWidget {
       ).toInt();
       // Do not download/decrypt an entire encrypted video just to render its
       // thumbnail. Video bytes are loaded only after the user opens the clip.
-      final imageFuture = encrypted && isImage
-          ? _ChatAttachmentLoader.loadBytes(context, attachment, message!)
-          : null;
       final thumbnailUrl = attachment['thumbnailUrl']?.toString() ??
           attachment['thumbnail']?.toString() ??
           '';
@@ -6954,6 +7026,8 @@ class _MessageBubble extends StatelessWidget {
             ),
           );
         }
+        final imageFuture =
+            _ChatAttachmentLoader.loadBytes(context, attachment, message!);
         return FutureBuilder<Uint8List>(
           future: imageFuture,
           builder: (context, snapshot) {
@@ -7057,7 +7131,28 @@ class _MessageBubble extends StatelessWidget {
 
       Widget mediaFrame;
       if (isImage) {
-        mediaFrame = imageContent(width: 236, height: 188, fit: BoxFit.cover);
+        mediaFrame = _DeferredChatImage(
+          key: ValueKey<String>(
+            'chat-image:${message?.id ?? ''}:$url:${attachment['iv'] ?? ''}',
+          ),
+          scrollController: scrollController,
+          imageBuilder: (_) =>
+              imageContent(width: 236, height: 188, fit: BoxFit.cover),
+          placeholder: SizedBox(
+            width: 236,
+            height: 188,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: scheme.surfaceContainerLow),
+              child: Center(
+                child: Icon(
+                  Icons.image_outlined,
+                  color: scheme.onSurfaceVariant.withValues(alpha: .55),
+                  size: 28,
+                ),
+              ),
+            ),
+          ),
+        );
       } else {
         mediaFrame = SizedBox(
           width: 236,
