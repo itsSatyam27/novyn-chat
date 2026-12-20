@@ -216,24 +216,52 @@ class WebRTCService extends ChangeNotifier {
     // Keep camera and screen streams separately. During negotiation the
     // onTrack event can arrive before the screen-share state packet, so retain
     // streams by id and re-route them once that packet identifies the sharer.
-    _peerConnection!.onTrack = (event) {
+    _peerConnection!.onTrack = (event) async {
+      // Unified Plan peers may deliver a track without an associated MSID.
+      // In that case event.streams is empty; ignoring it leaves the remote
+      // renderer unattached and the full-screen view falls back to the avatar.
+      MediaStream? stream;
       if (event.streams.isNotEmpty) {
-        final stream = event.streams[0];
-        _remoteStreamsById[stream.id] = stream;
-        final isScreenStream = stream.id == _remoteScreenStreamId ||
-            _remoteScreenStreamId == '__remote_screen_share__';
-        if (isScreenStream) {
-          remoteScreenRenderer.srcObject = stream;
-          if (_remoteScreenShareReplacesVideoTrack) {
-            _remoteStream = stream;
-            remoteRenderer.srcObject = stream;
+        stream = event.streams.first;
+      } else {
+        stream = _remoteStream;
+        if (stream == null) {
+          try {
+            stream = await createLocalMediaStream(
+              'novyn-remote-${_activeCallId ?? 'call'}',
+            );
+          } catch (error) {
+            debugPrint('[NovynWebRTC] Could not create a stream for a streamless remote track: $error');
+            return;
           }
-        } else {
+        }
+        try {
+          final existingTrackIds =
+              stream.getTracks().map((track) => track.id).toSet();
+          if (!existingTrackIds.contains(event.track.id)) {
+            await stream.addTrack(event.track);
+          }
+        } catch (error) {
+          debugPrint('[NovynWebRTC] Could not attach a streamless remote track: $error');
+          return;
+        }
+      }
+
+      if (_disposing || _peerConnection == null) return;
+      _remoteStreamsById[stream.id] = stream;
+      final isScreenStream = stream.id == _remoteScreenStreamId ||
+          _remoteScreenStreamId == '__remote_screen_share__';
+      if (isScreenStream) {
+        remoteScreenRenderer.srcObject = stream;
+        if (_remoteScreenShareReplacesVideoTrack) {
           _remoteStream = stream;
           remoteRenderer.srcObject = stream;
         }
-        notifyListeners();
+      } else {
+        _remoteStream = stream;
+        remoteRenderer.srcObject = stream;
       }
+      notifyListeners();
     };
 
     // Send ICE candidates to peer via socket
