@@ -11,6 +11,7 @@ class WebRTCService extends ChangeNotifier {
   RTCPeerConnection? _peerConnection;
   MediaStream? _localStream;
   MediaStream? _remoteStream;
+  Future<MediaStream>? _streamlessRemoteStreamFuture;
   final Map<String, MediaStream> _remoteStreamsById = <String, MediaStream>{};
 
   final RTCVideoRenderer localRenderer  = RTCVideoRenderer();
@@ -217,23 +218,10 @@ class WebRTCService extends ChangeNotifier {
     // onTrack event can arrive before the screen-share state packet, so retain
     // streams by id and re-route them once that packet identifies the sharer.
     _peerConnection!.onTrack = (event) {
-      if (event.streams.isNotEmpty) {
-        final stream = event.streams[0];
-        _remoteStreamsById[stream.id] = stream;
-        final isScreenStream = stream.id == _remoteScreenStreamId ||
-            _remoteScreenStreamId == '__remote_screen_share__';
-        if (isScreenStream) {
-          remoteScreenRenderer.srcObject = stream;
-          if (_remoteScreenShareReplacesVideoTrack) {
-            _remoteStream = stream;
-            remoteRenderer.srcObject = stream;
-          }
-        } else {
-          _remoteStream = stream;
-          remoteRenderer.srcObject = stream;
-        }
-        notifyListeners();
-      }
+      // Unified Plan peers may send a valid track without associating it with
+      // an MSID stream. Do not drop that track: the full-screen renderer needs
+      // a MediaStream even when RTCTrackEvent.streams is empty.
+      unawaited(_attachRemoteTrack(event));
     };
 
     // Send ICE candidates to peer via socket
@@ -276,6 +264,42 @@ class WebRTCService extends ChangeNotifier {
     if (isOffer) {
       await _createAndSendOffer(socket, peerId, callId);
     }
+  }
+
+  Future<void> _attachRemoteTrack(RTCTrackEvent event) async {
+    if (_disposing) return;
+
+    MediaStream stream;
+    if (event.streams.isNotEmpty) {
+      stream = event.streams.first;
+    } else {
+      // Serialize stream creation so simultaneous audio/video onTrack events
+      // cannot create separate one-track streams and overwrite each other.
+      _streamlessRemoteStreamFuture ??=
+          createLocalMediaStream('novyn-remote-${_activeCallId ?? 'call'}');
+      stream = await _streamlessRemoteStreamFuture!;
+      if (_disposing) return;
+      final track = event.track;
+      if (!stream.getTracks().any((existing) => existing.id == track.id)) {
+        await stream.addTrack(track);
+      }
+    }
+
+    if (_disposing) return;
+    _remoteStreamsById[stream.id] = stream;
+    final isScreenStream = stream.id == _remoteScreenStreamId ||
+        _remoteScreenStreamId == '__remote_screen_share__';
+    if (isScreenStream) {
+      remoteScreenRenderer.srcObject = stream;
+      if (_remoteScreenShareReplacesVideoTrack) {
+        _remoteStream = stream;
+        remoteRenderer.srcObject = stream;
+      }
+    } else {
+      _remoteStream = stream;
+      remoteRenderer.srcObject = stream;
+    }
+    notifyListeners();
   }
 
   void _startNetworkQualitySampling() {
