@@ -512,7 +512,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             sectionLabel('What notifies you'),
             AnimatedOpacity(
               duration: const Duration(milliseconds: 180),
-              opacity: enabled ? 1 : .45,
+              opacity: 1,
               child: IgnorePointer(
                 ignoring: !enabled,
                 child: surface([
@@ -691,19 +691,16 @@ class _QuickNotificationTile extends StatelessWidget {
         NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
     // Keep selected tiles visibly accent-tinted without painting a pale
     // custom accent directly behind white text.
+    // Keep notification controls readable across every user accent.
+    // Accent is decorative only; text always follows the active app theme.
     final fill = active
-        ? Color.lerp(baseSurface, background, dark ? .34 : .18)!
+        ? Color.lerp(baseSurface, background, dark ? .12 : .10)!
         : baseSurface;
-    // Derive text contrast from the final rendered tile surface.
-    final foreground = fill.computeLuminance() > .36
-        ? const Color(0xFF211829)
-        : Colors.white;
-    final iconForeground = iconBackground.computeLuminance() > .36
-        ? const Color(0xFF211829)
-        : Colors.white;
+    final foreground = Theme.of(context).colorScheme.onSurface;
+    final iconForeground = Theme.of(context).colorScheme.onSurface;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
-      opacity: enabled ? 1 : .42,
+      opacity: 1,
       child: Material(
         color: fill,
         borderRadius: BorderRadius.circular(25),
@@ -872,13 +869,10 @@ class _MasterNotificationCard extends StatelessWidget {
     final accent = theme.colorScheme.primary;
     final cardBackground = NovynTheme.settingsCardSurface(
       context,
-      lightColor: value ? const Color(0xFF211829) : Colors.white,
+      lightColor: Colors.white,
     );
-    // The enabled light-mode master card uses a dark plum surface; keep
-    // both title and supporting copy high-contrast against that surface.
-    final foreground = value && !dark
-        ? Colors.white
-        : theme.colorScheme.onSurface;
+    // Keep the master control on the standard card surface in both states.
+    final foreground = theme.colorScheme.onSurface;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
