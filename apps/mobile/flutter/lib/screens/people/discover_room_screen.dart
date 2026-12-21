@@ -60,7 +60,10 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
   }
 
   bool get _uses24HourRetention =>
-      widget.roomId == 'global' || widget.roomId.startsWith('community:');
+      widget.roomId.startsWith('community:');
+
+  bool get _usesOnlineSessionVisibility =>
+      const {'global', 'gaming', 'tech', 'casual'}.contains(widget.roomId);
 
   void _pruneExpiredMessages() {
     if (!_uses24HourRetention || !mounted) return;
@@ -94,6 +97,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
           _joined = false;
           _joining = false;
           _error = 'Connection lost. Reconnecting to this room...';
+          if (_usesOnlineSessionVisibility) _messages.clear();
         });
       }
       return;
@@ -110,6 +114,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
       setState(() {
         _joining = false;
         _error = 'Reconnect to Novyn to join this live room.';
+        if (_usesOnlineSessionVisibility) _messages.clear();
       });
       return;
     }
