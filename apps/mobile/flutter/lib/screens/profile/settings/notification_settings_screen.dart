@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:novyn/widgets/novyn_alert.dart';
 
 import '../../../services/settings_service.dart';
@@ -187,11 +188,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         top: false,
         child: Container(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * .78,
+            maxHeight: MediaQuery.of(sheetContext).size.height * .72,
           ),
           decoration: BoxDecoration(
             color: NovynTheme.pageBg(sheetContext),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           ),
           child: StatefulBuilder(
             builder: (context, setSheetState) => Column(
@@ -207,15 +208,15 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                       title,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: -.4,
                       ),
                     ),
@@ -223,14 +224,14 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 ),
                 Flexible(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
                     child: Container(
                       decoration: BoxDecoration(
                         color: NovynTheme.settingsCardSurface(
                           context,
                           lightColor: Colors.white,
                         ),
-                        borderRadius: BorderRadius.circular(25),
+                        borderRadius: BorderRadius.circular(22),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
@@ -307,7 +308,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   ),
                   const SizedBox(height: 18),
                   _NotificationToggleRow(
-                    icon: Icons.nightlight_round,
+                    icon: LucideIcons.moon,
                     iconColor: const Color(0xFF5C45C8),
                     iconBgColor: const Color(0xFFDEDBFF),
                     title: 'Quiet hours',
@@ -404,7 +405,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     );
 
     Widget sectionLabel(String title) => Padding(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 9),
+      padding: const EdgeInsets.fromLTRB(4, 15, 4, 7),
       child: Text(
         title,
         style: TextStyle(
@@ -461,7 +462,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               children: [
                 Expanded(
                   child: _QuickNotificationTile(
-                    icon: Icons.visibility_outlined,
+                    icon: LucideIcons.eye,
                     title: 'Previews',
                     valueLabel: previews ? 'On' : 'Off',
                     value: previews,
@@ -476,7 +477,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 const SizedBox(width: 10),
                 Expanded(
                   child: _QuickNotificationTile(
-                    icon: Icons.nightlight_round,
+                    icon: LucideIcons.moon,
                     title: 'Quiet hours',
                     valueLabel: quietHours ? 'On' : 'Off',
                     value: quietHours,
@@ -493,7 +494,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 const SizedBox(width: 10),
                 Expanded(
                   child: _QuickNotificationTile(
-                    icon: Icons.vibration_rounded,
+                    icon: LucideIcons.vibrate,
                     title: 'Vibration',
                     valueLabel: vibration ? 'On' : 'Off',
                     value: vibration,
@@ -517,56 +518,56 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   categoryRow(
                     title: 'Messages',
                     subtitle: 'Direct, groups, mentions',
-                    icon: Icons.chat_bubble_outline_rounded,
+                    icon: LucideIcons.messageCircle,
                     color: lavender,
                     onTap: () => _showCategorySheet('Messages', [
-                      {'key':'directMessagesEnabled','title':'Direct messages','subtitle':'One-to-one chats','icon':Icons.chat_bubble_outline_rounded,'color':lavender},
-                      {'key':'groupMessagesEnabled','title':'Group messages','subtitle':'All your groups','icon':Icons.groups_outlined,'color':mint},
-                      {'key':'mentionsRepliesEnabled','title':'Mentions & replies','subtitle':'When someone tags or answers you','icon':Icons.alternate_email_rounded,'color':yellow},
+                      {'key':'directMessagesEnabled','title':'Direct messages','subtitle':'One-to-one chats','icon':LucideIcons.messageCircle,'color':lavender},
+                      {'key':'groupMessagesEnabled','title':'Group messages','subtitle':'All your groups','icon':LucideIcons.users,'color':mint},
+                      {'key':'mentionsRepliesEnabled','title':'Mentions & replies','subtitle':'When someone tags or answers you','icon':LucideIcons.atSign,'color':yellow},
                     ]),
                   ),
                   categoryRow(
                     title: 'Social',
                     subtitle: 'Friend requests, group invites',
-                    icon: Icons.person_add_alt_1_rounded,
+                    icon: LucideIcons.userPlus,
                     color: mint,
                     onTap: () => _showCategorySheet('Social', [
-                      {'key':'friendRequestsEnabled','title':'Friend requests','subtitle':'When someone sends you a request','icon':Icons.person_add_alt_1_rounded,'color':mint},
-                      {'key':'friendRequestAcceptedEnabled','title':'Request accepted','subtitle':'When a friend request is accepted','icon':Icons.person_add_alt_rounded,'color':lavender},
-                      {'key':'groupInvitationsEnabled','title':'Group invitations','subtitle':'Invites to join a group','icon':Icons.group_add_outlined,'color':pink},
+                      {'key':'friendRequestsEnabled','title':'Friend requests','subtitle':'When someone sends you a request','icon':LucideIcons.userPlus,'color':mint},
+                      {'key':'friendRequestAcceptedEnabled','title':'Request accepted','subtitle':'When a friend request is accepted','icon':LucideIcons.userRoundPlus,'color':lavender},
+                      {'key':'groupInvitationsEnabled','title':'Group invitations','subtitle':'Invites to join a group','icon':LucideIcons.userRoundPlus,'color':pink},
                     ]),
                   ),
                   categoryRow(
                     title: 'Calls',
                     subtitle: 'Voice, video, missed',
-                    icon: Icons.call_outlined,
+                    icon: LucideIcons.phone,
                     color: yellow,
                     onTap: () => _showCategorySheet('Calls', [
-                      {'key':'voiceCallsEnabled','title':'Voice calls','subtitle':'Incoming voice calls','icon':Icons.call_outlined,'color':mint},
-                      {'key':'videoCallsEnabled','title':'Video calls','subtitle':'Incoming video calls','icon':Icons.videocam_outlined,'color':lavender},
-                      {'key':'missedCallsEnabled','title':'Missed calls','subtitle':'Calls you could not answer','icon':Icons.call_missed_outgoing_rounded,'color':yellow},
+                      {'key':'voiceCallsEnabled','title':'Voice calls','subtitle':'Incoming voice calls','icon':LucideIcons.phone,'color':mint},
+                      {'key':'videoCallsEnabled','title':'Video calls','subtitle':'Incoming video calls','icon':LucideIcons.video,'color':lavender},
+                      {'key':'missedCallsEnabled','title':'Missed calls','subtitle':'Calls you could not answer','icon':LucideIcons.phoneMissed,'color':yellow},
                     ]),
                   ),
                   categoryRow(
                     title: 'Games',
                     subtitle: 'Invitations, results',
-                    icon: Icons.sports_esports_outlined,
+                    icon: LucideIcons.gamepad2,
                     color: pink,
                     onTap: () => _showCategorySheet('Games', [
-                      {'key':'gameInvitationsEnabled','title':'Game invitations','subtitle':'When friends invite you to play','icon':Icons.sports_esports_outlined,'color':pink},
-                      {'key':'gameResultsEnabled','title':'Game results','subtitle':'Results from your games','icon':Icons.emoji_events_outlined,'color':yellow},
+                      {'key':'gameInvitationsEnabled','title':'Game invitations','subtitle':'When friends invite you to play','icon':LucideIcons.gamepad2,'color':pink},
+                      {'key':'gameResultsEnabled','title':'Game results','subtitle':'Results from your games','icon':LucideIcons.trophy,'color':yellow},
                     ]),
                   ),
                   categoryRow(
                     title: 'Discover',
                     subtitle: 'Posts, comments, mentions',
-                    icon: Icons.explore_outlined,
+                    icon: LucideIcons.compass,
                     color: blue,
                     onTap: () => _showCategorySheet('Discover', [
-                      {'key':'discoverPostsEnabled','title':'Posts','subtitle':'New posts in your feed','icon':Icons.article_outlined,'color':blue},
-                      {'key':'discoverCommentsEnabled','title':'Comments & replies','subtitle':'Replies to posts and comments','icon':Icons.mode_comment_outlined,'color':lavender},
-                      {'key':'discoverMentionsEnabled','title':'Mentions','subtitle':'When someone mentions you','icon':Icons.alternate_email_rounded,'color':yellow},
-                      {'key':'communityActivityEnabled','title':'Community activity','subtitle':'Updates from your communities','icon':Icons.groups_outlined,'color':mint},
+                      {'key':'discoverPostsEnabled','title':'Posts','subtitle':'New posts in your feed','icon':LucideIcons.fileText,'color':blue},
+                      {'key':'discoverCommentsEnabled','title':'Comments & replies','subtitle':'Replies to posts and comments','icon':LucideIcons.messageCircle,'color':lavender},
+                      {'key':'discoverMentionsEnabled','title':'Mentions','subtitle':'When someone mentions you','icon':LucideIcons.atSign,'color':yellow},
+                      {'key':'communityActivityEnabled','title':'Community activity','subtitle':'Updates from your communities','icon':LucideIcons.users,'color':mint},
                     ]),
                   ),
                 ]),
@@ -577,7 +578,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               categoryRow(
                 title: 'Sound & vibration',
                 subtitle: 'Sound on, choose tones',
-                icon: Icons.volume_up_outlined,
+                icon: LucideIcons.volume2,
                 color: blue,
                 onTap: () => _open(context, const SoundVibrationScreen()),
               ),
@@ -586,7 +587,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 builder: (context, snapshot) => categoryRow(
                   title: 'Muted chats',
                   subtitle: snapshot.hasData ? '${snapshot.data} muted' : 'Manage muted conversations',
-                  icon: Icons.notifications_off_outlined,
+                  icon: LucideIcons.bellOff,
                   color: pink,
                   onTap: () => _open(context, const MutedChatsScreen()),
                 ),
@@ -594,7 +595,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               categoryRow(
                 title: 'In-app alert style',
                 subtitle: 'Preview notification appearance',
-                icon: Icons.web_asset_outlined,
+                icon: LucideIcons.panelTop,
                 color: yellow,
                 onTap: () => _open(context, const NotificationSimulatorScreen()),
               ),
@@ -709,13 +710,13 @@ class _QuickNotificationTile extends StatelessWidget {
           } : null,
           borderRadius: BorderRadius.circular(25),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
+            padding: const EdgeInsets.fromLTRB(10, 10, 7, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 39,
-                  height: 39,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: iconBackground,
                     shape: BoxShape.circle,
@@ -730,7 +731,7 @@ class _QuickNotificationTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: foreground,
-                    fontSize: 13.5,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -.2,
                   ),
@@ -740,8 +741,8 @@ class _QuickNotificationTile extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     color: foreground.withValues(alpha: active ? .95 : .72),
-                    fontSize: 12.5,
-                    height: 1.25,
+                    fontSize: 11.5,
+                    height: 1.2,
                   ),
                 ),
               ],
@@ -789,20 +790,20 @@ class _SheetPreferenceRow extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       opacity: enabled ? 1 : .42,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: iconBackground,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, color: _iconColor, size: 21),
+              child: Icon(icon, color: _iconColor, size: 19),
             ),
-            const SizedBox(width: 13),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -811,7 +812,7 @@ class _SheetPreferenceRow extends StatelessWidget {
                     title,
                     style: TextStyle(
                       color: ink,
-                      fontSize: 15.5,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -.2,
                     ),
@@ -821,7 +822,7 @@ class _SheetPreferenceRow extends StatelessWidget {
                     subtitle,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12.5,
+                      fontSize: 12,
                     ),
                   ),
                 ],
@@ -902,7 +903,7 @@ class _MasterNotificationCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
-              Icons.notifications_none_rounded,
+              LucideIcons.bell,
               color: const Color(0xFF211829),
               size: 22,
             ),
@@ -1129,24 +1130,24 @@ class _NavigationRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: iconBgColor,
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: iconColor, size: 21),
+              child: Icon(icon, color: iconColor, size: 19),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
+                  Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
