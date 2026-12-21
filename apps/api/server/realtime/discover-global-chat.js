@@ -105,15 +105,17 @@ function registerDiscoverGlobalChatHandlers(options) {
       ? userKey + ":" + authSessionId
       : userKey + ":socket:" + socketId;
     let session = activeOnlineSessions.get(sessionKey);
+    let createdNewSession = false;
 
     if (session?.disconnectedAt != null &&
-        startedAt - session.disconnectedAt > reconnectGraceMs) {
+        startedAt - session.disconnectedAt >= reconnectGraceMs) {
       if (session.timer) clearTimeout(session.timer);
       activeOnlineSessions.delete(sessionKey);
       session = null;
     }
 
     if (!session) {
+      createdNewSession = true;
       session = {
         startedAt,
         sockets: new Set(),
@@ -131,7 +133,7 @@ function registerDiscoverGlobalChatHandlers(options) {
     socket.data.discoverSessionSocketId = socketId;
     socket.data.discoverSessionStartedAt = session.startedAt;
 
-    if (session.sockets.size === 1 && session.startedAt === startedAt) {
+    if (createdNewSession) {
       cleanupMessagesOutsideActiveSessions().catch((error) => {
         console.warn("[NovynDiscover] Session cleanup failed:", error?.message || error);
       });
