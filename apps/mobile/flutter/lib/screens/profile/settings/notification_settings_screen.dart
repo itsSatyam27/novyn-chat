@@ -309,7 +309,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   const SizedBox(height: 18),
                   _NotificationToggleRow(
                     icon: LucideIcons.moon,
-                    iconColor: accent,
+                    iconColor: Theme.of(context).colorScheme.primary,
                     iconBgColor: Theme.of(context).colorScheme.primaryContainer,
                     title: 'Quiet hours',
                     subtitle: 'Silence non-call notifications',
@@ -395,7 +395,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
     Widget categoryRow({
       required String title,
-      required String subtitle,
+      required String? subtitle,
       required IconData icon,
       required Color color,
       required VoidCallback onTap,
