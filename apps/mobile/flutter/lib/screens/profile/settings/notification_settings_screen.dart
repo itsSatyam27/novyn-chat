@@ -689,13 +689,15 @@ class _QuickNotificationTile extends StatelessWidget {
     final fill = active
         ? background
         : NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
-    final foreground = ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-        ? Colors.white
-        : Theme.of(context).colorScheme.onSurface;
-    final iconForeground =
-        ThemeData.estimateBrightnessForColor(iconBackground) == Brightness.dark
-            ? Colors.white
-            : Theme.of(context).colorScheme.onSurface;
+    // Notification quick tiles can use a pastel accent even when the app's
+    // ColorScheme brightness is dark. Choose ink from the actual painted
+    // surface, not from the global theme's onSurface token.
+    final foreground = fill.computeLuminance() > .36
+        ? const Color(0xFF211829)
+        : Colors.white;
+    final iconForeground = iconBackground.computeLuminance() > .36
+        ? const Color(0xFF211829)
+        : Colors.white;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
       opacity: enabled ? 1 : .42,
