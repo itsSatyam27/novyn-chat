@@ -808,7 +808,13 @@ class _SheetPreferenceRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
+              child: Icon(
+                icon,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Color.lerp(iconBackground, Colors.white, .56)
+                    : Color.lerp(iconBackground, const Color(0xFF211829), .54),
+                size: 20,
+              ),
             ),
             const SizedBox(width: 11),
             Expanded(
