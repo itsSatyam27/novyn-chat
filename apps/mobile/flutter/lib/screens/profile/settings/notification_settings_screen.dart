@@ -595,6 +595,199 @@ class _ScreenHeader extends StatelessWidget {
   }
 }
 
+class _QuickNotificationTile extends StatelessWidget {
+  const _QuickNotificationTile({
+    required this.icon,
+    required this.title,
+    required this.valueLabel,
+    required this.value,
+    required this.saving,
+    required this.background,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String valueLabel;
+  final bool value;
+  final bool saving;
+  final Color background;
+  final Color iconBackground;
+  final Color iconColor;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = value;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = active
+        ? background
+        : NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    final foreground = active ? Colors.white : Theme.of(context).colorScheme.onSurface;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 180),
+      opacity: enabled ? 1 : .42,
+      child: Material(
+        color: fill,
+        borderRadius: BorderRadius.circular(25),
+        child: InkWell(
+          onTap: enabled && !saving ? () {
+            HapticService.vibrate(NovynHapticType.selection);
+            onTap();
+          } : null,
+          borderRadius: BorderRadius.circular(25),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 39,
+                  height: 39,
+                  decoration: BoxDecoration(
+                    color: iconBackground,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: iconColor, size: 22),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.2,
+                  ),
+                ),
+                Text(
+                  saving ? 'Saving…' : valueLabel,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: foreground.withValues(alpha: active ? .95 : .72),
+                    fontSize: 12.5,
+                    height: 1.25,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetPreferenceRow extends StatelessWidget {
+  const _SheetPreferenceRow({
+    required this.icon,
+    required this.iconBackground,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.saving,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final Color iconBackground;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final bool saving;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  Color get _iconColor {
+    if (iconBackground == const Color(0xFFC6EFDE)) return const Color(0xFF08795C);
+    if (iconBackground == const Color(0xFFFFE79C)) return const Color(0xFF8B5A00);
+    if (iconBackground == const Color(0xFFF7D3DE)) return const Color(0xFFB41450);
+    if (iconBackground == const Color(0xFFCEDFFF)) return const Color(0xFF2858B9);
+    return const Color(0xFF5C45C8);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 160),
+      opacity: enabled ? 1 : .42,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: iconBackground,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, color: _iconColor, size: 21),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (saving)
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              Switch.adaptive(
+                value: value,
+                activeColor: Colors.white,
+                activeTrackColor: Theme.of(context).colorScheme.primary,
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF3B394E)
+                    : const Color(0xFFE2E0EC),
+                trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
+                onChanged: enabled ? (next) {
+                  HapticService.vibrate(NovynHapticType.selection);
+                  onChanged(next);
+                } : null,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _MasterNotificationCard extends StatelessWidget {
   const _MasterNotificationCard({
     required this.value,
