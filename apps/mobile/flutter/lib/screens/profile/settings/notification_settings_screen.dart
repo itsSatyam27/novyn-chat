@@ -382,14 +382,19 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     final previews = settings.messagePreview;
     final dark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
-    final accentSoft = theme.colorScheme.primaryContainer;
-    final accentTint = accent.withValues(alpha: dark ? .22 : .12);
-    final accentTintStrong = accent.withValues(alpha: dark ? .30 : .18);
-    final lavender = accentTint;
-    final pink = accentTintStrong;
-    final blue = accentSoft;
-    final mint = accentTint;
-    final yellow = accentTintStrong;
+    // Category pastels follow the selected accent gently, while retaining
+    // the distinct colours shown in the full-screen reference.
+    Color pastel(Color base) => dark
+        ? Color.lerp(base, NovynTheme.settingsDarkCard, .76)!
+        : Color.lerp(base, accent, .10)!;
+    Color iconInk(Color base) => dark
+        ? Color.lerp(base, Colors.white, .22)!
+        : base;
+    final lavender = pastel(const Color(0xFFE6DFFF));
+    final pink = pastel(const Color(0xFFF7D6E3));
+    final blue = pastel(const Color(0xFFDCE7FF));
+    final mint = pastel(const Color(0xFFD2F0E3));
+    final yellow = pastel(const Color(0xFFFFE9B8));
     final vibration = settings.notificationPreference('notificationVibrationEnabled');
     final quietHours = settings.notificationPreference('quietHoursEnabled');
 
@@ -398,10 +403,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       required String? subtitle,
       required IconData icon,
       required Color color,
+      required Color iconColor,
       required VoidCallback onTap,
     }) => _NavigationRow(
       icon: icon,
-      iconColor: Theme.of(context).colorScheme.primary,
+      iconColor: iconInk(iconColor),
       iconBgColor: color,
       title: title,
       subtitle: subtitle,
@@ -409,13 +415,14 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     );
 
     Widget sectionLabel(String title) => Padding(
-      padding: const EdgeInsets.fromLTRB(4, 15, 4, 7),
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
       child: Text(
         title,
         style: TextStyle(
           color: theme.colorScheme.onSurfaceVariant,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
+          letterSpacing: .1,
         ),
       ),
     );
@@ -424,17 +431,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       width: double.infinity,
       decoration: BoxDecoration(
         color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(
-          color: NovynTheme.settingsCardOutline(
-            context,
-            lightColor: const Color(0xFFE8E2F2),
-          ),
-        ),
+        borderRadius: BorderRadius.circular(26),
         boxShadow: dark ? null : [
           BoxShadow(
             color: const Color(0xFF211829).withValues(alpha: .035),
-            blurRadius: 16,
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
@@ -447,8 +448,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       backgroundColor: NovynTheme.pageBg(context),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
           children: [
             _ScreenHeader(
               title: 'Notifications',
@@ -462,30 +465,32 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             ),
             const SizedBox(height: 10),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: _QuickNotificationTile(
                     icon: LucideIcons.eye,
+                    iconColor: iconInk(const Color(0xFF315FC2)),
                     title: 'Previews',
                     valueLabel: previews ? 'On' : 'Off',
                     value: previews,
                     saving: _savingKeys.contains('messagePreviewEnabled'),
-                    background: theme.colorScheme.primary,
+                    background: accent,
                     iconBackground: blue,
                     enabled: enabled,
                     onTap: () => _savePreviewToggle(!previews),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 9),
                 Expanded(
                   child: _QuickNotificationTile(
                     icon: LucideIcons.moon,
+                    iconColor: iconInk(const Color(0xFF6952C9)),
                     title: 'Quiet hours',
                     valueLabel: quietHours ? 'On' : 'Off',
                     value: quietHours,
                     saving: _savingKeys.contains('quietHoursEnabled'),
-                    background: theme.colorScheme.primary,
+                    background: accent,
                     iconBackground: lavender,
                     enabled: enabled,
                     onTap: () => quietHours
@@ -493,15 +498,16 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                         : _toggleQuickPreference('quietHoursEnabled', true),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 9),
                 Expanded(
                   child: _QuickNotificationTile(
                     icon: LucideIcons.vibrate,
+                    iconColor: iconInk(const Color(0xFFB52D63)),
                     title: 'Vibration',
                     valueLabel: vibration ? 'On' : 'Off',
                     value: vibration,
                     saving: _savingKeys.contains('notificationVibrationEnabled'),
-                    background: theme.colorScheme.primary,
+                    background: accent,
                     iconBackground: pink,
                     enabled: enabled,
                     onTap: () => _toggleQuickPreference('notificationVibrationEnabled', !vibration),
@@ -521,6 +527,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     subtitle: 'Direct, groups, mentions',
                     icon: LucideIcons.messageCircle,
                     color: lavender,
+                    iconColor: const Color(0xFF6651C7),
                     onTap: () => _showCategorySheet('Messages', [
                       {'key':'directMessagesEnabled','title':'Direct messages','subtitle':'One-to-one chats','icon':LucideIcons.messageCircle,'color':lavender},
                       {'key':'groupMessagesEnabled','title':'Group messages','subtitle':'All your groups','icon':LucideIcons.users,'color':mint},
@@ -532,6 +539,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     subtitle: 'Friend requests, group invites',
                     icon: LucideIcons.userPlus,
                     color: mint,
+                    iconColor: const Color(0xFF168563),
                     onTap: () => _showCategorySheet('Social', [
                       {'key':'friendRequestsEnabled','title':'Friend requests','subtitle':'When someone sends you a request','icon':LucideIcons.userPlus,'color':mint},
                       {'key':'friendRequestAcceptedEnabled','title':'Request accepted','subtitle':'When a friend request is accepted','icon':LucideIcons.userRoundPlus,'color':lavender},
@@ -543,6 +551,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     subtitle: 'Voice, video, missed',
                     icon: LucideIcons.phone,
                     color: yellow,
+                    iconColor: const Color(0xFF98670B),
                     onTap: () => _showCategorySheet('Calls', [
                       {'key':'voiceCallsEnabled','title':'Voice calls','subtitle':'Incoming voice calls','icon':LucideIcons.phone,'color':mint},
                       {'key':'videoCallsEnabled','title':'Video calls','subtitle':'Incoming video calls','icon':LucideIcons.video,'color':lavender},
@@ -554,6 +563,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     subtitle: 'Invitations, results',
                     icon: LucideIcons.gamepad2,
                     color: pink,
+                    iconColor: const Color(0xFFB52C64),
                     onTap: () => _showCategorySheet('Games', [
                       {'key':'gameInvitationsEnabled','title':'Game invitations','subtitle':'When friends invite you to play','icon':LucideIcons.gamepad2,'color':pink},
                       {'key':'gameResultsEnabled','title':'Game results','subtitle':'Results from your games','icon':LucideIcons.trophy,'color':yellow},
@@ -564,6 +574,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     subtitle: 'Posts, comments, mentions',
                     icon: LucideIcons.compass,
                     color: blue,
+                    iconColor: const Color(0xFF315FC2),
                     onTap: () => _showCategorySheet('Discover', [
                       {'key':'discoverPostsEnabled','title':'Posts','subtitle':'New posts in your feed','icon':LucideIcons.fileText,'color':blue},
                       {'key':'discoverCommentsEnabled','title':'Comments & replies','subtitle':'Replies to posts and comments','icon':LucideIcons.messageCircle,'color':lavender},
@@ -581,6 +592,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 subtitle: 'Sound on, choose tones',
                 icon: LucideIcons.volume2,
                 color: blue,
+                iconColor: const Color(0xFF315FC2),
                 onTap: () => _open(context, const SoundVibrationScreen()),
               ),
               FutureBuilder<int>(
@@ -589,7 +601,8 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   title: 'Muted chats',
                   subtitle: snapshot.hasData ? '${snapshot.data} muted' : 'Manage muted conversations',
                   icon: LucideIcons.bellOff,
-                  color: pink,
+                    color: pink,
+                    iconColor: const Color(0xFFB52C64),
                   onTap: () => _open(context, const MutedChatsScreen()),
                 ),
               ),
@@ -598,6 +611,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 subtitle: null,
                 icon: LucideIcons.panelTop,
                 color: yellow,
+                iconColor: const Color(0xFF98670B),
                 onTap: () => _open(context, const NotificationSimulatorScreen()),
               ),
             ]),
@@ -663,6 +677,7 @@ class _ScreenHeader extends StatelessWidget {
 class _QuickNotificationTile extends StatelessWidget {
   const _QuickNotificationTile({
     required this.icon,
+    required this.iconColor,
     required this.title,
     required this.valueLabel,
     required this.value,
@@ -674,6 +689,7 @@ class _QuickNotificationTile extends StatelessWidget {
   });
 
   final IconData icon;
+  final Color iconColor;
   final String title;
   final String valueLabel;
   final bool value;
@@ -686,44 +702,41 @@ class _QuickNotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = value;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
     final baseSurface =
         NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
-    // Keep selected tiles visibly accent-tinted without painting a pale
-    // custom accent directly behind white text.
-    // Keep notification controls readable across every user accent.
-    // Accent is decorative only; text always follows the active app theme.
-    final fill = active
-        ? Color.lerp(baseSurface, background, dark ? .12 : .10)!
-        : baseSurface;
-    final foreground = Theme.of(context).colorScheme.onSurface;
-    final iconForeground = Theme.of(context).colorScheme.onSurface;
+    final fill = active ? background : baseSurface;
+    final foreground = active
+        ? (fill.computeLuminance() > .30
+            ? const Color(0xFF211829)
+            : Colors.white)
+        : theme.colorScheme.onSurface;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
-      opacity: 1,
+      opacity: enabled ? 1 : .72,
       child: Material(
         color: fill,
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: BorderRadius.circular(21),
         child: InkWell(
           onTap: enabled && !saving ? () {
             HapticService.vibrate(NovynHapticType.selection);
             onTap();
           } : null,
-          borderRadius: BorderRadius.circular(25),
+          borderRadius: BorderRadius.circular(21),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 7, 8),
+            padding: const EdgeInsets.fromLTRB(11, 11, 7, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
                     color: iconBackground,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(icon, color: iconForeground, size: 22),
+                  child: Icon(icon, color: iconColor, size: 21),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -742,7 +755,7 @@ class _QuickNotificationTile extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     color: foreground.withValues(alpha: active ? .95 : .72),
-                    fontSize: 11.5,
+                    fontSize: 12,
                     height: 1.2,
                   ),
                 ),
@@ -788,14 +801,20 @@ class _SheetPreferenceRow extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: iconBackground,
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 19),
+              child: Icon(
+                icon,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Color.lerp(iconBackground, Colors.white, .56)
+                    : Color.lerp(iconBackground, const Color(0xFF211829), .54),
+                size: 20,
+              ),
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -867,35 +886,31 @@ class _MasterNotificationCard extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final accent = theme.colorScheme.primary;
-    final cardBackground = NovynTheme.settingsCardSurface(
-      context,
-      lightColor: Colors.white,
-    );
-    // Keep the master control on the standard card surface in both states.
-    final foreground = theme.colorScheme.onSurface;
+    final cardBackground = NovynTheme.settingsDarkCard;
+    final foreground = Colors.white;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       decoration: BoxDecoration(
         color: cardBackground,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: NovynTheme.settingsCardOutline(context, lightColor: const Color(0xFF211829)),
-          width: 1,
+          color: NovynTheme.settingsDarkCardBorder,
+          width: dark ? 1 : 0,
         ),
       ),
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
+              color: Color.lerp(accent, Colors.white, .82),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               LucideIcons.bell,
-              color: Theme.of(context).colorScheme.onSurface,
+              color: accent,
               size: 22,
             ),
           ),
@@ -908,7 +923,7 @@ class _MasterNotificationCard extends StatelessWidget {
                   'Push notifications',
                   style: TextStyle(
                     color: foreground,
-                    fontSize: 14.5,
+                    fontSize: 15.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1121,12 +1136,12 @@ class _NavigationRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: iconBgColor,
                 borderRadius: BorderRadius.circular(12),
@@ -1138,13 +1153,14 @@ class _NavigationRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
+                  Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontSize: 13,
                           ),
                     ),
                   ],
