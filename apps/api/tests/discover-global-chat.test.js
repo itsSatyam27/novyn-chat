@@ -7,7 +7,14 @@ const {
   registerDiscoverGlobalChatHandlers,
 } = require("../server/realtime/discover-global-chat");
 
-function createHarness({ messages = [], communityMembers = ["satyam"], allowSocketAction = () => true } = {}) {
+function createHarness({
+  messages = [],
+  communityMembers = ["satyam"],
+  allowSocketAction = () => true,
+  sessionId = require("node:crypto").randomUUID(),
+  now = Date.now,
+  onlineSessionGraceMs,
+} = {}) {
   const handlers = new Map();
   const socketEvents = [];
   const broadcasts = [];
@@ -17,6 +24,15 @@ function createHarness({ messages = [], communityMembers = ["satyam"], allowSock
     username: "satyam",
     displayName: "Satyam",
     isRegistered: true,
+  };
+
+  const matchesCreatedAt = (message, query) => {
+    const range = query.createdAt;
+    if (!range) return true;
+    if (range.$gte != null && message.createdAt < range.$gte) return false;
+    if (range.$gt != null && message.createdAt <= range.$gt) return false;
+    if (range.$lt != null && message.createdAt >= range.$lt) return false;
+    return true;
   };
 
   const collection = {
@@ -36,9 +52,7 @@ function createHarness({ messages = [], communityMembers = ["satyam"], allowSock
         async toArray() {
           const result = messages
             .filter((message) => message.room === query.room)
-            .filter((message) =>
-              !query.createdAt || message.createdAt > query.createdAt.$gt
-            )
+            .filter((message) => matchesCreatedAt(message, query))
             .sort((a, b) => (a.createdAt - b.createdAt) * (sortSpec.createdAt || 1));
           return result.slice(0, limitCount);
         },
@@ -51,7 +65,8 @@ function createHarness({ messages = [], communityMembers = ["satyam"], allowSock
       const index = messages.findIndex((message) =>
         message._id === query._id &&
         message.room === query.room &&
-        message.authorKey === query.authorKey
+        message.authorKey === query.authorKey &&
+        matchesCreatedAt(message, query)
       );
       if (index < 0) return { matchedCount: 0, modifiedCount: 0 };
       messages[index] = { ...messages[index], ...update.$set };
@@ -61,7 +76,8 @@ function createHarness({ messages = [], communityMembers = ["satyam"], allowSock
       const index = messages.findIndex((message) =>
         message._id === query._id &&
         message.room === query.room &&
-        message.authorKey === query.authorKey
+        message.authorKey === query.authorKey &&
+        matchesCreatedAt(message, query)
       );
       if (index < 0) return { deletedCount: 0 };
       messages.splice(index, 1);
@@ -70,7 +86,8 @@ function createHarness({ messages = [], communityMembers = ["satyam"], allowSock
   };
 
   const socket = {
-    data: { userKey: "satyam" },
+    id: require("node:crypto").randomUUID(),
+    data: { userKey: "satyam", sessionId },
     on(event, handler) {
       handlers.set(event, handler);
     },
@@ -111,10 +128,13 @@ function createHarness({ messages = [], communityMembers = ["satyam"], allowSock
     getUser: () => user,
     usersAreBlocked: () => false,
     allowSocketAction,
+    now,
+    onlineSessionGraceMs,
   });
 
   return {
     messages,
+    sessionId,
     queries,
     socketEvents,
     broadcasts,
@@ -130,52 +150,90 @@ function createHarness({ messages = [], communityMembers = ["satyam"], allowSock
   };
 }
 
-test("Global Lounge history hides messages older than 24 hours", async () => {
-  const now = Date.now();
+test("public room history begins with the authenticated online session", async () => {
+  const sessionStart = Date.now();
   const harness = createHarness({
+    now: () => sessionStart,
     messages: [
       {
-        _id: "old-global",
+        _id: "before-session",
         room: "global",
         authorKey: "friend",
         author: { username: "friend" },
-        text: "Old message",
-        createdAt: now - 25 * 60 * 60 * 1000,
-      },
-      {
-        _id: "recent-global",
-        room: "global",
-        authorKey: "friend",
-        author: { username: "friend" },
-        text: "Recent message",
-        createdAt: now - 60_000,
+        text: "Before this session",
+        createdAt: sessionStart - 60_000,
       },
     ],
   });
 
   const joined = await harness.request("discover_global_join", { room: "global" });
   assert.equal(joined.ok, true);
+  const firstHistory = harness.socketEvents.find((event) => event.event === "discover_global_history");
+  assert.deepEqual(firstHistory.payload.messages, []);
+  assert.deepEqual(harness.queries[0].createdAt, { $gte: sessionStart });
 
-  const history = harness.socketEvents.find((event) => event.event === "discover_global_history");
-  assert.deepEqual(history.payload.messages.map((message) => message.id), ["recent-global"]);
-  assert.ok(harness.queries[0].createdAt.$gt >= now - 24 * 60 * 60 * 1000);
+  const sent = await harness.request("discover_global_send", {
+    room: "global",
+    text: "Visible in this session",
+  });
+  assert.equal(sent.ok, true);
+
+  const resumedSocket = createHarness({
+    messages: harness.messages,
+    sessionId: harness.sessionId,
+    now: () => sessionStart + 1_000,
+  });
+  const resumed = await resumedSocket.request("discover_global_join", { room: "global" });
+  assert.equal(resumed.ok, true);
+  const resumedHistory = resumedSocket.socketEvents.find(
+    (event) => event.event === "discover_global_history",
+  );
+  assert.deepEqual(resumedHistory.payload.messages.map((message) => message.id), [sent.message.id]);
+
+  const newLogin = createHarness({
+    messages: harness.messages,
+    now: () => sessionStart + 2_000,
+  });
+  const newLoginJoin = await newLogin.request("discover_global_join", { room: "global" });
+  assert.equal(newLoginJoin.ok, true);
+  const newLoginHistory = newLogin.socketEvents.find(
+    (event) => event.event === "discover_global_history",
+  );
+  assert.deepEqual(newLoginHistory.payload.messages, []);
 });
 
-test("community and Global Lounge messages receive a 24-hour expiry", async () => {
-  for (const room of ["global", "community:community-12345678"]) {
+test("community messages retain their 24-hour expiry", async () => {
+  const room = "community:community-12345678";
+  const harness = createHarness();
+  const joined = await harness.request("discover_global_join", { room });
+  assert.equal(joined.ok, true);
+
+  const sent = await harness.request("discover_global_send", {
+    room,
+    text: "Hello community",
+  });
+  assert.equal(sent.ok, true);
+
+  const saved = harness.messages.find((message) => message._id === sent.message.id);
+  assert.ok(saved.expiresAt instanceof Date);
+  assert.equal(saved.expiresAt.getTime() - saved.createdAt, 24 * 60 * 60 * 1000);
+});
+
+test("public Discover rooms do not add a fixed message expiry", async () => {
+  for (const room of ["global", "gaming", "tech", "casual"]) {
     const harness = createHarness();
     const joined = await harness.request("discover_global_join", { room });
     assert.equal(joined.ok, true, room + " should join");
 
     const sent = await harness.request("discover_global_send", {
       room,
-      text: "Hello room",
+      text: "Hello public room",
     });
     assert.equal(sent.ok, true, room + " should send");
 
     const saved = harness.messages.find((message) => message._id === sent.message.id);
-    assert.ok(saved.expiresAt instanceof Date);
-    assert.equal(saved.expiresAt.getTime() - saved.createdAt, 24 * 60 * 60 * 1000);
+    assert.equal(saved.expiresAt, undefined, room + " should use session visibility");
+    assert.ok(Number.isFinite(harness.queries[0].createdAt.$gte));
   }
 });
 
@@ -194,31 +252,30 @@ test("topic rooms keep their existing retention behavior", async () => {
 });
 
 
-test("owners can edit their own topic-room messages without an edit deadline", async () => {
-  const oldMessage = {
-    _id: "old-topic-message",
-    room: "gaming",
-    authorKey: "satyam",
-    author: { username: "satyam", displayName: "Satyam" },
-    text: "Old game message",
-    createdAt: Date.now() - 45 * 24 * 60 * 60 * 1000,
-  };
-  const harness = createHarness({ messages: [oldMessage] });
+test("owners can edit their own public-room messages from the current session", async () => {
+  const harness = createHarness();
   const joined = await harness.request("discover_global_join", { room: "gaming" });
   assert.equal(joined.ok, true);
 
+  const sent = await harness.request("discover_global_send", {
+    room: "gaming",
+    text: "Game night",
+  });
+  assert.equal(sent.ok, true);
+
   const edited = await harness.request("discover_global_edit", {
     room: "gaming",
-    id: "old-topic-message",
+    id: sent.message.id,
     text: "Updated game message",
   });
   assert.equal(edited.ok, true);
-  assert.equal(harness.messages[0].text, "Updated game message");
-  assert.ok(harness.messages[0].editedAt > oldMessage.createdAt);
+  const saved = harness.messages.find((message) => message._id === sent.message.id);
+  assert.equal(saved.text, "Updated game message");
+  assert.ok(saved.editedAt >= saved.createdAt);
   assert.equal(
     harness.socketEvents.some((event) =>
       event.event === "discover_global_message_updated" &&
-      event.payload.id === "old-topic-message"
+      event.payload.id === sent.message.id
     ),
     true,
   );
@@ -253,29 +310,91 @@ test("users cannot edit or delete another person's room messages", async () => {
   assert.equal(harness.messages.length, 1);
 });
 
-test("owners can delete their own room messages", async () => {
-  const ownMessage = {
-    _id: "my-message-to-delete",
+test("a new online session cannot edit or delete pre-session public messages", async () => {
+  const sessionStart = Date.now();
+  const oldMessage = {
+    _id: "previous-session-message",
     room: "global",
     authorKey: "satyam",
     author: { username: "satyam" },
-    text: "Please remove this",
-    createdAt: Date.now(),
+    text: "From the previous session",
+    createdAt: sessionStart - 5_000,
   };
-  const harness = createHarness({ messages: [ownMessage] });
+  const harness = createHarness({
+    messages: [oldMessage],
+    now: () => sessionStart,
+  });
   const joined = await harness.request("discover_global_join", { room: "global" });
   assert.equal(joined.ok, true);
 
+  const edited = await harness.request("discover_global_edit", {
+    room: "global",
+    id: oldMessage._id,
+    text: "Should not be editable now",
+  });
+  assert.equal(edited.ok, false);
+
   const deleted = await harness.request("discover_global_delete", {
     room: "global",
-    id: "my-message-to-delete",
+    id: oldMessage._id,
+  });
+  assert.equal(deleted.ok, false);
+  assert.equal(harness.messages.length, 1);
+  assert.equal(harness.messages[0].text, "From the previous session");
+});
+
+test("reconnecting within the grace window keeps the same online-session feed", async () => {
+  let now = Date.now();
+  const firstConnection = createHarness({
+    sessionId: "reconnect-grace-session",
+    now: () => now,
+  });
+  const joined = await firstConnection.request("discover_global_join", { room: "global" });
+  assert.equal(joined.ok, true);
+
+  const sent = await firstConnection.request("discover_global_send", {
+    room: "global",
+    text: "Keep this during a brief reconnect",
+  });
+  assert.equal(sent.ok, true);
+
+  await firstConnection.request("disconnecting", {});
+  now += 1_000;
+
+  const reconnected = createHarness({
+    messages: firstConnection.messages,
+    sessionId: firstConnection.sessionId,
+    now: () => now,
+  });
+  const rejoined = await reconnected.request("discover_global_join", { room: "global" });
+  assert.equal(rejoined.ok, true);
+  const history = reconnected.socketEvents.find(
+    (event) => event.event === "discover_global_history",
+  );
+  assert.deepEqual(history.payload.messages.map((message) => message.id), [sent.message.id]);
+});
+
+test("owners can delete their own public-room messages from the current session", async () => {
+  const harness = createHarness();
+  const joined = await harness.request("discover_global_join", { room: "global" });
+  assert.equal(joined.ok, true);
+
+  const sent = await harness.request("discover_global_send", {
+    room: "global",
+    text: "Please remove this",
+  });
+  assert.equal(sent.ok, true);
+
+  const deleted = await harness.request("discover_global_delete", {
+    room: "global",
+    id: sent.message.id,
   });
   assert.equal(deleted.ok, true);
   assert.equal(harness.messages.length, 0);
   assert.equal(
     harness.socketEvents.some((event) =>
       event.event === "discover_global_message_deleted" &&
-      event.payload.id === "my-message-to-delete"
+      event.payload.id === sent.message.id
     ),
     true,
   );

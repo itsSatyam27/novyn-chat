@@ -2,9 +2,16 @@
 
 const memoryMessages = new Map();
 const DISCOVER_CHAT_RETENTION_MS = 24 * 60 * 60 * 1000;
+const DISCOVER_ONLINE_SESSION_GRACE_MS = 30 * 1000;
+const SESSION_SCOPED_ROOMS = new Set(["global", "gaming", "tech", "casual"]);
+const activeOnlineSessions = new Map();
+
+function usesSessionScopedVisibility(room) {
+  return SESSION_SCOPED_ROOMS.has(room);
+}
 
 function uses24HourRetention(room) {
-  return room === "global" || room.startsWith("community:");
+  return room.startsWith("community:");
 }
 
 function pruneRoomMessages(room, messages, now = Date.now()) {
@@ -47,6 +54,112 @@ function registerDiscoverGlobalChatHandlers(options) {
   const respond = (callback, payload) => {
     if (typeof callback === "function") callback(payload);
   };
+  const clock = typeof options.now === "function" ? options.now : Date.now;
+  const reconnectGraceMs = Number.isFinite(Number(options.onlineSessionGraceMs))
+    ? Math.max(0, Number(options.onlineSessionGraceMs))
+    : DISCOVER_ONLINE_SESSION_GRACE_MS;
+
+  async function cleanupMessagesOutsideActiveSessions() {
+    const sessionStarts = Array.from(activeOnlineSessions.values())
+      .map((session) => Number(session.startedAt))
+      .filter((value) => Number.isFinite(value) && value > 0);
+    const earliestSessionStart = sessionStarts.length
+      ? Math.min(...sessionStarts)
+      : null;
+
+    for (const room of SESSION_SCOPED_ROOMS) {
+      const messages = memoryMessages.get(room) || [];
+      if (earliestSessionStart == null) {
+        memoryMessages.delete(room);
+      } else {
+        memoryMessages.set(
+          room,
+          messages.filter((message) => Number(message.createdAt) >= earliestSessionStart),
+        );
+      }
+    }
+
+    const collection = getMessagesCollection();
+    if (collection?.deleteMany) {
+      const filter = earliestSessionStart == null
+        ? { room: { $in: Array.from(SESSION_SCOPED_ROOMS) } }
+        : {
+            room: { $in: Array.from(SESSION_SCOPED_ROOMS) },
+            createdAt: { $lt: earliestSessionStart },
+          };
+      await collection.deleteMany(filter);
+    }
+  }
+
+  function attachOnlineSession() {
+    const userKey = currentUserKey();
+    const startedAt = clock();
+    if (!userKey) {
+      socket.data.discoverSessionStartedAt = startedAt;
+      return;
+    }
+
+    const authSessionId = String(socket.data.sessionId || "").trim();
+    const socketId = String(socket.id || require("node:crypto").randomUUID());
+    const sessionKey = authSessionId
+      ? userKey + ":" + authSessionId
+      : userKey + ":socket:" + socketId;
+    let session = activeOnlineSessions.get(sessionKey);
+    let createdNewSession = false;
+
+    if (session?.disconnectedAt != null &&
+        startedAt - session.disconnectedAt >= reconnectGraceMs) {
+      if (session.timer) clearTimeout(session.timer);
+      activeOnlineSessions.delete(sessionKey);
+      session = null;
+    }
+
+    if (!session) {
+      createdNewSession = true;
+      session = {
+        startedAt,
+        sockets: new Set(),
+        disconnectedAt: null,
+        timer: null,
+      };
+      activeOnlineSessions.set(sessionKey, session);
+    }
+
+    if (session.timer) clearTimeout(session.timer);
+    session.timer = null;
+    session.disconnectedAt = null;
+    session.sockets.add(socketId);
+    socket.data.discoverOnlineSessionKey = sessionKey;
+    socket.data.discoverSessionSocketId = socketId;
+    socket.data.discoverSessionStartedAt = session.startedAt;
+
+    if (createdNewSession) {
+      cleanupMessagesOutsideActiveSessions().catch((error) => {
+        console.warn("[NovynDiscover] Session cleanup failed:", error?.message || error);
+      });
+    }
+  }
+
+  function endOnlineSession() {
+    const sessionKey = socket.data.discoverOnlineSessionKey;
+    const socketId = socket.data.discoverSessionSocketId;
+    if (!sessionKey || !socketId) return;
+
+    const session = activeOnlineSessions.get(sessionKey);
+    if (!session || !session.sockets.delete(socketId) || session.sockets.size > 0) return;
+
+    session.disconnectedAt = clock();
+    session.timer = setTimeout(() => {
+      if (activeOnlineSessions.get(sessionKey) !== session || session.sockets.size > 0) return;
+      activeOnlineSessions.delete(sessionKey);
+      cleanupMessagesOutsideActiveSessions().catch((error) => {
+        console.warn("[NovynDiscover] Session cleanup failed:", error?.message || error);
+      });
+    }, reconnectGraceMs);
+    session.timer.unref?.();
+  }
+
+  attachOnlineSession();
 
   async function canJoinRoom(room, userKey) {
     if (!room.startsWith("community:")) return true;
@@ -82,9 +195,12 @@ function registerDiscoverGlobalChatHandlers(options) {
       await socket.join(socketRoom(room));
       socket.data.discoverRooms.add(room);
       const collection = getMessagesCollection();
-      const now = Date.now();
+      const now = clock();
+      const sessionStartedAt = Number(socket.data.discoverSessionStartedAt) || now;
       const historyQuery = { room };
-      if (uses24HourRetention(room)) {
+      if (usesSessionScopedVisibility(room)) {
+        historyQuery.createdAt = { $gte: sessionStartedAt };
+      } else if (uses24HourRetention(room)) {
         historyQuery.createdAt = { $gt: now - DISCOVER_CHAT_RETENTION_MS };
       }
       const inMemoryMessages = pruneRoomMessages(
@@ -93,9 +209,12 @@ function registerDiscoverGlobalChatHandlers(options) {
         now,
       );
       if (uses24HourRetention(room)) memoryMessages.set(room, inMemoryMessages);
+      const sessionMessages = usesSessionScopedVisibility(room)
+        ? inMemoryMessages.filter((message) => Number(message.createdAt) >= sessionStartedAt)
+        : inMemoryMessages;
       const messages = collection
         ? await collection.find(historyQuery).sort({ createdAt: -1 }).limit(60).toArray()
-        : inMemoryMessages.slice(-60).reverse();
+        : sessionMessages.slice(-60).reverse();
       const visibleMessages = messages.filter((message) =>
         !usersAreBlocked(message.authorKey, userKey) &&
         !usersAreBlocked(userKey, message.authorKey),
@@ -144,7 +263,7 @@ function registerDiscoverGlobalChatHandlers(options) {
     if (!text || text.length > 150) {
       return respond(callback, { ok: false, message: "Messages must be between 1 and 150 characters." });
     }
-    const createdAt = Date.now();
+    const createdAt = clock();
     const message = {
       _id: require("node:crypto").randomUUID(),
       room,
@@ -210,10 +329,14 @@ function registerDiscoverGlobalChatHandlers(options) {
     const editedAt = Date.now();
     try {
       const collection = getMessagesCollection();
+      const sessionStartedAt = Number(socket.data.discoverSessionStartedAt) || 0;
+      const visibleToCurrentSession = usesSessionScopedVisibility(room)
+        ? { createdAt: { $gte: sessionStartedAt } }
+        : {};
       let updated = false;
       if (collection) {
         const result = await collection.updateOne(
-          { _id: messageId, room, authorKey: userKey },
+          { _id: messageId, room, authorKey: userKey, ...visibleToCurrentSession },
           { $set: { text, editedAt } },
         );
         updated = Number(result?.matchedCount || result?.modifiedCount || 0) > 0;
@@ -221,7 +344,9 @@ function registerDiscoverGlobalChatHandlers(options) {
         const messages = memoryMessages.get(room) || [];
         const index = messages.findIndex(
           (message) => String(message._id || message.id) === messageId &&
-            String(message.authorKey || "").toLowerCase() === userKey,
+            String(message.authorKey || "").toLowerCase() === userKey &&
+            (!usesSessionScopedVisibility(room) ||
+              Number(message.createdAt) >= sessionStartedAt),
         );
         if (index >= 0) {
           messages[index] = { ...messages[index], text, editedAt };
@@ -264,15 +389,26 @@ function registerDiscoverGlobalChatHandlers(options) {
 
     try {
       const collection = getMessagesCollection();
+      const sessionStartedAt = Number(socket.data.discoverSessionStartedAt) || 0;
+      const visibleToCurrentSession = usesSessionScopedVisibility(room)
+        ? { createdAt: { $gte: sessionStartedAt } }
+        : {};
       let deleted = false;
       if (collection) {
-        const result = await collection.deleteOne({ _id: messageId, room, authorKey: userKey });
+        const result = await collection.deleteOne({
+          _id: messageId,
+          room,
+          authorKey: userKey,
+          ...visibleToCurrentSession,
+        });
         deleted = Number(result?.deletedCount || 0) > 0;
       } else {
         const messages = memoryMessages.get(room) || [];
         const index = messages.findIndex(
           (message) => String(message._id || message.id) === messageId &&
-            String(message.authorKey || "").toLowerCase() === userKey,
+            String(message.authorKey || "").toLowerCase() === userKey &&
+            (!usesSessionScopedVisibility(room) ||
+              Number(message.createdAt) >= sessionStartedAt),
         );
         if (index >= 0) {
           messages.splice(index, 1);
@@ -301,6 +437,7 @@ function registerDiscoverGlobalChatHandlers(options) {
   socket.on("disconnecting", () => {
     const rooms = Array.from(socket.data.discoverRooms || []);
     socket.data.discoverRooms.clear();
+    endOnlineSession();
     for (const room of rooms) {
       setTimeout(() => { emitPresence(room).catch(() => {}); }, 0);
     }

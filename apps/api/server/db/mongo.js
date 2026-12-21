@@ -73,13 +73,23 @@ function createMongoStorage(options = {}) {
       collections.discover_reports.createIndex({ reporterKey: 1, targetType: 1, targetId: 1 }, { name: "discover_reports_reporter_target", unique: true }),
     ]);
 
-    // Backfill expiry for existing Global Lounge and community messages.
-    // Their original creation timestamp determines the 24-hour cutoff.
+    // Public Discover rooms are scoped to each online session, not a fixed
+    // 24-hour TTL. Remove legacy expiry values so MongoDB cannot delete them
+    // while an existing online session can still see them.
+    await collections.discover_messages.updateMany(
+      {
+        room: { $in: ["global", "gaming", "tech", "casual"] },
+        expiresAt: { $exists: true },
+      },
+      { $unset: { expiresAt: "" } }
+    );
+
+    // Member-only community rooms retain their existing 24-hour message policy.
     await collections.discover_messages.updateMany(
       {
         expiresAt: { $exists: false },
         createdAt: { $type: "number" },
-        $or: [{ room: "global" }, { room: { $regex: "^community:" } }],
+        room: { $regex: "^community:" },
       },
       [
         {

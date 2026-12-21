@@ -668,7 +668,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         ),
                         const SizedBox(height: 7),
                         Text(
-                          'Public rooms, open to everyone. Messages disappear after 24 hours.',
+                          'Public rooms, open to everyone. Messages stay visible during your online session.',
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: scheme.onSurfaceVariant,
                             fontSize: 16,

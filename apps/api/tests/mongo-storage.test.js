@@ -34,6 +34,7 @@ function createFakeMongoClient() {
               },
               async updateMany(filter, update) {
                 this.lastUpdateMany = { filter, update };
+                this.updateManyCalls = [...(this.updateManyCalls || []), { filter, update }];
                 return { acknowledged: true, matchedCount: 0, modifiedCount: 0 };
               },
             });
@@ -73,7 +74,7 @@ test("Mongo storage exposes game_history for leaderboard queries", async () => {
   assert.equal(storage.getCollection("game_history"), null);
 });
 
-test("Discover room messages get a 24-hour TTL index and legacy expiry backfill", async () => {
+test("Discover messages keep 24-hour TTL only for member-only community rooms", async () => {
   const { FakeMongoClient, collections, indexes } = createFakeMongoClient();
   const storage = createMongoStorage({
     uri: "mongodb://example.test/novyn",
@@ -86,22 +87,31 @@ test("Discover room messages get a 24-hour TTL index and legacy expiry backfill"
     entry.options?.name === "discover_messages_expiry" &&
     entry.options?.expireAfterSeconds === 0
   ));
-  assert.deepEqual(discoverMessages.lastUpdateMany, {
-    filter: {
-      expiresAt: { $exists: false },
-      createdAt: { $type: "number" },
-      $or: [{ room: "global" }, { room: { $regex: "^community:" } }],
+  assert.deepEqual(discoverMessages.updateManyCalls, [
+    {
+      filter: {
+        room: { $in: ["global", "gaming", "tech", "casual"] },
+        expiresAt: { $exists: true },
+      },
+      update: { $unset: { expiresAt: "" } },
     },
-    update: [
-      {
-        $set: {
-          expiresAt: {
-            $add: [{ $toDate: "$createdAt" }, 24 * 60 * 60 * 1000],
+    {
+      filter: {
+        expiresAt: { $exists: false },
+        createdAt: { $type: "number" },
+        room: { $regex: "^community:" },
+      },
+      update: [
+        {
+          $set: {
+            expiresAt: {
+              $add: [{ $toDate: "$createdAt" }, 24 * 60 * 60 * 1000],
+            },
           },
         },
-      },
-    ],
-  });
+      ],
+    },
+  ]);
 
   await storage.close();
 });
