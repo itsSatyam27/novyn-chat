@@ -26,6 +26,15 @@ function createHarness({
     isRegistered: true,
   };
 
+  const matchesCreatedAt = (message, query) => {
+    const range = query.createdAt;
+    if (!range) return true;
+    if (range.$gte != null && message.createdAt < range.$gte) return false;
+    if (range.$gt != null && message.createdAt <= range.$gt) return false;
+    if (range.$lt != null && message.createdAt >= range.$lt) return false;
+    return true;
+  };
+
   const collection = {
     find(query) {
       queries.push(query);
@@ -43,16 +52,7 @@ function createHarness({
         async toArray() {
           const result = messages
             .filter((message) => message.room === query.room)
-            .filter((message) => {
-              if (!query.createdAt) return true;
-              if (query.createdAt.$gte != null && message.createdAt < query.createdAt.$gte) {
-                return false;
-              }
-              if (query.createdAt.$gt != null && message.createdAt <= query.createdAt.$gt) {
-                return false;
-              }
-              return true;
-            })
+            .filter((message) => matchesCreatedAt(message, query))
             .sort((a, b) => (a.createdAt - b.createdAt) * (sortSpec.createdAt || 1));
           return result.slice(0, limitCount);
         },
@@ -65,7 +65,8 @@ function createHarness({
       const index = messages.findIndex((message) =>
         message._id === query._id &&
         message.room === query.room &&
-        message.authorKey === query.authorKey
+        message.authorKey === query.authorKey &&
+        matchesCreatedAt(message, query)
       );
       if (index < 0) return { matchedCount: 0, modifiedCount: 0 };
       messages[index] = { ...messages[index], ...update.$set };
@@ -75,7 +76,8 @@ function createHarness({
       const index = messages.findIndex((message) =>
         message._id === query._id &&
         message.room === query.room &&
-        message.authorKey === query.authorKey
+        message.authorKey === query.authorKey &&
+        matchesCreatedAt(message, query)
       );
       if (index < 0) return { deletedCount: 0 };
       messages.splice(index, 1);
@@ -306,6 +308,70 @@ test("users cannot edit or delete another person's room messages", async () => {
   });
   assert.equal(deleted.ok, false);
   assert.equal(harness.messages.length, 1);
+});
+
+test("a new online session cannot edit or delete pre-session public messages", async () => {
+  const sessionStart = Date.now();
+  const oldMessage = {
+    _id: "previous-session-message",
+    room: "global",
+    authorKey: "satyam",
+    author: { username: "satyam" },
+    text: "From the previous session",
+    createdAt: sessionStart - 5_000,
+  };
+  const harness = createHarness({
+    messages: [oldMessage],
+    now: () => sessionStart,
+  });
+  const joined = await harness.request("discover_global_join", { room: "global" });
+  assert.equal(joined.ok, true);
+
+  const edited = await harness.request("discover_global_edit", {
+    room: "global",
+    id: oldMessage._id,
+    text: "Should not be editable now",
+  });
+  assert.equal(edited.ok, false);
+
+  const deleted = await harness.request("discover_global_delete", {
+    room: "global",
+    id: oldMessage._id,
+  });
+  assert.equal(deleted.ok, false);
+  assert.equal(harness.messages.length, 1);
+  assert.equal(harness.messages[0].text, "From the previous session");
+});
+
+test("reconnecting within the grace window keeps the same online-session feed", async () => {
+  let now = Date.now();
+  const firstConnection = createHarness({
+    sessionId: "reconnect-grace-session",
+    now: () => now,
+  });
+  const joined = await firstConnection.request("discover_global_join", { room: "global" });
+  assert.equal(joined.ok, true);
+
+  const sent = await firstConnection.request("discover_global_send", {
+    room: "global",
+    text: "Keep this during a brief reconnect",
+  });
+  assert.equal(sent.ok, true);
+
+  await firstConnection.request("disconnecting", {});
+  now += 1_000;
+
+  const reconnected = createHarness({
+    messages: firstConnection.messages,
+    sessionId: firstConnection.sessionId,
+    now: () => now,
+  });
+  const rejoined = await reconnected.request("discover_global_join", { room: "global" });
+  assert.equal(rejoined.ok, true);
+  const history = reconnected.socketEvents.find(
+    (event) => event.event === "discover_global_history",
+  );
+  assert.deepEqual(history.payload.messages.map((message) => message.id), [sent.message.id]);
 });
 
 test("owners can delete their own public-room messages from the current session", async () => {
