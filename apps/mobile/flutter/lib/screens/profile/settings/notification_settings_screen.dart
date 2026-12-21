@@ -310,7 +310,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   _NotificationToggleRow(
                     icon: LucideIcons.moon,
                     iconColor: accent,
-                    iconBgColor: const Color(0xFFDEDBFF),
+                    iconBgColor: Theme.of(context).colorScheme.primaryContainer,
                     title: 'Quiet hours',
                     subtitle: 'Silence non-call notifications',
                     value: active,
@@ -488,7 +488,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     saving: _savingKeys.contains('quietHoursEnabled'),
                     background: theme.colorScheme.primary,
                     iconBackground: lavender,
-                    iconColor: const Color(0xFF5C45C8),
+                    iconColor: theme.colorScheme.primary,
                     enabled: enabled,
                     onTap: () => quietHours
                         ? _showQuietHoursSheet()
