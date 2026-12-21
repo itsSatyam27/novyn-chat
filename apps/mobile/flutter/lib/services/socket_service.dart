@@ -106,6 +106,22 @@ typedef IncomingMessageCallback = void Function(
   String messageId,
 );
 
+class _LivePresenceSnapshot {
+  const _LivePresenceSnapshot({
+    required this.revision,
+    required this.isOnline,
+    required this.presence,
+    required this.lastSeenAt,
+    required this.hasLastSeenAt,
+  });
+
+  final int revision;
+  final bool isOnline;
+  final String? presence;
+  final DateTime? lastSeenAt;
+  final bool hasLastSeenAt;
+}
+
 class SocketService extends ChangeNotifier {
   SocketService({bool initialStealthModeEnabled = false})
       : _stealthModePreference = initialStealthModeEnabled;
@@ -304,6 +320,12 @@ class SocketService extends ChangeNotifier {
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return names.join('\u0000');
   }
+
+  // Presence events can arrive while an async friend-list snapshot is being
+  // decrypted. Keep the newest events so that an older snapshot cannot roll
+  // the Chats home screen back to stale Online / Away / Busy state.
+  int _presenceEventRevision = 0;
+  final Map<String, _LivePresenceSnapshot> _latestLivePresenceByUsername = {};
 
   // Conversations list (mirrors novyn-chat's friend_list)
   List<ChatPreview> _conversations = [];
@@ -1230,7 +1252,6 @@ class SocketService extends ChangeNotifier {
       'discover_online',
       'friend_request_sent',
       'friend_request_cancelled',
-      'user_status'
     ]) {
       _socket!.on(event, (data) => contacts.applyEvent(event, data));
     }
@@ -2135,6 +2156,13 @@ class SocketService extends ChangeNotifier {
       final lastSeenAt =
           DateTime.tryParse(data['lastSeenAt']?.toString() ?? '');
       final normalized = username.toLowerCase();
+      _latestLivePresenceByUsername[normalized] = _LivePresenceSnapshot(
+        revision: ++_presenceEventRevision,
+        isOnline: online,
+        presence: presence,
+        lastSeenAt: lastSeenAt,
+        hasLastSeenAt: hasLastSeenAt,
+      );
 
       // Keep every Flutter surface in sync: contacts, cached chat previews,
       // and the active chat header all consume the same live presence event.
@@ -2805,6 +2833,46 @@ class SocketService extends ChangeNotifier {
     unawaited(_applyFriendList(data));
   }
 
+  void _mergeLivePresenceEventsIntoFriendList({
+    required List<UserModel> peers,
+    required List<ChatPreview> previews,
+    required int newerThanRevision,
+  }) {
+    final updates = _latestLivePresenceByUsername.entries
+        .where((entry) => entry.value.revision > newerThanRevision)
+        .toList()
+      ..sort((left, right) =>
+          left.value.revision.compareTo(right.value.revision));
+
+    for (final entry in updates) {
+      final username = entry.key;
+      final live = entry.value;
+
+      UserModel applyPresence(UserModel user) {
+        if (user.username.trim().toLowerCase() != username) return user;
+        return user.copyWith(
+          isOnline: live.isOnline,
+          status: live.presence ??
+              (live.isOnline ? 'online' : 'offline'),
+          lastSeen: live.lastSeenAt,
+          clearLastSeen: live.hasLastSeenAt && live.lastSeenAt == null,
+        );
+      }
+
+      for (var index = 0; index < peers.length; index++) {
+        peers[index] = applyPresence(peers[index]);
+      }
+      for (var index = 0; index < previews.length; index++) {
+        final chat = previews[index];
+        if (chat.isGroup ||
+            chat.peer.username.trim().toLowerCase() != username) {
+          continue;
+        }
+        previews[index] = chat.copyWith(peer: applyPresence(chat.peer));
+      }
+    }
+  }
+
   Future<void> _applyFriendList(dynamic data) async {
     if (_usernameMigrationInProgress) return;
     if (data is Map && data['hiddenChats'] is List) {
@@ -2830,6 +2898,11 @@ class SocketService extends ChangeNotifier {
     if (rawList is! List) return;
     final account = _myUsername;
     if (account == null || account.isEmpty) return;
+
+    // Snapshot parsing may await message-preview decryption. Any newer
+    // user_status event received after this point must win when this snapshot
+    // is finally published.
+    final presenceRevisionAtStart = _presenceEventRevision;
 
     try {
       final list = rawList
@@ -3152,6 +3225,15 @@ class SocketService extends ChangeNotifier {
       }
 
       if (_myUsername != account) return;
+
+      // Preserve any live status changes received while encrypted previews
+      // were being decrypted. Without this merge, the older friend_list payload
+      // could overwrite a newer user_status event on the Chats home screen.
+      _mergeLivePresenceEventsIntoFriendList(
+        peers: peers,
+        previews: previews,
+        newerThanRevision: presenceRevisionAtStart,
+      );
 
       // Publish one stable snapshot only after preview decryption has settled.
       // Local persistence remains asynchronous and does not block first render.
