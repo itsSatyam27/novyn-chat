@@ -473,7 +473,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     saving: _savingKeys.contains('messagePreviewEnabled'),
                     background: theme.colorScheme.primary,
                     iconBackground: blue,
-                    iconColor: accent,
                     enabled: enabled,
                     onTap: () => _savePreviewToggle(!previews),
                   ),
@@ -488,7 +487,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     saving: _savingKeys.contains('quietHoursEnabled'),
                     background: theme.colorScheme.primary,
                     iconBackground: lavender,
-                    iconColor: theme.colorScheme.primary,
                     enabled: enabled,
                     onTap: () => quietHours
                         ? _showQuietHoursSheet()
@@ -505,7 +503,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     saving: _savingKeys.contains('notificationVibrationEnabled'),
                     background: theme.colorScheme.primary,
                     iconBackground: pink,
-                    iconColor: accent,
                     enabled: enabled,
                     onTap: () => _toggleQuickPreference('notificationVibrationEnabled', !vibration),
                   ),
@@ -672,7 +669,6 @@ class _QuickNotificationTile extends StatelessWidget {
     required this.saving,
     required this.background,
     required this.iconBackground,
-    required this.iconColor,
     required this.enabled,
     required this.onTap,
   });
@@ -684,7 +680,6 @@ class _QuickNotificationTile extends StatelessWidget {
   final bool saving;
   final Color background;
   final Color iconBackground;
-  final Color iconColor;
   final bool enabled;
   final VoidCallback onTap;
 
@@ -694,7 +689,13 @@ class _QuickNotificationTile extends StatelessWidget {
     final fill = active
         ? background
         : NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
-    final foreground = active ? Colors.white : Theme.of(context).colorScheme.onSurface;
+    final foreground = ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
+        ? Colors.white
+        : Theme.of(context).colorScheme.onSurface;
+    final iconForeground =
+        ThemeData.estimateBrightnessForColor(iconBackground) == Brightness.dark
+            ? Colors.white
+            : Theme.of(context).colorScheme.onSurface;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
       opacity: enabled ? 1 : .42,
@@ -720,7 +721,7 @@ class _QuickNotificationTile extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(icon, color: iconColor, size: 22),
+                  child: Icon(icon, color: iconForeground, size: 22),
                 ),
                 const SizedBox(height: 10),
                 Text(
