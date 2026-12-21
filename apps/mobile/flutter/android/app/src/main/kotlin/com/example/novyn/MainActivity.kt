@@ -1,6 +1,7 @@
 package com.example.novyn
 
 import android.content.Context
+import android.graphics.Color
 import android.content.ContentValues
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -35,6 +36,20 @@ import android.view.WindowManager
 import android.webkit.MimeTypeMap
 
 class MainActivity : FlutterFragmentActivity() {
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Keep Android's navigation gesture area visually continuous with the
+        // app surface. Disable the OS contrast scrim and divider that can
+        // otherwise appear as a full-width grey/white line above the gesture
+        // handle, especially in dark mode.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.navigationBarDividerColor = Color.TRANSPARENT
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+    }
 
     private val DEEP_LINK_CHANNEL = "com.example.novyn/deep_links"
     private var deepLinkChannel: MethodChannel? = null
