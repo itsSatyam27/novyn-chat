@@ -503,7 +503,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     saving: _savingKeys.contains('notificationVibrationEnabled'),
                     background: theme.colorScheme.primary,
                     iconBackground: pink,
-                    iconColor: accent,
                     enabled: enabled,
                     onTap: () => _toggleQuickPreference('notificationVibrationEnabled', !vibration),
                   ),
