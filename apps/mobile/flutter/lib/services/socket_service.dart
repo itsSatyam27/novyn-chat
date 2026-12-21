@@ -6446,6 +6446,10 @@ class SocketService extends ChangeNotifier {
     _manualDisconnect = true;
     SyncService().setOnlineStatus(false);
     unawaited(SyncService().deactivateAccount());
+    // Presence snapshots belong to one signed-in account only. Do not let
+    // events from a previous account participate in the next account's sync.
+    _latestLivePresenceByUsername.clear();
+    _presenceEventRevision = 0;
     _myUsername = null;
     _outboxActivation = null;
     _isAuthenticated = false;
