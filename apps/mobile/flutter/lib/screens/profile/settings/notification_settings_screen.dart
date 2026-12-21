@@ -594,7 +594,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               ),
               categoryRow(
                 title: 'In-app alert style',
-                subtitle: 'Preview notification appearance',
+                subtitle: null,
                 icon: LucideIcons.panelTop,
                 color: yellow,
                 onTap: () => _open(context, const NotificationSimulatorScreen()),
@@ -644,7 +644,7 @@ class _ScreenHeader extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               ),
-              child: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 18),
+              child: Icon(LucideIcons.chevronLeft, color: ink, size: 18),
             ),
           ),
           const SizedBox(width: 12),
@@ -923,7 +923,7 @@ class _MasterNotificationCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Master control for all Novyn alerts',
+                  value ? 'On for all Novyn alerts' : 'Off for all Novyn alerts',
                   style: TextStyle(
                     color: foreground.withValues(alpha: .82),
                     fontSize: 11.5,
@@ -1006,7 +1006,7 @@ class _QuietHoursTimeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.chevron_right_rounded, color: accent, size: 17),
+              Icon(LucideIcons.chevronRight, color: accent, size: 17),
             ],
           ),
         ),
