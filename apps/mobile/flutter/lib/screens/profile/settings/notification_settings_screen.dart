@@ -686,12 +686,15 @@ class _QuickNotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = value;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final baseSurface =
+        NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    // Keep selected tiles visibly accent-tinted without painting a pale
+    // custom accent directly behind white text.
     final fill = active
-        ? background
-        : NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
-    // Notification quick tiles can use a pastel accent even when the app's
-    // ColorScheme brightness is dark. Choose ink from the actual painted
-    // surface, not from the global theme's onSurface token.
+        ? Color.lerp(baseSurface, background, dark ? .34 : .18)!
+        : baseSurface;
+    // Derive text contrast from the final rendered tile surface.
     final foreground = fill.computeLuminance() > .36
         ? const Color(0xFF211829)
         : Colors.white;
