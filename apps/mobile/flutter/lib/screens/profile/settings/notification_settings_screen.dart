@@ -309,7 +309,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   const SizedBox(height: 18),
                   _NotificationToggleRow(
                     icon: LucideIcons.moon,
-                    iconColor: const Color(0xFF5C45C8),
+                    iconColor: accent,
                     iconBgColor: const Color(0xFFDEDBFF),
                     title: 'Quiet hours',
                     subtitle: 'Silence non-call notifications',
@@ -381,11 +381,15 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     final enabled = settings.notificationsOn;
     final previews = settings.messagePreview;
     final dark = theme.brightness == Brightness.dark;
-    const lavender = Color(0xFFDEDBFF);
-    const pink = Color(0xFFF7D3DE);
-    const blue = Color(0xFFCEDFFF);
-    const mint = Color(0xFFC6EFDE);
-    const yellow = Color(0xFFFFE79C);
+    final accent = theme.colorScheme.primary;
+    final accentSoft = theme.colorScheme.primaryContainer;
+    final accentTint = accent.withValues(alpha: dark ? .22 : .12);
+    final accentTintStrong = accent.withValues(alpha: dark ? .30 : .18);
+    final lavender = accentTint;
+    final pink = accentTintStrong;
+    final blue = accentSoft;
+    final mint = accentTint;
+    final yellow = accentTintStrong;
     final vibration = settings.notificationPreference('notificationVibrationEnabled');
     final quietHours = settings.notificationPreference('quietHoursEnabled');
 
@@ -397,7 +401,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       required VoidCallback onTap,
     }) => _NavigationRow(
       icon: icon,
-      iconColor: _iconInk(color),
+      iconColor: Theme.of(context).colorScheme.primary,
       iconBgColor: color,
       title: title,
       subtitle: subtitle,
@@ -469,7 +473,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     saving: _savingKeys.contains('messagePreviewEnabled'),
                     background: theme.colorScheme.primary,
                     iconBackground: blue,
-                    iconColor: const Color(0xFF2858B9),
+                    iconColor: accent,
                     enabled: enabled,
                     onTap: () => _savePreviewToggle(!previews),
                   ),
@@ -501,7 +505,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     saving: _savingKeys.contains('notificationVibrationEnabled'),
                     background: theme.colorScheme.primary,
                     iconBackground: pink,
-                    iconColor: const Color(0xFFB41450),
+                    iconColor: accent,
                     enabled: enabled,
                     onTap: () => _toggleQuickPreference('notificationVibrationEnabled', !vibration),
                   ),
@@ -607,13 +611,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     );
   }
 
-  Color _iconInk(Color background) {
-    if (background == const Color(0xFFC6EFDE)) return const Color(0xFF08795C);
-    if (background == const Color(0xFFFFE79C)) return const Color(0xFF8B5A00);
-    if (background == const Color(0xFFF7D3DE)) return const Color(0xFFB41450);
-    if (background == const Color(0xFFCEDFFF)) return const Color(0xFF2858B9);
-    return const Color(0xFF5C45C8);
-  }
+
 
 
 }
@@ -775,13 +773,6 @@ class _SheetPreferenceRow extends StatelessWidget {
   final bool enabled;
   final ValueChanged<bool> onChanged;
 
-  Color get _iconColor {
-    if (iconBackground == const Color(0xFFC6EFDE)) return const Color(0xFF08795C);
-    if (iconBackground == const Color(0xFFFFE79C)) return const Color(0xFF8B5A00);
-    if (iconBackground == const Color(0xFFF7D3DE)) return const Color(0xFFB41450);
-    if (iconBackground == const Color(0xFFCEDFFF)) return const Color(0xFF2858B9);
-    return const Color(0xFF5C45C8);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -801,7 +792,7 @@ class _SheetPreferenceRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, color: _iconColor, size: 19),
+              child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 19),
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -899,12 +890,12 @@ class _MasterNotificationCard extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFF7D3DE),
+              color: Theme.of(context).colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               LucideIcons.bell,
-              color: const Color(0xFF211829),
+              color: Theme.of(context).colorScheme.onSurface,
               size: 22,
             ),
           ),
