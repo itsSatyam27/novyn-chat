@@ -278,9 +278,91 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     );
   }
 
+  Future<void> _showQuietHoursSheet() async {
+    final settings = context.read<SettingsService>();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          decoration: BoxDecoration(
+            color: NovynTheme.pageBg(sheetContext),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: StatefulBuilder(
+            builder: (context, setSheetState) {
+              final active = settings.notificationPreference('quietHoursEnabled');
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  _NotificationToggleRow(
+                    icon: Icons.nightlight_round,
+                    iconColor: const Color(0xFF5C45C8),
+                    iconBgColor: const Color(0xFFDEDBFF),
+                    title: 'Quiet hours',
+                    subtitle: 'Silence non-call notifications',
+                    value: active,
+                    saving: _savingKeys.contains('quietHoursEnabled'),
+                    onChanged: (next) async {
+                      await _saveQuietHoursToggle(next);
+                      if (mounted) setSheetState(() {});
+                    },
+                  ),
+                  if (active) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _QuietHoursTimeCard(
+                            title: 'START',
+                            value: settings.quietHoursStart,
+                            onTap: () async {
+                              await _pickQuietHours(true);
+                              if (mounted) setSheetState(() {});
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _QuietHoursTimeCard(
+                            title: 'END',
+                            value: settings.quietHoursEnd,
+                            onTap: () async {
+                              await _pickQuietHours(false);
+                              if (mounted) setSheetState(() {});
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _toggleQuickPreference(String key, bool value) async {
     if (key == 'quietHoursEnabled') {
-      await _saveQuietHoursToggle(value);
+      if (value) {
+        await _saveQuietHoursToggle(true);
+      } else {
+        await _showQuietHoursSheet();
+      }
     } else {
       final settings = context.read<SettingsService>();
       await _saveServerToggle(
@@ -297,7 +379,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     final theme = Theme.of(context);
     final enabled = settings.notificationsOn;
     final previews = settings.messagePreview;
-    final appLockEnabled = settings.appLockEnabled;
     final dark = theme.brightness == Brightness.dark;
     const lavender = Color(0xFFDEDBFF);
     const pink = Color(0xFFF7D3DE);
@@ -404,7 +485,9 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     iconBackground: lavender,
                     iconColor: const Color(0xFF5C45C8),
                     enabled: enabled,
-                    onTap: () => _toggleQuickPreference('quietHoursEnabled', !quietHours),
+                    onTap: () => quietHours
+                        ? _showQuietHoursSheet()
+                        : _toggleQuickPreference('quietHoursEnabled', true),
                   ),
                 ),
                 const SizedBox(width: 10),
