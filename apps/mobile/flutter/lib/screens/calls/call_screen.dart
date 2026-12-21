@@ -2204,8 +2204,10 @@ class _CallScreenState extends State<CallScreen>
     final connected = _state == CallState.connected;
     final localVideoIsMain =
         _localVideoExpanded && _webrtc.localStream != null;
+    // An audio-only remote stream can exist before its video track arrives.
+    // Avoid mounting an empty RTC renderer as the full-screen surface.
     final remoteVideoIsMain =
-        !localVideoIsMain && _webrtc.remoteStream != null;
+        !localVideoIsMain && _webrtc.hasRemoteVideo;
 
     final Widget mainVideo = localVideoIsMain && !_cameraOff
         ? RTCVideoView(
@@ -2320,7 +2322,7 @@ class _CallScreenState extends State<CallScreen>
           ],
         ),
         child: localVideoIsMain
-            ? (_webrtc.remoteStream != null
+            ? (_webrtc.hasRemoteVideo
                 ? RTCVideoView(
                     _webrtc.remoteRenderer,
                     objectFit:
@@ -3969,6 +3971,10 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
             'floating_avatar' => Offset(
                 maxX,
                 (constraints.maxHeight * .38).clamp(minY, maxY).toDouble(),
+              ),
+            'compact_pill' => Offset(
+                ((constraints.maxWidth - width) / 2).clamp(minX, maxX).toDouble(),
+                (MediaQuery.paddingOf(context).top + 12).clamp(minY, maxY).toDouble(),
               ),
             'edge_chip' => Offset(0, maxY),
             _ => Offset(maxX, maxY),
