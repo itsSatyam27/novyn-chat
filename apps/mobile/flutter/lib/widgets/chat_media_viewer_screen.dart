@@ -70,7 +70,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
     super.initState();
     _items = List<Message>.of(widget.messages)
       ..sort(_compareMessages);
-    _currentIndex = widget.initialIndex.clamp(0, math.max(0, _items.length - 1));
+    _currentIndex = widget.initialIndex.clamp(0, math.max(0, _items.length - 1)).toInt();
     _pageController = PageController(initialPage: _currentIndex);
     if (_items.isNotEmpty && _isVideoMessage(_currentMessage)) {
       unawaited(_loadVideoForIndex(_currentIndex));
@@ -337,7 +337,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
     final duration = controller.value.duration;
     final target = controller.value.position + Duration(seconds: seconds);
     await controller.seekTo(
-      Duration(milliseconds: target.inMilliseconds.clamp(0, duration.inMilliseconds)),
+      Duration(milliseconds: target.inMilliseconds.clamp(0, duration.inMilliseconds).toInt()),
     );
   }
 
@@ -391,9 +391,10 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
     final sameDay = local.year == now.year &&
         local.month == now.month &&
         local.day == now.day;
-    final yesterday = local.year == now.year &&
-        local.month == now.month &&
-        local.day == now.subtract(const Duration(days: 1)).day;
+    final yesterdayDate = now.subtract(const Duration(days: 1));
+    final yesterday = local.year == yesterdayDate.year &&
+        local.month == yesterdayDate.month &&
+        local.day == yesterdayDate.day;
     final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
     final minute = local.minute.toString().padLeft(2, '0');
     final period = local.hour < 12 ? 'AM' : 'PM';
@@ -431,7 +432,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
     );
   }
 
-  Widget _buildHeader(Color accent) {
+  Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
       child: Row(
@@ -671,8 +672,8 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
         caption != '🔒 Encrypted message' &&
         caption != 'Encrypted message';
     final count = _items.length;
-    final start = math.max(0, math.min(_currentIndex - 1, count - 4));
-    final end = math.min(count, start + 4);
+    final start = math.max(0, math.min(_currentIndex - 1, count - 4)).toInt();
+    final end = math.min(count, start + 4).toInt();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(
@@ -813,7 +814,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
           children: [
             Column(
               children: [
-                if (!_isFullscreen) _buildHeader(accent),
+                if (!_isFullscreen) _buildHeader(),
                 Expanded(
                   child: ColoredBox(
                     color: _mediaSurface,
