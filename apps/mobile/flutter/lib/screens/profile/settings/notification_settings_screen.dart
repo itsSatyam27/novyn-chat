@@ -686,16 +686,21 @@ class _QuickNotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = value;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final baseSurface =
+        NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    // Keep selected tiles visibly accent-tinted without painting a pale
+    // custom accent directly behind white text.
     final fill = active
-        ? background
-        : NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
-    final foreground = ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-        ? Colors.white
-        : Theme.of(context).colorScheme.onSurface;
-    final iconForeground =
-        ThemeData.estimateBrightnessForColor(iconBackground) == Brightness.dark
-            ? Colors.white
-            : Theme.of(context).colorScheme.onSurface;
+        ? Color.lerp(baseSurface, background, dark ? .34 : .18)!
+        : baseSurface;
+    // Derive text contrast from the final rendered tile surface.
+    final foreground = fill.computeLuminance() > .36
+        ? const Color(0xFF211829)
+        : Colors.white;
+    final iconForeground = iconBackground.computeLuminance() > .36
+        ? const Color(0xFF211829)
+        : Colors.white;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
       opacity: enabled ? 1 : .42,
