@@ -614,20 +614,6 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     return const Color(0xFF5C45C8);
   }
 
-  Widget _sectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 9),
-      child: Text(
-        title.toUpperCase(),
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.2,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
 
 }
 class _ScreenHeader extends StatelessWidget {
@@ -706,7 +692,6 @@ class _QuickNotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = value;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final fill = active
         ? background
         : NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
