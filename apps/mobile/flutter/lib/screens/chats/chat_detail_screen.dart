@@ -21,7 +21,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import '../../widgets/game_message_card.dart';
 import '../../widgets/riddle_message_card.dart';
 import '../../widgets/chat_audio_message_bubble.dart';
-import '../../widgets/chat_video_player_screen.dart';
+import '../../widgets/chat_media_viewer_screen.dart';
 import '../../widgets/rich_link_preview_card.dart';
 import '../../models/user_model.dart';
 import '../../models/chat_models.dart';
@@ -6933,6 +6933,48 @@ class _MessageBubble extends StatelessWidget {
     }
   }
 
+  bool _isNavigableChatMedia(Message candidate) {
+    final attachment = candidate.attachment;
+    if (attachment == null) return false;
+    final kind = attachment['kind']?.toString().toLowerCase() ?? '';
+    final mime = attachment['mime']?.toString().toLowerCase() ?? '';
+    final name = attachment['name']?.toString().toLowerCase() ?? '';
+    final url = attachment['url']?.toString().toLowerCase() ?? '';
+    final path = (Uri.tryParse(url)?.path ?? url).toLowerCase();
+    return kind == 'image' ||
+        kind == 'video' ||
+        mime.startsWith('image/') ||
+        mime.startsWith('video/') ||
+        const <String>[
+          '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic',
+          '.mp4', '.mov', '.webm', '.m4v',
+        ].any((extension) => name.endsWith(extension) || path.endsWith(extension));
+  }
+
+  List<Message> _currentChatMediaMessages() {
+    final items = _socketService.messages
+        .where(_isNavigableChatMedia)
+        .toList(growable: true);
+    items.sort((a, b) {
+      final byTime = a.createdAt.compareTo(b.createdAt);
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
+    return items;
+  }
+
+  Future<List<Message>> _loadOlderMediaForViewer() async {
+    final initialCount = _currentChatMediaMessages().length;
+    for (var page = 0; page < 8 && _hasMore && mounted; page++) {
+      final beforeCount = _socketService.messages.length;
+      await _loadOlderMessages();
+      if (!mounted) break;
+      final updated = _currentChatMediaMessages();
+      if (updated.length > initialCount) return updated;
+      if (_socketService.messages.length <= beforeCount && !_hasMore) break;
+    }
+    return _currentChatMediaMessages();
+  }
+
   Widget _buildAttachmentPreview(BuildContext context, Map attachment, {Message? message}) {
     final url = attachment['url']?.toString() ?? '';
     final name = attachment['name']?.toString().trim().isNotEmpty == true
@@ -7064,66 +7106,77 @@ class _MessageBubble extends StatelessWidget {
       }
 
       Future<void> openMedia() async {
-        if (isVideo) {
-          await Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              builder: (_) => ChatVideoPlayerScreen(
-                title: name,
-                loadFile: () async {
-                  if (!context.mounted) {
-                    throw StateError('This chat is no longer available.');
-                  }
-                  if (message != null) {
-                    final path = await _ChatAttachmentLoader.prepareFile(
-                      context,
-                      attachment,
-                      message,
-                    );
-                    return File(path);
-                  }
-                  return ApiService.downloadMedia(url, name);
-                },
-              ),
-            ),
-          );
+        if (message == null) {
+          NovynToast.show(context, 'This media is no longer available in the chat.', isError: true);
           return;
         }
-        showDialog<void>(
-          context: context,
-          barrierColor: Colors.black,
-          builder: (viewerContext) => Dialog.fullscreen(
-            backgroundColor: Colors.black,
-            child: Scaffold(
-              backgroundColor: Colors.black,
-              appBar: AppBar(
-                backgroundColor: Colors.black,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                leading: IconButton(
-                  tooltip: 'Close image',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(viewerContext).pop(),
-                ),
-                actions: [
-                  _AttachmentDownloadButton(
-                    messageId: message?.id?.toString() ?? '',
-                    url: url,
-                    iconColor: Colors.white,
-                    onDownload: () => _downloadAttachment(
-                      context, url, name,
-                      message: message, attachment: attachment,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ),
-              body: Center(
-                child: InteractiveViewer(
-                  minScale: .7,
-                  maxScale: 4,
-                  child: imageContent(width: null, height: null, fit: BoxFit.contain),
-                ),
-              ),
+
+        final mediaItems = _currentChatMediaMessages();
+        if (!mediaItems.any((item) => item.id == message.id)) {
+          mediaItems.add(message);
+          mediaItems.sort((a, b) {
+            final byTime = a.createdAt.compareTo(b.createdAt);
+            return byTime != 0 ? byTime : a.id.compareTo(b.id);
+          });
+        }
+        final initialIndex = mediaItems.indexWhere((item) => item.id == message.id);
+        if (initialIndex < 0 || !mounted) return;
+
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => ChatMediaViewerScreen(
+              messages: mediaItems,
+              initialIndex: initialIndex,
+              senderName: widget.peer.name,
+              loadImageBytes: (media) {
+                final mediaAttachment =
+                    media.attachment ?? <String, dynamic>{};
+                return _ChatAttachmentLoader.loadBytes(
+                  context,
+                  mediaAttachment,
+                  media,
+                );
+              },
+              loadVideoFile: (media) async {
+                final mediaAttachment =
+                    media.attachment ?? <String, dynamic>{};
+                final path = await _ChatAttachmentLoader.prepareFile(
+                  context,
+                  mediaAttachment,
+                  media,
+                );
+                return File(path);
+              },
+              onDownload: (media) async {
+                final mediaAttachment =
+                    media.attachment ?? <String, dynamic>{};
+                final mediaUrl = mediaAttachment['url']?.toString() ?? '';
+                final mediaName =
+                    mediaAttachment['name']?.toString() ?? 'Attachment';
+                await _downloadAttachment(
+                  context,
+                  mediaUrl,
+                  mediaName,
+                  message: media,
+                  attachment: mediaAttachment,
+                );
+              },
+              loadOlderMessages: _loadOlderMediaForViewer,
+              onReply: _startReply,
+              onForward: _showForwardDialog,
+              onFavorite: (media) {
+                final username = (_myUid ?? '').trim();
+                if (username.isEmpty) return;
+                final recipient = widget.peer.uid.isNotEmpty
+                    ? widget.peer.uid
+                    : widget.peer.username;
+                final socket = context.read<SocketService>();
+                if (media.reactions[username] == '❤️') {
+                  socket.removeReaction(media.id, recipient);
+                } else {
+                  socket.addReaction(media.id, '❤️', recipient);
+                }
+              },
             ),
           ),
         );
