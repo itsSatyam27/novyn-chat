@@ -214,6 +214,30 @@ class BackupAutomationService {
     });
   }
 
+  static Future<bool> exportBackupFile({
+    required String username,
+    required String password,
+    required MessageEncryptionService encryption,
+  }) {
+    return _runTracked(() async {
+      final saved = await ChatBackupService.exportBackup(
+        username: username,
+        password: password,
+        encryption: encryption,
+        onProgress: _report,
+        checkCancelled: _checkCancelled,
+      );
+      _checkCancelled();
+      _report(
+        saved ? 'Encrypted backup file saved' : 'Backup file save cancelled',
+        100,
+        completed: true,
+        cancelled: !saved,
+      );
+      return saved;
+    });
+  }
+
   static Future<void> disableDaily({String? username}) async {
     final prefs = await SharedPreferences.getInstance();
     final owner = prefs.getString(_accountKey) ?? '';
