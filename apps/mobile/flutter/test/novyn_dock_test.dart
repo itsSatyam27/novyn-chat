@@ -75,6 +75,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Settings dock tab shows the signed-in account avatar',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        bottomNavigationBar: NovynDock(
+          selectedIndex: 0,
+          onSelected: _ignoreDockSelection,
+          settingsName: 'Novyn User',
+          settingsPhotoUrl: '',
+        ),
+      ),
+    ));
+
+    expect(find.text('N'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dock-tab-3')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('dock keeps Settings selected across all appearance styles',
       (tester) async {
     for (final style in styles) {

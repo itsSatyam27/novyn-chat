@@ -76,7 +76,6 @@ class _MainScreenState extends State<MainScreen>
   IncomingShareService? _incomingShareService;
   SettingsService? _shareSettingsService;
   bool _sharePickerVisible = false;
-  int _settingsReturnIndex = 0;
 
   late final List<Widget> _screens;
 
@@ -486,24 +485,9 @@ class _MainScreenState extends State<MainScreen>
     _tabTransitionController.forward(from: 0);
   }
 
-  void _onTabTap(int index) {
-    if (index == 3) {
-      _openSettingsFromCurrentTab();
-      return;
-    }
-    _setSelectedTab(index);
-  }
+  void _onTabTap(int index) => _setSelectedTab(index);
 
-  void _openSettingsFromCurrentTab() {
-    if (_selectedIndex != 3) {
-      _settingsReturnIndex = _selectedIndex.clamp(0, 2).toInt();
-    }
-    _setSelectedTab(3);
-  }
-
-  void _returnFromSettings() {
-    _setSelectedTab(_settingsReturnIndex);
-  }
+  void _returnFromSettings() => _setSelectedTab(0);
 
   void _onMainSwipeStart(DragStartDetails details) {
     _horizontalDragDistance = 0;
@@ -629,7 +613,7 @@ class _MainScreenState extends State<MainScreen>
     final keyboardVisible = rootViewInsets.bottom > 0;
     // Settings is a focused destination; keep its content unobstructed by the
     // floating dock. Restore the dock when navigating back to any main tab.
-    final dockHidden = keyboardVisible || _selectedIndex == 3;
+    final dockHidden = keyboardVisible;
 
     return PopScope(
       // Let Android close the app only from the Chats tab. From every other
@@ -798,6 +782,10 @@ class _MainScreenState extends State<MainScreen>
                             onSelected: _onTabTap,
                             unreadCount: unreadCount,
                             style: settings.dockStyle,
+                            settingsName: auth.user?.displayName ??
+                                auth.user?.username ??
+                                'Settings',
+                            settingsPhotoUrl: auth.user?.avatarId ?? '',
                           ),
                         ),
                         ),
