@@ -4,6 +4,8 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/services/app_update_service.dart';
+import 'user_avatar.dart';
 
 
 /// The eight animated dock styles available in Novyn's appearance settings.
@@ -18,6 +20,9 @@ class NovynDock extends StatelessWidget {
     this.requestCount = 0,
     this.style = 'slide_pill',
     this.preview = false,
+    this.onSettings,
+    this.settingsName = 'Settings',
+    this.settingsPhotoUrl = '',
   });
 
   final int selectedIndex;
@@ -26,6 +31,9 @@ class NovynDock extends StatelessWidget {
   final int requestCount;
   final String style;
   final bool preview;
+  final VoidCallback? onSettings;
+  final String settingsName;
+  final String settingsPhotoUrl;
 
   static const styleIds = <String>[
     'slide_pill',
@@ -40,14 +48,12 @@ class NovynDock extends StatelessWidget {
 
   static const labels = <String>[
     'Messages',
-    'Discover',
     'Games',
     'Calls',
   ];
 
   static const icons = <IconData>[
     LucideIcons.messageCircle,
-    LucideIcons.compass,
     Icons.sports_esports_rounded,
     LucideIcons.phone,
   ];
@@ -61,6 +67,22 @@ class NovynDock extends StatelessWidget {
     final theme = Theme.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = Duration(milliseconds: reduceMotion ? 0 : 420);
+
+    // Main navigation uses the compact reference layout: a wide three-tab
+    // capsule and a separate profile/settings button. Style previews below
+    // remain available in Appearance settings.
+    if (onSettings != null) {
+      final referenceDock = _buildReferenceDock(
+        context,
+        selected: selected,
+        reduceMotion: reduceMotion,
+      );
+      if (preview) return referenceDock;
+      return ColoredBox(
+        color: theme.scaffoldBackgroundColor,
+        child: SafeArea(top: false, child: referenceDock),
+      );
+    }
 
     final Widget dock = SizedBox(
       key: const ValueKey('novyn-dock-shell'),
@@ -95,6 +117,204 @@ class NovynDock extends StatelessWidget {
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
       child: SafeArea(top: false, child: dock),
+    );
+  }
+
+  Widget _buildReferenceDock(
+    BuildContext context, {
+    required int selected,
+    required bool reduceMotion,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final accent = colors.primary;
+    final inactive = colors.onSurfaceVariant;
+    final dark = theme.brightness == Brightness.dark;
+    final duration = Duration(milliseconds: reduceMotion ? 0 : 320);
+
+    Widget tab(int index) {
+      final active = index == selected;
+      final foreground = active ? colors.onPrimary : inactive;
+      return Expanded(
+        flex: active ? 4 : 3,
+        child: Semantics(
+          label: labels[index],
+          button: true,
+          selected: active,
+          child: GestureDetector(
+            key: ValueKey('dock-tab-$index'),
+            behavior: HitTestBehavior.opaque,
+            onTap: active
+                ? null
+                : () {
+                    HapticService.vibrate(
+                      NovynHapticType.selection,
+                      category: HapticCategory.navigation,
+                    );
+                    onSelected(index);
+                  },
+            child: AnimatedContainer(
+              duration: duration,
+              curve: const Cubic(.34, 1.2, .5, 1),
+              height: 60,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: active ? accent : Colors.transparent,
+                borderRadius: BorderRadius.circular(42),
+              ),
+              child: Center(
+                child: active
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _glyph(index, foreground, size: 22),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              labels[index],
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                color: foreground,
+                                fontSize: 13.5,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : _glyph(index, foreground, size: 23),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      key: const ValueKey('novyn-dock-shell'),
+      height: 96,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 72,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(48),
+                  border: Border.all(
+                    color: colors.outlineVariant.withValues(
+                      alpha: dark ? .72 : .5,
+                    ),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: dark
+                          ? Colors.black.withValues(alpha: .28)
+                          : accent.withValues(alpha: .09),
+                      blurRadius: 22,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: List.generate(labels.length, tab),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Semantics(
+              label: 'Settings',
+              button: true,
+              child: Tooltip(
+                message: 'Settings',
+                child: GestureDetector(
+                  key: const ValueKey('dock-settings'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticService.vibrate(
+                      NovynHapticType.selection,
+                      category: HapticCategory.navigation,
+                    );
+                    onSettings?.call();
+                  },
+                  child: SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: colors.surface,
+                            border: Border.all(
+                              color: dark ? colors.outlineVariant : Colors.white,
+                              width: 2.5,
+                            ),
+                            gradient: RadialGradient(
+                              colors: [
+                                accent.withValues(alpha: .34),
+                                accent.withValues(alpha: .62),
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: accent.withValues(alpha: dark ? .18 : .13),
+                                blurRadius: 20,
+                                offset: const Offset(0, 7),
+                              ),
+                            ],
+                          ),
+                          child: ClipOval(
+                            child: UserAvatar(
+                              name: settingsName,
+                              photoUrl: settingsPhotoUrl,
+                              radius: 28,
+                              fallbackColor: accent,
+                            ),
+                          ),
+                        ),
+                        AnimatedBuilder(
+                          animation: AppUpdateService.instance,
+                          builder: (context, _) {
+                            if (!AppUpdateService.instance.hasAvailableUpdate) {
+                              return const SizedBox.shrink();
+                            }
+                            return Positioned(
+                              top: 2,
+                              right: 2,
+                              child: Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE34D73),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: colors.surface,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
