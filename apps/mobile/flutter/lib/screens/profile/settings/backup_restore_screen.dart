@@ -50,8 +50,22 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }
 
   void _onBackupProgressChanged() {
+    final progress = BackupAutomationService.progress.value;
     if (!mounted) return;
-    setState(() => _backupProgress = BackupAutomationService.progress.value);
+    setState(() => _backupProgress = progress);
+
+    // Scheduled backups can finish while this screen stays open. Refresh the
+    // displayed timestamp from the same persisted source used after relaunch.
+    if (progress?.completed == true &&
+        progress?.failed != true &&
+        progress?.cancelled != true) {
+      final username = context.read<AuthService>().user?.username ?? '';
+      unawaited(
+        BackupAutomationService.lastSuccessfulBackup(username: username).then((last) {
+          if (mounted) setState(() => _lastAutomaticBackup = last);
+        }),
+      );
+    }
   }
 
   Future<void> _loadAutomaticBackupStatus() async {
@@ -497,6 +511,26 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     Expanded(child: _networkOption(value: BackupAutomationService.mobileDataOnly, label: 'Mobile data', icon: Icons.signal_cellular_alt_rounded)),
                     Expanded(child: _networkOption(value: BackupAutomationService.wifiAndMobileData, label: 'Both', icon: Icons.swap_vert_rounded)),
                   ]),
+                ),
+                if (_backupProgress?.failed == true) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _backupProgress!.stage.replaceFirst('Backup failed: ', 'Last backup failed: '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Color(0xFFD34B4B), fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Daily checks run when Novyn opens or resumes and an allowed network is available. Mobile systems may pause work while the app is closed.',
+                    style: TextStyle(color: muted, fontSize: 11.5, height: 1.35),
+                  ),
                 ),
               ]),
             ),
