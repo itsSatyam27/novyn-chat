@@ -188,6 +188,12 @@ class _MainScreenState extends State<MainScreen>
     if (!mounted || _sharePickerVisible) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPendingShareIfReady();
+      final username = (_authService ?? context.read<AuthService>())
+              .user
+              ?.username
+              .trim() ??
+          '';
+      if (username.isNotEmpty) _queueAutomaticRestorePrompt(username);
     });
   }
 
@@ -378,6 +384,8 @@ class _MainScreenState extends State<MainScreen>
     required SharedPreferences prefs,
     required String preferenceKey,
   }) async {
+    final auth = _authService ?? context.read<AuthService>();
+    final socket = context.read<SocketService>();
     final bytes = await _withAutomaticRestoreProgress(
       'Downloading your encrypted backup…',
       () => GoogleDriveBackupService.restore(interactive: false),
@@ -386,13 +394,12 @@ class _MainScreenState extends State<MainScreen>
       throw StateError('No Novyn backup was found in that Google Drive account.');
     }
 
-    final currentUsername =
-        (_authService ?? context.read<AuthService>()).user?.username.trim() ?? '';
+    final currentUsername = auth.user?.username.trim() ?? '';
     if (currentUsername.toLowerCase() != username.trim().toLowerCase()) {
       throw StateError('Your Novyn account changed. Sign in again before restoring.');
     }
 
-    final encryption = context.read<SocketService>().encryption;
+    final encryption = socket.encryption;
     String? password = await BackupPasswordService.read(username);
     Map<String, int>? restoredCounts;
 
@@ -432,12 +439,11 @@ class _MainScreenState extends State<MainScreen>
       await BackupPasswordService.save(username, password);
     }
 
-    final latestUsername =
-        (_authService ?? context.read<AuthService>()).user?.username.trim() ?? '';
+    final latestUsername = auth.user?.username.trim() ?? '';
     if (latestUsername.toLowerCase() != username.trim().toLowerCase()) {
       throw StateError('Your Novyn account changed before the restore completed.');
     }
-    await context.read<SocketService>().refreshLocalChatPreviews();
+    await socket.refreshLocalChatPreviews();
     await prefs.setString(preferenceKey, backup.fingerprint);
 
     if (!mounted) return;
