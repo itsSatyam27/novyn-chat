@@ -45,6 +45,53 @@ class GoogleDriveBackupService {
     return token;
   }
 
+  static String _driveError(int statusCode, String body, {required String action}) {
+    String? reason;
+    String? message;
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map) {
+        final error = decoded['error'];
+        if (error is Map) {
+          message = error['message']?.toString();
+          final errors = error['errors'];
+          if (errors is List && errors.isNotEmpty && errors.first is Map) {
+            reason = errors.first['reason']?.toString();
+          }
+        }
+      }
+    } catch (_) {
+      // Keep the user-facing error useful even if Google returns non-JSON.
+    }
+
+    switch (statusCode) {
+      case 400:
+        return 'Google Drive rejected the backup request. Check that Drive app-data access is enabled for the Novyn Google Cloud project. ${message ?? ''}';
+      case 401:
+        return 'Google Drive sign-in expired. Reconnect your Google account in Backup account, then try again.';
+      case 403:
+        if (reason == 'accessNotConfigured' || (message ?? '').toLowerCase().contains('has not been used')) {
+          return 'Google Drive API is not enabled for Novyn. Enable Google Drive API in the Novyn Firebase/Google Cloud project, then try again.';
+        }
+        if (reason == 'insufficientPermissions' || (message ?? '').toLowerCase().contains('insufficient')) {
+          return 'Novyn does not have Google Drive app-data permission. Reconnect Google Drive and approve the requested access.';
+        }
+        if (reason == 'storageQuotaExceeded') {
+          return 'This Google account has no available Drive storage for the backup.';
+        }
+        return 'Google Drive denied the request ($statusCode). Reconnect the Google account and check Drive app-data permission. ${message ?? ''}';
+      case 404:
+        return 'The existing Novyn backup could not be found in Google Drive. Try reconnecting the Google account.';
+      case 429:
+        return 'Google Drive is temporarily rate-limiting backups. Wait a little and retry.';
+      default:
+        if (statusCode >= 500) {
+          return 'Google Drive is temporarily unavailable ($statusCode). Check your connection and retry.';
+        }
+        return 'Google Drive could not $action ($statusCode). ${message ?? 'Please retry.'}';
+    }
+  }
+
   static Future<Map<String, dynamic>?> _findBackup(String token) async {
     final uri = Uri.https('www.googleapis.com', '/drive/v3/files', {
       'spaces': 'appDataFolder',
@@ -55,7 +102,7 @@ class GoogleDriveBackupService {
     });
     final response = await http.get(uri, headers: {'Authorization': 'Bearer $token'});
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError('Google Drive could not list Novyn backups (${response.statusCode}).');
+      throw StateError(_driveError(response.statusCode, response.body, action: 'list Novyn backups'));
     }
     final data = jsonDecode(response.body);
     if (data is! Map || data['files'] is! List || (data['files'] as List).isEmpty) return null;
@@ -129,11 +176,11 @@ class GoogleDriveBackupService {
       sentBytes += suffix.length;
       onProgress?.call(sentBytes, totalBytes);
       await request.sink.close();
-      final streamed = await responseFuture;
+      final streamed = await responseFuture.timeout(const Duration(minutes: 3));
       if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
         final details = await streamed.stream.bytesToString();
         debugPrint('[NovynBackup] Drive upload failed: ${streamed.statusCode} $details');
-        throw StateError('Google Drive could not save the encrypted backup (${streamed.statusCode}).');
+        throw StateError(_driveError(streamed.statusCode, details, action: 'save the encrypted backup'));
       }
       checkCancelled?.call();
     } catch (_) {
@@ -160,7 +207,7 @@ class GoogleDriveBackupService {
       headers: {'Authorization': 'Bearer $token'},
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError('Google Drive could not download the backup (${response.statusCode}).');
+      throw StateError(_driveError(response.statusCode, response.body, action: 'download the backup'));
     }
     if (response.bodyBytes.length > 100 * 1024 * 1024) {
       throw const FormatException('The Drive backup is larger than 100 MB.');
