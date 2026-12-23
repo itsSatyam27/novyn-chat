@@ -28,6 +28,8 @@ class BackupAutomationService {
   static bool _running = false;
   static bool _cancelRequested = false;
 
+  static bool get isRunning => _running;
+
   static Future<String> networkPreference() async {
     final prefs = await SharedPreferences.getInstance();
     final value = prefs.getString(_networkPreferenceKey);
@@ -211,6 +213,30 @@ class BackupAutomationService {
       );
       _report('Backup saved to Google Drive', 100, completed: true);
       return savedAt;
+    });
+  }
+
+  static Future<bool> exportBackupFile({
+    required String username,
+    required String password,
+    required MessageEncryptionService encryption,
+  }) {
+    return _runTracked(() async {
+      final saved = await ChatBackupService.exportBackup(
+        username: username,
+        password: password,
+        encryption: encryption,
+        onProgress: _report,
+        checkCancelled: _checkCancelled,
+      );
+      _checkCancelled();
+      _report(
+        saved ? 'Encrypted backup file saved' : 'Backup file save cancelled',
+        100,
+        completed: true,
+        cancelled: !saved,
+      );
+      return saved;
     });
   }
 

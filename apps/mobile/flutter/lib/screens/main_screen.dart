@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/novyn_theme.dart';
 import 'chats/chats_screen.dart';
 import 'calls/calls_screen.dart';
@@ -20,6 +21,9 @@ import '../widgets/novyn_page_route.dart';
 import '../services/settings_service.dart';
 import '../services/app_update_service.dart';
 import '../services/backup_automation_service.dart';
+import '../services/google_drive_backup_service.dart';
+import '../services/chat_backup_service.dart';
+import '../services/backup_password_service.dart';
 import '../services/profile_deep_link_service.dart';
 import '../services/incoming_share_service.dart';
 import '../widgets/share_recipient_picker.dart';
@@ -78,6 +82,8 @@ class _MainScreenState extends State<MainScreen>
   IncomingShareService? _incomingShareService;
   SettingsService? _shareSettingsService;
   bool _sharePickerVisible = false;
+  bool _automaticRestorePromptChecking = false;
+  String? _automaticRestorePromptShownFor;
   int _settingsReturnIndex = 0;
   final GlobalKey<NavigatorState> _discoverNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -174,6 +180,11 @@ class _MainScreenState extends State<MainScreen>
     final current = BackupAutomationService.progress.value;
     if (current != null) {
       unawaited(NotificationService.showBackupProgress(current));
+      if (current.completed) {
+        final username =
+            (_authService ?? context.read<AuthService>()).user?.username.trim() ?? '';
+        if (username.isNotEmpty) _queueAutomaticRestorePrompt(username);
+      }
     }
   }
 
@@ -181,7 +192,14 @@ class _MainScreenState extends State<MainScreen>
   void _handleShareLockChanged() {
     if (!mounted || _sharePickerVisible) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _showPendingShareIfReady();
+      final username = (_authService ?? context.read<AuthService>())
+              .user
+              ?.username
+              .trim() ??
+          '';
+      if (username.isNotEmpty) _queueAutomaticRestorePrompt(username);
     });
   }
 
@@ -193,7 +211,7 @@ class _MainScreenState extends State<MainScreen>
   }
 
   Future<void> _showPendingShareIfReady() async {
-    if (!mounted || _sharePickerVisible) return;
+    if (!mounted || _sharePickerVisible || _automaticRestorePromptChecking) return;
     final auth = _authService ?? context.read<AuthService>();
     if (auth.user?.username.trim().isNotEmpty != true) return;
     final settings = _shareSettingsService ?? context.read<SettingsService>();
@@ -215,8 +233,344 @@ class _MainScreenState extends State<MainScreen>
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _showPendingShareIfReady();
           });
+        } else {
+          final username = (_authService ?? context.read<AuthService>())
+                  .user
+                  ?.username
+                  .trim() ??
+              '';
+          if (username.isNotEmpty) _queueAutomaticRestorePrompt(username);
         }
       }
+    }
+  }
+
+  void _queueAutomaticRestorePrompt(String username) {
+    if (!widget.managePresence || username.trim().isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_checkAutomaticRestorePrompt(username));
+    });
+  }
+
+  String _automaticRestorePreferenceKey(String username) =>
+      'novyn_auto_restore_prompt_' + username.trim().toLowerCase();
+
+  String _backupUpdatedLabel(DateTime? modifiedAt) {
+    if (modifiedAt == null) {
+      return 'A Novyn backup is available in your connected Google Drive.';
+    }
+    final date = modifiedAt.toLocal();
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return 'A Novyn backup updated on ' +
+        day +
+        '/' +
+        month +
+        '/' +
+        date.year.toString() +
+        ' is available in your connected Google Drive.';
+  }
+
+  Future<void> _checkAutomaticRestorePrompt(String username) async {
+    if (!mounted ||
+        !widget.managePresence ||
+        _automaticRestorePromptChecking ||
+        _sharePickerVisible) {
+      return;
+    }
+    final auth = _authService ?? context.read<AuthService>();
+    final activeUsername = auth.user?.username.trim() ?? '';
+    if (activeUsername.toLowerCase() != username.trim().toLowerCase()) return;
+
+    final settings = _shareSettingsService ?? context.read<SettingsService>();
+    if (settings.appLockEnabled && settings.isLocked) return;
+    final progress = BackupAutomationService.progress.value;
+    if (BackupAutomationService.isRunning ||
+        (progress != null && !progress.completed)) return;
+
+    _automaticRestorePromptChecking = true;
+    try {
+      // Give the login route, app-lock check and pending share handoff time to
+      // settle before presenting another modal.
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      if (!mounted || _sharePickerVisible) return;
+      final backup = await GoogleDriveBackupService.findAvailableBackup();
+      if (backup == null || !mounted || _sharePickerVisible) return;
+
+      final currentUsername = auth.user?.username.trim() ?? '';
+      if (currentUsername.toLowerCase() != username.trim().toLowerCase()) return;
+      final currentSettings = _shareSettingsService ?? settings;
+      if (currentSettings.appLockEnabled && currentSettings.isLocked) return;
+
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || _sharePickerVisible) return;
+      final latestSettings = _shareSettingsService ?? settings;
+      if (latestSettings.appLockEnabled && latestSettings.isLocked) return;
+      final preferenceKey = _automaticRestorePreferenceKey(username);
+      if (prefs.getString(preferenceKey) == backup.fingerprint) return;
+
+      final shownKey = username.trim().toLowerCase() + ':' + backup.fingerprint;
+      if (_automaticRestorePromptShownFor == shownKey) return;
+      _automaticRestorePromptShownFor = shownKey;
+
+      final shouldRestore = await showDialog<bool>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          final colors = Theme.of(dialogContext).colorScheme;
+          return PopScope(
+            canPop: false,
+            child: AlertDialog(
+              icon: Icon(
+                Icons.cloud_download_outlined,
+                color: colors.primary,
+                size: 30,
+              ),
+              title: const Text('Backup found'),
+              content: Text(
+                _backupUpdatedLabel(backup.modifiedAt) +
+                    '\n\nRestore your chats and messages? The backup will be merged with chats already on this device.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Not now'),
+                ),
+                FilledButton.icon(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  icon: const Icon(Icons.restore_rounded, size: 18),
+                  label: const Text('Restore now'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+
+      if (shouldRestore != true) {
+        // Remember the declined backup version, not just the account. A newer
+        // backup uploaded later can still trigger a fresh prompt.
+        await prefs.setString(preferenceKey, backup.fingerprint);
+        return;
+      }
+
+      try {
+        await _restoreCloudBackupFromPrompt(
+          username: username,
+          backup: backup,
+          prefs: prefs,
+          preferenceKey: preferenceKey,
+        );
+      } catch (error) {
+        _automaticRestorePromptShownFor = null;
+        if (!mounted) return;
+        final message = error
+            .toString()
+            .replaceFirst('Bad state: ', '')
+            .replaceFirst('FormatException: ', '');
+        if (message.toLowerCase().contains('different novyn account')) {
+          await prefs.setString(preferenceKey, backup.fingerprint);
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (error) {
+      debugPrint('[NovynBackup] Automatic restore prompt skipped: $error');
+    } finally {
+      _automaticRestorePromptChecking = false;
+      if (mounted &&
+          !_sharePickerVisible &&
+          _incomingShareService?.pendingShare != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _showPendingShareIfReady();
+        });
+      }
+    }
+  }
+
+  Future<void> _restoreCloudBackupFromPrompt({
+    required String username,
+    required GoogleDriveBackupInfo backup,
+    required SharedPreferences prefs,
+    required String preferenceKey,
+  }) async {
+    final auth = _authService ?? context.read<AuthService>();
+    final socket = context.read<SocketService>();
+    final bytes = await _withAutomaticRestoreProgress(
+      'Downloading your encrypted backup…',
+      () => GoogleDriveBackupService.restore(interactive: false),
+    );
+    if (bytes == null || bytes.isEmpty) {
+      throw StateError('No Novyn backup was found in that Google Drive account.');
+    }
+
+    final currentUsername = auth.user?.username.trim() ?? '';
+    if (currentUsername.toLowerCase() != username.trim().toLowerCase()) {
+      throw StateError('Your Novyn account changed. Sign in again before restoring.');
+    }
+
+    final encryption = socket.encryption;
+    String? password = await BackupPasswordService.read(username);
+    Map<String, int>? restoredCounts;
+
+    if (password != null) {
+      try {
+        restoredCounts = await _withAutomaticRestoreProgress(
+          'Restoring your chats…',
+          () => ChatBackupService.restoreBackupBytes(
+            bytes: bytes,
+            username: username,
+            password: password!,
+            encryption: encryption,
+          ),
+        );
+      } on FormatException catch (error) {
+        if (!error.message.toLowerCase().contains('incorrect backup password')) {
+          rethrow;
+        }
+      }
+    }
+
+    if (restoredCounts == null) {
+      password = await _askAutomaticRestorePassword();
+      if (password == null) {
+        await prefs.setString(preferenceKey, backup.fingerprint);
+        return;
+      }
+      restoredCounts = await _withAutomaticRestoreProgress(
+        'Restoring your chats…',
+        () => ChatBackupService.restoreBackupBytes(
+          bytes: bytes,
+          username: username,
+          password: password!,
+          encryption: encryption,
+        ),
+      );
+      await BackupPasswordService.save(username, password);
+    }
+
+    final latestUsername = auth.user?.username.trim() ?? '';
+    if (latestUsername.toLowerCase() != username.trim().toLowerCase()) {
+      throw StateError('Your Novyn account changed before the restore completed.');
+    }
+    final counts = restoredCounts;
+    if (counts == null) return;
+    await socket.refreshLocalChatPreviews();
+    await prefs.setString(preferenceKey, backup.fingerprint);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Restore complete: ' +
+              (counts['messages'] ?? 0).toString() +
+              ' messages and ' +
+              (counts['chats'] ?? 0).toString() +
+              ' chats restored.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<T> _withAutomaticRestoreProgress<T>(
+    String label,
+    Future<T> Function() action,
+  ) async {
+    if (!mounted) throw StateError('The restore screen was closed.');
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final dialogClosed = showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: false,
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.4),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Text(label)),
+            ],
+          ),
+        ),
+      ),
+    );
+    try {
+      return await action();
+    } finally {
+      if (navigator.mounted && navigator.canPop()) navigator.pop();
+      await dialogClosed;
+    }
+  }
+
+  Future<String?> _askAutomaticRestorePassword() async {
+    final controller = TextEditingController();
+    var obscure = true;
+    var canSubmit = false;
+    try {
+      return await showDialog<String>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => PopScope(
+            canPop: false,
+            child: AlertDialog(
+              title: const Text('Backup password'),
+              content: TextField(
+                controller: controller,
+                autofocus: false,
+                obscureText: obscure,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  hintText: 'Enter your backup password',
+                  suffixIcon: IconButton(
+                    tooltip: obscure ? 'Show password' : 'Hide password',
+                    onPressed: () =>
+                        setDialogState(() => obscure = !obscure),
+                    icon: Icon(
+                      obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                onChanged: (value) =>
+                    setDialogState(() => canSubmit = value.trim().length >= 8),
+                onSubmitted: (value) {
+                  if (value.trim().length >= 8) {
+                    Navigator.of(dialogContext).pop(value);
+                  }
+                },
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(null),
+                  child: const Text('Not now'),
+                ),
+                FilledButton(
+                  onPressed: canSubmit
+                      ? () => Navigator.of(dialogContext).pop(controller.text)
+                      : null,
+                  child: const Text('Restore'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } finally {
+      controller.dispose();
     }
   }
 
@@ -281,7 +635,15 @@ class _MainScreenState extends State<MainScreen>
       unawaited(_runUpdateCheck());
       // Validate/refresh the REST session before reconnecting Socket.IO. The
       // AuthService coalesces this with SessionLifecycleGuard's resume check.
-      unawaited(_restoreSessionAndRecover());
+      unawaited(_restoreSessionAndRecover().then((_) {
+        if (!mounted) return;
+        final username = (_authService ?? context.read<AuthService>())
+                .user
+                ?.username
+                .trim() ??
+            '';
+        if (username.isNotEmpty) _queueAutomaticRestorePrompt(username);
+      }));
     }
   }
 
@@ -305,7 +667,13 @@ class _MainScreenState extends State<MainScreen>
         encryption: context.read<SocketService>().encryption,
       ));
     }
-    unawaited(_restoreSessionAndRecover(forceSocketReconnect: networkReturned));
+    unawaited(
+      _restoreSessionAndRecover(forceSocketReconnect: networkReturned).then((_) {
+        if (backupUsername.isNotEmpty) {
+          _queueAutomaticRestorePrompt(backupUsername);
+        }
+      }),
+    );
   }
 
   Future<void> _restoreSessionAndRecover({bool forceSocketReconnect = false}) async {
@@ -400,6 +768,7 @@ class _MainScreenState extends State<MainScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPendingShareIfReady();
     });
+    _queueAutomaticRestorePrompt(username);
 
     final socket = context.read<SocketService>();
     final sameAccount =

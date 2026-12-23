@@ -122,6 +122,8 @@ class ChatBackupService {
     required String password,
     required MessageEncryptionService encryption,
     ChatBackupSelection? selection,
+    BackupProgressCallback? onProgress,
+    BackupCancellationCheck? checkCancelled,
   }) async {
     if (password.length < 8) {
       throw const FormatException('Use a backup password with at least 8 characters.');
@@ -131,7 +133,11 @@ class ChatBackupService {
       password: password,
       encryption: encryption,
       selection: selection,
+      onProgress: onProgress,
+      checkCancelled: checkCancelled,
     );
+    checkCancelled?.call();
+    onProgress?.call('Choose a location for the encrypted backup', 95);
     final result = await FilePicker.platform.saveFile(
       dialogTitle: 'Save encrypted Novyn chat backup',
       fileName: 'novyn-chat-backup.json',
@@ -365,7 +371,27 @@ class ChatBackupService {
       throw const FormatException('Sign in to the same Novyn account before restoring this backup.');
     }
     final data = Map<String, dynamic>.from(decoded);
+    if (data['username']?.toString().trim().toLowerCase() !=
+        username.trim().toLowerCase()) {
+      throw const FormatException('The backup contents belong to a different Novyn account.');
+    }
+    final rawMessages = data['messages'];
+    final rawChats = data['chats'];
+    final rawUsers = data['users'];
+    final rawCallLogs = data['callLogs'];
+    final rawMedia = data['mediaFiles'];
     final keyBackup = data['messageKeys'];
+    if (rawMessages is! List ||
+        rawChats is! List ||
+        rawUsers is! List ||
+        rawMessages.length > 200000 ||
+        rawChats.length > 20000 ||
+        rawUsers.length > 20000 ||
+        (rawCallLogs != null && (rawCallLogs is! List || rawCallLogs.length > 500)) ||
+        (rawMedia != null && (rawMedia is! Map || rawMedia.length > 200000)) ||
+        (keyBackup != null && keyBackup is! Map)) {
+      throw const FormatException('The backup contents are invalid or too large.');
+    }
     var restoredKeys = 0;
     if (keyBackup is Map) {
       restoredKeys = await encryption.importBackupKeys(
