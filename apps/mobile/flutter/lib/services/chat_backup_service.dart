@@ -371,7 +371,27 @@ class ChatBackupService {
       throw const FormatException('Sign in to the same Novyn account before restoring this backup.');
     }
     final data = Map<String, dynamic>.from(decoded);
+    if (data['username']?.toString().trim().toLowerCase() !=
+        username.trim().toLowerCase()) {
+      throw const FormatException('The backup contents belong to a different Novyn account.');
+    }
+    final rawMessages = data['messages'];
+    final rawChats = data['chats'];
+    final rawUsers = data['users'];
+    final rawCallLogs = data['callLogs'];
+    final rawMedia = data['mediaFiles'];
     final keyBackup = data['messageKeys'];
+    if (rawMessages is! List ||
+        rawChats is! List ||
+        rawUsers is! List ||
+        rawMessages.length > 200000 ||
+        rawChats.length > 20000 ||
+        rawUsers.length > 20000 ||
+        (rawCallLogs != null && (rawCallLogs is! List || rawCallLogs.length > 500)) ||
+        (rawMedia != null && (rawMedia is! Map || rawMedia.length > 200000)) ||
+        (keyBackup != null && keyBackup is! Map)) {
+      throw const FormatException('The backup contents are invalid or too large.');
+    }
     var restoredKeys = 0;
     if (keyBackup is Map) {
       restoredKeys = await encryption.importBackupKeys(
