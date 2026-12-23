@@ -12,6 +12,7 @@ import 'api_service.dart';
 import 'backup_progress.dart';
 import 'local_db_service.dart';
 import 'message_encryption_service.dart';
+import 'media_storage_service.dart';
 
 
 class ChatBackupSelection {
@@ -103,6 +104,31 @@ class ChatBackupSelection {
   }
 }
 
+class _MediaBackupReport {
+  const _MediaBackupReport({
+    required this.included,
+    required this.unavailable,
+    required this.overLimit,
+  });
+
+  final int included;
+  final int unavailable;
+  final int overLimit;
+
+  Map<String, int> toJson() => {
+        'included': included,
+        'unavailable': unavailable,
+        'overLimit': overLimit,
+      };
+
+  String get userMessage {
+    final skipped = unavailable + overLimit;
+    if (skipped == 0) return '';
+    return ' Included $included attachment(s); skipped $unavailable unavailable '
+        'and $overLimit over the 45 MB media limit.';
+  }
+}
+
 class ChatBackupService {
   static const _iterations = 210000;
   static const _maxBackupBytes = 100 * 1024 * 1024;
@@ -111,6 +137,8 @@ class ChatBackupService {
   // Drive/file envelope limit after both expansions and metadata.
   static const _maxMediaBytes = 45 * 1024 * 1024;
   static const _selectionPrefix = 'novyn_chat_backup_selection_v1_';
+  static String _lastMediaBackupSummary = '';
+  static String get lastMediaBackupSummary => _lastMediaBackupSummary;
   static final _pbkdf2 = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
     iterations: _iterations,
@@ -137,13 +165,25 @@ class ChatBackupService {
       checkCancelled: checkCancelled,
     );
     checkCancelled?.call();
-    onProgress?.call('Choose a location for the encrypted backup', 95);
-    final result = await FilePicker.platform.saveFile(
-      dialogTitle: 'Save encrypted Novyn chat backup',
-      fileName: 'novyn-chat-backup.json',
-      bytes: envelope,
+    onProgress?.call('Saving encrypted backup to Downloads', 95);
+    final temporaryDirectory = await getTemporaryDirectory();
+    final temporaryFile = File(
+      '${temporaryDirectory.path}/novyn-chat-backup-${DateTime.now().microsecondsSinceEpoch}.json',
     );
-    return result != null;
+    try {
+      await temporaryFile.writeAsBytes(envelope, flush: true);
+      checkCancelled?.call();
+      return await MediaStorageService.exportToDevice(
+        temporaryFile,
+        'file',
+        filename: 'novyn-chat-backup.json',
+        mimeType: 'application/json',
+      );
+    } finally {
+      if (await temporaryFile.exists()) {
+        await temporaryFile.delete();
+      }
+    }
   }
 
   static Future<Uint8List> createEncryptedBackup({
@@ -157,6 +197,7 @@ class ChatBackupService {
     if (password.length < 8) {
       throw const FormatException('Use a backup password with at least 8 characters.');
     }
+    _lastMediaBackupSummary = '';
     checkCancelled?.call();
     onProgress?.call('Reading your chats', 5);
     final data = await LocalDbService.exportChatBackupData();
@@ -168,12 +209,16 @@ class ChatBackupService {
     data['backupOptions'] = selected.toJson();
     if (!selected.contacts) data['users'] = <dynamic>[];
     if (!selected.callHistory) data['callLogs'] = <dynamic>[];
-    await _includeMedia(
+    final mediaReport = await _includeMedia(
       data,
       selection: selected,
       onProgress: onProgress,
       checkCancelled: checkCancelled,
     );
+    _lastMediaBackupSummary = mediaReport.userMessage;
+    if (mediaReport.unavailable > 0 || mediaReport.overLimit > 0) {
+      data['mediaBackupSummary'] = mediaReport.toJson();
+    }
     checkCancelled?.call();
     onProgress?.call('Securing conversation keys', 62);
     data['messageKeys'] = await encryption.exportBackupKeys(username);
@@ -210,7 +255,7 @@ class ChatBackupService {
     return Uint8List.fromList(utf8.encode(envelope));
   }
 
-  static Future<void> _includeMedia(
+  static Future<_MediaBackupReport> _includeMedia(
     Map<String, dynamic> data, {
     required ChatBackupSelection selection,
     BackupProgressCallback? onProgress,
@@ -219,10 +264,16 @@ class ChatBackupService {
     final messages = data['messages'];
     if (messages is! List) {
       onProgress?.call('Preparing backup contents', 56);
-      return;
+      return const _MediaBackupReport(
+        included: 0,
+        unavailable: 0,
+        overLimit: 0,
+      );
     }
     final mediaFiles = <String, dynamic>{};
     var totalBytes = 0;
+    var unavailable = 0;
+    var overLimit = 0;
     for (var index = 0; index < messages.length; index++) {
       checkCancelled?.call();
       final raw = messages[index];
@@ -237,22 +288,46 @@ class ChatBackupService {
       final messageId = message['id']?.toString() ?? '';
       if (messageId.isEmpty) continue;
       final filename = attachment['name']?.toString() ?? 'attachment';
-      Uint8List bytes;
+      Uint8List? bytes;
       final cachedPath = attachment['backupLocalPath']?.toString() ?? '';
-      if (cachedPath.isNotEmpty && await File(cachedPath).exists()) {
-        bytes = await File(cachedPath).readAsBytes();
-      } else {
+      if (cachedPath.isNotEmpty) {
+        try {
+          final cachedFile = File(cachedPath);
+          if (await cachedFile.exists()) {
+            bytes = await cachedFile.readAsBytes();
+          }
+        } catch (_) {
+          // A stale local cache must not block the rest of the backup.
+          bytes = null;
+        }
+      }
+      if (bytes == null || bytes.isEmpty) {
         final url = attachment['url']?.toString() ?? '';
-        if (url.isEmpty) continue;
-        bytes = await ApiService.downloadMediaBytes(url);
+        if (url.isEmpty) {
+          unavailable++;
+          continue;
+        }
+        try {
+          bytes = await ApiService.downloadMediaBytes(url);
+        } on BackupCancelledException {
+          rethrow;
+        } catch (_) {
+          // One expired/deleted attachment should not discard chats or other
+          // media that can still be exported successfully.
+          unavailable++;
+          continue;
+        }
       }
       checkCancelled?.call();
-      totalBytes += bytes.length;
-      if (totalBytes > _maxMediaBytes) {
-        throw const FormatException(
-          'Chat media exceeds the 45 MB backup limit. Back up fewer or smaller media files.',
-        );
+      if (bytes.isEmpty) {
+        unavailable++;
+        continue;
       }
+      if (bytes.length > _maxMediaBytes - totalBytes) {
+        overLimit++;
+        continue;
+      }
+      totalBytes += bytes.length;
       mediaFiles[messageId] = {
         'name': filename,
         'mime': attachment['mime']?.toString() ?? 'application/octet-stream',
@@ -262,6 +337,11 @@ class ChatBackupService {
     data['mediaFiles'] = mediaFiles;
     onProgress?.call('Attachments prepared', 56);
     checkCancelled?.call();
+    return _MediaBackupReport(
+      included: mediaFiles.length,
+      unavailable: unavailable,
+      overLimit: overLimit,
+    );
   }
 
 
