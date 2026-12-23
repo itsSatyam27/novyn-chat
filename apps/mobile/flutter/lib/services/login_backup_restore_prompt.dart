@@ -397,7 +397,6 @@ class LoginBackupRestorePrompt {
         useRootNavigator: true,
         barrierDismissible: false,
         builder: (dialogContext) {
-          final colors = Theme.of(dialogContext).colorScheme;
           return PopScope(
             canPop: false,
             child: StatefulBuilder(
