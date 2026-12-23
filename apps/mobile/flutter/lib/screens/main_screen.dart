@@ -743,11 +743,10 @@ class _MainScreenState extends State<MainScreen>
                                     ? _tabTransitionController.value
                                     : 1.0;
 
-                                // Keep the anti-overlap handoff: paint the
-                                // outgoing tab first, then the incoming tab.
-                                // Normal tab navigation uses a centered zoom;
-                                // edge stretch is reserved for blocked swipes
-                                // beyond Chats (right) and Calls (left).
+                                // Fade the outgoing tab away before fading
+                                // the incoming tab in. Keeping the handoff
+                                // sequential avoids two full screens blending
+                                // over one another on lower-powered devices.
                                 const handoff = .28;
                                 final outgoingPhase = isAnimating &&
                                     transitionProgress < handoff;
@@ -755,41 +754,26 @@ class _MainScreenState extends State<MainScreen>
                                     ? !outgoingPhase
                                     : isOutgoing && outgoingPhase;
 
-                                var scaleX = 1.0;
-                                var scaleY = 1.0;
-                                var alignment = Alignment.center;
+                                var opacity = 1.0;
                                 if (isAnimating && shouldPaint) {
                                   if (isOutgoing) {
                                     final outgoingProgress =
                                         (transitionProgress / handoff)
                                             .clamp(0.0, 1.0)
                                             .toDouble();
-                                    final eased = Curves.easeInCubic.transform(
-                                      outgoingProgress,
-                                    );
-                                    scaleX = 1.0 - (.04 * eased);
-                                    scaleY = 1.0 - (.025 * eased);
+                                    opacity = 1.0 -
+                                        Curves.easeOutCubic.transform(
+                                          outgoingProgress,
+                                        );
                                   } else {
                                     final incomingProgress =
                                         ((transitionProgress - handoff) /
                                                 (1.0 - handoff))
                                             .clamp(0.0, 1.0)
                                             .toDouble();
-                                    final eased = Curves.easeOutCubic.transform(
+                                    opacity = Curves.easeOutCubic.transform(
                                       incomingProgress,
                                     );
-                                    scaleX = .96 + (.04 * eased);
-                                    scaleY = .975 + (.025 * eased);
-                                  }
-                                } else if (isSelected &&
-                                    _previousSelectedIndex == -1) {
-                                  final edgePull = _edgeStretchController.value;
-                                  if (index == 0 && edgePull > 0) {
-                                    scaleX = 1.0 + (.075 * edgePull);
-                                    alignment = Alignment.centerLeft;
-                                  } else if (index == 3 && edgePull > 0) {
-                                    scaleX = 1.0 + (.075 * edgePull);
-                                    alignment = Alignment.centerRight;
                                   }
                                 }
 
@@ -801,10 +785,8 @@ class _MainScreenState extends State<MainScreen>
                                       excluding: !isSelected,
                                       child: TickerMode(
                                         enabled: isSelected,
-                                        child: Transform.scale(
-                                          scaleX: scaleX,
-                                          scaleY: scaleY,
-                                          alignment: alignment,
+                                        child: Opacity(
+                                          opacity: opacity,
                                           child: child!,
                                         ),
                                       ),
