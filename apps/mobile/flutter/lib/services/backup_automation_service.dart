@@ -28,6 +28,8 @@ class BackupAutomationService {
   static bool _running = false;
   static bool _cancelRequested = false;
 
+  static bool get isRunning => _running;
+
   static Future<String> networkPreference() async {
     final prefs = await SharedPreferences.getInstance();
     final value = prefs.getString(_networkPreferenceKey);
