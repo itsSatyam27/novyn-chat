@@ -38,9 +38,22 @@ class LoginBackupRestorePrompt {
             allowReconnect: true,
           );
           if (reconnect && context.mounted) {
-            await GoogleDriveBackupService.switchAccount();
-            if (context.mounted) {
-              await _checkAndPrompt(context, auth: auth, username: username);
+            try {
+              await GoogleDriveBackupService.switchAccount();
+              if (context.mounted) {
+                await _checkAndPrompt(context, auth: auth, username: username);
+              }
+            } on GoogleDriveBackupException catch (retryError) {
+              if (context.mounted) {
+                await _showDriveError(context, retryError.message);
+              }
+            } catch (retryError) {
+              if (context.mounted) {
+                await _showDriveError(
+                  context,
+                  retryError.toString().replaceFirst('Bad state: ', ''),
+                );
+              }
             }
           }
         } else {
