@@ -51,7 +51,7 @@ void main() {
     }
   });
 
-  testWidgets('dock contains only Messages, Games and Calls',
+  testWidgets('dock contains Messages, Games, Calls and Settings',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
@@ -63,7 +63,7 @@ void main() {
       ),
     ));
 
-    for (var index = 0; index < 3; index++) {
+    for (var index = 0; index < 4; index++) {
       expect(find.byKey(ValueKey('dock-tab-$index')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('dock-tab-4')), findsNothing);
@@ -71,17 +71,17 @@ void main() {
     expect(find.text('Discover'), findsNothing);
     expect(find.text('Games'), findsOneWidget);
     expect(find.text('Calls'), findsOneWidget);
-    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dock remains valid with no selected item while Settings is open',
+  testWidgets('dock keeps Settings selected across all appearance styles',
       (tester) async {
     for (final style in styles) {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
           bottomNavigationBar: NovynDock(
-            selectedIndex: 4,
+            selectedIndex: 3,
             onSelected: _ignoreDockSelection,
             style: style,
           ),
@@ -91,13 +91,12 @@ void main() {
       expect(find.byKey(const ValueKey('novyn-dock-shell')), findsOneWidget);
       expect(find.byKey(const ValueKey('dock-tab-0')), findsOneWidget,
           reason: style);
-      expect(find.text('Settings'), findsNothing, reason: style);
       expect(tester.takeException(), isNull, reason: style);
     }
   });
 
 
-  testWidgets('no off-screen active indicator remains while Settings is open',
+  testWidgets('no off-screen active indicator remains when no tab is selected',
       (tester) async {
     for (final style in styles) {
       await tester.pumpWidget(MaterialApp(
@@ -145,28 +144,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 2);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('Settings'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets('main dock shows a separate Settings avatar action', (tester) async {
-    var settingsOpened = false;
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        bottomNavigationBar: NovynDock(
-          selectedIndex: 0,
-          onSelected: _ignoreDockSelection,
-          onSettings: () => settingsOpened = true,
-          settingsName: 'Novyn User',
-        ),
-      ),
-    ));
 
-    expect(find.byKey(const ValueKey('dock-settings')), findsOneWidget);
-    expect(find.byKey(const ValueKey('dock-tab-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('dock-tab-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('dock-tab-2')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('dock-settings')));
-    expect(settingsOpened, isTrue);
+    await tester.tap(find.byKey(const ValueKey('dock-tab-3')));
+    await tester.pumpAndSettle();
+    expect(selected, 3);
+    expect(find.text('Settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
