@@ -180,6 +180,11 @@ class _MainScreenState extends State<MainScreen>
     final current = BackupAutomationService.progress.value;
     if (current != null) {
       unawaited(NotificationService.showBackupProgress(current));
+      if (current.completed) {
+        final username =
+            (_authService ?? context.read<AuthService>()).user?.username.trim() ?? '';
+        if (username.isNotEmpty) _queueAutomaticRestorePrompt(username);
+      }
     }
   }
 
@@ -280,7 +285,8 @@ class _MainScreenState extends State<MainScreen>
     final settings = _shareSettingsService ?? context.read<SettingsService>();
     if (settings.appLockEnabled && settings.isLocked) return;
     final progress = BackupAutomationService.progress.value;
-    if (progress != null && !progress.completed) return;
+    if (BackupAutomationService.isRunning ||
+        (progress != null && !progress.completed)) return;
 
     _automaticRestorePromptChecking = true;
     try {
