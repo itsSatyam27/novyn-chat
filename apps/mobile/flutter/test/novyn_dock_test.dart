@@ -51,7 +51,7 @@ void main() {
     }
   });
 
-  testWidgets('dock contains only Messages, Discover, Games and Calls',
+  testWidgets('dock contains only Messages, Games and Calls',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
@@ -63,12 +63,12 @@ void main() {
       ),
     ));
 
-    for (var index = 0; index < 4; index++) {
+    for (var index = 0; index < 3; index++) {
       expect(find.byKey(ValueKey('dock-tab-$index')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('dock-tab-4')), findsNothing);
     expect(find.text('Messages'), findsOneWidget);
-    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('Discover'), findsNothing);
     expect(find.text('Games'), findsOneWidget);
     expect(find.text('Calls'), findsOneWidget);
     expect(find.text('Settings'), findsNothing);
@@ -137,15 +137,36 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('dock-tab-1')));
     await tester.pumpAndSettle();
     expect(selected, 1);
-    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('Games'), findsOneWidget);
 
-    final calls = find.byKey(const ValueKey('dock-tab-3'));
+    final calls = find.byKey(const ValueKey('dock-tab-2'));
     expect(calls, findsOneWidget);
     await tester.tap(calls);
     await tester.pumpAndSettle();
-    expect(selected, 3);
+    expect(selected, 2);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('Settings'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('main dock shows a separate Settings avatar action', (tester) async {
+    var settingsOpened = false;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        bottomNavigationBar: NovynDock(
+          selectedIndex: 0,
+          onSelected: _ignoreDockSelection,
+          onSettings: () => settingsOpened = true,
+          settingsName: 'Novyn User',
+        ),
+      ),
+    ));
+
+    expect(find.byKey(const ValueKey('dock-settings')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dock-tab-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dock-tab-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dock-tab-2')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dock-settings')));
+    expect(settingsOpened, isTrue);
     expect(tester.takeException(), isNull);
   });
 }
