@@ -122,6 +122,8 @@ class ChatBackupService {
     required String password,
     required MessageEncryptionService encryption,
     ChatBackupSelection? selection,
+    BackupProgressCallback? onProgress,
+    BackupCancellationCheck? checkCancelled,
   }) async {
     if (password.length < 8) {
       throw const FormatException('Use a backup password with at least 8 characters.');
@@ -131,7 +133,11 @@ class ChatBackupService {
       password: password,
       encryption: encryption,
       selection: selection,
+      onProgress: onProgress,
+      checkCancelled: checkCancelled,
     );
+    checkCancelled?.call();
+    onProgress?.call('Choose a location for the encrypted backup', 95);
     final result = await FilePicker.platform.saveFile(
       dialogTitle: 'Save encrypted Novyn chat backup',
       fileName: 'novyn-chat-backup.json',
