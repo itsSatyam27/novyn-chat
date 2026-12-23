@@ -75,7 +75,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dock remains valid with no selected item while Settings is open',
+  testWidgets('dock keeps Settings selected across all appearance styles',
       (tester) async {
     for (final style in styles) {
       await tester.pumpWidget(MaterialApp(
@@ -96,7 +96,7 @@ void main() {
   });
 
 
-  testWidgets('no off-screen active indicator remains while Settings is open',
+  testWidgets('no off-screen active indicator remains when no tab is selected',
       (tester) async {
     for (final style in styles) {
       await tester.pumpWidget(MaterialApp(
