@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/login_backup_restore_prompt.dart';
 import '../main_screen.dart';
 import '../../widgets/novyn_brand_mark.dart';
 
@@ -242,14 +243,22 @@ class _LoginTabState extends State<_LoginTab> {
       final verified = await _showTwoFactorChallenge();
       if (!mounted) return;
       if (verified) {
-        _navigateToMain();
+        await _finishLogin(auth);
       } else {
         auth.cancelTwoFactorChallenge();
         setState(() => _loading = false);
       }
     } else {
-      _navigateToMain();
+      await _finishLogin(auth);
     }
+  }
+
+  Future<void> _finishLogin(AuthService auth) async {
+    // Check and handle an existing Drive backup before replacing the login
+    // route with MainScreen. A successful login no longer shows a late popup.
+    await LoginBackupRestorePrompt.showIfAvailable(context);
+    if (!mounted || auth.user == null) return;
+    _navigateToMain();
   }
 
   Future<bool> _showTwoFactorChallenge() async {
@@ -319,13 +328,13 @@ class _LoginTabState extends State<_LoginTab> {
       final verified = await _showTwoFactorChallenge();
       if (!mounted) return;
       if (verified) {
-        _navigateToMain();
+        await _finishLogin(auth);
       } else {
         auth.cancelTwoFactorChallenge();
         setState(() => _loading = false);
       }
     } else if (error == null) {
-      _navigateToMain();
+      await _finishLogin(auth);
     } else {
       setState(() => _loading = false);
     }
