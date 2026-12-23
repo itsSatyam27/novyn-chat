@@ -83,13 +83,13 @@ class GoogleDriveBackupService {
       'mimeType': 'application/octet-stream',
     });
     final prefix = utf8.encode(
-      '--$boundary\\r\\n'
-      'Content-Type: application/json; charset=UTF-8\\r\\n\\r\\n'
-      '$metadata\\r\\n'
-      '--$boundary\\r\\n'
-      'Content-Type: application/octet-stream\\r\\n\\r\\n',
+      '--$boundary\r\n'
+      'Content-Type: application/json; charset=UTF-8\r\n\r\n'
+      '$metadata\r\n'
+      '--$boundary\r\n'
+      'Content-Type: application/octet-stream\r\n\r\n',
     );
-    final suffix = utf8.encode('\\r\\n--$boundary--');
+    final suffix = utf8.encode('\r\n--$boundary--');
     final totalBytes = prefix.length + encryptedBackup.length + suffix.length;
     final uploadPath = existing == null
         ? '/upload/drive/v3/files'
