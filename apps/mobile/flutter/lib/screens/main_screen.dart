@@ -629,7 +629,7 @@ class _MainScreenState extends State<MainScreen>
     final keyboardVisible = rootViewInsets.bottom > 0;
     // Settings is a focused destination; keep its content unobstructed by the
     // floating dock. Restore the dock when navigating back to any main tab.
-    final dockHidden = keyboardVisible || _selectedIndex == 3;
+    final dockHidden = keyboardVisible;
 
     return PopScope(
       // Let Android close the app only from the Chats tab. From every other
@@ -798,6 +798,10 @@ class _MainScreenState extends State<MainScreen>
                             onSelected: _onTabTap,
                             unreadCount: unreadCount,
                             style: settings.dockStyle,
+                            settingsName: auth.user?.displayName ??
+                                auth.user?.username ??
+                                'Settings',
+                            settingsPhotoUrl: auth.user?.avatarId ?? '',
                           ),
                         ),
                         ),
