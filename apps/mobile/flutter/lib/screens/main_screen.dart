@@ -20,6 +20,7 @@ import '../services/settings_service.dart';
 import '../services/app_update_service.dart';
 import '../services/backup_automation_service.dart';
 import '../services/profile_deep_link_service.dart';
+import '../utils/main_tab_swipe.dart';
 import '../services/incoming_share_service.dart';
 import '../widgets/share_recipient_picker.dart';
 import 'profile/public_profile_screen.dart';
@@ -523,14 +524,22 @@ class _MainScreenState extends State<MainScreen>
       );
       return;
     }
-    if (_selectedIndex == 3) return;
+    // Settings is the final dock destination. A left swipe at this edge
+    // stays in place; a right swipe returns to Calls.
+    if (_selectedIndex == 3 && (distance < 0 || velocity < -350)) {
+      _edgeStretchController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutBack,
+      );
+      return;
+    }
 
-    final isSwipeLeft = distance <= -60 || velocity <= -350;
-    final isSwipeRight = distance >= 60 || velocity >= 350;
-    if (!isSwipeLeft && !isSwipeRight) return;
-
-    final nextIndex = (_selectedIndex + (isSwipeLeft ? 1 : -1))
-        .clamp(0, 2);
+    final nextIndex = mainTabIndexAfterHorizontalSwipe(
+      currentIndex: _selectedIndex,
+      horizontalDistance: distance,
+      horizontalVelocity: velocity,
+    );
     if (nextIndex != _selectedIndex) _setSelectedTab(nextIndex);
   }
 
@@ -555,11 +564,8 @@ class _MainScreenState extends State<MainScreen>
   void _onDockPointerMove(PointerMoveEvent event) {
     if (event.pointer != _dockSwipePointer) return;
     _dockSwipeDistance += event.delta.dx;
-    // Calls is the last destination; pulling left only stretches the edge.
-    if (_dockSwipeStartTab == 2 && _dockSwipeDistance < 0) {
-      _edgeStretchController.value =
-          (-_dockSwipeDistance / 300).clamp(0.0, 1.0).toDouble();
-    }
+    // Calls has a nested Slidable list, so its raw pointer is used to move
+    // both toward Games (right) and Settings (left) without gesture conflicts.
   }
 
   void _onDockPointerUp(PointerEvent event) {
@@ -570,14 +576,6 @@ class _MainScreenState extends State<MainScreen>
     _dockSwipeStartTab = null;
     _dockSwipeDistance = 0;
 
-    if (startTab == 2 && distance < 0) {
-      _edgeStretchController.animateTo(
-        0,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutBack,
-      );
-      return;
-    }
     if (startTab == null || distance.abs() < 60 || _selectedIndex != startTab) {
       _edgeStretchController.animateTo(
         0,
@@ -587,8 +585,13 @@ class _MainScreenState extends State<MainScreen>
       return;
     }
 
-    // A right swipe from Calls returns to Games. It cannot open Settings.
-    if (startTab == 2 && distance > 0) _setSelectedTab(1);
+    final nextIndex = mainTabIndexAfterHorizontalSwipe(
+      currentIndex: startTab,
+      horizontalDistance: distance,
+    );
+    if (nextIndex != startTab) {
+      _setSelectedTab(nextIndex);
+    }
   }
 
   void _onDockPointerCancel(PointerCancelEvent event) {
