@@ -8,7 +8,6 @@ import 'chats/chats_screen.dart';
 import 'calls/calls_screen.dart';
 import 'auth/auth_screen.dart';
 import 'people/received_friend_requests_screen.dart';
-import 'people/social_discover_screen.dart';
 import 'games/home/games_screen.dart';
 import 'profile/profile_screen.dart';
 import '../services/auth_service.dart';
@@ -68,7 +67,6 @@ class _MainScreenState extends State<MainScreen>
   int? _dockSwipeStartTab;
   double _dockSwipeDistance = 0;
   bool _rawDockSwipeConsumed = false;
-  bool _discoverSubpageOpen = false;
   AuthService? _authService;
   String? _activeUsername;
   bool _redirectingForInvalidSession = false;
@@ -85,7 +83,6 @@ class _MainScreenState extends State<MainScreen>
   bool _automaticRestorePromptChecking = false;
   String? _automaticRestorePromptShownFor;
   int _settingsReturnIndex = 0;
-  final GlobalKey<NavigatorState> _discoverNavigatorKey = GlobalKey<NavigatorState>();
 
   late final List<Widget> _screens;
 
@@ -152,17 +149,13 @@ class _MainScreenState extends State<MainScreen>
       AppUpdateService.backgroundCheckFrequency,
       (_) => _runUpdateCheck(force: true),
     );
-    // Settings stays a root destination, opened from any main-tab header avatar.
-    // The bottom dock is reserved for Messages, Discover, Games and Calls.
+    // The main dock contains Messages, Games and Calls. Settings is opened
+    // from the separate profile button on the dock's right side.
+    // The Discover destination is temporarily removed from root navigation.
     _screens = [
-      ChatsScreen(onOpenSettings: _openSettingsFromCurrentTab),
-      SocialDiscoverScreen(
-        navigatorKey: _discoverNavigatorKey,
-        onOpenSettings: _openSettingsFromCurrentTab,
-        onDiscoverSubpageChanged: _handleDiscoverSubpageChanged,
-      ),
-      GamesScreen(onOpenSettings: _openSettingsFromCurrentTab),
-      CallsScreen(onOpenSettings: _openSettingsFromCurrentTab),
+      ChatsScreen(),
+      GamesScreen(),
+      CallsScreen(),
       RepaintBoundary(child: ProfileScreen(onBack: _returnFromSettings)),
     ];
 
@@ -850,11 +843,6 @@ class _MainScreenState extends State<MainScreen>
     super.dispose();
   }
 
-  void _handleDiscoverSubpageChanged(bool isOpen) {
-    if (!mounted || _discoverSubpageOpen == isOpen) return;
-    setState(() => _discoverSubpageOpen = isOpen);
-  }
-
   void _setSelectedTab(int index) {
     if (index == _selectedIndex) return;
     _edgeStretchController.value = 0;
@@ -871,10 +859,10 @@ class _MainScreenState extends State<MainScreen>
   void _onTabTap(int index) => _setSelectedTab(index);
 
   void _openSettingsFromCurrentTab() {
-    if (_selectedIndex != 4) {
-      _settingsReturnIndex = _selectedIndex.clamp(0, 3).toInt();
+    if (_selectedIndex != 3) {
+      _settingsReturnIndex = _selectedIndex.clamp(0, 2).toInt();
     }
-    _setSelectedTab(4);
+    _setSelectedTab(3);
   }
 
   void _returnFromSettings() {
@@ -901,15 +889,13 @@ class _MainScreenState extends State<MainScreen>
     final velocity = details.primaryVelocity ?? 0;
     _horizontalDragDistance = 0;
 
-    // Discover and Calls use raw pointer tracking because their nested
-    // horizontal gestures can win Flutter's gesture arena. Ignore the parent
-    // GestureDetector for that same pointer sequence to prevent double hops.
+    // Calls has nested Slidable gestures, so its pointer is handled separately
+    // below to avoid a second tab change from the parent GestureDetector.
     if (_rawDockSwipeConsumed) {
       _rawDockSwipeConsumed = false;
       return;
     }
-    if (_selectedIndex == 0 &&
-        (distance > 0 || velocity > 350)) {
+    if (_selectedIndex == 0 && (distance > 0 || velocity > 350)) {
       _edgeStretchController.animateTo(
         0,
         duration: const Duration(milliseconds: 180),
@@ -917,34 +903,22 @@ class _MainScreenState extends State<MainScreen>
       );
       return;
     }
-    if (_selectedIndex == 4 ||
-        (_selectedIndex == 1 && _discoverSubpageOpen)) {
-      return;
-    }
+    if (_selectedIndex == 3) return;
 
-    // Only the four visible dock destinations participate in swipe navigation.
-    // Settings is opened explicitly from its header action, never by swiping.
     final isSwipeLeft = distance <= -60 || velocity <= -350;
     final isSwipeRight = distance >= 60 || velocity >= 350;
     if (!isSwipeLeft && !isSwipeRight) return;
 
     final nextIndex = (_selectedIndex + (isSwipeLeft ? 1 : -1))
-        .clamp(0, 3);
-    if (nextIndex != _selectedIndex) {
-      _setSelectedTab(nextIndex);
-    }
+        .clamp(0, 2);
+    if (nextIndex != _selectedIndex) _setSelectedTab(nextIndex);
   }
 
-  // Discover and Calls contain nested horizontal gesture recognizers
-  // (carousels / Slidable rows). Track their pointer stream once at the
-  // Listener level and prevent the parent GestureDetector from processing the
-  // same drag a second time.
+  // Calls contains nested Slidable rows. Track its raw pointer sequence so a
+  // horizontal swipe changes tabs once without fighting the row gesture.
   void _onDockPointerDown(PointerDownEvent event) {
     _rawDockSwipeConsumed = false;
-    final tab = _selectedIndex;
-    if ((tab != 1 && tab != 3) ||
-        (tab == 1 && _discoverSubpageOpen) ||
-        _dockSwipePointer != null) {
+    if (_selectedIndex != 2 || _dockSwipePointer != null) {
       _dockSwipePointer = null;
       _dockSwipeStartTab = null;
       _dockSwipeDistance = 0;
@@ -952,18 +926,17 @@ class _MainScreenState extends State<MainScreen>
     }
 
     _dockSwipePointer = event.pointer;
-    _dockSwipeStartTab = tab;
+    _dockSwipeStartTab = 2;
     _dockSwipeDistance = 0;
-    if (tab == 3) _edgeStretchController.value = 0;
+    _edgeStretchController.value = 0;
     _rawDockSwipeConsumed = true;
   }
 
   void _onDockPointerMove(PointerMoveEvent event) {
     if (event.pointer != _dockSwipePointer) return;
     _dockSwipeDistance += event.delta.dx;
-    // Calls is the last dock destination. Pulling left is an edge stretch,
-    // not a navigation gesture; pulling right can still return to Games.
-    if (_dockSwipeStartTab == 3 && _dockSwipeDistance < 0) {
+    // Calls is the last destination; pulling left only stretches the edge.
+    if (_dockSwipeStartTab == 2 && _dockSwipeDistance < 0) {
       _edgeStretchController.value =
           (-_dockSwipeDistance / 300).clamp(0.0, 1.0).toDouble();
     }
@@ -977,7 +950,7 @@ class _MainScreenState extends State<MainScreen>
     _dockSwipeStartTab = null;
     _dockSwipeDistance = 0;
 
-    if (startTab == 3 && distance < 0) {
+    if (startTab == 2 && distance < 0) {
       _edgeStretchController.animateTo(
         0,
         duration: const Duration(milliseconds: 180),
@@ -994,14 +967,8 @@ class _MainScreenState extends State<MainScreen>
       return;
     }
 
-    // Discover sits between Chats and Games. Calls is the last dock tab, so
-    // only a right swipe returns to Games; a left swipe must not open Settings.
-    final nextIndex = switch (startTab) {
-      1 => distance < 0 ? 2 : 0,
-      3 => distance > 0 ? 2 : 3,
-      _ => startTab,
-    };
-    if (nextIndex != startTab) _setSelectedTab(nextIndex);
+    // A right swipe from Calls returns to Games. It cannot open Settings.
+    if (startTab == 2 && distance > 0) _setSelectedTab(1);
   }
 
   void _onDockPointerCancel(PointerCancelEvent event) {
@@ -1026,9 +993,7 @@ class _MainScreenState extends State<MainScreen>
     final keyboardVisible = rootViewInsets.bottom > 0;
     // Settings is a focused destination; keep its content unobstructed by the
     // floating dock. Restore the dock when navigating back to any main tab.
-    final dockHidden = keyboardVisible ||
-        _selectedIndex == 4 ||
-        (_selectedIndex == 1 && _discoverSubpageOpen);
+    final dockHidden = keyboardVisible || _selectedIndex == 3;
 
     return PopScope(
       // Let Android close the app only from the Chats tab. From every other
@@ -1036,15 +1001,11 @@ class _MainScreenState extends State<MainScreen>
       canPop: _selectedIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || !mounted) return;
-        if (_selectedIndex == 4) {
+        if (_selectedIndex == 3) {
           _returnFromSettings();
           return;
         }
         if (_selectedIndex == 0) return;
-        if (_selectedIndex == 1 && _discoverNavigatorKey.currentState?.canPop() == true) {
-          _discoverNavigatorKey.currentState?.pop();
-          return;
-        }
         _setSelectedTab(0);
       },
       child: Scaffold(
@@ -1187,24 +1148,28 @@ class _MainScreenState extends State<MainScreen>
                 child: AnimatedOpacity(
                   opacity: dockHidden ? 0 : 1,
                   duration: const Duration(milliseconds: 160),
-                  child: Selector<SettingsService, String>(
-                    selector: (_, service) => service.dockStyle,
-                    builder: (context, dockStyle, _) => Selector<SocketService, int>(
-                      selector: (_, service) => service.conversations
-                          .fold(0, (total, chat) => total + chat.unreadCount),
-                      builder: (context, unreadCount, _) => AnimatedBuilder(
-                        animation: socket.contacts,
-                        builder: (context, _) => AnimatedBuilder(
-                          animation: AppUpdateService.instance,
-                          builder: (context, _) => NovynDock(
+                  child: Selector<SocketService, int>(
+                    selector: (_, service) => service.conversations
+                        .fold(0, (total, chat) => total + chat.unreadCount),
+                    builder: (context, unreadCount, _) => AnimatedBuilder(
+                      animation: socket.contacts,
+                      builder: (context, _) => AnimatedBuilder(
+                        animation: AppUpdateService.instance,
+                        builder: (context, _) => Consumer<AuthService>(
+                          builder: (context, auth, _) => NovynDock(
                             selectedIndex: _selectedIndex,
                             onSelected: _onTabTap,
                             unreadCount: unreadCount,
-                            style: dockStyle,
+                            onSettings: _openSettingsFromCurrentTab,
+                            settingsName: auth.user?.displayName ??
+                                auth.user?.username ??
+                                'Settings',
+                            settingsPhotoUrl: auth.user?.avatarId ?? '',
                           ),
                         ),
                       ),
                     ),
+                  ),
                   ),
                 ),
               ),
