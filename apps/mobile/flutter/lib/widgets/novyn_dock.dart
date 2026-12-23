@@ -50,12 +50,14 @@ class NovynDock extends StatelessWidget {
     'Messages',
     'Games',
     'Calls',
+    'Settings',
   ];
 
   static const icons = <IconData>[
     LucideIcons.messageCircle,
     Icons.sports_esports_rounded,
     LucideIcons.phone,
+    LucideIcons.settings,
   ];
 
   @override
@@ -67,22 +69,6 @@ class NovynDock extends StatelessWidget {
     final theme = Theme.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = Duration(milliseconds: reduceMotion ? 0 : 420);
-
-    // Main navigation uses the compact reference layout: a wide three-tab
-    // capsule and a separate profile/settings button. Style previews below
-    // remain available in Appearance settings.
-    if (onSettings != null) {
-      final referenceDock = _buildReferenceDock(
-        context,
-        selected: selected,
-        reduceMotion: reduceMotion,
-      );
-      if (preview) return referenceDock;
-      return ColoredBox(
-        color: theme.scaffoldBackgroundColor,
-        child: SafeArea(top: false, child: referenceDock),
-      );
-    }
 
     final Widget dock = SizedBox(
       key: const ValueKey('novyn-dock-shell'),
