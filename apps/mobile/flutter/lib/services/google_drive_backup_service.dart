@@ -211,7 +211,9 @@ class GoogleDriveBackupService {
 
   /// Looks for an existing backup using the already-authorized Google account.
   /// This is intentionally silent: login must never open the Google account picker.
-  static Future<GoogleDriveBackupInfo?> findAvailableBackup({\n    bool surfacePermissionErrors = false,\n  }) async {
+  static Future<GoogleDriveBackupInfo?> findAvailableBackup({
+    bool surfacePermissionErrors = false,
+  }) async {
     try {
       final token = await _accessToken(interactive: false);
       final file = await _findBackup(token);
