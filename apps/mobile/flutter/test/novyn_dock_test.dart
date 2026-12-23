@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/widgets/novyn_dock.dart';
+import 'package:novyn/utils/main_tab_swipe.dart';
 
 void main() {
   const styles = [
@@ -13,6 +14,65 @@ void main() {
     'flip_tiles',
     'draw_ring',
   ];
+
+  group('main dock horizontal swipe navigation', () {
+    test('left swipe from Calls opens Settings', () {
+      expect(
+        mainTabIndexAfterHorizontalSwipe(
+          currentIndex: 2,
+          horizontalDistance: -80,
+        ),
+        3,
+      );
+    });
+
+    test('right swipe from Calls returns to Games', () {
+      expect(
+        mainTabIndexAfterHorizontalSwipe(
+          currentIndex: 2,
+          horizontalDistance: 80,
+        ),
+        1,
+      );
+    });
+
+    test('Settings can swipe right back to Calls', () {
+      expect(
+        mainTabIndexAfterHorizontalSwipe(
+          currentIndex: 3,
+          horizontalDistance: 80,
+        ),
+        2,
+      );
+    });
+
+    test('swipes stop at both dock edges', () {
+      expect(
+        mainTabIndexAfterHorizontalSwipe(
+          currentIndex: 0,
+          horizontalDistance: 80,
+        ),
+        0,
+      );
+      expect(
+        mainTabIndexAfterHorizontalSwipe(
+          currentIndex: 3,
+          horizontalDistance: -80,
+        ),
+        3,
+      );
+    });
+
+    test('short drags do not change the selected tab', () {
+      expect(
+        mainTabIndexAfterHorizontalSwipe(
+          currentIndex: 2,
+          horizontalDistance: -30,
+        ),
+        2,
+      );
+    });
+  });
 
   testWidgets('dock keeps a stable footprint across all styles',
       (tester) async {
