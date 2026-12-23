@@ -143,9 +143,8 @@ class _MainScreenState extends State<MainScreen>
       AppUpdateService.backgroundCheckFrequency,
       (_) => _runUpdateCheck(force: true),
     );
-    // The main dock contains Messages, Games and Calls. Settings is opened
-    // from the separate profile button on the dock's right side.
-    // The Discover destination is temporarily removed from root navigation.
+    // Root navigation: Messages, Games, Calls, and Settings. Discover is
+    // temporarily removed from the dock.
     _screens = [
       ChatsScreen(),
       GamesScreen(),
@@ -487,7 +486,13 @@ class _MainScreenState extends State<MainScreen>
     _tabTransitionController.forward(from: 0);
   }
 
-  void _onTabTap(int index) => _setSelectedTab(index);
+  void _onTabTap(int index) {
+    if (index == 3) {
+      _openSettingsFromCurrentTab();
+      return;
+    }
+    _setSelectedTab(index);
+  }
 
   void _openSettingsFromCurrentTab() {
     if (_selectedIndex != 3) {
@@ -787,11 +792,14 @@ class _MainScreenState extends State<MainScreen>
                       builder: (context, _) => AnimatedBuilder(
                         animation: AppUpdateService.instance,
                         builder: (context, _) => Consumer<AuthService>(
-                          builder: (context, auth, _) => NovynDock(
+                          builder: (context, auth, _) => Consumer<SettingsService>(
+                          builder: (context, settings, _) => NovynDock(
                             selectedIndex: _selectedIndex,
                             onSelected: _onTabTap,
                             unreadCount: unreadCount,
+                            style: settings.dockStyle,
                           ),
+                        ),
                         ),
                       ),
                     ),
