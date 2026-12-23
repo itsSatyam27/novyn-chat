@@ -136,7 +136,7 @@ class NovynDock extends StatelessWidget {
       final active = index == selected;
       final foreground = active ? colors.onPrimary : inactive;
       return Expanded(
-        flex: active ? 4 : 3,
+        flex: active ? 5 : 3,
         child: Semantics(
           label: labels[index],
           button: true,
@@ -198,7 +198,7 @@ class NovynDock extends StatelessWidget {
       key: const ValueKey('novyn-dock-shell'),
       height: 96,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: Row(
           children: [
             Expanded(
@@ -228,7 +228,7 @@ class NovynDock extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Semantics(
               label: 'Settings',
               button: true,
@@ -245,8 +245,8 @@ class NovynDock extends StatelessWidget {
                     onSettings?.call();
                   },
                   child: SizedBox(
-                    width: 68,
-                    height: 68,
+                    width: 64,
+                    height: 64,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -254,7 +254,6 @@ class NovynDock extends StatelessWidget {
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: colors.surface,
                             border: Border.all(
                               color: dark ? colors.outlineVariant : Colors.white,
                               width: 2.5,
@@ -277,7 +276,7 @@ class NovynDock extends StatelessWidget {
                             child: UserAvatar(
                               name: settingsName,
                               photoUrl: settingsPhotoUrl,
-                              radius: 28,
+                              radius: 26,
                               fallbackColor: accent,
                             ),
                           ),
