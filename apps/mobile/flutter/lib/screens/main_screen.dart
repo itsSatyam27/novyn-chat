@@ -187,6 +187,7 @@ class _MainScreenState extends State<MainScreen>
   void _handleShareLockChanged() {
     if (!mounted || _sharePickerVisible) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _showPendingShareIfReady();
       final username = (_authService ?? context.read<AuthService>())
               .user
@@ -290,11 +291,9 @@ class _MainScreenState extends State<MainScreen>
       final backup = await GoogleDriveBackupService.findAvailableBackup();
       if (backup == null || !mounted) return;
 
-      final currentUsername =
-          (_authService ?? context.read<AuthService>()).user?.username.trim() ?? '';
+      final currentUsername = auth.user?.username.trim() ?? '';
       if (currentUsername.toLowerCase() != username.trim().toLowerCase()) return;
-      final currentSettings =
-          _shareSettingsService ?? context.read<SettingsService>();
+      final currentSettings = _shareSettingsService ?? settings;
       if (currentSettings.appLockEnabled && currentSettings.isLocked) return;
 
       final prefs = await SharedPreferences.getInstance();
