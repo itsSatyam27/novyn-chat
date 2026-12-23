@@ -327,7 +327,7 @@ class GoogleDriveBackupService {
         final range = response.headers['range'];
         final match = range == null
             ? null
-            : RegExp(r'bytes=0-(\\d+)').firstMatch(range);
+            : RegExp(r'bytes=0-(\d+)').firstMatch(range);
         if (match == null) {
           throw StateError('Google Drive did not confirm the uploaded backup chunk.');
         }
