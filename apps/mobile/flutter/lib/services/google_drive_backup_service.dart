@@ -117,7 +117,9 @@ class GoogleDriveBackupService {
       'orderBy': 'modifiedTime desc',
       'fields': 'files(id,name,modifiedTime,size)',
     });
-    final response = await http.get(uri, headers: {'Authorization': 'Bearer $token'});
+    final response = await http
+        .get(uri, headers: {'Authorization': 'Bearer $token'})
+        .timeout(const Duration(seconds: 30));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError(_driveError(response.statusCode, response.body, action: 'list Novyn backups'));
     }
@@ -241,10 +243,12 @@ class GoogleDriveBackupService {
     if (file == null) return null;
     final id = Uri.encodeComponent(file['id']?.toString() ?? '');
     if (id.isEmpty) throw const FormatException('The Drive backup entry is invalid.');
-    final response = await http.get(
-      Uri.https('www.googleapis.com', '/drive/v3/files/$id', {'alt': 'media'}),
-      headers: {'Authorization': 'Bearer $token'},
-    );
+    final response = await http
+        .get(
+          Uri.https('www.googleapis.com', '/drive/v3/files/$id', {'alt': 'media'}),
+          headers: {'Authorization': 'Bearer $token'},
+        )
+        .timeout(const Duration(minutes: 3));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError(_driveError(response.statusCode, response.body, action: 'download the backup'));
     }
