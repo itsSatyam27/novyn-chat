@@ -458,6 +458,8 @@ class _MainScreenState extends State<MainScreen>
     if (latestUsername.toLowerCase() != username.trim().toLowerCase()) {
       throw StateError('Your Novyn account changed before the restore completed.');
     }
+    final counts = restoredCounts;
+    if (counts == null) return;
     await socket.refreshLocalChatPreviews();
     await prefs.setString(preferenceKey, backup.fingerprint);
 
@@ -466,9 +468,9 @@ class _MainScreenState extends State<MainScreen>
       SnackBar(
         content: Text(
           'Restore complete: ' +
-              (restoredCounts['messages'] ?? 0).toString() +
+              (counts['messages'] ?? 0).toString() +
               ' messages and ' +
-              (restoredCounts['chats'] ?? 0).toString() +
+              (counts['chats'] ?? 0).toString() +
               ' chats restored.',
         ),
         behavior: SnackBarBehavior.floating,
