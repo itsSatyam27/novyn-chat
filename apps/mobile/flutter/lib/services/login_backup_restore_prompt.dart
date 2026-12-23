@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,47 +27,80 @@ class LoginBackupRestorePrompt {
 
     _checking = true;
     try {
-      final backup = await GoogleDriveBackupService.findAvailableBackup(
-        surfacePermissionErrors: true,
-      );
-      if (!context.mounted || backup == null) return;
-      if (auth.user?.username.trim().toLowerCase() != username.toLowerCase()) {
-        return;
-      }
-
-      final prefs = await SharedPreferences.getInstance();
-      if (!context.mounted) return;
-      final preferenceKey = _preferenceKey(username);
-      if (prefs.getString(preferenceKey) == backup.fingerprint) return;
-
-      final shouldRestore = await _showBackupFoundDialog(context, backup);
-      if (!context.mounted) return;
-      if (shouldRestore != true) {
-        await prefs.setString(preferenceKey, backup.fingerprint);
-        return;
-      }
-
-      await _restoreBackup(
-        context,
-        username: username,
-        backup: backup,
-        prefs: prefs,
-        preferenceKey: preferenceKey,
-      );
-    } on GoogleDriveBackupException catch (error) {
-      debugPrint('[NovynBackup] Login backup check failed: $error');
-      if (context.mounted) await _showDriveError(context, error.message);
-    } catch (error) {
-      debugPrint('[NovynBackup] Login backup prompt skipped: $error');
-      if (context.mounted) {
-        await _showDriveError(
-          context,
-          error.toString().replaceFirst('Bad state: ', ''),
-        );
+      try {
+        await _checkAndPrompt(context, auth: auth, username: username);
+      } on GoogleDriveBackupException catch (error) {
+        if (!context.mounted) return;
+        if (_needsDriveReconnect(error)) {
+          final reconnect = await _showDriveError(
+            context,
+            error.message,
+            allowReconnect: true,
+          );
+          if (reconnect && context.mounted) {
+            await GoogleDriveBackupService.switchAccount();
+            if (context.mounted) {
+              await _checkAndPrompt(context, auth: auth, username: username);
+            }
+          }
+        } else {
+          await _showDriveError(context, error.message);
+        }
+      } catch (error) {
+        debugPrint('[NovynBackup] Login backup prompt skipped: $error');
+        if (context.mounted) {
+          await _showDriveError(
+            context,
+            error.toString().replaceFirst('Bad state: ', ''),
+          );
+        }
       }
     } finally {
       _checking = false;
     }
+  }
+
+  static bool _needsDriveReconnect(GoogleDriveBackupException error) {
+    final reason = error.reason.toLowerCase();
+    final message = error.message.toLowerCase();
+    return error.statusCode == 403 &&
+        (reason == 'insufficientpermissions' ||
+            reason == 'insufficient_scope' ||
+            message.contains('access was not granted'));
+  }
+
+  static Future<void> _checkAndPrompt(
+    BuildContext context, {
+    required AuthService auth,
+    required String username,
+  }) async {
+    final backup = await GoogleDriveBackupService.findAvailableBackup(
+      surfacePermissionErrors: true,
+    );
+    if (!context.mounted || backup == null) return;
+    if (auth.user?.username.trim().toLowerCase() != username.toLowerCase()) {
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    if (!context.mounted) return;
+    final preferenceKey = _preferenceKey(username);
+    if (prefs.getString(preferenceKey) == backup.fingerprint) return;
+
+    final shouldRestore = await _showBackupFoundDialog(context, backup);
+    if (!context.mounted) return;
+    if (shouldRestore != true) {
+      await prefs.setString(preferenceKey, backup.fingerprint);
+      return;
+    }
+
+    await _restoreBackup(
+      context,
+      username: username,
+      backup: backup,
+      prefs: prefs,
+      preferenceKey: preferenceKey,
+    );
   }
 
   static Future<bool?> _showBackupFoundDialog(
@@ -408,12 +439,13 @@ class LoginBackupRestorePrompt {
     }
   }
 
-  static Future<void> _showDriveError(
+  static Future<bool> _showDriveError(
     BuildContext context,
-    String message,
-  ) async {
-    if (!context.mounted) return;
-    await showDialog<void>(
+    String message, {
+    bool allowReconnect = false,
+  }) async {
+    if (!context.mounted) return false;
+    final reconnect = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         icon: Icon(
@@ -424,11 +456,17 @@ class LoginBackupRestorePrompt {
         content: Text(message),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Continue to Novyn'),
           ),
+          if (allowReconnect)
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Reconnect Drive'),
+            ),
         ],
       ),
     );
+    return reconnect == true;
   }
 }
