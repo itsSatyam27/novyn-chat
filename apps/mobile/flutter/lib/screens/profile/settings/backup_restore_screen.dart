@@ -821,7 +821,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       );
       if (saved) {
         await BackupPasswordService.save(username, password);
-        return 'Encrypted backup file saved. Your backup password is remembered securely on this device.';
+        return 'Encrypted backup file saved to Downloads/Novyn. Your backup password is remembered securely on this device.${ChatBackupService.lastMediaBackupSummary}';
       }
       return 'Backup file save was cancelled.';
     }, cancellable: true);
@@ -839,7 +839,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         encryption: context.read<SocketService>().encryption,
       );
       if (mounted) setState(() => _lastAutomaticBackup = savedAt);
-      return 'Encrypted backup saved to your Google Drive.';
+      return 'Encrypted backup saved to your Google Drive.${ChatBackupService.lastMediaBackupSummary}';
     }, cancellable: true);
   }
 
@@ -998,7 +998,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           _lastAutomaticBackup = savedAt;
         });
       }
-      return 'Daily backup enabled. Your first encrypted Drive backup is saved.';
+      return 'Daily backup enabled. Your first encrypted Drive backup is saved.${ChatBackupService.lastMediaBackupSummary}';
     }, cancellable: true);
   }
 
