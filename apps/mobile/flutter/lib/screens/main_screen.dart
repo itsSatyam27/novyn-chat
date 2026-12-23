@@ -76,7 +76,6 @@ class _MainScreenState extends State<MainScreen>
   IncomingShareService? _incomingShareService;
   SettingsService? _shareSettingsService;
   bool _sharePickerVisible = false;
-  int _settingsReturnIndex = 0;
 
   late final List<Widget> _screens;
 
@@ -486,24 +485,9 @@ class _MainScreenState extends State<MainScreen>
     _tabTransitionController.forward(from: 0);
   }
 
-  void _onTabTap(int index) {
-    if (index == 3) {
-      _openSettingsFromCurrentTab();
-      return;
-    }
-    _setSelectedTab(index);
-  }
+  void _onTabTap(int index) => _setSelectedTab(index);
 
-  void _openSettingsFromCurrentTab() {
-    if (_selectedIndex != 3) {
-      _settingsReturnIndex = _selectedIndex.clamp(0, 2).toInt();
-    }
-    _setSelectedTab(3);
-  }
-
-  void _returnFromSettings() {
-    _setSelectedTab(_settingsReturnIndex);
-  }
+  void _returnFromSettings() => _setSelectedTab(0);
 
   void _onMainSwipeStart(DragStartDetails details) {
     _horizontalDragDistance = 0;
