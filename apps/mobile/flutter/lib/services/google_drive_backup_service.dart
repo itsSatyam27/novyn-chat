@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -249,76 +248,113 @@ class GoogleDriveBackupService {
     checkCancelled?.call();
     final existing = await _findBackup(token);
     checkCancelled?.call();
-    final boundary = 'novyn_${Random.secure().nextInt(1 << 32)}';
+    if (encryptedBackup.isEmpty) {
+      throw const FormatException('The encrypted backup is empty.');
+    }
     final metadata = jsonEncode({
       'name': _fileName,
       if (existing == null) 'parents': ['appDataFolder'],
       'mimeType': 'application/octet-stream',
     });
-    final prefix = utf8.encode(
-      '--$boundary\r\n'
-      'Content-Type: application/json; charset=UTF-8\r\n\r\n'
-      '$metadata\r\n'
-      '--$boundary\r\n'
-      'Content-Type: application/octet-stream\r\n\r\n',
-    );
-    final suffix = utf8.encode('\r\n--$boundary--');
-    final totalBytes = prefix.length + encryptedBackup.length + suffix.length;
     final uploadPath = existing == null
         ? '/upload/drive/v3/files'
         : '/upload/drive/v3/files/${Uri.encodeComponent(existing['id'].toString())}';
-    final request = http.StreamedRequest(existing == null ? 'POST' : 'PATCH', Uri.https(
+    final initiationUri = Uri.https(
       'www.googleapis.com',
       uploadPath,
-      {'uploadType': 'multipart', 'fields': 'id,name,modifiedTime'},
-    ))
-      ..headers['Authorization'] = 'Bearer $token'
-      ..headers['Content-Type'] = 'multipart/related; boundary=$boundary'
-      ..contentLength = totalBytes;
+      {'uploadType': 'resumable', 'fields': 'id,name,modifiedTime'},
+    );
+    final initiation = existing == null
+        ? await http.post(
+            initiationUri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json; charset=UTF-8',
+              'X-Upload-Content-Type': 'application/octet-stream',
+              'X-Upload-Content-Length': encryptedBackup.length.toString(),
+            },
+            body: metadata,
+          ).timeout(const Duration(seconds: 30))
+        : await http.patch(
+            initiationUri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json; charset=UTF-8',
+              'X-Upload-Content-Type': 'application/octet-stream',
+              'X-Upload-Content-Length': encryptedBackup.length.toString(),
+            },
+            body: metadata,
+          ).timeout(const Duration(seconds: 30));
+    if (initiation.statusCode < 200 || initiation.statusCode >= 300) {
+      throw _driveException(
+        initiation.statusCode,
+        initiation.body,
+        action: 'start the encrypted backup upload',
+      );
+    }
 
-    // Stream the multipart envelope and ciphertext separately. Building one
-    // second 100 MB buffer here can otherwise double peak memory on mobile.
-    final client = http.Client();
-    final responseFuture = client.send(request);
+    final location = initiation.headers['location'];
+    final sessionUri = location == null ? null : Uri.tryParse(location);
+    if (sessionUri == null ||
+        sessionUri.scheme != 'https' ||
+        !(sessionUri.host == 'googleapis.com' ||
+            sessionUri.host.endsWith('.googleapis.com'))) {
+      throw StateError('Google Drive did not return a valid resumable upload session.');
+    }
+
+    // Drive's multipart endpoint is intended for small files (up to 5 MB).
+    // Backups can be much larger, so upload in resumable 1 MB chunks. A 1 MB
+    // chunk is a multiple of Drive's required 256 KB granularity.
+    const chunkSize = 1024 * 1024;
+    final totalBytes = encryptedBackup.length;
     var sentBytes = 0;
-    try {
-      const chunkSize = 64 * 1024;
+    onProgress?.call(0, totalBytes);
+    while (sentBytes < totalBytes) {
       checkCancelled?.call();
-      request.sink.add(prefix);
-      sentBytes = prefix.length;
-      onProgress?.call(sentBytes, totalBytes);
+      final end = (sentBytes + chunkSize).clamp(0, totalBytes).toInt();
+      final response = await http.put(
+        sessionUri,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': (end - sentBytes).toString(),
+          'Content-Range': 'bytes $sentBytes-${end - 1}/$totalBytes',
+        },
+        body: encryptedBackup.sublist(sentBytes, end),
+      ).timeout(const Duration(minutes: 3));
 
-      for (var offset = 0; offset < encryptedBackup.length; offset += chunkSize) {
-        checkCancelled?.call();
-        final end = (offset + chunkSize).clamp(0, encryptedBackup.length).toInt();
-        request.sink.add(encryptedBackup.sublist(offset, end));
-        sentBytes += end - offset;
+      if (response.statusCode == 308) {
+        final range = response.headers['range'];
+        final match = range == null
+            ? null
+            : RegExp(r'bytes=0-(\\d+)').firstMatch(range);
+        if (match == null) {
+          throw StateError('Google Drive did not confirm the uploaded backup chunk.');
+        }
+        final acknowledged = int.parse(match.group(1)!) + 1;
+        if (acknowledged <= sentBytes || acknowledged > end) {
+          throw StateError('Google Drive returned an invalid upload progress range.');
+        }
+        sentBytes = acknowledged;
         onProgress?.call(sentBytes, totalBytes);
         await Future<void>.delayed(Duration.zero);
+        continue;
       }
 
-      checkCancelled?.call();
-      request.sink.add(suffix);
-      sentBytes += suffix.length;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        debugPrint('[NovynBackup] Drive upload failed: ${response.statusCode} ${response.body}');
+        throw _driveException(
+          response.statusCode,
+          response.body,
+          action: 'save the encrypted backup',
+        );
+      }
+      sentBytes = end;
       onProgress?.call(sentBytes, totalBytes);
-      await request.sink.close();
-      final streamed = await responseFuture.timeout(const Duration(minutes: 3));
-      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-        final details = await streamed.stream.bytesToString();
-        debugPrint('[NovynBackup] Drive upload failed: ${streamed.statusCode} $details');
-        throw _driveException(streamed.statusCode, details, action: 'save the encrypted backup');
+      if (sentBytes < totalBytes) {
+        throw StateError('Google Drive ended the backup upload before all data was sent.');
       }
       checkCancelled?.call();
-    } catch (_) {
-      // Abort the in-flight upload and consume its response future so a
-      // cancelled request cannot leak an asynchronous ClientException.
-      client.close();
-      try {
-        await responseFuture;
-      } catch (_) {}
-      rethrow;
-    } finally {
-      client.close();
     }
   }
 
