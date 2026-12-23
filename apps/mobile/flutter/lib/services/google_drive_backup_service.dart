@@ -83,17 +83,14 @@ class GoogleDriveBackupService {
       'mimeType': 'application/octet-stream',
     });
     final prefix = utf8.encode(
-      '--$boundary\r\n'
-      'Content-Type: application/json; charset=UTF-8\r\n\r\n'
-      '$metadata\r\n'
-      '--$boundary\r\n'
-      'Content-Type: application/octet-stream\r\n\r\n',
+      '--$boundary\\r\\n'
+      'Content-Type: application/json; charset=UTF-8\\r\\n\\r\\n'
+      '$metadata\\r\\n'
+      '--$boundary\\r\\n'
+      'Content-Type: application/octet-stream\\r\\n\\r\\n',
     );
-    final suffix = utf8.encode('\r\n--$boundary--');
-    final body = Uint8List(prefix.length + encryptedBackup.length + suffix.length)
-      ..setRange(0, prefix.length, prefix)
-      ..setRange(prefix.length, prefix.length + encryptedBackup.length, encryptedBackup)
-      ..setRange(prefix.length + encryptedBackup.length, prefix.length + encryptedBackup.length + suffix.length, suffix);
+    final suffix = utf8.encode('\\r\\n--$boundary--');
+    final totalBytes = prefix.length + encryptedBackup.length + suffix.length;
     final uploadPath = existing == null
         ? '/upload/drive/v3/files'
         : '/upload/drive/v3/files/${Uri.encodeComponent(existing['id'].toString())}';
@@ -104,24 +101,33 @@ class GoogleDriveBackupService {
     ))
       ..headers['Authorization'] = 'Bearer $token'
       ..headers['Content-Type'] = 'multipart/related; boundary=$boundary'
-      ..contentLength = body.length;
+      ..contentLength = totalBytes;
 
-    // Send in bounded chunks so the UI and Android notification can report
-    // actual upload progress and cancellation can close the active request.
+    // Stream the multipart envelope and ciphertext separately. Building one
+    // second 100 MB buffer here can otherwise double peak memory on mobile.
     final client = http.Client();
     final responseFuture = client.send(request);
     var sentBytes = 0;
     try {
       const chunkSize = 64 * 1024;
-      while (sentBytes < body.length) {
+      checkCancelled?.call();
+      request.sink.add(prefix);
+      sentBytes = prefix.length;
+      onProgress?.call(sentBytes, totalBytes);
+
+      for (var offset = 0; offset < encryptedBackup.length; offset += chunkSize) {
         checkCancelled?.call();
-        final end = (sentBytes + chunkSize).clamp(0, body.length).toInt();
-        request.sink.add(body.sublist(sentBytes, end));
-        sentBytes = end;
-        onProgress?.call(sentBytes, body.length);
+        final end = (offset + chunkSize).clamp(0, encryptedBackup.length).toInt();
+        request.sink.add(encryptedBackup.sublist(offset, end));
+        sentBytes += end - offset;
+        onProgress?.call(sentBytes, totalBytes);
         await Future<void>.delayed(Duration.zero);
       }
+
       checkCancelled?.call();
+      request.sink.add(suffix);
+      sentBytes += suffix.length;
+      onProgress?.call(sentBytes, totalBytes);
       await request.sink.close();
       final streamed = await responseFuture;
       if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
