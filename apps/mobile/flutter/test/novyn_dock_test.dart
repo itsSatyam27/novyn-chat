@@ -144,6 +144,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 2);
     expect(find.text('3'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('dock-tab-3')));
+    await tester.pumpAndSettle();
+    expect(selected, 3);
     expect(find.text('Settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
