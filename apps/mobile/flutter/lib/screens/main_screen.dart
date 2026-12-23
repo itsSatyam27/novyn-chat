@@ -791,11 +791,6 @@ class _MainScreenState extends State<MainScreen>
                             selectedIndex: _selectedIndex,
                             onSelected: _onTabTap,
                             unreadCount: unreadCount,
-                            onSettings: _openSettingsFromCurrentTab,
-                            settingsName: auth.user?.displayName ??
-                                auth.user?.username ??
-                                'Settings',
-                            settingsPhotoUrl: auth.user?.avatarId ?? '',
                           ),
                         ),
                       ),
