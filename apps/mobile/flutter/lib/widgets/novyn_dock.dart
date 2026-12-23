@@ -156,8 +156,8 @@ class NovynDock extends StatelessWidget {
             child: AnimatedContainer(
               duration: duration,
               curve: const Cubic(.34, 1.2, .5, 1),
-              height: 60,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
                 color: active ? accent : Colors.transparent,
                 borderRadius: BorderRadius.circular(42),
@@ -167,8 +167,8 @@ class NovynDock extends StatelessWidget {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _glyph(index, foreground, size: 22),
-                          const SizedBox(width: 7),
+                          _glyph(index, foreground, size: 19),
+                          const SizedBox(width: 5),
                           Flexible(
                             child: Text(
                               labels[index],
@@ -178,7 +178,7 @@ class NovynDock extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
                                 color: foreground,
-                                fontSize: 13.5,
+                                fontSize: 12,
                                 height: 1,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -186,7 +186,7 @@ class NovynDock extends StatelessWidget {
                           ),
                         ],
                       )
-                    : _glyph(index, foreground, size: 23),
+                    : _glyph(index, foreground, size: 20),
               ),
             ),
           ),
@@ -196,15 +196,15 @@ class NovynDock extends StatelessWidget {
 
     return SizedBox(
       key: const ValueKey('novyn-dock-shell'),
-      height: 96,
+      height: 78,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
         child: Row(
           children: [
             Expanded(
               child: Container(
-                height: 72,
-                padding: const EdgeInsets.all(6),
+                height: 58,
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: colors.surface,
                   borderRadius: BorderRadius.circular(48),
@@ -228,7 +228,7 @@ class NovynDock extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 7),
             Semantics(
               label: 'Settings',
               button: true,
@@ -245,18 +245,18 @@ class NovynDock extends StatelessWidget {
                     onSettings?.call();
                   },
                   child: SizedBox(
-                    width: 64,
-                    height: 64,
+                    width: 52,
+                    height: 52,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(3),
+                          padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: dark ? colors.outlineVariant : Colors.white,
-                              width: 2.5,
+                              width: 2,
                             ),
                             gradient: RadialGradient(
                               colors: [
@@ -276,7 +276,7 @@ class NovynDock extends StatelessWidget {
                             child: UserAvatar(
                               name: settingsName,
                               photoUrl: settingsPhotoUrl,
-                              radius: 26,
+                              radius: 21,
                               fallbackColor: accent,
                             ),
                           ),
