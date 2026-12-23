@@ -211,7 +211,7 @@ class _MainScreenState extends State<MainScreen>
   }
 
   Future<void> _showPendingShareIfReady() async {
-    if (!mounted || _sharePickerVisible) return;
+    if (!mounted || _sharePickerVisible || _automaticRestorePromptChecking) return;
     final auth = _authService ?? context.read<AuthService>();
     if (auth.user?.username.trim().isNotEmpty != true) return;
     final settings = _shareSettingsService ?? context.read<SettingsService>();
@@ -295,7 +295,7 @@ class _MainScreenState extends State<MainScreen>
       await Future<void>.delayed(const Duration(milliseconds: 350));
       if (!mounted || _sharePickerVisible) return;
       final backup = await GoogleDriveBackupService.findAvailableBackup();
-      if (backup == null || !mounted) return;
+      if (backup == null || !mounted || _sharePickerVisible) return;
 
       final currentUsername = auth.user?.username.trim() ?? '';
       if (currentUsername.toLowerCase() != username.trim().toLowerCase()) return;
@@ -303,6 +303,9 @@ class _MainScreenState extends State<MainScreen>
       if (currentSettings.appLockEnabled && currentSettings.isLocked) return;
 
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted || _sharePickerVisible) return;
+      final latestSettings = _shareSettingsService ?? settings;
+      if (latestSettings.appLockEnabled && latestSettings.isLocked) return;
       final preferenceKey = _automaticRestorePreferenceKey(username);
       if (prefs.getString(preferenceKey) == backup.fingerprint) return;
 
@@ -380,6 +383,13 @@ class _MainScreenState extends State<MainScreen>
       debugPrint('[NovynBackup] Automatic restore prompt skipped: $error');
     } finally {
       _automaticRestorePromptChecking = false;
+      if (mounted &&
+          !_sharePickerVisible &&
+          _incomingShareService?.pendingShare != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _showPendingShareIfReady();
+        });
+      }
     }
   }
 
