@@ -9,6 +9,23 @@ import 'package:http/http.dart' as http;
 import 'firebase_configuration.dart';
 import 'backup_progress.dart';
 
+
+class GoogleDriveBackupInfo {
+  const GoogleDriveBackupInfo({
+    required this.id,
+    required this.modifiedAt,
+    required this.sizeBytes,
+  });
+
+  final String id;
+  final DateTime? modifiedAt;
+  final int? sizeBytes;
+
+  /// Changes when a newer Drive backup replaces the previous backup.
+  String get fingerprint =>
+      '$id:${modifiedAt?.toUtc().microsecondsSinceEpoch ?? 0}:${sizeBytes ?? 0}';
+}
+
 /// Stores only password-encrypted Novyn backup envelopes in Drive's hidden
 /// appDataFolder. The Drive OAuth scope cannot access the user's other files.
 class GoogleDriveBackupService {
@@ -112,6 +129,28 @@ class GoogleDriveBackupService {
     return files.isEmpty ? null : Map<String, dynamic>.from(files.first);
   }
 
+  /// Looks for an existing backup using the already-authorized Google account.
+  /// This is intentionally silent: login must never open the Google account picker.
+  static Future<GoogleDriveBackupInfo?> findAvailableBackup() async {
+    try {
+      final token = await _accessToken(interactive: false);
+      final file = await _findBackup(token);
+      if (file == null) return null;
+      final id = file['id']?.toString().trim() ?? '';
+      if (id.isEmpty) return null;
+      return GoogleDriveBackupInfo(
+        id: id,
+        modifiedAt: DateTime.tryParse(file['modifiedTime']?.toString() ?? ''),
+        sizeBytes: int.tryParse(file['size']?.toString() ?? ''),
+      );
+    } catch (error) {
+      // A missing Google account, expired grant or offline device should not
+      // interrupt login. The check is retried on the next resume/reconnect.
+      debugPrint('[NovynBackup] Silent Drive restore check skipped: $error');
+      return null;
+    }
+  }
+
   static Future<void> save(
     Uint8List encryptedBackup, {
     bool interactive = true,
@@ -196,8 +235,8 @@ class GoogleDriveBackupService {
     }
   }
 
-  static Future<Uint8List?> restore() async {
-    final token = await _accessToken();
+  static Future<Uint8List?> restore({bool interactive = true}) async {
+    final token = await _accessToken(interactive: interactive);
     final file = await _findBackup(token);
     if (file == null) return null;
     final id = Uri.encodeComponent(file['id']?.toString() ?? '');
