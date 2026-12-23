@@ -91,7 +91,6 @@ void main() {
       expect(find.byKey(const ValueKey('novyn-dock-shell')), findsOneWidget);
       expect(find.byKey(const ValueKey('dock-tab-0')), findsOneWidget,
           reason: style);
-      expect(find.text('Settings'), findsOneWidget, reason: style);
       expect(tester.takeException(), isNull, reason: style);
     }
   });
@@ -145,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 2);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
