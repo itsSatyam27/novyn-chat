@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'user_avatar.dart';
 
 
 /// The eight animated dock styles available in Novyn's appearance settings.
@@ -18,6 +19,8 @@ class NovynDock extends StatelessWidget {
     this.requestCount = 0,
     this.style = 'slide_pill',
     this.preview = false,
+    this.settingsName = 'Settings',
+    this.settingsPhotoUrl = '',
   });
 
   final int selectedIndex;
@@ -26,6 +29,8 @@ class NovynDock extends StatelessWidget {
   final int requestCount;
   final String style;
   final bool preview;
+  final String settingsName;
+  final String settingsPhotoUrl;
 
   static const styleIds = <String>[
     'slide_pill',
@@ -680,7 +685,15 @@ if (selected >= 0)
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Icon(icons[index], size: size, color: color),
+        if (index == 3)
+          UserAvatar(
+            name: settingsName,
+            photoUrl: settingsPhotoUrl,
+            radius: size / 2,
+            fallbackColor: color,
+          )
+        else
+          Icon(icons[index], size: size, color: color),
         if (index == 0 && unreadCount > 0)
           Positioned(
             top: -8,
