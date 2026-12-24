@@ -5725,7 +5725,8 @@ function buildFriendList(forUser) {
       lastMessageData: summary.lastMessageData,
       lastTimestamp: summary.lastTimestamp,
       lastFrom: summary.lastFrom,
-      avatarId: photoAllowed ? (friend?.avatarId || "") : "",
+      // Offline/Invisible presence hides the cached photo on home rows too.
+      avatarId: isOnline && photoAllowed ? (friend?.avatarId || "") : "",
       displayName: friend?.displayName || "",
       bio: friend?.bio || "",
       createdAt: toDisplayName(friend?.createdAt),
@@ -5995,7 +5996,10 @@ function emitStatusToFriends(username) {
       presence: blocked || !presenceAllowed ? "offline" : getDisplayPresence(userKey),
       lastSeenAt: blocked || !presenceAllowed ? null : getVisibleLastSeen(user) || null,
       // Keep the cached Chats avatar synchronized with profile-photo privacy.
-      avatarId: !blocked && privacyAllows(user, friendKey, "profilePhotoPrivacy")
+      // Do not keep a profile photo in live chat previews while the
+      // owner is Offline/Invisible, even when photo visibility is otherwise allowed.
+      avatarId: !blocked && presenceAllowed && online &&
+        privacyAllows(user, friendKey, "profilePhotoPrivacy")
         ? (user.avatarId || "")
         : "",
     });
