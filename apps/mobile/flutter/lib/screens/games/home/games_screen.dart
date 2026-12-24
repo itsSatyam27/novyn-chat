@@ -777,6 +777,7 @@ class _GamesProfileHeader extends StatelessWidget {
     final accent = colors.primary;
     final dark = theme.brightness == Brightness.dark;
     final ink = colors.onSurface;
+    const pillInk = Color(0xFF25223A);
     final muted = colors.onSurfaceVariant;
     final page = NovynTheme.pageBg(context);
     final bannerStart = Color.lerp(accent, Colors.white, dark ? .04 : .02)!;
@@ -833,7 +834,7 @@ class _GamesProfileHeader extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: 'PlusJakartaSans',
-              color: ink,
+              color: pillInk,
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
             ),
