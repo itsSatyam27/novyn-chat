@@ -7,6 +7,22 @@ bool isPresenceOnline(bool online, String? presence) {
   return online && mode != 'offline' && mode != 'invisible';
 }
 
+/// Matches a live presence event to a direct-chat preview.
+///
+/// Some older local chat rows keep a provider/legacy ID in [peerUid], while
+/// newer server rows use the username. The peer's username is the stable
+/// cross-surface identity and must also be checked.
+bool isPresenceEventForChatPeer({
+  required String eventUsername,
+  required String peerUid,
+  required String peerUsername,
+}) {
+  final target = eventUsername.trim().toLowerCase();
+  if (target.isEmpty) return false;
+  return peerUid.trim().toLowerCase() == target ||
+      peerUsername.trim().toLowerCase() == target;
+}
+
 /// Produces the UI status label while preserving non-online states such as Busy.
 String normalizePresenceLabel(
   String? presence, {

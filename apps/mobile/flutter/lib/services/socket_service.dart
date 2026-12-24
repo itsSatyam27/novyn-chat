@@ -2188,7 +2188,12 @@ class SocketService extends ChangeNotifier {
         photoUrl: hasAvatarId ? avatarId : null,
       );
       _conversations = _conversations.map((chat) {
-        if (chat.isGroup || chat.peerUid.toLowerCase() != normalized) {
+        if (chat.isGroup ||
+            !isPresenceEventForChatPeer(
+              eventUsername: normalized,
+              peerUid: chat.peerUid,
+              peerUsername: chat.peer.username,
+            )) {
           return chat;
         }
         final updatedPeer = chat.peer.copyWith(
