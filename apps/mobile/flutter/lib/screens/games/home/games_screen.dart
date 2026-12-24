@@ -814,8 +814,8 @@ class _GamesProfileHeader extends StatelessWidget {
     final infoLeft = _gamesHeaderLerp(20, 72, collapse);
     final infoRight = _gamesHeaderLerp(20, 118, collapse);
     final titleOpacity = (1 - collapse).clamp(0.0, 1.0);
-    final actionSize = _gamesHeaderLerp(46, 40, collapse);
-    final actionWidth = _gamesHeaderLerp(97, 86, collapse);
+    const actionSize = 46.0;
+    const actionWidth = 98.0;
     final infoHeight = _gamesHeaderLerp(38, 18, collapse);
     final infoGap = _gamesHeaderLerp(10, 5, collapse);
 
