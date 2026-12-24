@@ -1417,14 +1417,14 @@ class _CallsHeader extends StatelessWidget {
     final content = colors.onPrimary;
     final dark = theme.brightness == Brightness.dark;
     final page = NovynTheme.pageBg(context);
-    final bannerHeight = _lerp(246 + topInset, topInset + 64, collapse);
+    final bannerHeight = _lerp(220 + topInset, topInset + 64, collapse);
     final bannerRadius = _lerp(34, 20, collapse);
     final actionSize = _lerp(46, 38, collapse);
     final titleTop = _lerp(topInset + 14, topInset + 22, collapse);
     final titleLeft = _lerp(0, 18, collapse);
     final titleRight = _lerp(0, 112, collapse);
-    final quickCallTop = topInset + 100;
-    final filterTop = topInset + 246;
+    final quickCallTop = topInset + 86;
+    final filterTop = topInset + 220;
     final quickOpacity = (1 - collapse).clamp(0.0, 1.0);
 
     return Stack(
