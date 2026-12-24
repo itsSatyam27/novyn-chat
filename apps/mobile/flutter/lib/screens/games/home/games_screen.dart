@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/game_history_service.dart';
 import '../../../services/socket_service.dart';
+import '../../../theme/novyn_theme.dart';
 import '../../../widgets/user_avatar.dart';
 import '../shared/history/game_history_screen.dart';
 import '../achievements/game_achievements_screen.dart';
@@ -429,7 +430,10 @@ class _GamesScreenState extends State<GamesScreen> {
                 statsLoading: _statsLoading,
                 hasSnapshot: _statsHasSnapshot,
                 cloudUnavailable: _statsCloudUnavailable,
-                onHistoryTap: () => _openHistory(username),
+                onHistoryTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openHistory(username);
+                },
                 onLeaderboardTap: () {
                   Navigator.of(sheetContext).pop();
                   Navigator.of(context).push<void>(
