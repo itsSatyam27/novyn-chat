@@ -1378,12 +1378,22 @@ class _GamesSegmentedControl extends StatelessWidget {
     final index = values.indexOf(selected).clamp(0, values.length - 1);
 
     return Container(
-      height: 44,
-      padding: const EdgeInsets.all(4),
+      height: 52,
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: dark ? .16 : .09),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: .6)),
+        color: dark ? colors.surface : Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: accent.withValues(alpha: dark ? .24 : .18),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: dark ? .04 : .055),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -1391,7 +1401,7 @@ class _GamesSegmentedControl extends StatelessWidget {
           return Stack(
             children: [
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 480),
+                duration: const Duration(milliseconds: 420),
                 curve: Curves.easeOutBack,
                 left: index * segment,
                 top: 0,
@@ -1399,15 +1409,21 @@ class _GamesSegmentedControl extends StatelessWidget {
                 width: segment,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(19),
+                    borderRadius: BorderRadius.circular(25),
+                    color: accent,
                     gradient: LinearGradient(
-                      colors: [accent, Color.lerp(accent, Colors.white, .28)!],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        accent,
+                        Color.lerp(accent, Colors.white, .16)!,
+                      ],
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: accent.withValues(alpha: .35),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
+                        color: accent.withValues(alpha: dark ? .22 : .20),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
@@ -1430,10 +1446,14 @@ class _GamesSegmentedControl extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: i == index
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
                               color: i == index
                                   ? Colors.white
-                                  : colors.onSurfaceVariant,
+                                  : (dark
+                                      ? colors.onSurfaceVariant
+                                      : const Color(0xFF68627F)),
                             ),
                             child: Text(labels[i]),
                           ),
