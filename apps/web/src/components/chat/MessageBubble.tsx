@@ -56,12 +56,19 @@ const HeartReceipt: React.FC<{ status: Message['status'] }> = ({ status }) => {
   const isSending = status === 'sending';
   const isDouble = isSeen || isDelivered;
   const width = isDouble ? 24 : 16;
-  const heart = (transform: string, className: string) => (
+  const heart = (
+    transform: string,
+    fill: string,
+    stroke = 'none',
+    strokeWidth = 0,
+  ) => (
     <path
       key={transform}
       d={HEART_PATH}
       transform={transform}
-      className={className}
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
       strokeLinejoin="round"
       strokeLinecap="round"
     />
@@ -81,13 +88,13 @@ const HeartReceipt: React.FC<{ status: Message['status'] }> = ({ status }) => {
     >
       {isSeen ? (
         <>
-          {heart('translate(-1 1) scale(.88)', 'heart-receipt-violet')}
-          {heart('translate(10 1) scale(.88)', 'heart-receipt-pink')}
+          {heart('translate(-1 1) scale(.88)', '#6849E8')}
+          {heart('translate(10 1) scale(.88)', '#FF568D', '#FFFFFF', 1.8)}
         </>
       ) : isDelivered ? (
         <>
-          {heart('translate(-1 1) scale(.88)', 'heart-receipt-outline')}
-          {heart('translate(10 1) scale(.88)', 'heart-receipt-outline')}
+          {heart('translate(-1 1) scale(.88)', 'none', 'currentColor', 1.8)}
+          {heart('translate(10 1) scale(.88)', 'none', 'currentColor', 1.8)}
         </>
       ) : (
         <path
