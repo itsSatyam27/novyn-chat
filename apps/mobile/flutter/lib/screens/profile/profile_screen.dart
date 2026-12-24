@@ -286,14 +286,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       required String subtitle,
       required IconData icon,
       required Color tint,
+      required Color accent,
       required VoidCallback onTap,
     }) {
-      final top = isDark
-          ? Color.lerp(surface, tint, .72)!
-          : Color.lerp(tint, Colors.white, .06)!;
-      final bottom = isDark
-          ? Color.lerp(surface, tint, .62)!
-          : tint;
+      final top = isDark ? Color.lerp(surface, tint, .72)! : tint;
+      final bottom = isDark ? Color.lerp(surface, tint, .62)! : tint;
       return Expanded(
         child: Material(
           color: Colors.transparent,
@@ -325,15 +322,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: isDark ? .08 : .82),
+                          color: isDark
+                              ? Color.lerp(tint, Colors.white, .16)!
+                              : accent,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           icon,
                           size: 19,
-                          color: isDark
-                              ? Color.lerp(tint, Colors.white, .55)!
-                              : Color.lerp(tint, Colors.black, .30)!,
+                          color: Colors.white,
                         ),
                       ),
                       const Spacer(),
@@ -389,10 +386,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final securityTint = isDark
         ? const Color(0xFF3E3159)
-        : const Color(0xFFD5C5F5);
+        : const Color(0xFFCFE3FF);
+    final securityAccent = isDark
+        ? const Color(0xFF8EAFFF)
+        : const Color(0xFF2563EB);
     final securitySubtitle = isDark
         ? const Color(0xFFC8B9E8)
-        : const Color(0xFF59408B);
+        : const Color(0xFF34415F);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -567,12 +567,12 @@ Container(
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: isDark ? .08 : .72),
+                            color: securityAccent,
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Icon(
                             Icons.shield_outlined,
-                            color: colors.primary,
+                            color: Colors.white,
                             size: 23,
                           ),
                         ),
@@ -633,7 +633,8 @@ Container(
                     icon: Icons.storage_rounded,
                     tint: isDark
                         ? const Color(0xFF244C3B)
-                        : const Color(0xFFB9DFCE),
+                        : const Color(0xFFBDF3D8),
+                    accent: const Color(0xFF007A52),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -649,7 +650,8 @@ Container(
                     icon: Icons.palette_outlined,
                     tint: isDark
                         ? const Color(0xFF5A3C2E)
-                        : const Color(0xFFF3C7AD),
+                        : const Color(0xFFFFD9BD),
+                    accent: const Color(0xFFD9540B),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -668,7 +670,7 @@ Container(
                   _SettingsListTile(
                     title: l10n.notifications,
                     icon: Icons.notifications_none_rounded,
-                    tint: const Color(0xFFFFDED0),
+                    tint: isDark ? const Color(0xFF5A3028) : const Color(0xFFF4511E),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -680,7 +682,7 @@ Container(
                   _SettingsListTile(
                     title: 'Discover & Feeds',
                     icon: Icons.tune_rounded,
-                    tint: const Color(0xFFD7E8F2),
+                    tint: isDark ? const Color(0xFF244653) : const Color(0xFF0B7FA8),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -694,7 +696,7 @@ Container(
                   _SettingsListTile(
                     title: 'Chats',
                     icon: Icons.chat_bubble_outline_rounded,
-                    tint: const Color(0xFFCDE8FA),
+                    tint: isDark ? const Color(0xFF233D62) : const Color(0xFF1D6BF3),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -706,7 +708,7 @@ Container(
                   _SettingsListTile(
                     title: 'Sound & vibration',
                     icon: Icons.volume_up_outlined,
-                    tint: const Color(0xFFE8DFFF),
+                    tint: isDark ? const Color(0xFF44305D) : const Color(0xFF9B3FE0),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -718,7 +720,7 @@ Container(
                   _SettingsListTile(
                     title: l10n.languageRegion,
                     icon: Icons.language_rounded,
-                    tint: const Color(0xFFCDEEE2),
+                    tint: isDark ? const Color(0xFF214B43) : const Color(0xFF00896B),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -730,7 +732,7 @@ Container(
                   _SettingsListTile(
                     title: 'Accessibility',
                     icon: Icons.accessibility_new_rounded,
-                    tint: const Color(0xFFDCD4FF),
+                    tint: isDark ? const Color(0xFF4A315B) : const Color(0xFFD12C7A),
                     onTap: () => Navigator.push(
                       context,
                       NovynPageRoute<void>(
@@ -762,7 +764,7 @@ Container(
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.help_outline_rounded, size: 18, color: ink),
+                              Icon(Icons.help_outline_rounded, size: 18, color: isDark ? ink : const Color(0xFF17132E)),
                               const SizedBox(width: 7),
                               Flexible(
                                 child: Text(
@@ -770,7 +772,7 @@ Container(
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: ink,
+                                    color: isDark ? ink : const Color(0xFF17132E),
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
