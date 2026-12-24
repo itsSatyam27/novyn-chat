@@ -47,13 +47,12 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.collapsedExtent,
     required this.topInset,
     required this.profileBuilder,
-    required this.onBack,
     required this.onEdit,
     required this.onSearch,
   });
   final double expandedExtent, collapsedExtent, topInset;
   final Widget Function(double progress) profileBuilder;
-  final VoidCallback onBack, onEdit, onSearch;
+  final VoidCallback onEdit, onSearch;
 
   @override
   double get minExtent => collapsedExtent;
@@ -68,7 +67,6 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       progress: progress,
       topInset: topInset,
       profile: profileBuilder(progress),
-      onBack: onBack,
       onEdit: onEdit,
       onSearch: onSearch,
     );
@@ -80,7 +78,6 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       collapsedExtent != oldDelegate.collapsedExtent ||
       topInset != oldDelegate.topInset ||
       profileBuilder != oldDelegate.profileBuilder ||
-      onBack != oldDelegate.onBack ||
       onEdit != oldDelegate.onEdit ||
       onSearch != oldDelegate.onSearch;
 }
@@ -90,13 +87,12 @@ class _SettingsProfileHeader extends StatelessWidget {
     required this.progress,
     required this.topInset,
     required this.profile,
-    required this.onBack,
     required this.onEdit,
     required this.onSearch,
   });
   final double progress, topInset;
   final Widget profile;
-  final VoidCallback onBack, onEdit, onSearch;
+  final VoidCallback onEdit, onSearch;
 
   Widget _action({
     required BuildContext context,
@@ -192,17 +188,6 @@ class _SettingsProfileHeader extends StatelessWidget {
         Positioned.fill(child: profile),
           Positioned(
             top: topInset + 8,
-            left: 18,
-            child: _action(
-              context: context,
-              icon: Icons.arrow_back_rounded,
-              tooltip: 'Back to messages',
-              onTap: onBack,
-              size: actionSize,
-            ),
-          ),
-          Positioned(
-            top: topInset + 8,
             left: 0,
             right: 0,
             child: IgnorePointer(
@@ -213,7 +198,7 @@ class _SettingsProfileHeader extends StatelessWidget {
                   child: Transform.translate(
                     offset: const Offset(0, 4),
                     child: Text(
-                      'SETTINGS',
+                      'PROFILE',
                       style: TextStyle(
                         color: content,
                         fontSize: 14,
@@ -260,9 +245,7 @@ class _SettingsProfileHeader extends StatelessWidget {
 }
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.onBack});
-
-  final VoidCallback? onBack;
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -443,7 +426,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     expandedExtent: 346 + topInset,
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
-                    onBack: widget.onBack ?? () => Navigator.maybePop(context),
                     onEdit: () => _profileCardKey.currentState?._beginEdit(),
                     onSearch: () => _showSettingsSearch(context, settings),
                     profileBuilder: (progress) => _NovynSettingsProfileCard(
