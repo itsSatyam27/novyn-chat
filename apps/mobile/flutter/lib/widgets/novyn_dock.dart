@@ -19,7 +19,7 @@ class NovynDock extends StatelessWidget {
     this.requestCount = 0,
     this.style = 'slide_pill',
     this.preview = false,
-    this.settingsName = 'Settings',
+    this.settingsName = 'Me',
     this.settingsPhotoUrl = '',
   });
 
