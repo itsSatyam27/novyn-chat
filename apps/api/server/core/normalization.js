@@ -28,7 +28,11 @@ function normalizeChatKind(value) {
 }
 
 function normalizePresenceMode(value, fallback = "online") {
-  const mode = String(value || "").trim().toLowerCase();
+  const requested = String(value || "").trim().toLowerCase();
+  // Older clients and persisted account records used "offline" for the
+  // user-facing Offline state. Treat it as Invisible; never let the unknown
+  // value fall through to the default Online state.
+  const mode = requested === "offline" ? "invisible" : requested;
   return ["online", "away", "busy", "invisible"].includes(mode) ? mode : fallback;
 }
 
