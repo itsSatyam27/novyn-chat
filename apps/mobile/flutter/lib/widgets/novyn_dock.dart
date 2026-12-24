@@ -47,7 +47,7 @@ class NovynDock extends StatelessWidget {
     'Messages',
     'Games',
     'Calls',
-    'Settings',
+    'Me',
   ];
 
   static const icons = <IconData>[
