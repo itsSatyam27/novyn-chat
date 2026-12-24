@@ -680,9 +680,7 @@ app.get(
           "Node.js": process.version,
           "Environment": process.env.NODE_ENV || "development",
         },
-        note: process.env.RENDER_SERVICE_ID
-          ? "Render service ID is configured. Instance scaling and deploy controls are available in the Render dashboard."
-          : "Add RENDER_SERVICE_ID and (optionally) RENDER_API_KEY to enable service-specific monitoring.",
+        note: "Process uptime and memory are live from this API instance. Render CPU, plan usage and instance controls are available in the provider dashboard; provider API integration can be added separately.",
         dashboardUrl: "https://dashboard.render.com/",
         actionLabel: "Open Render dashboard",
       },
