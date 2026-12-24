@@ -698,22 +698,48 @@ class _MainScreenState extends State<MainScreen>
                                     ? _tabTransitionController.value
                                     : 1.0;
 
-                                // Fade the outgoing tab away before fading
-                                // the incoming tab in. Keeping the handoff
-                                // sequential avoids two full screens blending
-                                // over one another on lower-powered devices.
+                                final useSharedHeaderMorph = isAnimating &&
+                                    usesSharedProfileHeaderMorph(
+                                      fromIndex: _previousSelectedIndex,
+                                      toIndex: _selectedIndex,
+                                    );
+
+                                // Tabs with the matching Calls / Games /
+                                // Settings profile header stay composited
+                                // together. The pages crossfade while their
+                                // shared top anchor stays fixed, creating a
+                                // restrained container-morph handoff.
                                 const handoff = .28;
                                 final outgoingPhase = isAnimating &&
                                     transitionProgress < handoff;
-                                final shouldPaint = isSelected
-                                    ? !outgoingPhase
-                                    : isOutgoing && outgoingPhase;
+                                final shouldPaint = useSharedHeaderMorph
+                                    ? isSelected || isOutgoing
+                                    : isSelected
+                                        ? !outgoingPhase
+                                        : isOutgoing && outgoingPhase;
 
                                 var opacity = 1.0;
                                 var scale = 1.0;
                                 var horizontalOffset = 0.0;
+                                var verticalOffset = 0.0;
+                                var cornerRadius = 0.0;
                                 if (isAnimating && shouldPaint) {
-                                  if (isOutgoing) {
+                                  if (useSharedHeaderMorph) {
+                                    final eased = Curves.easeInOutCubic.transform(
+                                      transitionProgress.clamp(0.0, 1.0).toDouble(),
+                                    );
+                                    if (isOutgoing) {
+                                      opacity = 1.0 - eased;
+                                      scale = 1.0 - (.022 * eased);
+                                      verticalOffset = -6.0 * eased;
+                                      cornerRadius = 24.0 * eased;
+                                    } else {
+                                      opacity = eased;
+                                      scale = .978 + (.022 * eased);
+                                      verticalOffset = 6.0 * (1.0 - eased);
+                                      cornerRadius = 24.0 * (1.0 - eased);
+                                    }
+                                  } else if (isOutgoing) {
                                     final outgoingProgress =
                                         (transitionProgress / handoff)
                                             .clamp(0.0, 1.0)
@@ -750,14 +776,24 @@ class _MainScreenState extends State<MainScreen>
                                       excluding: !isSelected,
                                       child: TickerMode(
                                         enabled: isSelected,
-                                        child: Transform.translate(
-                                          offset: Offset(horizontalOffset, 0),
-                                          child: Transform.scale(
-                                            scale: scale,
-                                            alignment: Alignment.center,
-                                            child: Opacity(
-                                              opacity: opacity,
-                                              child: child!,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            cornerRadius,
+                                          ),
+                                          child: Transform.translate(
+                                            offset: Offset(
+                                              horizontalOffset,
+                                              verticalOffset,
+                                            ),
+                                            child: Transform.scale(
+                                              scale: scale,
+                                              alignment: useSharedHeaderMorph
+                                                  ? Alignment.topCenter
+                                                  : Alignment.center,
+                                              child: Opacity(
+                                                opacity: opacity,
+                                                child: child!,
+                                              ),
                                             ),
                                           ),
                                         ),
