@@ -8,9 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/game_history_service.dart';
 import '../../../services/socket_service.dart';
-import '../../../theme/novyn_theme.dart';
-import '../../../widgets/novyn_header_actions.dart';
-import '../../../widgets/novyn_main_tab_header.dart';
 import '../../../widgets/user_avatar.dart';
 import '../shared/history/game_history_screen.dart';
 import '../achievements/game_achievements_screen.dart';
@@ -407,8 +404,58 @@ class _GamesScreenState extends State<GamesScreen> {
         ? user!.displayName.trim()
         : (user?.username.trim().isNotEmpty == true ? user!.username : 'Harsh');
     final username = user?.username.trim() ?? 'harsh';
-
     final filtered = _filteredGames;
+    final topInset = MediaQuery.paddingOf(context).top;
+
+    void openDetailedStats() {
+      _searchFocusNode.unfocus();
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * .84,
+            ),
+            child: SingleChildScrollView(
+              child: _GameProfileHeroCard(
+                displayName: displayName,
+                username: username,
+                photoUrl: user?.photoUrl ?? '',
+                stats: _stats,
+                statsLoading: _statsLoading,
+                hasSnapshot: _statsHasSnapshot,
+                cloudUnavailable: _statsCloudUnavailable,
+                onHistoryTap: () => _openHistory(username),
+                onLeaderboardTap: () {
+                  Navigator.of(sheetContext).pop();
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LeaderboardScreen(),
+                    ),
+                  );
+                },
+                onAchievementsTap: () {
+                  Navigator.of(sheetContext).pop();
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GameAchievementsScreen(
+                        matches: _stats.matches,
+                        username: username,
+                        onPlayNow: _openGameByType,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return PopScope(
       canPop: !_searchFocusNode.hasFocus,
@@ -420,220 +467,209 @@ class _GamesScreenState extends State<GamesScreen> {
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () {
-          if (_searchFocusNode.hasFocus) {
-            _searchFocusNode.unfocus();
-          }
+          if (_searchFocusNode.hasFocus) _searchFocusNode.unfocus();
         },
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
-            child: ListView(
+            top: false,
+            bottom: false,
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(bottom: 116),
-              children: [
-                NovynMainTabHeader(
-                  title: 'Games',
-                  actions: NovynHeaderActions(
-                    searchVisible: _showSearch,
-                    onSearchTap: () {
-                      setState(() {
-                        _showSearch = !_showSearch;
-                        if (!_showSearch) {
-                          _searchController.clear();
-                          _searchQuery = '';
-                          _searchFocusNode.unfocus();
-                        }
-                      });
-                      if (_showSearch) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) _searchFocusNode.requestFocus();
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _GamesProfileHeaderDelegate(
+                    expandedExtent: 408 + topInset,
+                    collapsedExtent: topInset + 64,
+                    topInset: topInset,
+                    profileBuilder: (progress) => _GamesProfileHeader(
+                      progress: progress,
+                      topInset: topInset,
+                      displayName: displayName,
+                      username: username,
+                      photoUrl: user?.photoUrl ?? '',
+                      stats: _stats,
+                      hasSnapshot: _statsHasSnapshot,
+                      statsLoading: _statsLoading,
+                      cloudUnavailable: _statsCloudUnavailable,
+                      onSearchTap: () {
+                        setState(() {
+                          _showSearch = !_showSearch;
+                          if (!_showSearch) {
+                            _searchController.clear();
+                            _searchQuery = '';
+                            _searchFocusNode.unfocus();
+                          }
                         });
-                      }
-                    },
-                    trailingAction: _GamesOverflowMenu(
-                      pendingInviteCount: _pendingInviteCount,
-                      onInvitations: _openInvitations,
-                      onLeaderboard: () {
-                        _searchFocusNode.unfocus();
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const LeaderboardScreen(),
-                          ),
-                        );
+                        if (_showSearch) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) _searchFocusNode.requestFocus();
+                          });
+                        }
                       },
-                      onHistory: () => _openHistory(username),
-                      onAchievements: () {
-                        _searchFocusNode.unfocus();
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => GameAchievementsScreen(
-                              matches: _stats.matches,
-                              username: username,
-                              onPlayNow: _openGameByType,
+                      moreAction: _GamesOverflowMenu(
+                        pendingInviteCount: _pendingInviteCount,
+                        actionIconColor: Colors.white,
+                        onInvitations: _openInvitations,
+                        onLeaderboard: () {
+                          _searchFocusNode.unfocus();
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const LeaderboardScreen(),
+                            ),
+                          );
+                        },
+                        onHistory: () => _openHistory(username),
+                        onAchievements: () {
+                          _searchFocusNode.unfocus();
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => GameAchievementsScreen(
+                                matches: _stats.matches,
+                                username: username,
+                                onPlayNow: _openGameByType,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      onAvatarTap: widget.onOpenSettings,
+                      onStatsTap: openDetailedStats,
+                    ),
+                  ),
+                ),
+                if (_showSearch)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 2),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.colorScheme.primary
+                                  .withValues(alpha: isDark ? .08 : .04),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          focusNode: _searchFocusNode,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => _searchFocusNode.unfocus(),
+                          cursorColor: theme.colorScheme.primary,
+                          onChanged: (value) => setState(
+                            () => _searchQuery = value.trim().toLowerCase(),
+                          ),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                            prefixIcon: Icon(
+                              Icons.search_rounded,
+                              size: 22,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            hintText: 'Search games',
+                            hintStyle: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                  avatarAction: widget.onOpenSettings == null
-                      ? null
-                      : NovynHeaderAvatarAction(
-                          name: user?.displayName ?? 'Settings',
-                          photoUrl: user?.photoUrl ?? '',
-                          onTap: widget.onOpenSettings!,
-                        ),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 14, 8),
-                ),
-                // Player card: level ring, XP bar and quick stats.
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _GameProfileHeroCard(
-                    displayName: displayName,
-                    username: username,
-                    photoUrl: user?.photoUrl ?? '',
-                    stats: _stats,
-                    statsLoading: _statsLoading,
-                    hasSnapshot: _statsHasSnapshot,
-                    cloudUnavailable: _statsCloudUnavailable,
-                    onHistoryTap: () => _openHistory(username),
-                    onLeaderboardTap: () {
-                      _searchFocusNode.unfocus();
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const LeaderboardScreen(),
-                        ),
-                      );
-                    },
-                    onAchievementsTap: () {
-                      _searchFocusNode.unfocus();
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => GameAchievementsScreen(
-                            matches: _stats.matches,
-                            username: _statsUsername,
-                            onPlayNow: _openGameByType,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                if (_showSearch) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Theme.of(context).colorScheme.primary
-                                .withValues(alpha: isDark ? 0.08 : 0.04),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: TextField(
-                        controller: _searchController,
-                        focusNode: _searchFocusNode,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (_) => _searchFocusNode.unfocus(),
-                        cursorColor: Theme.of(context).colorScheme.primary,
-                        onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                          prefixIcon: Icon(
-                            Icons.search_rounded,
-                            size: 22,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                          hintText: 'Search games',
-                          hintStyle: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                ],
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _GamesSegmentedControl(
-                    labels: const ['All', '2 Player', '3–4 Player'],
-                    values: const ['All', '2 Player', '3 P / 4 P'],
-                    selected: _activeCategory,
-                    onChanged: (value) =>
-                        setState(() => _activeCategory = value),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: _GamesSegmentedControl(
+                      labels: const ['All', '2 Player', '3–4 Player'],
+                      values: const ['All', '2 Player', '3 P / 4 P'],
+                      selected: _activeCategory,
+                      onChanged: (value) =>
+                          setState(() => _activeCategory = value),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 if (filtered.isEmpty && _searchQuery.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-                    child: Center(
-                      child: Text(
-                        'No games found for "$_searchQuery"',
-                        style: TextStyle(
-                          color: isDark ? Colors.white60 : const Color(0xFF7E7A9C),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 32,
+                      ),
+                      child: Center(
+                        child: Text(
+                          'No games found for "$_searchQuery"',
+                          style: TextStyle(
+                            color: isDark
+                                ? Colors.white60
+                                : const Color(0xFF7E7A9C),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                   )
                 else
-                  Padding(
+                  SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: filtered.length + (_searchQuery.isEmpty ? 1 : 0),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    sliver: SliverGrid(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
                         childAspectRatio: 1.02,
                       ),
-                      itemBuilder: (context, index) {
-                        if (index == filtered.length) {
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          if (index == filtered.length) {
+                            return _Entrance(
+                              key: ValueKey('soon-$_activeCategory'),
+                              index: index,
+                              child: _GameComingSoonGridCard(isDark: isDark),
+                            );
+                          }
+                          final game = filtered[index];
                           return _Entrance(
-                            key: ValueKey('soon-$_activeCategory'),
+                            key: ValueKey('${game.type}-$_activeCategory'),
                             index: index,
-                            child: _GameComingSoonGridCard(isDark: isDark),
+                            child: _GameGridCard(
+                              game: game,
+                              streakCount: _stats.currentWinStreak(game.type),
+                              isLastPlayed: _lastPlayedGameType == game.type,
+                              onOpen: () => _showGameInfo(game),
+                              onPlay: () => _openGame(game),
+                            ),
                           );
-                        }
-                        final game = filtered[index];
-                        return _Entrance(
-                          key: ValueKey('${game.type}-$_activeCategory'),
-                          index: index,
-                          child: _GameGridCard(
-                            game: game,
-                            streakCount: _stats.currentWinStreak(game.type),
-                            isLastPlayed: _lastPlayedGameType == game.type,
-                            onOpen: () => _showGameInfo(game),
-                            onPlay: () => _openGame(game),
-                          ),
-                        );
-                      },
+                        },
+                        childCount:
+                            filtered.length + (_searchQuery.isEmpty ? 1 : 0),
+                      ),
                     ),
                   ),
+                const SliverToBoxAdapter(child: SizedBox(height: 116)),
               ],
             ),
           ),
