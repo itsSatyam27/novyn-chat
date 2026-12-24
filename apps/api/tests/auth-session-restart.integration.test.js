@@ -33,6 +33,8 @@ test('newly issued auth session survives an immediate backend process restart', 
     MONGO_URL: '',
     MONGO_URI: '',
     ALLOWED_ORIGIN: '',
+    ADMIN_EMAILS: 'admin@example.test',
+    ADMIN_ALLOWED_ORIGINS: base,
     CLOUDINARY_CLOUD_NAME: '',
     CLOUDINARY_API_KEY: '',
     CLOUDINARY_API_SECRET: '',
@@ -96,6 +98,22 @@ test('newly issued auth session survives an immediate backend process restart', 
     assert.ok(path.basename(directory).startsWith('novyn-auth-restart-'));
     await fs.rm(directory, { recursive: true, force: true });
   });
+
+  const adminWithoutToken = await fetch(`${base}/api/admin/infrastructure`, {
+    headers: { Origin: base },
+  });
+  assert.equal(adminWithoutToken.status, 401, 'infrastructure metrics must require admin authentication');
+
+  const adminWithoutAllowedOrigin = await fetch(`${base}/api/admin/infrastructure`, {
+    headers: { Origin: 'https://untrusted.example' },
+  });
+  assert.equal(adminWithoutAllowedOrigin.status, 403, 'infrastructure metrics must reject untrusted origins');
+
+  const adminPreflight = await fetch(`${base}/api/admin/infrastructure`, {
+    method: 'OPTIONS',
+    headers: { Origin: base, 'Access-Control-Request-Method': 'GET' },
+  });
+  assert.equal(adminPreflight.status, 204, 'the admin infrastructure endpoint must support its allowed preflight');
 
   const live = await fetch(`${base}/health`);
   assert.equal(live.status, 200, await live.clone().text());
