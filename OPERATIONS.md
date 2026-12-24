@@ -66,7 +66,17 @@ or restore accounts, and permanently delete accounts with their associated chat
 data and uploaded media. Suspension revokes active sessions; deletion also
 removes the linked Firebase identity. Admin accounts cannot be changed through
 these controls.
-The dashboard does not expose chat message contents. The existing main-branch
+The dashboard does not expose chat message contents. The Infrastructure tab adds
+authenticated checks for the live API process, MongoDB database statistics, and
+Cloudinary account usage (when its Admin API credentials permit it). It also
+shows Firebase, Resend, and TURN integration configuration with direct provider
+console links. Provider quotas that are not available from the configured server
+credentials are clearly marked as unavailable rather than estimated. Render CPU,
+plan usage, Atlas cluster CPU/IOPS, Firebase quotas, email volume, and TURN relay
+bandwidth still require provider-specific telemetry/API credentials; scaling
+links open the provider consoles and never change resources automatically.
+Keep the admin endpoint protected by the same ADMIN_EMAILS allowlist, Firebase
+Google sign-in, and ADMIN_ALLOWED_ORIGINS checks. The existing main-branch
 Hosting workflow intentionally skips admin-only changes, so it cannot publish
 this Firebase dashboard to the old project.
 

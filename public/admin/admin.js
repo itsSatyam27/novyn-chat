@@ -15,6 +15,13 @@
     search: document.getElementById("user-search"),
     usersBody: document.getElementById("users-body"),
     feedbackList: document.getElementById("feedback-list"),
+    infraSection: document.getElementById("infrastructure-section"),
+    overviewSection: document.getElementById("overview-section"),
+    infraServices: document.getElementById("infra-services"),
+    infraSummary: document.getElementById("infra-summary"),
+    infraUpdated: document.getElementById("infra-updated"),
+    infraRefresh: document.getElementById("infra-refresh-button"),
+    infraError: document.getElementById("infra-error"),
   };
   let currentUsers = [];
   let currentUser = null;
@@ -23,6 +30,8 @@
   let reloadAfterRequest = false;
   const dashboardWaiters = [];
   let actionInFlight = false;
+  let infrastructureTimer = null;
+  let infrastructureInFlight = false;
 
   const auth = firebase.initializeApp(config.firebase).auth();
   const formatDate = (value) => {
@@ -58,7 +67,12 @@
     elements.adminEmail.textContent = user?.email || "";
     if (refreshTimer) window.clearInterval(refreshTimer);
     refreshTimer = user ? window.setInterval(() => void loadDashboard(), 30_000) : null;
-    if (user) void loadDashboard();
+    if (infrastructureTimer) window.clearInterval(infrastructureTimer);
+    infrastructureTimer = user ? window.setInterval(() => void loadInfrastructure(), 60_000) : null;
+    if (user) {
+      void loadDashboard();
+      void loadInfrastructure();
+    }
   }
 
   function renderUsers(users) {
@@ -218,6 +232,125 @@
     }
   }
 
+  const formatBytes = (value) => {
+    const bytes = Number(value);
+    if (!Number.isFinite(bytes) || bytes < 0) return "Unavailable";
+    if (bytes < 1024) return `${bytes.toFixed(0)} B`;
+    const units = ["KB", "MB", "GB", "TB"];
+    let size = bytes / 1024;
+    let unit = 0;
+    while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
+    return `${size.toFixed(1)} ${units[unit]}`;
+  };
+
+  function renderInfrastructure(data) {
+    const runtime = data.runtime || {};
+    const database = data.database || {};
+    elements.infraSummary.replaceChildren();
+    const summaryItems = [
+      ["API uptime", runtime.uptime || "Unavailable"],
+      ["Memory in use", formatBytes(runtime.memory?.rss)],
+      ["Node runtime", runtime.node || "Unavailable"],
+      ["Database", database.status === "healthy" ? "Connected" : database.status === "degraded" ? "Degraded" : "Unavailable"],
+    ];
+    for (const [label, value] of summaryItems) {
+      const card = document.createElement("article");
+      card.className = "infra-summary-card";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      const strong = document.createElement("strong");
+      strong.textContent = value;
+      card.append(caption, strong);
+      elements.infraSummary.append(card);
+    }
+
+    elements.infraServices.replaceChildren();
+    for (const service of data.services || []) {
+      const card = document.createElement("article");
+      card.className = "infra-card";
+      const top = document.createElement("div");
+      top.className = "infra-card-top";
+      const name = document.createElement("h3");
+      name.textContent = service.name;
+      const status = document.createElement("span");
+      status.className = `infra-status ${service.status || "unknown"}`;
+      status.textContent = service.statusLabel || "Unknown";
+      top.append(name, status);
+      card.append(top);
+      const description = document.createElement("p");
+      description.className = "infra-description";
+      description.textContent = service.description || "";
+      card.append(description);
+
+      if (service.metrics && Object.keys(service.metrics).length) {
+        const metrics = document.createElement("dl");
+        metrics.className = "infra-metrics";
+        for (const [label, value] of Object.entries(service.metrics)) {
+          const row = document.createElement("div");
+          const dt = document.createElement("dt");
+          dt.textContent = label;
+          const dd = document.createElement("dd");
+          dd.textContent = value == null ? "Unavailable" : String(value);
+          row.append(dt, dd);
+          metrics.append(row);
+        }
+        card.append(metrics);
+      }
+      if (service.note) {
+        const note = document.createElement("p");
+        note.className = "infra-note";
+        note.textContent = service.note;
+        card.append(note);
+      }
+      if (service.dashboardUrl) {
+        const link = document.createElement("a");
+        link.className = "infra-link";
+        link.href = service.dashboardUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = service.actionLabel || "Open provider console";
+        card.append(link);
+      }
+      elements.infraServices.append(card);
+    }
+    elements.infraUpdated.textContent = `Checked ${formatDate(data.generatedAt)} · auto-refresh 60s`;
+    clearError(elements.infraError);
+  }
+
+  async function loadInfrastructure() {
+    if (!currentUser || infrastructureInFlight) return;
+    infrastructureInFlight = true;
+    elements.infraRefresh.disabled = true;
+    try {
+      const token = await currentUser.getIdToken();
+      const response = await fetch(`${config.apiBaseUrl}/api/admin/infrastructure`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not load infrastructure metrics.");
+      renderInfrastructure(data);
+    } catch (error) {
+      showError(elements.infraError, error.message || "Could not load infrastructure metrics.");
+    } finally {
+      infrastructureInFlight = false;
+      elements.infraRefresh.disabled = false;
+    }
+  }
+
+  function selectAdminTab(tab) {
+    const infrastructure = tab === "infrastructure";
+    elements.overviewSection.hidden = infrastructure;
+    elements.infraSection.hidden = !infrastructure;
+    document.querySelectorAll("[data-admin-tab]").forEach((button) => {
+      const active = button.dataset.adminTab === tab;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-current", active ? "page" : "false");
+    });
+    if (infrastructure) void loadInfrastructure();
+  }
+
   async function loadDashboard() {
     if (!currentUser) return false;
     if (requestInFlight) {
@@ -284,6 +417,10 @@
   elements.signOut.addEventListener("click", () => auth.signOut());
   elements.refresh.addEventListener("click", () => void loadDashboard());
   elements.search.addEventListener("input", () => renderUsers(currentUsers));
+  document.querySelectorAll("[data-admin-tab]").forEach((button) => {
+    button.addEventListener("click", () => selectAdminTab(button.dataset.adminTab));
+  });
+  elements.infraRefresh.addEventListener("click", () => void loadInfrastructure());
   auth.onAuthStateChanged(setSignedIn, (error) => {
     showError(elements.authError, error.message || "Could not check Firebase sign-in.");
   });
