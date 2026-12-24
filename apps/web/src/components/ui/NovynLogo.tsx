@@ -23,7 +23,7 @@ export const NovynLogo: React.FC<NovynLogoProps> = ({
 
   const imgElement = (
     <img
-      src="/icons/novyn-app-icon.png"
+      src="/novyn-heart.svg"
       alt="Novyn app icon"
       width={displaySize}
       height={displaySize}
