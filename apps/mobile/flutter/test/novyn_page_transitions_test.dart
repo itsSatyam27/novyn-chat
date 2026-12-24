@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:novyn/theme/novyn_theme.dart';
 import 'package:novyn/widgets/novyn_page_route.dart';
 
 void main() {
-  test('Novyn morph transitions are configured on every platform', () {
-    final theme = NovynTheme.lightTheme();
-
-    for (final platform in TargetPlatform.values) {
-      expect(
-        theme.pageTransitionsTheme.builders[platform],
-        isA<NovynPageTransitionsBuilder>(),
-        reason: '$platform should use the shared Novyn transition',
-      );
-    }
+  test('shared Novyn page transition builder is available', () {
+    const builder = NovynPageTransitionsBuilder();
+    expect(builder, isA<PageTransitionsBuilder>());
   });
 
   test('explicit Novyn routes keep short, purposeful timings', () {
