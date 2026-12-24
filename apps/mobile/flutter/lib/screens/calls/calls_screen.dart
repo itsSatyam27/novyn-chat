@@ -888,8 +888,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   // ── Quick call ─────────────────────────────────────────────────────────────
 
   Widget _buildQuickCallHeader() {
-    final theme = Theme.of(context);
-    final headerInk = Colors.white;
+    const headerInk = Colors.white;
     final socketFriends = context.watch<SocketService>().contacts.friends;
     final byUsername = <String, UserModel>{};
     for (final entry in _calls) {
@@ -1281,6 +1280,13 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         icon: Icons.search_off_rounded,
         title: 'No results',
         description: 'Nothing matches\n“$_search”',
+      );
+    }
+    if (_missedOnly && _calls.isNotEmpty) {
+      return const NovynEmptyState(
+        icon: Icons.call_missed_outgoing_rounded,
+        title: 'No missed calls',
+        description: 'You are all caught up.',
       );
     }
 
