@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/widgets/user_avatar.dart';
 import 'package:novyn/services/backend_contacts.dart';
+import 'package:novyn/models/user_model.dart';
 import 'package:novyn/utils/presence_utils.dart';
 import 'package:novyn/utils/presence_state.dart';
 
@@ -101,6 +102,75 @@ void main() {
     expect(isPresenceOnline(true, 'offline'), false);
     expect(isPresenceOnline(true, 'busy'), true);
     contacts.dispose();
+  });
+
+  test('server Offline presence replaces stale cached Home row state', () {
+    final lastSeen = DateTime.now().subtract(const Duration(days: 3));
+    final cached = UserModel(
+      uid: 'sushama',
+      name: 'Sushama Pandey',
+      username: 'sushama',
+      email: '',
+      bio: '',
+      createdAt: DateTime(2026, 1, 1),
+      isOnline: true,
+      status: 'online',
+      photoUrl: '/uploads/old-avatar.png',
+    );
+
+    // The durable local row can say Online even when the server's current
+    // contact snapshot says Offline. Preserve the three-day last-seen value,
+    // but never preserve the cached green Online state or stale avatar.
+    final reconciled = reconcileCachedUserPresence(
+      cachedUser: cached,
+      serverRecord: {
+        'online': true,
+        'presence': 'offline',
+        'lastSeenAt': lastSeen.toIso8601String(),
+        'avatarId': '',
+      },
+    );
+
+    expect(reconciled.isOnline, false);
+    expect(reconciled.status, 'offline');
+    expect(reconciled.lastSeen, lastSeen);
+    expect(reconciled.photoUrl, '');
+  });
+
+  test('live contact presence replaces cached state when snapshot omits peer', () {
+    final cached = UserModel(
+      uid: 'sushama',
+      name: 'Old name',
+      username: 'sushama',
+      email: '',
+      bio: '',
+      createdAt: DateTime(2026, 1, 1),
+      isOnline: true,
+      status: 'online',
+      photoUrl: '/uploads/old-avatar.png',
+    );
+    final contact = UserModel(
+      uid: 'sushama',
+      name: 'Sushama Pandey',
+      username: 'sushama',
+      email: '',
+      bio: '',
+      createdAt: DateTime(2026, 1, 1),
+      isOnline: false,
+      status: 'offline',
+      lastSeen: DateTime.now().subtract(const Duration(days: 3)),
+      photoUrl: '',
+    );
+
+    final reconciled = reconcileCachedUserPresence(
+      cachedUser: cached,
+      liveContact: contact,
+    );
+
+    expect(reconciled.isOnline, false);
+    expect(reconciled.status, 'offline');
+    expect(reconciled.photoUrl, '');
+    expect(reconciled.lastSeen, contact.lastSeen);
   });
 
   group('presenceStatusColor', () {
