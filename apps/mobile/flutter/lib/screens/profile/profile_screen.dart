@@ -3847,7 +3847,7 @@ class _SettingsListTile extends StatelessWidget {
                           child: Icon(
                             icon,
                             size: 20,
-                            color: const Color(0xFF282337),
+                            color: Colors.white,
                           ),
                         ),
                         if (showDot)
@@ -3906,11 +3906,10 @@ class _NovynLogoutTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final red = dark ? const Color(0xFFFF827A) : const Color(0xFFB4233A);
-    final surface = NovynTheme.settingsCardSurface(
-      context,
-      lightColor: Colors.white,
-    );
+    final red = dark ? const Color(0xFFFF827A) : const Color(0xFFB00E2A);
+    final surface = dark
+        ? NovynTheme.settingsCardSurface(context, lightColor: Colors.white)
+        : const Color(0xFFFFE0E5);
     final border = NovynTheme.settingsCardOutline(
       context,
       lightColor: Theme.of(context).colorScheme.primary.withValues(alpha: .14),
