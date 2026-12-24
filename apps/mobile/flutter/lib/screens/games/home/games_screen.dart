@@ -800,7 +800,7 @@ class _GamesProfileHeader extends StatelessWidget {
         final avatarSize = _gamesHeaderLerp(82, 34, collapse);
         final avatarLeft = _gamesHeaderLerp((width - 112) / 2, 30, collapse);
         final avatarTop = _gamesHeaderLerp(
-          120 + topInset,
+          112 + topInset,
           topInset + 3,
           collapse,
         );
@@ -810,7 +810,7 @@ class _GamesProfileHeader extends StatelessWidget {
           collapse,
         );
         final nameLeft = _gamesHeaderLerp(18, 94, collapse);
-        final nameRight = _gamesHeaderLerp(18, 112, collapse);
+        final nameRight = _gamesHeaderLerp(18, 132, collapse);
         final nameHeight = _gamesHeaderLerp(31, 20, collapse);
         final nameFont = _gamesHeaderLerp(25, 14, collapse);
         final usernameTop = _gamesHeaderLerp(
