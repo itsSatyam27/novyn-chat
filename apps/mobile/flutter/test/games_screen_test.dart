@@ -188,7 +188,7 @@ void main() {
     expect(collapsedAvatarRect.width, lessThan(expandedAvatarRect.width));
     expect(collapsedAvatarRect.left, lessThan(45));
     expect(collapsedNameRect.left, greaterThan(collapsedAvatarRect.right));
-    expect(find.text('Level —'), findsNothing);
+    expect(find.text('Level —'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
