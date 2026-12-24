@@ -21,6 +21,8 @@ import '../../widgets/novyn_empty_state.dart';
 import '../../widgets/novyn_page_route.dart';
 import '../../widgets/novyn_shimmer.dart';
 import '../../widgets/novyn_ui.dart';
+import '../../widgets/novyn_header_actions.dart';
+import '../../widgets/novyn_main_tab_header.dart';
 import '../../widgets/user_avatar.dart';
 import '../calls/call_screen.dart';
 import '../people/people_screen.dart';
@@ -48,7 +50,6 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   bool _searchOpen = false;
-  bool _missedOnly = false;
   int _callLoadGeneration = 0;
 
   @override
@@ -595,171 +596,100 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final visible = _filteredCalls();
-    final topInset = MediaQuery.paddingOf(context).top;
+    final isDark = theme.brightness == Brightness.dark;
+    final user = context.watch<AuthService?>()?.user;
+    final visible = _filteredCalls(); // computed once per build
 
-    // Calls uses the same pinned header proportions and morph geometry as
-    // the Settings and Games profile tabs. Quick Call stays inside the banner.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-      ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          top: false,
-          child: SlidableAutoCloseBehavior(
-            closeWhenOpened: true,
-            closeWhenTapped: true,
-            child: NestedScrollView(
-              physics: const BouncingScrollPhysics(),
-              headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _CallsHeaderDelegate(
-                    expandedExtent: 346 + topInset,
-                    collapsedExtent: topInset + 64,
-                    topInset: topInset,
-                    quickCallContent: _searchOpen || _search.isNotEmpty
-                        ? const SizedBox.shrink()
-                        : _buildQuickCallHeader(),
-                    filterContent: _searchOpen
-                        ? const SizedBox.shrink()
-                        : _buildCallFilter(theme),
-                    onSearchTap: _toggleSearch,
-                    moreAction: _buildMenu(theme),
-                  ),
-                ),
-              ],
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeInOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: _searchOpen
-                        ? Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-                            child: Focus(
-                              onKeyEvent: (_, event) {
-                                if (event is KeyDownEvent &&
-                                    event.logicalKey == LogicalKeyboardKey.escape) {
-                                  _toggleSearch();
-                                  return KeyEventResult.handled;
-                                }
-                                return KeyEventResult.ignored;
-                              },
-                              child: NovynSearchField(
-                                hint: 'Search call history…',
-                                controller: _searchController,
-                                focusNode: _searchFocusNode,
-                                onChanged: (value) => setState(
-                                  () => _search = value.trim().toLowerCase(),
-                                ),
-                              ),
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                  Expanded(
-                    child: _loading
-                        ? ListView.builder(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            itemCount: 6,
-                            itemBuilder: (_, __) => NovynShimmer.callItem(),
-                          )
-                        : visible.isEmpty
-                            ? _buildEmpty()
-                            : _buildList(visible),
-                  ),
-                ],
+    // The shared Novyn wallpaper is painted behind this tab by MaterialApp.
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: SlidableAutoCloseBehavior(
+          closeWhenOpened: true,
+          closeWhenTapped: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+            NovynMainTabHeader(
+              title: 'Calls',
+              actions: NovynHeaderActions(
+                searchVisible: _searchOpen,
+                onSearchTap: _toggleSearch,
+                trailingAction: _buildMenu(theme),
               ),
+              avatarAction: widget.onOpenSettings == null
+                  ? null
+                  : NovynHeaderAvatarAction(
+                      name: user?.displayName ?? 'Settings',
+                      photoUrl: user?.photoUrl ?? '',
+                      onTap: widget.onOpenSettings!,
+                    ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 14, 8),
             ),
-          ),
-        ),
-        floatingActionButton: Padding(
-          padding: const EdgeInsets.only(bottom: 100),
-          child: FloatingActionButton(
-            heroTag: 'novyn_new_call_fab',
-            tooltip: 'New call',
-            onPressed: () {
-              HapticService.vibrate(
-                NovynHapticType.medium,
-                category: HapticCategory.chat,
-              );
-              _showNewCallSheet();
-            },
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
-            elevation: 8,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(22),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeInOutCubic,
+              alignment: Alignment.topCenter,
+              child: _searchOpen
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Focus(
+                        onKeyEvent: (_, event) {
+                          if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
+                            _toggleSearch();
+                            return KeyEventResult.handled;
+                          }
+                          return KeyEventResult.ignored;
+                        },
+                        child: NovynSearchField(
+                          hint: 'Search call history…',
+                          controller: _searchController,
+                          focusNode: _searchFocusNode,
+                          onChanged: (value) => setState(() => _search = value.trim().toLowerCase()),
+                        ),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
             ),
-            child: const Icon(Icons.add_rounded, size: 27),
-          ),
+            if (!_searchOpen && _search.isEmpty) _buildQuickCall(),
+            const SizedBox(height: 4),
+            Expanded(
+              child: _loading
+                  ? ListView.builder(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: 6,
+                      itemBuilder: (_, __) => NovynShimmer.callItem(),
+                    )
+                  : visible.isEmpty
+                      ? _buildEmpty()
+                      : _buildList(visible),
+            ),
+          ],
         ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+        ),
       ),
-    );
-  }
-
-  Widget _buildCallFilter(ThemeData theme) {
-    final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-    final accent = colors.primary;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: dark ? colors.surface : Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: accent.withValues(alpha: dark ? .24 : .14),
-          ),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final segmentWidth = constraints.maxWidth / 2;
-            return Stack(
-              children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 360),
-                  curve: Curves.easeOutBack,
-                  top: 0,
-                  bottom: 0,
-                  left: _missedOnly ? segmentWidth : 0,
-                  width: segmentWidth,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: accent,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    _CallsFilterTab(
-                      label: 'All',
-                      selected: !_missedOnly,
-                      onTap: () => setState(() => _missedOnly = false),
-                    ),
-                    _CallsFilterTab(
-                      label: 'Missed',
-                      selected: _missedOnly,
-                      onTap: () => setState(() => _missedOnly = true),
-                    ),
-                  ],
-                ),
-              ],
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 100),
+        child: FloatingActionButton(
+          heroTag: 'novyn_new_call_fab',
+          tooltip: 'New call',
+          onPressed: () {
+            HapticService.vibrate(
+              NovynHapticType.medium,
+              category: HapticCategory.chat,
             );
+            _showNewCallSheet();
           },
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Colors.white,
+          elevation: 8,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: const Icon(Icons.add_rounded, size: 27),
         ),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
@@ -874,12 +804,12 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.black.withValues(alpha: .16),
       child: SizedBox(
-        width: 38,
-        height: 38,
+        width: 48,
+        height: 46,
         child: Icon(
           Icons.more_horiz_rounded,
-          size: 23,
-          color: theme.colorScheme.onPrimary,
+          size: 25,
+          color: theme.colorScheme.primary,
         ),
       ),
     );
@@ -887,8 +817,14 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
 
   // ── Quick call ─────────────────────────────────────────────────────────────
 
-  Widget _buildQuickCallHeader() {
-    const headerInk = Colors.white;
+  Widget _buildQuickCall() {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final cardInk = theme.colorScheme.onPrimary;
+    final cardBackground = Color.alphaBlend(
+      Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? .15 : .18),
+      accent,
+    );
     final socketFriends = context.watch<SocketService>().contacts.friends;
     final byUsername = <String, UserModel>{};
     for (final entry in _calls) {
@@ -917,39 +853,37 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
           ),
           onLongPress: () => _toggleFavorite(peer),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 58,
-                height: 58,
+                width: 52,
+                height: 52,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: headerInk.withValues(alpha: .9),
-                    width: 2.5,
-                  ),
+                  border: Border.all(color: cardInk.withValues(alpha: .88), width: 2),
                 ),
                 child: UserAvatar(
                   name: peer.name,
                   photoUrl: peer.photoUrl,
-                  radius: 24,
+                  radius: 21,
                   showOnlineIndicator: false,
                 ),
               ),
-              const SizedBox(height: 6),
-              SizedBox(
-                width: 70,
+              const SizedBox(height: 5),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 1),
                 child: Text(
                   _displayName(peer.name).split(' ').first,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: cardInk,
                   ),
                 ),
               ),
@@ -970,24 +904,20 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             children: [
               CustomPaint(
-                size: const Size(58, 58),
-                painter: _QuickCallDashedCirclePainter(headerInk),
-                child: const Center(
-                  child: Icon(
-                    Icons.add_rounded,
-                    size: 29,
-                    color: Colors.white,
-                  ),
+                size: const Size(52, 52),
+                painter: _QuickCallDashedCirclePainter(cardInk),
+                child: Center(
+                  child: Icon(Icons.add_rounded, size: 26, color: cardInk),
                 ),
               ),
-              const SizedBox(height: 6),
-              const Text(
+              const SizedBox(height: 5),
+              Text(
                 'Add',
                 style: TextStyle(
                   fontFamily: 'PlusJakartaSans',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: cardInk,
                 ),
               ),
             ],
@@ -996,72 +926,99 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Icon(Icons.star_rounded, color: headerInk, size: 17),
-            const SizedBox(width: 7),
-            Text(
-              'QUICK CALL · ${quickFriends.length}/5',
-              style: const TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 2,
-                color: Colors.white,
-              ),
-            ),
-            const Spacer(),
-            TextButton(
-              onPressed: _showQuickCallPicker,
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: const Size(0, 30),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: const Text(
-                'Edit',
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: cardBackground,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: cardInk.withValues(alpha: .17)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? .18 : .12),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.star_rounded, color: cardInk, size: 19),
+              const SizedBox(width: 8),
+              Text(
+                'Quick call',
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.25,
+                  color: cardInk,
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 88,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(5, (index) {
-              Widget? slot;
-              if (index < quickFriends.length) {
-                slot = contactSlot(quickFriends[index]);
-              } else if (index == quickFriends.length &&
-                  quickFriends.length < 5) {
-                slot = addSlot();
-              }
-              return Expanded(
-                child: slot == null
-                    ? const SizedBox.shrink()
-                    : Center(child: slot),
-              );
-            }),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+                decoration: BoxDecoration(
+                  color: cardInk.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  '${quickFriends.length}/5',
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: cardInk,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 2),
+              Material(
+                color: cardInk.withValues(alpha: .14),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'Edit quick call contacts',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                  padding: EdgeInsets.zero,
+                  onPressed: _showQuickCallPicker,
+                  icon: Icon(Icons.edit_outlined, size: 18, color: cardInk),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 72,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List.generate(5, (index) {
+                Widget? slot;
+                if (index < quickFriends.length) {
+                  slot = contactSlot(quickFriends[index]);
+                } else if (index == quickFriends.length &&
+                    quickFriends.length < 5) {
+                  slot = addSlot();
+                }
+                return Expanded(
+                  child: slot == null
+                      ? const SizedBox.shrink()
+                      : Center(child: slot),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   List<_CallEntry> _filteredCalls() {
-    var result = _missedOnly
-        ? _calls.where((call) => call.status == 'missed').toList()
-        : _calls;
+    var result = _calls;
     if (_search.isNotEmpty) {
       result = result
           .where((call) =>
@@ -1282,13 +1239,6 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         description: 'Nothing matches\n“$_search”',
       );
     }
-    if (_missedOnly && _calls.isNotEmpty) {
-      return const NovynEmptyState(
-        icon: Icons.call_missed_outgoing_rounded,
-        title: 'No missed calls',
-        description: 'You are all caught up.',
-      );
-    }
 
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -1333,317 +1283,6 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       ),
     );
   }}
-
-
-class _CallsHeaderDelegate extends SliverPersistentHeaderDelegate {
-  const _CallsHeaderDelegate({
-    required this.expandedExtent,
-    required this.collapsedExtent,
-    required this.topInset,
-    required this.quickCallContent,
-    required this.filterContent,
-    required this.onSearchTap,
-    required this.moreAction,
-  });
-
-  final double expandedExtent;
-  final double collapsedExtent;
-  final double topInset;
-  final Widget quickCallContent;
-  final Widget filterContent;
-  final VoidCallback onSearchTap;
-  final Widget moreAction;
-
-  @override
-  double get minExtent => collapsedExtent;
-
-  @override
-  double get maxExtent => expandedExtent;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
-    final progress = (shrinkOffset / range).clamp(0.0, 1.0).toDouble();
-    return _CallsHeader(
-      progress: progress,
-      topInset: topInset,
-      quickCallContent: quickCallContent,
-      filterContent: filterContent,
-      onSearchTap: onSearchTap,
-      moreAction: moreAction,
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _CallsHeaderDelegate oldDelegate) =>
-      expandedExtent != oldDelegate.expandedExtent ||
-      collapsedExtent != oldDelegate.collapsedExtent ||
-      topInset != oldDelegate.topInset ||
-      quickCallContent != oldDelegate.quickCallContent ||
-      filterContent != oldDelegate.filterContent ||
-      onSearchTap != oldDelegate.onSearchTap ||
-      moreAction != oldDelegate.moreAction;
-}
-
-class _CallsHeader extends StatelessWidget {
-  const _CallsHeader({
-    required this.progress,
-    required this.topInset,
-    required this.quickCallContent,
-    required this.filterContent,
-    required this.onSearchTap,
-    required this.moreAction,
-  });
-
-  final double progress;
-  final double topInset;
-  final Widget quickCallContent;
-  final Widget filterContent;
-  final VoidCallback onSearchTap;
-  final Widget moreAction;
-
-  double _lerp(double a, double b, double t) => a + (b - a) * t;
-
-  @override
-  Widget build(BuildContext context) {
-    final collapse = progress.clamp(0.0, 1.0).toDouble();
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final accent = colors.primary;
-    final content = colors.onPrimary;
-    final dark = theme.brightness == Brightness.dark;
-    final page = NovynTheme.pageBg(context);
-    final bannerHeight = _lerp(220 + topInset, topInset + 64, collapse);
-    final bannerRadius = _lerp(34, 20, collapse);
-    final actionSize = _lerp(46, 38, collapse);
-    final titleTop = _lerp(topInset + 14, topInset + 22, collapse);
-    final titleLeft = _lerp(0, 18, collapse);
-    final titleRight = _lerp(0, 112, collapse);
-    final quickCallTop = topInset + 86;
-    final filterTop = topInset + 220;
-    final quickOpacity = (1 - collapse).clamp(0.0, 1.0);
-
-    return Stack(
-      clipBehavior: Clip.hardEdge,
-      children: [
-        Positioned.fill(child: ColoredBox(color: page)),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: bannerHeight,
-          child: ClipRRect(
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(bannerRadius),
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color.lerp(accent, Colors.white, dark ? .04 : .02)!,
-                    accent,
-                    Color.lerp(accent, Colors.black, dark ? .34 : .24)!,
-                  ],
-                ),
-              ),
-              child: Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  Positioned(
-                    top: _lerp(-118, -66, collapse),
-                    right: _lerp(-56, -22, collapse),
-                    child: Container(
-                      width: _lerp(270, 150, collapse),
-                      height: _lerp(270, 150, collapse),
-                      decoration: BoxDecoration(
-                        color: content.withValues(alpha: dark ? .08 : .13),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                  if (collapse < .98)
-                    Positioned(
-                      top: 72,
-                      left: -102,
-                      child: Container(
-                        width: 215,
-                        height: 215,
-                        decoration: BoxDecoration(
-                          color: content.withValues(alpha: dark ? .07 : .11),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: titleTop,
-          left: titleLeft,
-          right: titleRight,
-          child: IgnorePointer(
-            ignoring: collapse > .94,
-            child: Align(
-              alignment: Alignment.lerp(
-                Alignment.center,
-                Alignment.centerLeft,
-                collapse,
-              )!,
-              child: Text(
-                'CALLS',
-                textAlign: collapse < .5 ? TextAlign.center : TextAlign.start,
-                style: TextStyle(
-                  color: content,
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: _lerp(16, 14, collapse),
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: _lerp(4.0, 2.4, collapse),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: topInset + 8,
-          right: 18 + actionSize + 8,
-          width: actionSize,
-          height: actionSize,
-          child: _CallsHeaderAction(
-            size: actionSize,
-            onTap: onSearchTap,
-            child: Icon(
-              Icons.search_rounded,
-              color: content,
-              size: actionSize * .52,
-            ),
-          ),
-        ),
-        Positioned(
-          top: topInset + 8,
-          right: 18,
-          width: actionSize,
-          height: actionSize,
-          child: _CallsHeaderAction(
-            size: actionSize,
-            child: moreAction,
-          ),
-        ),
-        if (quickOpacity > 0)
-          Positioned(
-            top: quickCallTop,
-            left: 22,
-            right: 22,
-            child: IgnorePointer(
-              ignoring: collapse > .9,
-              child: Opacity(
-                opacity: quickOpacity,
-                child: Transform.translate(
-                  offset: Offset(0, collapse * -8),
-                  child: quickCallContent,
-                ),
-              ),
-            ),
-          ),
-        Positioned(
-          top: filterTop,
-          left: 0,
-          right: 0,
-          child: IgnorePointer(
-            ignoring: collapse > .9,
-            child: Opacity(
-              opacity: quickOpacity,
-              child: filterContent,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CallsHeaderAction extends StatelessWidget {
-  const _CallsHeaderAction({
-    required this.size,
-    required this.child,
-    this.onTap,
-  });
-
-  final double size;
-  final Widget child;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final content = Theme.of(context).colorScheme.onPrimary;
-    return Tooltip(
-      message: onTap == null ? 'More call options' : 'Search calls',
-      child: Material(
-        color: content.withValues(alpha: .12),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: content.withValues(alpha: .34)),
-            ),
-            child: Center(child: child),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CallsFilterTab extends StatelessWidget {
-  const _CallsFilterTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: onTap,
-          child: Center(
-            child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 160),
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 13.5,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected
-                    ? Colors.white
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              child: Text(label),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
