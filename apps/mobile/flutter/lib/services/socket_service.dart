@@ -3141,17 +3141,20 @@ class SocketService extends ChangeNotifier {
           final lastMessage = cached['lastMessage']?.toString() ?? '';
           final lastMessageId = cached['lastMessageId']?.toString() ?? '';
           if (lastTime.year <= 2000 && lastMessage.isEmpty && lastMessageId.isEmpty) continue;
-          final peerModel = cachedUsers[peerUid] ?? UserModel(
+          final cachedPeer = cachedUsers[peerUid] ?? UserModel(
             uid: peerUid,
             name: (serverPeer?['displayName'] ?? serverPeer?['name'] ?? peerUid).toString(),
             username: peerUid,
             email: '',
             bio: serverPeer?['bio']?.toString() ?? '',
             createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-            isOnline: serverPeer?['online'] == true,
-            status: serverPeer?['presence']?.toString() ?? 'Online',
-            photoUrl: serverPeer?['avatarId']?.toString() ?? '',
           );
+          // The local message preview may be newer than the server's message
+          // metadata, but its cached user presence is never authoritative.
+          // Always reconcile the Home row with the latest server contact record.
+          final peerModel = isGroup
+              ? cachedPeer
+              : mergeServerPresenceIntoCachedUser(cachedPeer, serverPeer);
           previews.add(ChatPreview(
             chatId: cached['chatId']?.toString() ?? peerKey,
             peerUid: peerUid,
