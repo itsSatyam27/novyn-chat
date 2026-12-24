@@ -1359,8 +1359,8 @@ class _GamesOverflowMenu extends StatelessWidget {
         ),
       ],
       child: SizedBox(
-        width: 48,
-        height: 46,
+        width: 38,
+        height: 38,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
