@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/novyn_page_route.dart';
 
 /// Novyn theme – ported from the web app (apps/web/src/styles/glass.css).
 ///
@@ -106,6 +107,16 @@ class NovynTheme {
     return ThemeData(
       brightness: brightness,
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: NovynPageTransitionsBuilder(),
+          TargetPlatform.iOS: NovynPageTransitionsBuilder(),
+          TargetPlatform.linux: NovynPageTransitionsBuilder(),
+          TargetPlatform.macOS: NovynPageTransitionsBuilder(),
+          TargetPlatform.windows: NovynPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: NovynPageTransitionsBuilder(),
+        },
+      ),
       fontFamily: fontFamily,
       // Kept transparent like before – screens/backdrops paint their own bg.
       scaffoldBackgroundColor: Colors.transparent,
