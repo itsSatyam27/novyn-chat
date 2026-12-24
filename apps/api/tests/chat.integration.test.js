@@ -609,11 +609,19 @@ test('localhost discovery, requests, reconnect state, and private media', { time
     'friend_list_updated',
     value => value.friends.some(friend => friend.username === 'alice' && friend.presence === 'offline'),
   );
+  const aliceInvisibleProfile = event(
+    alice.socket,
+    'profile_updated',
+    value => value.presenceMode === 'invisible',
+  );
+  // Legacy clients can still submit the user-facing "offline" value. It must
+  // normalize to invisible instead of falling back to Online on the server.
   alice.socket.emit('update_profile', {
-    presenceMode: 'invisible',
+    presenceMode: 'offline',
     presencePrivacy: 'everyone',
     profilePhotoPrivacy: 'everyone',
   });
+  assert.equal((await aliceInvisibleProfile).presenceMode, 'invisible');
   const invisibleAliceStatus = await aliceInvisibleStatus;
   assert.equal(invisibleAliceStatus.online, false);
   assert.equal(invisibleAliceStatus.avatarId, '');
