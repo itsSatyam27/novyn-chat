@@ -4,6 +4,7 @@ import 'package:novyn/widgets/user_avatar.dart';
 import 'package:novyn/services/backend_contacts.dart';
 import 'package:novyn/utils/presence_utils.dart';
 import 'package:novyn/utils/presence_state.dart';
+import 'package:novyn/models/user_model.dart';
 
 void main() {
   testWidgets('avatar initials use distinct stable pastel colours',
