@@ -5977,6 +5977,10 @@ function emitStatusToFriends(username) {
       online: !blocked && presenceAllowed && online,
       presence: blocked || !presenceAllowed ? "offline" : getDisplayPresence(userKey),
       lastSeenAt: blocked || !presenceAllowed ? null : getVisibleLastSeen(user) || null,
+      // Keep the cached Chats avatar synchronized with profile-photo privacy.
+      avatarId: !blocked && privacyAllows(user, friendKey, "profilePhotoPrivacy")
+        ? (user.avatarId || "")
+        : "",
     });
   }
 }
