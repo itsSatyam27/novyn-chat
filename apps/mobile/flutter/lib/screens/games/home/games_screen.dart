@@ -843,22 +843,42 @@ class _GamesProfileHeader extends StatelessWidget {
               width: _gamesHeaderLerp(1.35, .8, collapse),
             ),
           ),
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 120),
-            curve: Curves.easeOutCubic,
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              color: compact ? colors.onSurface : pillInk,
-              fontSize: _gamesHeaderLerp(14.5, 9.5, collapse),
-              fontWeight: FontWeight.w800,
-              height: 1,
-            ),
-            child: Text(
-              compact ? compactValue : expandedValue,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.fade,
-            ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: (1 - collapse / .68).clamp(0.0, 1.0),
+                child: Text(
+                  expandedValue,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    color: pillInk,
+                    fontSize: _gamesHeaderLerp(14.5, 10, collapse),
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+              ),
+              Opacity(
+                opacity: ((collapse - .38) / .30).clamp(0.0, 1.0),
+                child: Text(
+                  compactValue,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    color: colors.onSurface,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
