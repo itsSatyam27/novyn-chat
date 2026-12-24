@@ -24,6 +24,7 @@ class _MessageStatusIndicatorState extends State<MessageStatusIndicator>
     with SingleTickerProviderStateMixin {
   late final AnimationController _popController;
   late final Animation<double> _popScale;
+  bool _animationsDisabled = false;
 
   String get _normalizedStatus => widget.status.trim().toLowerCase();
   bool get _isSeen => _normalizedStatus == 'seen' || _normalizedStatus == 'read';
@@ -48,20 +49,19 @@ class _MessageStatusIndicatorState extends State<MessageStatusIndicator>
       ),
     ]).animate(_popController);
 
-    if (_isSeen && !_reduceMotion) {
+    if (_isSeen) {
       _popController.forward();
     } else {
       _popController.value = 1;
     }
   }
 
-  bool get _reduceMotion =>
-      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_reduceMotion) _popController.value = 1;
+    _animationsDisabled =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_animationsDisabled) _popController.value = 1;
   }
 
   @override
@@ -69,9 +69,9 @@ class _MessageStatusIndicatorState extends State<MessageStatusIndicator>
     super.didUpdateWidget(oldWidget);
     final wasSeen = oldWidget.status.trim().toLowerCase() == 'seen' ||
         oldWidget.status.trim().toLowerCase() == 'read';
-    if (_isSeen && !wasSeen && !_reduceMotion) {
+    if (_isSeen && !wasSeen && !_animationsDisabled) {
       _popController.forward(from: 0);
-    } else if (_reduceMotion) {
+    } else if (_animationsDisabled) {
       _popController.value = 1;
     }
   }
