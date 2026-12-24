@@ -485,7 +485,7 @@ class _GamesScreenState extends State<GamesScreen> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _GamesProfileHeaderDelegate(
-                    expandedExtent: 408 + topInset,
+                    expandedExtent: 358 + topInset,
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
                     profileBuilder: (progress) => _GamesProfileHeader(
@@ -795,23 +795,23 @@ class _GamesProfileHeader extends StatelessWidget {
       collapse,
     );
     final avatarTop = _gamesHeaderLerp(
-      topInset + 158,
+      topInset + 123,
       topInset + 6,
       collapse,
     );
     final nameLeft = _gamesHeaderLerp(16, 76, collapse);
     final nameRight = _gamesHeaderLerp(16, 112, collapse);
-    final nameTop = _gamesHeaderLerp(topInset + 269, topInset + 13, collapse);
+    final nameTop = _gamesHeaderLerp(topInset + 241, topInset + 13, collapse);
     final nameFont = _gamesHeaderLerp(30, 15.5, collapse);
     final usernameTop =
-        _gamesHeaderLerp(topInset + 309, topInset + 37, collapse);
+        _gamesHeaderLerp(topInset + 278, topInset + 37, collapse);
     final usernameFont = _gamesHeaderLerp(14, 10.5, collapse);
     final bannerHeight =
-        _gamesHeaderLerp(258 + topInset, topInset + 64, collapse);
+        _gamesHeaderLerp(188 + topInset, topInset + 64, collapse);
     final bannerRadius = _gamesHeaderLerp(34, 20, collapse);
     final statsOpacity = (1 - collapse).clamp(0.0, 1.0);
-    final statsTop = topInset + 80;
-    final infoTop = topInset + 345;
+    final statsTop = topInset + 72;
+    final infoTop = topInset + 295;
     final infoOpacity = (1 - collapse).clamp(0.0, 1.0);
     final actionTint = Colors.white.withValues(alpha: .18);
 
@@ -902,7 +902,7 @@ class _GamesProfileHeader extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: topInset + 17,
+          top: topInset + 30,
           left: 0,
           right: 0,
           child: IgnorePointer(
@@ -924,7 +924,7 @@ class _GamesProfileHeader extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: topInset + 7,
+          top: topInset + 18,
           right: 14,
           child: Row(
             mainAxisSize: MainAxisSize.min,
