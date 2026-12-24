@@ -15,6 +15,7 @@ import 'media_storage_service.dart';
 import 'backend_contacts.dart';
 import 'message_encryption_service.dart';
 import '../utils/message_pagination.dart';
+import '../utils/presence_state.dart';
 import 'security_service.dart';
 import 'sync_service.dart';
 import 'settings_service.dart';
@@ -113,6 +114,8 @@ class _LivePresenceSnapshot {
     required this.presence,
     required this.lastSeenAt,
     required this.hasLastSeenAt,
+    required this.avatarId,
+    required this.hasAvatarId,
   });
 
   final int revision;
@@ -120,6 +123,8 @@ class _LivePresenceSnapshot {
   final String? presence;
   final DateTime? lastSeenAt;
   final bool hasLastSeenAt;
+  final String avatarId;
+  final bool hasAvatarId;
 }
 
 class SocketService extends ChangeNotifier {
@@ -2150,11 +2155,17 @@ class SocketService extends ChangeNotifier {
       final username = data['username']?.toString().trim() ?? '';
       if (username.isEmpty) return;
 
-      final online = data['online'] == true;
-      final presence = data['presence']?.toString();
+      final reportedPresence = data['presence']?.toString();
+      final online = isPresenceOnline(data['online'] == true, reportedPresence);
+      final presence = normalizePresenceLabel(
+        reportedPresence,
+        isOnline: online,
+      );
       final hasLastSeenAt = data.containsKey('lastSeenAt');
       final lastSeenAt =
           DateTime.tryParse(data['lastSeenAt']?.toString() ?? '');
+      final hasAvatarId = data.containsKey('avatarId');
+      final avatarId = data['avatarId']?.toString() ?? '';
       final normalized = username.toLowerCase();
       _latestLivePresenceByUsername[normalized] = _LivePresenceSnapshot(
         revision: ++_presenceEventRevision,
@@ -2162,6 +2173,8 @@ class SocketService extends ChangeNotifier {
         presence: presence,
         lastSeenAt: lastSeenAt,
         hasLastSeenAt: hasLastSeenAt,
+        avatarId: avatarId,
+        hasAvatarId: hasAvatarId,
       );
 
       // Keep every Flutter surface in sync: contacts, cached chat previews,
@@ -2172,6 +2185,7 @@ class SocketService extends ChangeNotifier {
         presence: presence,
         lastSeenAt: lastSeenAt,
         clearLastSeen: hasLastSeenAt && lastSeenAt == null,
+        photoUrl: hasAvatarId ? avatarId : null,
       );
       _conversations = _conversations.map((chat) {
         if (chat.isGroup || chat.peerUid.toLowerCase() != normalized) {
@@ -2182,6 +2196,7 @@ class SocketService extends ChangeNotifier {
           status: presence ?? (online ? 'online' : 'offline'),
           lastSeen: lastSeenAt,
           clearLastSeen: hasLastSeenAt && lastSeenAt == null,
+          photoUrl: hasAvatarId ? avatarId : chat.peer.photoUrl,
         );
         return chat.copyWith(peer: updatedPeer);
       }).toList();
@@ -2856,6 +2871,7 @@ class SocketService extends ChangeNotifier {
               (live.isOnline ? 'online' : 'offline'),
           lastSeen: live.lastSeenAt,
           clearLastSeen: live.hasLastSeenAt && live.lastSeenAt == null,
+          photoUrl: live.hasAvatarId ? live.avatarId : user.photoUrl,
         );
       }
 
@@ -2953,6 +2969,11 @@ class SocketService extends ChangeNotifier {
           _peerKeys[username.toLowerCase()] = item['publicKey'].toString();
         }
 
+        final reportedPresence = item['presence']?.toString();
+        final isOnline = isPresenceOnline(
+          item['online'] == true,
+          reportedPresence,
+        );
         final peerModel = UserModel(
           uid: username,
           name: displayName,
@@ -2961,8 +2982,11 @@ class SocketService extends ChangeNotifier {
           bio: item['bio']?.toString() ?? '',
           createdAt: DateTime.tryParse(item['createdAt']?.toString() ?? '') ??
               DateTime.fromMillisecondsSinceEpoch(0),
-          isOnline: item['online'] == true,
-          status: item['presence']?.toString() ?? 'Online',
+          isOnline: isOnline,
+          status: normalizePresenceLabel(
+            reportedPresence,
+            isOnline: isOnline,
+          ),
           lastSeen: DateTime.tryParse(item['lastSeenAt']?.toString() ?? ''),
           photoUrl: item['avatarId']?.toString() ?? '',
         );

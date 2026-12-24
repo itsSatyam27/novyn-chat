@@ -5966,7 +5966,24 @@ function emitStatusToFriends(username) {
   const presence = getEffectivePresence(userKey);
   const online = presence !== "offline";
 
-  for (const friendKey of user.friends) {
+  // Chats also includes accepted direct-message conversations that are not
+  // friendships. Keep those home rows live as well, otherwise they retain an
+  // old online state until another friend-list snapshot arrives.
+  const directContactKeys = new Set(user.friends || []);
+  for (const [candidateKey, candidate] of users.entries()) {
+    if (candidateKey === userKey || !candidate?.isRegistered ||
+        directContactKeys.has(candidateKey)) continue;
+    const directMessages =
+      conversations.get(getConversationKey(userKey, candidateKey)) || [];
+    if (!directMessages.length ||
+        directMessages.every((message) => message?.messageRequestStatus === "pending")) {
+      continue;
+    }
+    if (usersAreBlocked(userKey, candidateKey)) continue;
+    directContactKeys.add(candidateKey);
+  }
+
+  for (const friendKey of directContactKeys) {
     const friendSocket = onlineUsers.get(friendKey);
     if (!friendSocket) continue;
 
@@ -5977,6 +5994,10 @@ function emitStatusToFriends(username) {
       online: !blocked && presenceAllowed && online,
       presence: blocked || !presenceAllowed ? "offline" : getDisplayPresence(userKey),
       lastSeenAt: blocked || !presenceAllowed ? null : getVisibleLastSeen(user) || null,
+      // Keep the cached Chats avatar synchronized with profile-photo privacy.
+      avatarId: !blocked && privacyAllows(user, friendKey, "profilePhotoPrivacy")
+        ? (user.avatarId || "")
+        : "",
     });
   }
 }

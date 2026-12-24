@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/widgets/user_avatar.dart';
 import 'package:novyn/services/backend_contacts.dart';
 import 'package:novyn/utils/presence_utils.dart';
+import 'package:novyn/utils/presence_state.dart';
 
 void main() {
   testWidgets('avatar initials use distinct stable pastel colours',
@@ -65,6 +66,40 @@ void main() {
         {'username': 'harsh', 'online': false, 'presence': 'offline'});
     expect(contacts.friends.single.isOnline, false);
     expect(contacts.friends.single.status, 'offline');
+    contacts.dispose();
+  });
+
+  test('offline presence overrides stale online flags and clears hidden avatars', () {
+    final contacts = BackendContacts();
+    contacts.applyEvent('friend_list_updated', {
+      'friends': [
+        {
+          'username': 'harsh',
+          'online': true,
+          'presence': 'online',
+          'avatarId': '/uploads/avatar.png',
+        },
+      ],
+    });
+    expect(contacts.friends.single.isOnline, true);
+    expect(contacts.friends.single.photoUrl, '/uploads/avatar.png');
+
+    // A stale/contradictory online boolean must not override the explicit
+    // offline status, and the server's empty privacy-filtered avatar must
+    // clear the previous cached photo immediately.
+    contacts.applyEvent('user_status', {
+      'username': 'harsh',
+      'online': true,
+      'presence': 'offline',
+      'avatarId': '',
+    });
+    expect(contacts.friends.single.isOnline, false);
+    expect(contacts.friends.single.status, 'offline');
+    expect(contacts.friends.single.photoUrl, '');
+
+    expect(isPresenceOnline(true, 'invisible'), false);
+    expect(isPresenceOnline(true, 'offline'), false);
+    expect(isPresenceOnline(true, 'busy'), true);
     contacts.dispose();
   });
 

@@ -597,6 +597,80 @@ test('localhost discovery, requests, reconnect state, and private media', { time
     'Everyone must allow a non-friend to read the profile photo',
   );
 
+  // Invisible presence also revokes the avatar in the live event and
+  // the next Chats snapshot, rather than leaving a previously cached photo.
+  const aliceInvisibleStatus = event(
+    bob.socket,
+    'user_status',
+    value => value.username === 'alice' && value.presence === 'offline',
+  );
+  const aliceInvisibleSnapshot = event(
+    bob.socket,
+    'friend_list_updated',
+    value => value.friends.some(friend => friend.username === 'alice' && friend.presence === 'offline'),
+  );
+  alice.socket.emit('update_profile', {
+    presenceMode: 'invisible',
+    presencePrivacy: 'nobody',
+    profilePhotoPrivacy: 'nobody',
+  });
+  const invisibleAliceStatus = await aliceInvisibleStatus;
+  assert.equal(invisibleAliceStatus.online, false);
+  assert.equal(invisibleAliceStatus.avatarId, '');
+  const invisibleAlice = (await aliceInvisibleSnapshot).friends.find(
+    friend => friend.username === 'alice',
+  );
+  assert.equal(invisibleAlice.online, false);
+  assert.equal(invisibleAlice.avatarId, '');
+
+  const aliceVisibleAgain = event(
+    bob.socket,
+    'user_status',
+    value => value.username === 'alice' && value.presence === 'online',
+  );
+  alice.socket.emit('update_profile', {
+    presenceMode: 'online',
+    presencePrivacy: 'everyone',
+    profilePhotoPrivacy: 'everyone',
+  });
+  const restoredAliceStatus = await aliceVisibleAgain;
+  assert.equal(restoredAliceStatus.online, true);
+  assert.equal(restoredAliceStatus.avatarId, avatarMedia.url);
+
+  // Accepted message-request chats are also visible in Chats even when the
+  // pair is not friends. Their presence must not remain stuck on Online.
+  const eveInvisibleStatus = event(
+    alice.socket,
+    'user_status',
+    value => value.username === 'eve' && value.presence === 'offline',
+  );
+  const eveInvisibleProfile = event(
+    eve.socket,
+    'profile_updated',
+    value => value.presenceMode === 'invisible',
+  );
+  eve.socket.emit('update_profile', {
+    presenceMode: 'invisible',
+    presencePrivacy: 'everyone',
+    profilePhotoPrivacy: 'nobody',
+  });
+  await eveInvisibleProfile;
+  const eveStatus = await eveInvisibleStatus;
+  assert.equal(eveStatus.online, false);
+  assert.equal(eveStatus.avatarId, '');
+
+  const eveOnlineStatus = event(
+    alice.socket,
+    'user_status',
+    value => value.username === 'eve' && value.presence === 'online',
+  );
+  eve.socket.emit('update_profile', {
+    presenceMode: 'online',
+    presencePrivacy: 'everyone',
+    profilePhotoPrivacy: 'everyone',
+  });
+  assert.equal((await eveOnlineStatus).online, true);
+
   // Visibility is independent of the connection used to receive messages.
   for (const mode of ['busy', 'invisible', 'away', 'online']) {
     const updated = event(bob.socket, 'profile_updated', value => value.presenceMode === mode);
