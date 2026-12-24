@@ -170,7 +170,7 @@ class _HeartReceiptPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final height = size.height;
-    final stroke = math.max(1.15, height * .085);
+    final stroke = math.max(1.15, height * .085).toDouble();
     final isDouble = status == 'delivered' || status == 'seen';
     final heartWidth = height * .94;
     final left = Rect.fromLTWH(0, height * .025, heartWidth, height * .95);
@@ -182,7 +182,7 @@ class _HeartReceiptPainter extends CustomPainter {
         ..color = mutedColor.withValues(alpha: .82)
         ..style = PaintingStyle.fill
         ..strokeWidth = stroke;
-      _drawDottedHeart(canvas, path, paint, math.max(2.3, height * .19));
+      _drawDottedHeart(canvas, path, paint, math.max(2.3, height * .19).toDouble());
       return;
     }
 
@@ -196,7 +196,7 @@ class _HeartReceiptPainter extends CustomPainter {
       final whiteOutline = Paint()
         ..color = Colors.white
         ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.1, height * .075)
+        ..strokeWidth = math.max(1.1, height * .075).toDouble()
         ..strokeJoin = StrokeJoin.round;
       canvas.drawPath(_heart(left), back);
       canvas.drawPath(_heart(right), front);
