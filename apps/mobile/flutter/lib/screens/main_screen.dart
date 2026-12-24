@@ -143,13 +143,13 @@ class _MainScreenState extends State<MainScreen>
       AppUpdateService.backgroundCheckFrequency,
       (_) => _runUpdateCheck(force: true),
     );
-    // Root navigation: Messages, Games, Calls, and Settings. Discover is
+    // Root navigation: Messages, Games, Calls, and Me. Discover is
     // temporarily removed from the dock.
     _screens = [
       ChatsScreen(),
       GamesScreen(),
       CallsScreen(),
-      RepaintBoundary(child: ProfileScreen(onBack: _returnFromSettings)),
+      RepaintBoundary(child: ProfileScreen()),
     ];
 
     // Auth can change without MainScreen being recreated (logout -> login).
@@ -787,7 +787,7 @@ class _MainScreenState extends State<MainScreen>
                             style: settings.dockStyle,
                             settingsName: auth.user?.displayName ??
                                 auth.user?.username ??
-                                'Settings',
+                                'Me',
                             settingsPhotoUrl: auth.user?.avatarId ?? '',
                           ),
                         ),
