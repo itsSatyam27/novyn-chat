@@ -1,3 +1,5 @@
+import '../models/user_model.dart';
+
 /// Normalizes the server's online flag against its explicit presence value.
 ///
 /// The presence value is authoritative: an outdated or malformed
@@ -32,4 +34,42 @@ String normalizePresenceLabel(
   if (mode == 'offline' || mode == 'invisible') return 'offline';
   if (mode.isNotEmpty) return mode;
   return isOnline ? 'online' : 'offline';
+}
+
+
+/// Reconciles a locally cached chat peer with the authoritative friend-list
+/// record. Local Hive users can retain an old `isOnline: true` value; Home
+/// must never prefer it over the latest server presence snapshot.
+UserModel mergeServerPresenceIntoCachedUser(
+  UserModel cached,
+  Map<String, dynamic>? serverPeer,
+) {
+  if (serverPeer == null) {
+    // If the server no longer lists this direct contact, it cannot be treated
+    // as online based only on a local profile cache.
+    return cached.copyWith(
+      isOnline: false,
+      status: 'offline',
+      photoUrl: '',
+    );
+  }
+
+  final reportedPresence = serverPeer['presence']?.toString();
+  final online = isPresenceOnline(
+    serverPeer['online'] == true,
+    reportedPresence,
+  );
+  final hasLastSeenAt = serverPeer.containsKey('lastSeenAt');
+  final lastSeenAt = DateTime.tryParse(
+    serverPeer['lastSeenAt']?.toString() ?? '',
+  );
+  final hasAvatarId = serverPeer.containsKey('avatarId');
+
+  return cached.copyWith(
+    isOnline: online,
+    status: normalizePresenceLabel(reportedPresence, isOnline: online),
+    lastSeen: lastSeenAt,
+    clearLastSeen: hasLastSeenAt && lastSeenAt == null,
+    photoUrl: hasAvatarId ? serverPeer['avatarId']?.toString() ?? '' : null,
+  );
 }
