@@ -3,13 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/widgets/message_status_indicator.dart';
 
 void main() {
-  testWidgets('sent, received and seen expose distinct receipt states',
+  testWidgets('sending, sent, delivered and seen expose heart receipt states',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
           body: Row(
             children: [
+              MessageStatusIndicator(status: 'sending'),
               MessageStatusIndicator(status: 'sent'),
               MessageStatusIndicator(status: 'delivered'),
               MessageStatusIndicator(status: 'seen'),
@@ -19,9 +20,10 @@ void main() {
       ),
     );
 
-    expect(find.byType(MessageStatusIndicator), findsNWidgets(3));
+    expect(find.byType(MessageStatusIndicator), findsNWidgets(4));
+    expect(find.bySemanticsLabel('Message status: sending'), findsOneWidget);
     expect(find.bySemanticsLabel('Message status: sent'), findsOneWidget);
-    expect(find.bySemanticsLabel('Message status: received'), findsOneWidget);
+    expect(find.bySemanticsLabel('Message status: delivered'), findsOneWidget);
     expect(find.bySemanticsLabel('Message status: seen'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 400));
