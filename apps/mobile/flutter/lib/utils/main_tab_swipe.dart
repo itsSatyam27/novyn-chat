@@ -17,22 +17,3 @@ int mainTabIndexAfterHorizontalSwipe({
 
   return (current + (swipeLeft ? 1 : -1)).clamp(0, tabCount - 1).toInt();
 }
-
-
-/// Whether two main destinations share the profile-style header geometry.
-///
-/// Games (1), Calls (2), and Me/Settings (3) use matching pinned-header
-/// proportions, so transitions between them can use a header-anchored morph.
-/// Chats (0) keeps its lighter tab transition.
-bool usesSharedProfileHeaderMorph({
-  required int fromIndex,
-  required int toIndex,
-}) {
-  const firstProfileTab = 1;
-  const lastProfileTab = 3;
-  return fromIndex != toIndex &&
-      fromIndex >= firstProfileTab &&
-      fromIndex <= lastProfileTab &&
-      toIndex >= firstProfileTab &&
-      toIndex <= lastProfileTab;
-}
