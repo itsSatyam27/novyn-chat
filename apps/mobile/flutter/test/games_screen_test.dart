@@ -171,6 +171,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SliverPersistentHeader), findsOneWidget);
+    expect(find.text('Level —'), findsOneWidget);
     final expandedAvatar =
         tester.getSize(find.byType(UserAvatar).first);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -520));
@@ -179,6 +180,8 @@ void main() {
         tester.getSize(find.byType(UserAvatar).first);
 
     expect(collapsedAvatar.width, lessThan(expandedAvatar.width));
+    expect(find.text('LV —'), findsOneWidget);
+    expect(find.text('XP —'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
