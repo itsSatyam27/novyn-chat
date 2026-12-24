@@ -485,7 +485,7 @@ class _GamesScreenState extends State<GamesScreen> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _GamesProfileHeaderDelegate(
-                    expandedExtent: 326 + topInset,
+                    expandedExtent: 294 + topInset,
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
                     profileBuilder: (progress) => _GamesProfileHeader(
@@ -777,76 +777,79 @@ class _GamesProfileHeader extends StatelessWidget {
     final accent = colors.primary;
     final dark = theme.brightness == Brightness.dark;
     final ink = colors.onSurface;
-    const pillInk = Color(0xFF25223A);
     final muted = colors.onSurfaceVariant;
     final page = NovynTheme.pageBg(context);
     final bannerStart = Color.lerp(accent, Colors.white, dark ? .04 : .02)!;
     final bannerEnd = Color.lerp(accent, Colors.black, dark ? .34 : .24)!;
+    const ringColor = Color(0xFFFFB547);
     final bestStreak = stats.gameBreakdown.fold<int>(
       0,
       (best, game) =>
           game.longestWinStreak > best ? game.longestWinStreak : best,
     );
-    final avatarBox = _gamesHeaderLerp(100, 44, collapse);
-    final avatarSize = _gamesHeaderLerp(82, 34, collapse);
-    final avatarLeft = _gamesHeaderLerp(
-      (MediaQuery.sizeOf(context).width - 100) / 2,
-      18,
-      collapse,
-    );
-    final avatarTop = _gamesHeaderLerp(
-      topInset + 106,
-      topInset + 6,
-      collapse,
-    );
-    final nameLeft = _gamesHeaderLerp(16, 76, collapse);
-    final nameRight = _gamesHeaderLerp(16, 112, collapse);
-    final nameTop = _gamesHeaderLerp(topInset + 210, topInset + 12, collapse);
-    final nameFont = _gamesHeaderLerp(27, 15, collapse);
-    final usernameTop =
-        _gamesHeaderLerp(topInset + 245, topInset + 38, collapse);
-    final usernameFont = _gamesHeaderLerp(13, 10, collapse);
-    final bannerHeight =
-        _gamesHeaderLerp(182 + topInset, topInset + 64, collapse);
-    final bannerRadius = _gamesHeaderLerp(34, 20, collapse);
-    final statsOpacity = (1 - collapse).clamp(0.0, 1.0);
-    final statsTop = topInset + 68;
-    final infoTop = _gamesHeaderLerp(topInset + 265, topInset + 43, collapse);
-    final infoLeft = _gamesHeaderLerp(20, 76, collapse);
-    final infoRight = _gamesHeaderLerp(20, 112, collapse);
-    final actionTint = Colors.white.withValues(alpha: .18);
 
-    Widget outlinedInfo(String expandedValue, String compactValue) {
+    // Expanded mode is a compact profile card below the stats banner. When
+    // pinned, the same pieces settle into a predictable 2-line toolbar.
+    final avatarBox = _gamesHeaderLerp(94, 44, collapse);
+    final avatarSize = _gamesHeaderLerp(76, 34, collapse);
+    final avatarLeft = _gamesHeaderLerp(20, 18, collapse);
+    final avatarTop = _gamesHeaderLerp(
+      topInset + 140,
+      topInset + 8,
+      collapse,
+    );
+    final nameLeft = _gamesHeaderLerp(124, 72, collapse);
+    final nameRight = _gamesHeaderLerp(20, 118, collapse);
+    final nameTop = _gamesHeaderLerp(topInset + 153, topInset + 8, collapse);
+    final nameHeight = _gamesHeaderLerp(32, 20, collapse);
+    final nameFont = _gamesHeaderLerp(24, 15, collapse);
+    final subtitleTop = _gamesHeaderLerp(topInset + 184, topInset + 32, collapse);
+    final subtitleFont = _gamesHeaderLerp(12.5, 9.5, collapse);
+    final bannerHeight =
+        _gamesHeaderLerp(176 + topInset, topInset + 64, collapse);
+    final bannerRadius = _gamesHeaderLerp(32, 20, collapse);
+    final statsOpacity = (1 - collapse).clamp(0.0, 1.0);
+    final statsTop = topInset + 64;
+    final infoTop = _gamesHeaderLerp(topInset + 240, topInset + 35, collapse);
+    final infoLeft = _gamesHeaderLerp(20, 72, collapse);
+    final infoRight = _gamesHeaderLerp(20, 118, collapse);
+    final titleOpacity = (1 - collapse).clamp(0.0, 1.0);
+    final actionSize = _gamesHeaderLerp(46, 40, collapse);
+    final actionWidth = _gamesHeaderLerp(97, 86, collapse);
+    final infoHeight = _gamesHeaderLerp(38, 18, collapse);
+    final infoGap = _gamesHeaderLerp(10, 5, collapse);
+
+    Widget infoPill(String expandedValue, String compactValue) {
       return Expanded(
         child: Container(
-          height: _gamesHeaderLerp(40, 18, collapse),
-          alignment: Alignment.center,
+          height: infoHeight,
           padding: EdgeInsets.symmetric(
             horizontal: _gamesHeaderLerp(12, 5, collapse),
           ),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: Color.lerp(
               Colors.white,
-              accent.withValues(alpha: dark ? .22 : .10),
+              accent.withValues(alpha: dark ? .20 : .10),
               collapse,
             ),
             borderRadius: BorderRadius.circular(
-              _gamesHeaderLerp(24, 10, collapse),
+              _gamesHeaderLerp(20, 9, collapse),
             ),
             border: Border.all(
               color: Color.lerp(
-                accent.withValues(alpha: .68),
-                accent.withValues(alpha: .30),
+                accent.withValues(alpha: .54),
+                accent.withValues(alpha: .25),
                 collapse,
               )!,
-              width: _gamesHeaderLerp(1.35, .8, collapse),
+              width: _gamesHeaderLerp(1.2, .7, collapse),
             ),
           ),
           child: Stack(
             alignment: Alignment.center,
             children: [
               Opacity(
-                opacity: (1 - collapse / .68).clamp(0.0, 1.0),
+                opacity: (1 - collapse / .62).clamp(0.0, 1.0),
                 child: Text(
                   expandedValue,
                   maxLines: 1,
@@ -854,15 +857,15 @@ class _GamesProfileHeader extends StatelessWidget {
                   overflow: TextOverflow.fade,
                   style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
-                    color: pillInk,
-                    fontSize: _gamesHeaderLerp(14.5, 10, collapse),
+                    color: const Color(0xFF25223A),
+                    fontSize: _gamesHeaderLerp(14, 9, collapse),
                     fontWeight: FontWeight.w800,
                     height: 1,
                   ),
                 ),
               ),
               Opacity(
-                opacity: ((collapse - .38) / .30).clamp(0.0, 1.0),
+                opacity: ((collapse - .34) / .28).clamp(0.0, 1.0),
                 child: Text(
                   compactValue,
                   maxLines: 1,
@@ -871,7 +874,7 @@ class _GamesProfileHeader extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
                     color: colors.onSurface,
-                    fontSize: 9.5,
+                    fontSize: 9,
                     fontWeight: FontWeight.w800,
                     height: 1,
                   ),
@@ -882,6 +885,17 @@ class _GamesProfileHeader extends StatelessWidget {
         ),
       );
     }
+
+    final expandedXp = hasSnapshot
+        ? '${stats.xpIntoCurrentLevel} / ${GameStatsSnapshot.xpPerLevel} XP'
+        : statsLoading && !cloudUnavailable
+            ? 'Syncing XP…'
+            : '— / ${GameStatsSnapshot.xpPerLevel} XP';
+    final compactXp = hasSnapshot
+        ? '${stats.xpIntoCurrentLevel} XP'
+        : statsLoading && !cloudUnavailable
+            ? 'SYNC…'
+            : 'XP —';
 
     return Stack(
       clipBehavior: Clip.none,
@@ -908,14 +922,14 @@ class _GamesProfileHeader extends StatelessWidget {
                 clipBehavior: Clip.hardEdge,
                 children: [
                   Positioned(
-                    top: _gamesHeaderLerp(-120, -62, collapse),
-                    right: _gamesHeaderLerp(-54, -22, collapse),
+                    top: _gamesHeaderLerp(-116, -62, collapse),
+                    right: _gamesHeaderLerp(-52, -22, collapse),
                     child: Container(
-                      width: _gamesHeaderLerp(270, 145, collapse),
-                      height: _gamesHeaderLerp(270, 145, collapse),
+                      width: _gamesHeaderLerp(252, 142, collapse),
+                      height: _gamesHeaderLerp(252, 142, collapse),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(
-                          alpha: dark ? .08 : .13,
+                          alpha: dark ? .08 : .12,
                         ),
                         shape: BoxShape.circle,
                       ),
@@ -924,13 +938,13 @@ class _GamesProfileHeader extends StatelessWidget {
                   if (collapse < .98)
                     Positioned(
                       top: 72,
-                      left: -105,
+                      left: -108,
                       child: Container(
-                        width: 220,
-                        height: 220,
+                        width: 205,
+                        height: 205,
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(
-                            alpha: dark ? .07 : .11,
+                            alpha: dark ? .07 : .10,
                           ),
                           shape: BoxShape.circle,
                         ),
@@ -942,21 +956,21 @@ class _GamesProfileHeader extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: topInset + 30,
+          top: topInset + 17,
           left: 0,
           right: 0,
           child: IgnorePointer(
             ignoring: collapse > .94,
             child: Opacity(
-              opacity: statsOpacity,
+              opacity: titleOpacity,
               child: Center(
                 child: Text(
                   'GAMES',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
+                    fontSize: _gamesHeaderLerp(16, 13, collapse),
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 4.2,
+                    letterSpacing: _gamesHeaderLerp(4.2, 2.8, collapse),
                   ),
                 ),
               ),
@@ -964,71 +978,60 @@ class _GamesProfileHeader extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: topInset + 18,
+          top: topInset + _gamesHeaderLerp(8, 6, collapse),
           right: 14,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                height: 46,
-                decoration: BoxDecoration(
-                  color: actionTint,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: .12),
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 48,
-                        height: 46,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: onSearchTap,
-                            child: const Icon(
-                              Icons.search_rounded,
-                              color: Colors.white,
-                              size: 23,
-                            ),
-                          ),
+          width: actionWidth,
+          height: actionSize,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .17),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: .16),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(26),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: onSearchTap,
+                        child: Icon(
+                          Icons.search_rounded,
+                          color: Colors.white,
+                          size: _gamesHeaderLerp(22, 20, collapse),
                         ),
                       ),
-                      Container(
-                        width: 1,
-                        height: 27,
-                        color: Colors.white.withValues(alpha: .25),
-                      ),
-                      SizedBox(
-                        width: 48,
-                        height: 46,
-                        child: moreAction,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  Container(
+                    width: 1,
+                    height: actionSize * .58,
+                    color: Colors.white.withValues(alpha: .24),
+                  ),
+                  Expanded(child: Center(child: moreAction)),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         Positioned(
           top: statsTop,
-          left: 18,
-          right: 18,
+          left: 20,
+          right: 20,
           child: IgnorePointer(
-            ignoring: collapse > .8,
+            ignoring: collapse > .82,
             child: Opacity(
               opacity: statsOpacity,
               child: Transform.translate(
-                offset: Offset(0, collapse * -10),
+                offset: Offset(0, collapse * -6),
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(17),
                     onTap: onStatsTap,
                     child: Row(
                       children: [
@@ -1081,16 +1084,14 @@ class _GamesProfileHeader extends StatelessWidget {
                   SizedBox.expand(
                     child: CircularProgressIndicator(
                       value: hasSnapshot ? stats.levelProgress : 0,
-                      strokeWidth: _gamesHeaderLerp(5, 3, collapse),
+                      strokeWidth: _gamesHeaderLerp(4.5, 2.7, collapse),
                       strokeCap: StrokeCap.round,
-                      backgroundColor: const Color(0xFFFFB547).withValues(alpha: .24),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Color(0xFFFFB547),
-                      ),
+                      backgroundColor: ringColor.withValues(alpha: .22),
+                      valueColor: const AlwaysStoppedAnimation<Color>(ringColor),
                     ),
                   ),
                   Padding(
-                    padding: EdgeInsets.all(_gamesHeaderLerp(8, 4, collapse)),
+                    padding: EdgeInsets.all(_gamesHeaderLerp(7, 3.5, collapse)),
                     child: ClipOval(
                       child: SizedBox(
                         width: avatarSize,
@@ -1113,21 +1114,20 @@ class _GamesProfileHeader extends StatelessWidget {
           left: nameLeft,
           right: nameRight,
           top: nameTop,
-          height: _gamesHeaderLerp(36, 21, collapse),
+          height: nameHeight,
           child: Align(
-            alignment:
-                Alignment.lerp(Alignment.center, Alignment.centerLeft, collapse)!,
+            alignment: Alignment.centerLeft,
             child: Text(
               displayName.isNotEmpty ? displayName : 'Player',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              textAlign: collapse < .5 ? TextAlign.center : TextAlign.start,
               style: TextStyle(
                 color: Color.lerp(ink, Colors.white, collapse),
                 fontFamily: 'PlusJakartaSans',
                 fontSize: nameFont,
                 fontWeight: FontWeight.w800,
-                letterSpacing: -.7,
+                letterSpacing: -.45,
+                height: 1,
               ),
             ),
           ),
@@ -1135,28 +1135,28 @@ class _GamesProfileHeader extends StatelessWidget {
         Positioned(
           left: nameLeft,
           right: nameRight,
-          top: usernameTop,
-          height: 19,
+          top: subtitleTop,
+          height: 18,
           child: IgnorePointer(
-            ignoring: collapse > .92,
+            ignoring: collapse > .72,
             child: Opacity(
-              opacity: statsOpacity,
+              opacity: (1 - collapse / .56).clamp(0.0, 1.0),
               child: Align(
-                alignment: Alignment.topCenter,
+                alignment: Alignment.centerLeft,
                 child: Text(
                   '@$username',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Color.lerp(
                       muted,
-                      Colors.white.withValues(alpha: .8),
+                      Colors.white.withValues(alpha: .82),
                       collapse,
                     ),
                     fontFamily: 'PlusJakartaSans',
-                    fontSize: usernameFont,
+                    fontSize: subtitleFont,
                     fontWeight: FontWeight.w500,
+                    height: 1,
                   ),
                 ),
               ),
@@ -1168,26 +1168,15 @@ class _GamesProfileHeader extends StatelessWidget {
           left: infoLeft,
           right: infoRight,
           child: IgnorePointer(
-            ignoring: collapse > .94,
+            ignoring: collapse > .96,
             child: Row(
               children: [
-                outlinedInfo(
+                infoPill(
                   _levelLabel(),
                   hasSnapshot ? 'LV ${stats.level}' : 'LV —',
                 ),
-                SizedBox(width: _gamesHeaderLerp(12, 5, collapse)),
-                outlinedInfo(
-                  hasSnapshot
-                      ? '${stats.xpIntoCurrentLevel} / ${GameStatsSnapshot.xpPerLevel} XP'
-                      : statsLoading && !cloudUnavailable
-                          ? 'Syncing XP…'
-                          : '— / ${GameStatsSnapshot.xpPerLevel} XP',
-                  hasSnapshot
-                      ? '${stats.xpIntoCurrentLevel} XP'
-                      : statsLoading && !cloudUnavailable
-                          ? 'SYNC…'
-                          : 'XP —',
-                ),
+                SizedBox(width: infoGap),
+                infoPill(expandedXp, compactXp),
               ],
             ),
           ),
