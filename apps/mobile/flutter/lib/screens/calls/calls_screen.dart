@@ -625,6 +625,9 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                     quickCallContent: _searchOpen || _search.isNotEmpty
                         ? const SizedBox.shrink()
                         : _buildQuickCallHeader(),
+                    filterContent: _searchOpen
+                        ? const SizedBox.shrink()
+                        : _buildCallFilter(theme),
                     onSearchTap: _toggleSearch,
                     moreAction: _buildMenu(theme),
                   ),
@@ -661,8 +664,6 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                           )
                         : const SizedBox(width: double.infinity),
                   ),
-                  if (!_searchOpen && _search.isEmpty)
-                    _buildCallFilter(theme),
                   Expanded(
                     child: _loading
                         ? ListView.builder(
@@ -1334,6 +1335,7 @@ class _CallsHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.collapsedExtent,
     required this.topInset,
     required this.quickCallContent,
+    required this.filterContent,
     required this.onSearchTap,
     required this.moreAction,
   });
@@ -1342,6 +1344,7 @@ class _CallsHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double collapsedExtent;
   final double topInset;
   final Widget quickCallContent;
+  final Widget filterContent;
   final VoidCallback onSearchTap;
   final Widget moreAction;
 
@@ -1363,6 +1366,7 @@ class _CallsHeaderDelegate extends SliverPersistentHeaderDelegate {
       progress: progress,
       topInset: topInset,
       quickCallContent: quickCallContent,
+      filterContent: filterContent,
       onSearchTap: onSearchTap,
       moreAction: moreAction,
     );
@@ -1374,6 +1378,7 @@ class _CallsHeaderDelegate extends SliverPersistentHeaderDelegate {
       collapsedExtent != oldDelegate.collapsedExtent ||
       topInset != oldDelegate.topInset ||
       quickCallContent != oldDelegate.quickCallContent ||
+      filterContent != oldDelegate.filterContent ||
       onSearchTap != oldDelegate.onSearchTap ||
       moreAction != oldDelegate.moreAction;
 }
@@ -1383,6 +1388,7 @@ class _CallsHeader extends StatelessWidget {
     required this.progress,
     required this.topInset,
     required this.quickCallContent,
+    required this.filterContent,
     required this.onSearchTap,
     required this.moreAction,
   });
@@ -1390,6 +1396,7 @@ class _CallsHeader extends StatelessWidget {
   final double progress;
   final double topInset;
   final Widget quickCallContent;
+  final Widget filterContent;
   final VoidCallback onSearchTap;
   final Widget moreAction;
 
@@ -1411,6 +1418,7 @@ class _CallsHeader extends StatelessWidget {
     final titleLeft = _lerp(0, 18, collapse);
     final titleRight = _lerp(0, 112, collapse);
     final quickCallTop = topInset + 100;
+    final filterTop = topInset + 246;
     final quickOpacity = (1 - collapse).clamp(0.0, 1.0);
 
     return Stack(
@@ -1504,7 +1512,12 @@ class _CallsHeader extends StatelessWidget {
           height: actionSize,
           child: _CallsHeaderAction(
             size: actionSize,
-            child: moreAction,
+            onTap: onSearchTap,
+            child: Icon(
+              Icons.search_rounded,
+              color: content,
+              size: actionSize * .52,
+            ),
           ),
         ),
         Positioned(
@@ -1514,12 +1527,7 @@ class _CallsHeader extends StatelessWidget {
           height: actionSize,
           child: _CallsHeaderAction(
             size: actionSize,
-            onTap: onSearchTap,
-            child: Icon(
-              Icons.search_rounded,
-              color: content,
-              size: actionSize * .52,
-            ),
+            child: moreAction,
           ),
         ),
         if (quickOpacity > 0)
@@ -1538,6 +1546,18 @@ class _CallsHeader extends StatelessWidget {
               ),
             ),
           ),
+        Positioned(
+          top: filterTop,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            ignoring: collapse > .9,
+            child: Opacity(
+              opacity: quickOpacity,
+              child: filterContent,
+            ),
+          ),
+        ),
       ],
     );
   }
