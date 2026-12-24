@@ -679,6 +679,475 @@ class _GamesScreenState extends State<GamesScreen> {
   }
 }
 
+
+double _gamesHeaderLerp(double a, double b, double t) => a + (b - a) * t;
+
+/// Collapsing profile header for the Games hub. It follows the same sliver
+/// morph used by Settings: the avatar travels to the leading edge while the
+/// name, banner and supporting details compress into a compact toolbar.
+class _GamesProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _GamesProfileHeaderDelegate({
+    required this.expandedExtent,
+    required this.collapsedExtent,
+    required this.topInset,
+    required this.profileBuilder,
+  });
+
+  final double expandedExtent;
+  final double collapsedExtent;
+  final double topInset;
+  final Widget Function(double progress) profileBuilder;
+
+  @override
+  double get minExtent => collapsedExtent;
+
+  @override
+  double get maxExtent => expandedExtent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
+    final progress = (shrinkOffset / range).clamp(0.0, 1.0).toDouble();
+    return profileBuilder(progress);
+  }
+
+  @override
+  bool shouldRebuild(covariant _GamesProfileHeaderDelegate oldDelegate) =>
+      expandedExtent != oldDelegate.expandedExtent ||
+      collapsedExtent != oldDelegate.collapsedExtent ||
+      topInset != oldDelegate.topInset ||
+      profileBuilder != oldDelegate.profileBuilder;
+}
+
+class _GamesProfileHeader extends StatelessWidget {
+  const _GamesProfileHeader({
+    required this.progress,
+    required this.topInset,
+    required this.displayName,
+    required this.username,
+    required this.photoUrl,
+    required this.stats,
+    required this.hasSnapshot,
+    required this.statsLoading,
+    required this.cloudUnavailable,
+    required this.onSearchTap,
+    required this.moreAction,
+    required this.onAvatarTap,
+    required this.onStatsTap,
+  });
+
+  final double progress;
+  final double topInset;
+  final String displayName;
+  final String username;
+  final String photoUrl;
+  final GameStatsSnapshot stats;
+  final bool hasSnapshot;
+  final bool statsLoading;
+  final bool cloudUnavailable;
+  final VoidCallback onSearchTap;
+  final Widget moreAction;
+  final VoidCallback? onAvatarTap;
+  final VoidCallback onStatsTap;
+
+  String _levelLabel() {
+    if (!hasSnapshot) return 'Level —';
+    final level = stats.level;
+    const numerals = [
+      'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
+    ];
+    return level > 0 && level <= numerals.length
+        ? 'Level ${numerals[level - 1]}'
+        : 'Level $level';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final collapse = progress.clamp(0.0, 1.0).toDouble();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final accent = colors.primary;
+    final dark = theme.brightness == Brightness.dark;
+    final ink = colors.onSurface;
+    final muted = colors.onSurfaceVariant;
+    final page = NovynTheme.pageBg(context);
+    final bannerStart = Color.lerp(accent, Colors.white, dark ? .04 : .02)!;
+    final bannerEnd = Color.lerp(accent, Colors.black, dark ? .34 : .24)!;
+    final bestStreak = stats.gameBreakdown.fold<int>(
+      0,
+      (best, game) =>
+          game.longestWinStreak > best ? game.longestWinStreak : best,
+    );
+    final avatarBox = _gamesHeaderLerp(110, 46, collapse);
+    final avatarSize = _gamesHeaderLerp(88, 35, collapse);
+    final avatarLeft = _gamesHeaderLerp(
+      (MediaQuery.sizeOf(context).width - 110) / 2,
+      18,
+      collapse,
+    );
+    final avatarTop = _gamesHeaderLerp(
+      topInset + 158,
+      topInset + 6,
+      collapse,
+    );
+    final nameLeft = _gamesHeaderLerp(16, 76, collapse);
+    final nameRight = _gamesHeaderLerp(16, 112, collapse);
+    final nameTop = _gamesHeaderLerp(topInset + 269, topInset + 13, collapse);
+    final nameFont = _gamesHeaderLerp(30, 15.5, collapse);
+    final usernameTop =
+        _gamesHeaderLerp(topInset + 309, topInset + 37, collapse);
+    final usernameFont = _gamesHeaderLerp(14, 10.5, collapse);
+    final bannerHeight =
+        _gamesHeaderLerp(258 + topInset, topInset + 64, collapse);
+    final bannerRadius = _gamesHeaderLerp(34, 20, collapse);
+    final statsOpacity = (1 - collapse).clamp(0.0, 1.0);
+    final statsTop = topInset + 80;
+    final infoTop = topInset + 345;
+    final infoOpacity = (1 - collapse).clamp(0.0, 1.0);
+    final actionTint = Colors.white.withValues(alpha: .18);
+
+    Widget outlinedInfo(String value) {
+      return Expanded(
+        child: Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: accent.withValues(alpha: .78),
+              width: 1.5,
+            ),
+          ),
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'PlusJakartaSans',
+              color: ink,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(child: ColoredBox(color: page)),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: bannerHeight,
+          child: ClipRRect(
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(bannerRadius),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [bannerStart, accent, bannerEnd],
+                ),
+              ),
+              child: Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Positioned(
+                    top: _gamesHeaderLerp(-120, -62, collapse),
+                    right: _gamesHeaderLerp(-54, -22, collapse),
+                    child: Container(
+                      width: _gamesHeaderLerp(270, 145, collapse),
+                      height: _gamesHeaderLerp(270, 145, collapse),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(
+                          alpha: dark ? .08 : .13,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  if (collapse < .98)
+                    Positioned(
+                      top: 72,
+                      left: -105,
+                      child: Container(
+                        width: 220,
+                        height: 220,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(
+                            alpha: dark ? .07 : .11,
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: topInset + 17,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            ignoring: collapse > .94,
+            child: Opacity(
+              opacity: statsOpacity,
+              child: Center(
+                child: Text(
+                  'GAMES',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 4.2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: topInset + 7,
+          right: 14,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 46,
+                decoration: BoxDecoration(
+                  color: actionTint,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: .12),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 48,
+                        height: 46,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: onSearchTap,
+                            child: const Icon(
+                              Icons.search_rounded,
+                              color: Colors.white,
+                              size: 23,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 27,
+                        color: Colors.white.withValues(alpha: .25),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        height: 46,
+                        child: moreAction,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          top: statsTop,
+          left: 18,
+          right: 18,
+          child: IgnorePointer(
+            ignoring: collapse > .8,
+            child: Opacity(
+              opacity: statsOpacity,
+              child: Transform.translate(
+                offset: Offset(0, collapse * -10),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: onStatsTap,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _GlassStat(
+                            value: hasSnapshot
+                                ? '${stats.competitiveWins}'
+                                : '—',
+                            label: 'Wins',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _GlassStat(
+                            value: hasSnapshot
+                                ? '${stats.competitiveWinRate.round()}%'
+                                : '—',
+                            label: 'Win rate',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _GlassStat(
+                            value: hasSnapshot ? '$bestStreak' : '—',
+                            label: 'Best streak',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: avatarLeft,
+          top: avatarTop,
+          width: avatarBox,
+          height: avatarBox,
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onAvatarTap,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox.expand(
+                    child: CircularProgressIndicator(
+                      value: hasSnapshot ? stats.levelProgress : 0,
+                      strokeWidth: _gamesHeaderLerp(5, 3, collapse),
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: Colors.white.withValues(alpha: .55),
+                      valueColor: AlwaysStoppedAnimation<Color>(accent),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(_gamesHeaderLerp(8, 4, collapse)),
+                    child: ClipOval(
+                      child: SizedBox(
+                        width: avatarSize,
+                        height: avatarSize,
+                        child: UserAvatar(
+                          name: displayName.isNotEmpty ? displayName : username,
+                          photoUrl: photoUrl,
+                          radius: avatarSize / 2,
+                          showOnlineIndicator: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: nameLeft,
+          right: nameRight,
+          top: nameTop,
+          height: _gamesHeaderLerp(38, 22, collapse),
+          child: Align(
+            alignment:
+                Alignment.lerp(Alignment.center, Alignment.centerLeft, collapse)!,
+            child: Text(
+              displayName.isNotEmpty ? displayName : 'Player',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: collapse < .5 ? TextAlign.center : TextAlign.start,
+              style: TextStyle(
+                color: Color.lerp(ink, Colors.white, collapse),
+                fontFamily: 'PlusJakartaSans',
+                fontSize: nameFont,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.7,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: nameLeft,
+          right: nameRight,
+          top: usernameTop,
+          height: 19,
+          child: IgnorePointer(
+            ignoring: collapse > .92,
+            child: Opacity(
+              opacity: statsOpacity,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Text(
+                  '@$username',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color.lerp(
+                      muted,
+                      Colors.white.withValues(alpha: .8),
+                      collapse,
+                    ),
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: usernameFont,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: infoTop,
+          left: 20,
+          right: 20,
+          child: IgnorePointer(
+            ignoring: collapse > .92,
+            child: Opacity(
+              opacity: infoOpacity,
+              child: Transform.translate(
+                offset: Offset(0, collapse * -10),
+                child: Row(
+                  children: [
+                    outlinedInfo(_levelLabel()),
+                    const SizedBox(width: 12),
+                    outlinedInfo(
+                      hasSnapshot
+                          ? '${stats.xpIntoCurrentLevel} / ${GameStatsSnapshot.xpPerLevel} XP'
+                          : statsLoading && !cloudUnavailable
+                              ? 'Syncing XP…'
+                              : '— / ${GameStatsSnapshot.xpPerLevel} XP',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 enum _GamesMenuAction { invitations, leaderboard, history, achievements }
 
 class _GamesOverflowMenu extends StatelessWidget {
@@ -688,9 +1157,11 @@ class _GamesOverflowMenu extends StatelessWidget {
     required this.onLeaderboard,
     required this.onHistory,
     required this.onAchievements,
+    this.actionIconColor,
   });
 
   final int pendingInviteCount;
+  final Color? actionIconColor;
   final VoidCallback onInvitations;
   final VoidCallback onLeaderboard;
   final VoidCallback onHistory;
@@ -819,7 +1290,7 @@ class _GamesOverflowMenu extends StatelessWidget {
               child: Icon(
                 Icons.more_horiz_rounded,
                 size: 24,
-                color: accent,
+                color: actionIconColor ?? accent,
               ),
             ),
             if (pendingInviteCount > 0)
