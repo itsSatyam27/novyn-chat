@@ -226,7 +226,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('dock-tab-3')));
     await tester.pumpAndSettle();
     expect(selected, 3);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Me'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
