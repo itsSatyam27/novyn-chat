@@ -143,13 +143,13 @@ class _MainScreenState extends State<MainScreen>
       AppUpdateService.backgroundCheckFrequency,
       (_) => _runUpdateCheck(force: true),
     );
-    // Root navigation: Messages, Games, Calls, and Settings. Discover is
+    // Root navigation: Messages, Games, Calls, and Me. Discover is
     // temporarily removed from the dock.
     _screens = [
       ChatsScreen(),
       GamesScreen(),
       CallsScreen(),
-      RepaintBoundary(child: ProfileScreen(onBack: _returnFromSettings)),
+      RepaintBoundary(child: ProfileScreen()),
     ];
 
     // Auth can change without MainScreen being recreated (logout -> login).
@@ -488,7 +488,7 @@ class _MainScreenState extends State<MainScreen>
 
   void _onTabTap(int index) => _setSelectedTab(index);
 
-  void _returnFromSettings() => _setSelectedTab(0);
+  void _returnFromMe() => _setSelectedTab(0);
 
   void _onMainSwipeStart(DragStartDetails details) {
     _horizontalDragDistance = 0;
@@ -524,7 +524,7 @@ class _MainScreenState extends State<MainScreen>
       );
       return;
     }
-    // Settings is the final dock destination. A left swipe at this edge
+    // Me is the final dock destination. A left swipe at this edge
     // stays in place; a right swipe returns to Calls.
     if (_selectedIndex == 3 && (distance < 0 || velocity < -350)) {
       _edgeStretchController.animateTo(
@@ -565,7 +565,7 @@ class _MainScreenState extends State<MainScreen>
     if (event.pointer != _dockSwipePointer) return;
     _dockSwipeDistance += event.delta.dx;
     // Calls has a nested Slidable list, so its raw pointer is used to move
-    // both toward Games (right) and Settings (left) without gesture conflicts.
+    // both toward Games (right) and Me (left) without gesture conflicts.
   }
 
   void _onDockPointerUp(PointerEvent event) {
@@ -614,7 +614,7 @@ class _MainScreenState extends State<MainScreen>
     // out of that resized area while typing instead of letting it ride above it.
     final rootViewInsets = MediaQuery.viewInsetsOf(context);
     final keyboardVisible = rootViewInsets.bottom > 0;
-    // Settings is a focused destination; keep its content unobstructed by the
+    // Me is a focused destination; keep its content unobstructed by the
     // floating dock. Restore the dock when navigating back to any main tab.
     final dockHidden = keyboardVisible;
 
@@ -625,7 +625,7 @@ class _MainScreenState extends State<MainScreen>
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || !mounted) return;
         if (_selectedIndex == 3) {
-          _returnFromSettings();
+          _returnFromMe();
           return;
         }
         if (_selectedIndex == 0) return;
@@ -787,7 +787,7 @@ class _MainScreenState extends State<MainScreen>
                             style: settings.dockStyle,
                             settingsName: auth.user?.displayName ??
                                 auth.user?.username ??
-                                'Settings',
+                                'Me',
                             settingsPhotoUrl: auth.user?.avatarId ?? '',
                           ),
                         ),
