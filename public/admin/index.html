@@ -43,6 +43,12 @@
         </div>
         <p id="dashboard-error" class="notice" role="status" hidden></p>
 
+        <nav class="admin-tabs" aria-label="Admin sections">
+          <button class="admin-tab active" data-admin-tab="overview" type="button">Overview</button>
+          <button class="admin-tab" data-admin-tab="infrastructure" type="button">Infrastructure</button>
+        </nav>
+
+        <div id="overview-section">
         <div class="metrics">
           <article class="metric"><span>Registered users</span><strong id="metric-users">—</strong><small id="metric-new-users">—</small></article>
           <article class="metric"><span>Online now</span><strong id="metric-online">—</strong><small>Connected accounts</small></article>
@@ -71,6 +77,18 @@
           </div>
           <div id="feedback-list" class="feedback-list"></div>
           <p class="panel-note">Latest 100 submissions · Private chat messages are not shown</p>
+        </section>
+        </div>
+
+        <section id="infrastructure-section" hidden>
+          <div class="infra-heading">
+            <div><p class="eyebrow">SYSTEM HEALTH</p><h2>Infrastructure</h2><p class="muted">Live checks and provider resource usage from connected services.</p></div>
+            <div class="infra-refresh"><span id="infra-updated">Waiting for first check</span><button id="infra-refresh-button" class="button button-muted" type="button">Refresh metrics</button></div>
+          </div>
+          <p id="infra-error" class="notice" role="status" hidden></p>
+          <div id="infra-summary" class="infra-summary"></div>
+          <div class="infra-grid" id="infra-services"></div>
+          <p class="panel-note infra-footnote">Usage is fetched from provider APIs when credentials and permissions are configured. Unavailable metrics are shown as unavailable—not estimated. Scaling links open the provider consoles; no resource changes are made automatically.</p>
         </section>
       </section>
 
