@@ -9,6 +9,8 @@ import '../../../services/auth_service.dart';
 import '../../../services/game_history_service.dart';
 import '../../../services/socket_service.dart';
 import '../../../theme/novyn_theme.dart';
+import '../../../widgets/novyn_header_actions.dart';
+import '../../../widgets/novyn_main_tab_header.dart';
 import '../../../widgets/user_avatar.dart';
 import '../shared/history/game_history_screen.dart';
 import '../achievements/game_achievements_screen.dart';
@@ -405,61 +407,8 @@ class _GamesScreenState extends State<GamesScreen> {
         ? user!.displayName.trim()
         : (user?.username.trim().isNotEmpty == true ? user!.username : 'Harsh');
     final username = user?.username.trim() ?? 'harsh';
-    final filtered = _filteredGames;
-    final topInset = MediaQuery.paddingOf(context).top;
 
-    void openDetailedStats() {
-      _searchFocusNode.unfocus();
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: Colors.transparent,
-        builder: (sheetContext) => Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(sheetContext).size.height * .84,
-            ),
-            child: SingleChildScrollView(
-              child: _GameProfileHeroCard(
-                displayName: displayName,
-                username: username,
-                photoUrl: user?.photoUrl ?? '',
-                stats: _stats,
-                statsLoading: _statsLoading,
-                hasSnapshot: _statsHasSnapshot,
-                cloudUnavailable: _statsCloudUnavailable,
-                onHistoryTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _openHistory(username);
-                },
-                onLeaderboardTap: () {
-                  Navigator.of(sheetContext).pop();
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const LeaderboardScreen(),
-                    ),
-                  );
-                },
-                onAchievementsTap: () {
-                  Navigator.of(sheetContext).pop();
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => GameAchievementsScreen(
-                        matches: _stats.matches,
-                        username: username,
-                        onPlayNow: _openGameByType,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    final filtered = _filteredGames;
 
     return PopScope(
       canPop: !_searchFocusNode.hasFocus,
@@ -471,754 +420,222 @@ class _GamesScreenState extends State<GamesScreen> {
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () {
-          if (_searchFocusNode.hasFocus) _searchFocusNode.unfocus();
+          if (_searchFocusNode.hasFocus) {
+            _searchFocusNode.unfocus();
+          }
         },
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
-            top: false,
-            bottom: false,
-            child: CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+            child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _GamesProfileHeaderDelegate(
-                    expandedExtent: 346 + topInset,
-                    collapsedExtent: topInset + 64,
-                    topInset: topInset,
-                    profileBuilder: (progress) => _GamesProfileHeader(
-                      progress: progress,
-                      topInset: topInset,
-                      displayName: displayName,
-                      username: username,
-                      photoUrl: user?.photoUrl ?? '',
-                      stats: _stats,
-                      hasSnapshot: _statsHasSnapshot,
-                      statsLoading: _statsLoading,
-                      cloudUnavailable: _statsCloudUnavailable,
-                      onSearchTap: () {
-                        setState(() {
-                          _showSearch = !_showSearch;
-                          if (!_showSearch) {
-                            _searchController.clear();
-                            _searchQuery = '';
-                            _searchFocusNode.unfocus();
-                          }
-                        });
-                        if (_showSearch) {
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted) _searchFocusNode.requestFocus();
-                          });
+              padding: const EdgeInsets.only(bottom: 116),
+              children: [
+                NovynMainTabHeader(
+                  title: 'Games',
+                  actions: NovynHeaderActions(
+                    searchVisible: _showSearch,
+                    onSearchTap: () {
+                      setState(() {
+                        _showSearch = !_showSearch;
+                        if (!_showSearch) {
+                          _searchController.clear();
+                          _searchQuery = '';
+                          _searchFocusNode.unfocus();
                         }
+                      });
+                      if (_showSearch) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _searchFocusNode.requestFocus();
+                        });
+                      }
+                    },
+                    trailingAction: _GamesOverflowMenu(
+                      pendingInviteCount: _pendingInviteCount,
+                      onInvitations: _openInvitations,
+                      onLeaderboard: () {
+                        _searchFocusNode.unfocus();
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const LeaderboardScreen(),
+                          ),
+                        );
                       },
-                      moreAction: _GamesOverflowMenu(
-                        pendingInviteCount: _pendingInviteCount,
-                        actionIconColor: Colors.white,
-                        onInvitations: _openInvitations,
-                        onLeaderboard: () {
-                          _searchFocusNode.unfocus();
-                          Navigator.of(context).push<void>(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const LeaderboardScreen(),
+                      onHistory: () => _openHistory(username),
+                      onAchievements: () {
+                        _searchFocusNode.unfocus();
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => GameAchievementsScreen(
+                              matches: _stats.matches,
+                              username: username,
+                              onPlayNow: _openGameByType,
                             ),
-                          );
-                        },
-                        onHistory: () => _openHistory(username),
-                        onAchievements: () {
-                          _searchFocusNode.unfocus();
-                          Navigator.of(context).push<void>(
-                            MaterialPageRoute<void>(
-                              builder: (_) => GameAchievementsScreen(
-                                matches: _stats.matches,
-                                username: username,
-                                onPlayNow: _openGameByType,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      onAvatarTap: widget.onOpenSettings,
-                      onStatsTap: openDetailedStats,
+                          ),
+                        );
+                      },
                     ),
                   ),
-                ),
-                if (_showSearch)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 2),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: theme.colorScheme.primary
-                                  .withValues(alpha: isDark ? .08 : .04),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                  avatarAction: widget.onOpenSettings == null
+                      ? null
+                      : NovynHeaderAvatarAction(
+                          name: user?.displayName ?? 'Settings',
+                          photoUrl: user?.photoUrl ?? '',
+                          onTap: widget.onOpenSettings!,
                         ),
-                        child: TextField(
-                          controller: _searchController,
-                          focusNode: _searchFocusNode,
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: (_) => _searchFocusNode.unfocus(),
-                          cursorColor: theme.colorScheme.primary,
-                          onChanged: (value) => setState(
-                            () => _searchQuery = value.trim().toLowerCase(),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 14, 8),
+                ),
+                // Player card: level ring, XP bar and quick stats.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _GameProfileHeroCard(
+                    displayName: displayName,
+                    username: username,
+                    photoUrl: user?.photoUrl ?? '',
+                    stats: _stats,
+                    statsLoading: _statsLoading,
+                    hasSnapshot: _statsHasSnapshot,
+                    cloudUnavailable: _statsCloudUnavailable,
+                    onHistoryTap: () => _openHistory(username),
+                    onLeaderboardTap: () {
+                      _searchFocusNode.unfocus();
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LeaderboardScreen(),
+                        ),
+                      );
+                    },
+                    onAchievementsTap: () {
+                      _searchFocusNode.unfocus();
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => GameAchievementsScreen(
+                            matches: _stats.matches,
+                            username: _statsUsername,
+                            onPlayNow: _openGameByType,
                           ),
-                          style: TextStyle(
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                if (_showSearch) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Theme.of(context).colorScheme.primary
+                                .withValues(alpha: isDark ? 0.08 : 0.04),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        focusNode: _searchFocusNode,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => _searchFocusNode.unfocus(),
+                        cursorColor: Theme.of(context).colorScheme.primary,
+                        onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            size: 22,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          hintText: 'Search games',
+                          hintStyle: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 14,
-                            ),
-                            prefixIcon: Icon(
-                              Icons.search_rounded,
-                              size: 22,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            hintText: 'Search games',
-                            hintStyle: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                            fontWeight: FontWeight.w500,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
                     ),
                   ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: _GamesSegmentedControl(
-                      labels: const ['All', '2 Player', '3–4 Player'],
-                      values: const ['All', '2 Player', '3 P / 4 P'],
-                      selected: _activeCategory,
-                      onChanged: (value) =>
-                          setState(() => _activeCategory = value),
-                    ),
+                  const SizedBox(height: 20),
+                ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _GamesSegmentedControl(
+                    labels: const ['All', '2 Player', '3–4 Player'],
+                    values: const ['All', '2 Player', '3 P / 4 P'],
+                    selected: _activeCategory,
+                    onChanged: (value) =>
+                        setState(() => _activeCategory = value),
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                const SizedBox(height: 16),
                 if (filtered.isEmpty && _searchQuery.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 32,
-                      ),
-                      child: Center(
-                        child: Text(
-                          'No games found for "$_searchQuery"',
-                          style: TextStyle(
-                            color: isDark
-                                ? Colors.white60
-                                : const Color(0xFF7E7A9C),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+                    child: Center(
+                      child: Text(
+                        'No games found for "$_searchQuery"',
+                        style: TextStyle(
+                          color: isDark ? Colors.white60 : const Color(0xFF7E7A9C),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   )
                 else
-                  SliverPadding(
+                  Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    sliver: SliverGrid(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: filtered.length + (_searchQuery.isEmpty ? 1 : 0),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
                         childAspectRatio: 1.02,
                       ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          if (index == filtered.length) {
-                            return _Entrance(
-                              key: ValueKey('soon-$_activeCategory'),
-                              index: index,
-                              child: _GameComingSoonGridCard(isDark: isDark),
-                            );
-                          }
-                          final game = filtered[index];
+                      itemBuilder: (context, index) {
+                        if (index == filtered.length) {
                           return _Entrance(
-                            key: ValueKey('${game.type}-$_activeCategory'),
+                            key: ValueKey('soon-$_activeCategory'),
                             index: index,
-                            child: _GameGridCard(
-                              game: game,
-                              streakCount: _stats.currentWinStreak(game.type),
-                              isLastPlayed: _lastPlayedGameType == game.type,
-                              onOpen: () => _showGameInfo(game),
-                              onPlay: () => _openGame(game),
-                            ),
+                            child: _GameComingSoonGridCard(isDark: isDark),
                           );
-                        },
-                        childCount:
-                            filtered.length + (_searchQuery.isEmpty ? 1 : 0),
-                      ),
+                        }
+                        final game = filtered[index];
+                        return _Entrance(
+                          key: ValueKey('${game.type}-$_activeCategory'),
+                          index: index,
+                          child: _GameGridCard(
+                            game: game,
+                            streakCount: _stats.currentWinStreak(game.type),
+                            isLastPlayed: _lastPlayedGameType == game.type,
+                            onOpen: () => _showGameInfo(game),
+                            onPlay: () => _openGame(game),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                const SliverToBoxAdapter(child: SizedBox(height: 116)),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-
-double _gamesHeaderLerp(double a, double b, double t) => a + (b - a) * t;
-
-/// Collapsing profile header for the Games hub. It follows the same sliver
-/// morph used by Settings: the avatar travels to the leading edge while the
-/// name, banner and supporting details compress into a compact toolbar.
-class _GamesProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
-  const _GamesProfileHeaderDelegate({
-    required this.expandedExtent,
-    required this.collapsedExtent,
-    required this.topInset,
-    required this.profileBuilder,
-  });
-
-  final double expandedExtent;
-  final double collapsedExtent;
-  final double topInset;
-  final Widget Function(double progress) profileBuilder;
-
-  @override
-  double get minExtent => collapsedExtent;
-
-  @override
-  double get maxExtent => expandedExtent;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
-    final progress = (shrinkOffset / range).clamp(0.0, 1.0).toDouble();
-    return profileBuilder(progress);
-  }
-
-  @override
-  bool shouldRebuild(covariant _GamesProfileHeaderDelegate oldDelegate) =>
-      expandedExtent != oldDelegate.expandedExtent ||
-      collapsedExtent != oldDelegate.collapsedExtent ||
-      topInset != oldDelegate.topInset ||
-      profileBuilder != oldDelegate.profileBuilder;
-}
-
-class _GamesProfileHeader extends StatelessWidget {
-  const _GamesProfileHeader({
-    required this.progress,
-    required this.topInset,
-    required this.displayName,
-    required this.username,
-    required this.photoUrl,
-    required this.stats,
-    required this.hasSnapshot,
-    required this.statsLoading,
-    required this.cloudUnavailable,
-    required this.onSearchTap,
-    required this.moreAction,
-    required this.onAvatarTap,
-    required this.onStatsTap,
-  });
-
-  final double progress;
-  final double topInset;
-  final String displayName;
-  final String username;
-  final String photoUrl;
-  final GameStatsSnapshot stats;
-  final bool hasSnapshot;
-  final bool statsLoading;
-  final bool cloudUnavailable;
-  final VoidCallback onSearchTap;
-  final Widget moreAction;
-  final VoidCallback? onAvatarTap;
-  final VoidCallback onStatsTap;
-
-  String _levelLabel() {
-    if (!hasSnapshot) return 'Level —';
-    final level = stats.level;
-    const numerals = [
-      'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
-    ];
-    return level > 0 && level <= numerals.length
-        ? 'Level ${numerals[level - 1]}'
-        : 'Level $level';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final collapse = progress.clamp(0.0, 1.0).toDouble();
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final accent = colors.primary;
-    final dark = theme.brightness == Brightness.dark;
-    final ink = colors.onSurface;
-    final muted = colors.onSurfaceVariant;
-    final page = NovynTheme.pageBg(context);
-    final content = colors.onPrimary;
-    final bannerStart = Color.lerp(accent, Colors.white, dark ? .04 : .02)!;
-    final bannerEnd = Color.lerp(accent, Colors.black, dark ? .34 : .24)!;
-    const ringColor = Color(0xFFFFB547);
-    final bestStreak = stats.gameBreakdown.fold<int>(
-      0,
-      (best, game) =>
-          game.longestWinStreak > best ? game.longestWinStreak : best,
-    );
-
-    // Match the Settings profile header's exact expanded/collapsed geometry:
-    // centered profile identity while expanded, then a left-anchored identity
-    // cluster with circular actions when pinned.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final actionSize = _gamesHeaderLerp(46, 38, collapse);
-        final avatarBox = _gamesHeaderLerp(112, 56, collapse);
-        final avatarSize = _gamesHeaderLerp(82, 34, collapse);
-        final avatarLeft = _gamesHeaderLerp((width - 112) / 2, 30, collapse);
-        final avatarTop = _gamesHeaderLerp(
-          112 + topInset,
-          topInset + 3,
-          collapse,
-        );
-        final nameTop = _gamesHeaderLerp(
-          233 + topInset,
-          topInset + 12,
-          collapse,
-        );
-        final nameLeft = _gamesHeaderLerp(18, 94, collapse);
-        final nameRight = _gamesHeaderLerp(18, 132, collapse);
-        final nameHeight = _gamesHeaderLerp(31, 20, collapse);
-        final nameFont = _gamesHeaderLerp(25, 14, collapse);
-        final usernameTop = _gamesHeaderLerp(
-          267 + topInset,
-          topInset + 36,
-          collapse,
-        );
-        final usernameFont = _gamesHeaderLerp(13.5, 10.5, collapse);
-        final bannerHeight = _gamesHeaderLerp(
-          180 + topInset,
-          topInset + 64,
-          collapse,
-        );
-        final bannerRadius = _gamesHeaderLerp(34, 20, collapse);
-        final statsOpacity = (1 - collapse).clamp(0.0, 1.0);
-        final infoOpacity = (1 - collapse).clamp(0.0, 1.0);
-        final infoTop = 296 + topInset;
-        final infoWidth = _gamesHeaderLerp(266, 0, collapse);
-        final infoHeight = _gamesHeaderLerp(42, 0, collapse);
-        final infoGap = _gamesHeaderLerp(10, 0, collapse);
-
-        Widget infoPill(String expandedValue, String compactValue) {
-          return Expanded(
-            child: Container(
-              height: infoHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .98),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: accent.withValues(alpha: .34)),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Opacity(
-                    opacity: (1 - collapse / .55).clamp(0.0, 1.0),
-                    child: Text(
-                      expandedValue,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.fade,
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        color: Color(0xFF25223A),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        height: 1,
-                      ),
-                    ),
-                  ),
-                  Opacity(
-                    opacity: ((collapse - .35) / .25).clamp(0.0, 1.0),
-                    child: Text(
-                      compactValue,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.fade,
-                      style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        color: ink,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        height: 1,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        final expandedXp = hasSnapshot
-            ? '${stats.xpIntoCurrentLevel} / ${GameStatsSnapshot.xpPerLevel} XP'
-            : statsLoading && !cloudUnavailable
-                ? 'Syncing XP…'
-                : '— / ${GameStatsSnapshot.xpPerLevel} XP';
-
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(child: ColoredBox(color: page)),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: bannerHeight,
-              child: ClipRRect(
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(bannerRadius),
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [bannerStart, accent, bannerEnd],
-                    ),
-                  ),
-                  child: Stack(
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      Positioned(
-                        top: _gamesHeaderLerp(-118, -66, collapse),
-                        right: _gamesHeaderLerp(-56, -22, collapse),
-                        child: Container(
-                          width: _gamesHeaderLerp(270, 150, collapse),
-                          height: _gamesHeaderLerp(270, 150, collapse),
-                          decoration: BoxDecoration(
-                            color: content.withValues(
-                              alpha: dark ? .08 : .13,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                      if (collapse < .98)
-                        Positioned(
-                          top: 72,
-                          left: -102,
-                          child: Container(
-                            width: 215,
-                            height: 215,
-                            decoration: BoxDecoration(
-                              color: content.withValues(
-                                alpha: dark ? .07 : .11,
-                              ),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: topInset + 8,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                ignoring: collapse > .92,
-                child: Opacity(
-                  opacity: 1 - collapse,
-                  child: Center(
-                    child: Transform.translate(
-                      offset: const Offset(0, 4),
-                      child: Text(
-                        'GAMES',
-                        style: TextStyle(
-                          color: content,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2.4,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: topInset + 8,
-              right: 18 + actionSize + 8,
-              width: actionSize,
-              height: actionSize,
-              child: _GamesHeaderAction(
-                size: actionSize,
-                child: moreAction,
-              ),
-            ),
-            Positioned(
-              top: topInset + 8,
-              right: 18,
-              width: actionSize,
-              height: actionSize,
-              child: _GamesHeaderAction(
-                size: actionSize,
-                onTap: onSearchTap,
-                child: Icon(
-                  Icons.search_rounded,
-                  color: content,
-                  size: actionSize * .5,
-                ),
-              ),
-            ),
-            Positioned(
-              top: topInset + 64,
-              left: 20,
-              right: 20,
-              child: IgnorePointer(
-                ignoring: collapse > .82,
-                child: Opacity(
-                  opacity: statsOpacity,
-                  child: Transform.translate(
-                    offset: Offset(0, collapse * -6),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(17),
-                        onTap: onStatsTap,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _GlassStat(
-                                value: hasSnapshot
-                                    ? '${stats.competitiveWins}'
-                                    : '—',
-                                label: 'Wins',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _GlassStat(
-                                value: hasSnapshot
-                                    ? '${stats.competitiveWinRate.round()}%'
-                                    : '—',
-                                label: 'Win rate',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _GlassStat(
-                                value: hasSnapshot ? '$bestStreak' : '—',
-                                label: 'Best streak',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: avatarLeft,
-              top: avatarTop,
-              width: avatarBox,
-              height: avatarBox,
-              child: Material(
-                color: Colors.transparent,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onAvatarTap,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox.expand(
-                        child: CircularProgressIndicator(
-                          value: hasSnapshot ? stats.levelProgress : 0,
-                          strokeWidth: _gamesHeaderLerp(4.5, 2.7, collapse),
-                          strokeCap: StrokeCap.round,
-                          backgroundColor: ringColor.withValues(alpha: .22),
-                          valueColor:
-                              const AlwaysStoppedAnimation<Color>(ringColor),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.all(
-                          _gamesHeaderLerp(7, 3.5, collapse),
-                        ),
-                        child: ClipOval(
-                          child: SizedBox(
-                            width: avatarSize,
-                            height: avatarSize,
-                            child: UserAvatar(
-                              name: displayName.isNotEmpty
-                                  ? displayName
-                                  : username,
-                              photoUrl: photoUrl,
-                              radius: avatarSize / 2,
-                              showOnlineIndicator: false,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: nameLeft,
-              right: nameRight,
-              top: nameTop,
-              height: nameHeight,
-              child: Align(
-                alignment: Alignment.lerp(
-                  Alignment.center,
-                  Alignment.centerLeft,
-                  collapse,
-                )!,
-                child: Text(
-                  displayName.isNotEmpty ? displayName : 'Player',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: collapse < .5 ? TextAlign.center : TextAlign.start,
-                  style: TextStyle(
-                    color: Color.lerp(ink, content, collapse),
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: nameFont,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -.65,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: nameLeft,
-              right: nameRight,
-              top: usernameTop,
-              height: _gamesHeaderLerp(20, 16, collapse),
-              child: Align(
-                alignment: Alignment.lerp(
-                  Alignment.topCenter,
-                  Alignment.centerLeft,
-                  collapse,
-                )!,
-                child: Opacity(
-                  opacity: 1 - collapse,
-                  child: Text(
-                    '@$username',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: collapse < .5 ? TextAlign.center : TextAlign.start,
-                    style: TextStyle(
-                      color: Color.lerp(
-                        muted,
-                        content.withValues(alpha: .76),
-                        collapse,
-                      ),
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: usernameFont,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: infoTop,
-              left: (width - infoWidth) / 2,
-              width: infoWidth,
-              height: infoHeight,
-              child: IgnorePointer(
-                ignoring: collapse > .9,
-                child: Opacity(
-                  opacity: infoOpacity,
-                  child: Row(
-                    children: [
-                      infoPill(
-                        _levelLabel(),
-                        hasSnapshot ? 'LV ${stats.level}' : 'LV —',
-                      ),
-                      SizedBox(width: infoGap),
-                      infoPill(
-                        expandedXp,
-                        hasSnapshot
-                            ? '${stats.xpIntoCurrentLevel} XP'
-                            : statsLoading && !cloudUnavailable
-                                ? 'SYNC…'
-                                : 'XP —',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _GamesHeaderAction extends StatelessWidget {
-  const _GamesHeaderAction({
-    required this.size,
-    required this.child,
-    this.onTap,
-  });
-
-  final double size;
-  final Widget child;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final content = Theme.of(context).colorScheme.onPrimary;
-    return Tooltip(
-      message: 'Games action',
-      child: Material(
-        color: content.withValues(alpha: .12),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: content.withValues(alpha: .34)),
-            ),
-            child: Center(child: child),
           ),
         ),
       ),
@@ -1235,11 +652,9 @@ class _GamesOverflowMenu extends StatelessWidget {
     required this.onLeaderboard,
     required this.onHistory,
     required this.onAchievements,
-    this.actionIconColor,
   });
 
   final int pendingInviteCount;
-  final Color? actionIconColor;
   final VoidCallback onInvitations;
   final VoidCallback onLeaderboard;
   final VoidCallback onHistory;
@@ -1359,8 +774,8 @@ class _GamesOverflowMenu extends StatelessWidget {
         ),
       ],
       child: SizedBox(
-        width: 38,
-        height: 38,
+        width: 48,
+        height: 46,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -1368,7 +783,7 @@ class _GamesOverflowMenu extends StatelessWidget {
               child: Icon(
                 Icons.more_horiz_rounded,
                 size: 24,
-                color: actionIconColor ?? accent,
+                color: accent,
               ),
             ),
             if (pendingInviteCount > 0)
@@ -1426,22 +841,12 @@ class _GamesSegmentedControl extends StatelessWidget {
     final index = values.indexOf(selected).clamp(0, values.length - 1);
 
     return Container(
-      height: 52,
-      padding: const EdgeInsets.all(5),
+      height: 44,
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: dark ? colors.surface : Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: accent.withValues(alpha: dark ? .24 : .18),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: dark ? .04 : .055),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: accent.withValues(alpha: dark ? .16 : .09),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .6)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -1449,7 +854,7 @@ class _GamesSegmentedControl extends StatelessWidget {
           return Stack(
             children: [
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 420),
+                duration: const Duration(milliseconds: 480),
                 curve: Curves.easeOutBack,
                 left: index * segment,
                 top: 0,
@@ -1457,21 +862,15 @@ class _GamesSegmentedControl extends StatelessWidget {
                 width: segment,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(25),
-                    color: accent,
+                    borderRadius: BorderRadius.circular(19),
                     gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        accent,
-                        Color.lerp(accent, Colors.white, .16)!,
-                      ],
+                      colors: [accent, Color.lerp(accent, Colors.white, .28)!],
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: accent.withValues(alpha: dark ? .22 : .20),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
+                        color: accent.withValues(alpha: .35),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
                       ),
                     ],
                   ),
@@ -1494,14 +893,10 @@ class _GamesSegmentedControl extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'PlusJakartaSans',
                               fontSize: 13,
-                              fontWeight: i == index
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               color: i == index
                                   ? Colors.white
-                                  : (dark
-                                      ? colors.onSurfaceVariant
-                                      : const Color(0xFF68627F)),
+                                  : colors.onSurfaceVariant,
                             ),
                             child: Text(labels[i]),
                           ),
