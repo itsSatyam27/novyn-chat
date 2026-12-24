@@ -597,8 +597,8 @@ test('localhost discovery, requests, reconnect state, and private media', { time
     'Everyone must allow a non-friend to read the profile photo',
   );
 
-  // Invisible presence also revokes the avatar in the live event and
-  // the next Chats snapshot, rather than leaving a previously cached photo.
+  // Invisible presence hides the avatar in live events and the next Chats
+  // snapshot even when profile-photo visibility is otherwise Everyone.
   const aliceInvisibleStatus = event(
     bob.socket,
     'user_status',
@@ -611,8 +611,8 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   );
   alice.socket.emit('update_profile', {
     presenceMode: 'invisible',
-    presencePrivacy: 'nobody',
-    profilePhotoPrivacy: 'nobody',
+    presencePrivacy: 'everyone',
+    profilePhotoPrivacy: 'everyone',
   });
   const invisibleAliceStatus = await aliceInvisibleStatus;
   assert.equal(invisibleAliceStatus.online, false);
