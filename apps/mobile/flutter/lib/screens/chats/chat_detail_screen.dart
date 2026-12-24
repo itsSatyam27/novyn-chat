@@ -6525,15 +6525,15 @@ class _MessageBubble extends StatelessWidget {
                             ),
                           ),
                         ),
-                      Text(
-                        time,
-                        style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize:
-                              10 * labelScale,
-                          color: Color(0xFF94A3B8),
+                      if (!isMe || messageStatus == 'failed')
+                        Text(
+                          time,
+                          style: TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 10 * labelScale,
+                            color: Color(0xFF94A3B8),
+                          ),
                         ),
-                      ),
                       if (isMe) ...[
                         const SizedBox(width: 3),
                         _buildTick(
@@ -6699,21 +6699,23 @@ class _MessageBubble extends StatelessWidget {
         final popupLeft = desiredLeft.clamp(16.0, maxLeft).toDouble();
 
         Widget statusCell(
-          IconData icon,
+          String statusKey,
           String label,
           DateTime? timestamp, {
           bool active = true,
         }) {
-          final color = active
-              ? (label == 'Seen'
-                  ? const Color(0xFF128C7E)
-                  : const Color(0xFF706A86))
-              : scheme.onSurfaceVariant.withValues(alpha: .42);
           return Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 20, color: color),
+                Opacity(
+                  opacity: active ? 1 : .38,
+                  child: MessageStatusIndicator(
+                    status: statusKey,
+                    color: scheme.onSurfaceVariant,
+                    size: 22,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   label,
@@ -6751,15 +6753,15 @@ class _MessageBubble extends StatelessWidget {
           ),
           child: Row(
             children: [
-              statusCell(Icons.check_rounded, 'Sent', sentAt),
+              statusCell('sent', 'Sent', sentAt),
               statusCell(
-                Icons.done_all_rounded,
+                'delivered',
                 'Delivered',
                 deliveredAt,
                 active: status == 'delivered' || status == 'seen',
               ),
               statusCell(
-                Icons.done_all_rounded,
+                'seen',
                 'Seen',
                 seenAt,
                 active: status == 'seen',
@@ -7613,106 +7615,81 @@ class _MessageBubble extends StatelessWidget {
     dynamic message, {
     bool useDinoTheme = false,
   }) {
-    final status = messageStatus;
+    final status = messageStatus.toLowerCase();
     final muted = useDinoTheme ? _dinoChatMeta : const Color(0xFF625C83);
-    switch (status) {
-      case 'sending':
-        return const SizedBox(
-          width: 20,
-          height: 20,
-          child: CustomPaint(painter: _SendingStatusPainter()),
-        );
-      case 'sent':
-      case 'delivered':
-      case 'seen':
-        return MessageStatusIndicator(
+    if (status == 'failed') {
+      final reason = context
+          .read<SocketService>()
+          .messageFailureReasonFor(message.id.toString());
+      return Tooltip(
+        message: reason == null || reason.isEmpty
+            ? 'Message failed. Tap to retry.'
+            : '$reason Tap to retry.',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            final socket = context.read<SocketService>();
+            unawaited(socket
+                .retryPendingMessage(
+                  message.id.toString(),
+                  isGroup: isGroup,
+                )
+                .catchError((Object error) {
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Could not retry message: $error')),
+              );
+            }));
+          },
+          child: const Padding(
+            padding: EdgeInsets.all(3),
+            child: Icon(
+              Icons.refresh_rounded,
+              color: Color(0xFFD71935),
+              size: 17,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final socket = context.read<SocketService>();
+    final label = switch (status) {
+      'sending' => 'Sending',
+      'delivered' => 'Delivered',
+      'seen' => 'Seen',
+      _ => 'Sent',
+    };
+    final seenAt = status == 'seen'
+        ? socket.messageSeenAtFor(message.id.toString())
+        : null;
+    final timeFormat = context.read<SettingsService>().timeFormat;
+    final displayLabel = seenAt == null
+        ? label
+        : 'Seen ${_formatTime(seenAt, timeFormat)}';
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MessageStatusIndicator(
           status: status,
           color: muted,
           size: 15,
-        );
-      case 'failed':
-        final reason = context
-            .read<SocketService>()
-            .messageFailureReasonFor(message.id.toString());
-        return Tooltip(
-          message: reason == null || reason.isEmpty
-              ? 'Message failed. Tap to retry.'
-              : '$reason Tap to retry.',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () {
-              final socket = context.read<SocketService>();
-              unawaited(socket
-                  .retryPendingMessage(
-                    message.id.toString(),
-                    isGroup: isGroup,
-                  )
-                  .catchError((Object error) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Could not retry message: $error')),
-                );
-              }));
-            },
-            child: const Padding(
-              padding: EdgeInsets.all(3),
-              child: Icon(
-                Icons.refresh_rounded,
-                color: Color(0xFFD71935),
-                size: 17,
-              ),
-            ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          displayLabel,
+          style: TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 10,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w500,
+            color: muted,
           ),
-        );
-      default:
-        return _StatusDot(color: muted);
-    }
+        ),
+      ],
+    );
   }
-}
-
-class _StatusDot extends StatelessWidget {
-  final Color color;
-  final double size;
-  const _StatusDot({required this.color, this.size = 9});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
-}
-
-class _SendingStatusPainter extends CustomPainter {
-  final Color color;
-
-  const _SendingStatusPainter({this.color = const Color(0xFF625C83)});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    final center = Offset(size.width / 2, size.height / 2);
-    const count = 8;
-    for (var i = 0; i < count; i++) {
-      final angle = (i * 3.141592653589793 * 2 / count) - 1.5707963267948966;
-      final radius = size.width * .37;
-      final dotRadius = i.isEven ? 1.8 : 1.35;
-      canvas.drawCircle(
-        Offset(center.dx + radius * math.cos(angle),
-            center.dy + radius * math.sin(angle)),
-        dotRadius,
-        paint..color = color.withValues(alpha: .42 + (i / count) * .58),
-      );
-    }
-    canvas.drawCircle(center, 2.5, paint..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SendingStatusPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
 
 // ── Contact Info Sheet ─────────────────────────────────────────────────────
 
