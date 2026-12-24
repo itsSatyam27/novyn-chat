@@ -3063,11 +3063,13 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
         final width = constraints.maxWidth;
         final avatarBox = _settingsLerp(112, 56, progress);
         final avatarSize = _settingsLerp(82, 34, progress);
-        final avatarLeft = _settingsLerp((width - 112) / 2, 60, progress);
+        // Keep the collapsed identity cluster anchored to the left edge,
+        // leaving the right side clear for the QR and search actions.
+        final avatarLeft = _settingsLerp((width - 112) / 2, 30, progress);
         final avatarTop = _settingsLerp(112 + widget.topInset, widget.topInset + 3, progress);
         final nameTop = _settingsLerp(233 + widget.topInset, widget.topInset + 12, progress);
-        final nameLeft = _settingsLerp(18, 124, progress);
-        final nameRight = _settingsLerp(18, 102, progress);
+        final nameLeft = _settingsLerp(18, 94, progress);
+        final nameRight = _settingsLerp(18, 132, progress);
         final nameFont = _settingsLerp(25, 14, progress);
         final usernameTop = _settingsLerp(267 + widget.topInset, widget.topInset + 36, progress);
         final usernameFont = _settingsLerp(13.5, 10.5, progress);
