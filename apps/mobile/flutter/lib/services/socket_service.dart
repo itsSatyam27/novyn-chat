@@ -3141,16 +3141,25 @@ class SocketService extends ChangeNotifier {
           final lastMessage = cached['lastMessage']?.toString() ?? '';
           final lastMessageId = cached['lastMessageId']?.toString() ?? '';
           if (lastTime.year <= 2000 && lastMessage.isEmpty && lastMessageId.isEmpty) continue;
-          final peerModel = cachedUsers[peerUid] ?? UserModel(
+          final cachedPeer = cachedUsers[peerUid] ?? UserModel(
             uid: peerUid,
             name: (serverPeer?['displayName'] ?? serverPeer?['name'] ?? peerUid).toString(),
             username: peerUid,
             email: '',
             bio: serverPeer?['bio']?.toString() ?? '',
             createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-            isOnline: serverPeer?['online'] == true,
-            status: serverPeer?['presence']?.toString() ?? 'Online',
-            photoUrl: serverPeer?['avatarId']?.toString() ?? '',
+            isOnline: false,
+            status: 'offline',
+            photoUrl: '',
+          );
+          // A local chat can survive after its server message preview has been
+          // compacted or migrated. In that case the cached user is reused for
+          // its profile, but its old online flag must not override the current
+          // friend-list presence/privacy snapshot.
+          final peerModel = reconcileCachedUserPresence(
+            cachedUser: cachedPeer,
+            liveContact: contacts.findUser(peerUid),
+            serverRecord: serverPeer,
           );
           previews.add(ChatPreview(
             chatId: cached['chatId']?.toString() ?? peerKey,
