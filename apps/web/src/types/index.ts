@@ -76,6 +76,8 @@ export interface Message {
   text: string;
   timestamp: string | number;
   status: MessageStatus;
+  deliveredAt?: string | number | null;
+  seenAt?: string | number | null;
   sendError?: string;
   attachment?: Attachment | null;
   replyTo?: {
