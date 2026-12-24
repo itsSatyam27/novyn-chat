@@ -65,7 +65,7 @@ class NovynDock extends StatelessWidget {
         : -1;
     final theme = Theme.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = Duration(milliseconds: reduceMotion ? 0 : 420);
+    final duration = Duration(milliseconds: reduceMotion ? 0 : 250);
 
     final Widget dock = SizedBox(
       key: const ValueKey('novyn-dock-shell'),
