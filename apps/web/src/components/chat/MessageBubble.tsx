@@ -415,7 +415,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           whiteSpace: 'nowrap',
         }}
       >
-        <HeartReceipt status={status} />
+        <HeartReceipt key={status} status={status} />
         <span>{label}</span>
       </span>
     );
