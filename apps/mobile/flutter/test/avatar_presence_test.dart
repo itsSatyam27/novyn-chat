@@ -69,6 +69,38 @@ void main() {
     contacts.dispose();
   });
 
+  group('chat presence event matching', () {
+    test('matches previews whose legacy peer ID differs from username', () {
+      expect(
+        isPresenceEventForChatPeer(
+          eventUsername: 'sushama',
+          peerUid: 'firebase-user-123',
+          peerUsername: 'sushama',
+        ),
+        true,
+      );
+    });
+
+    test('still matches previews keyed by username and rejects other peers', () {
+      expect(
+        isPresenceEventForChatPeer(
+          eventUsername: 'sushama',
+          peerUid: 'sushama',
+          peerUsername: 'sushama',
+        ),
+        true,
+      );
+      expect(
+        isPresenceEventForChatPeer(
+          eventUsername: 'sushama',
+          peerUid: 'another-id',
+          peerUsername: 'someone-else',
+        ),
+        false,
+      );
+    });
+  });
+
   test('offline presence overrides stale online flags and clears hidden avatars', () {
     final contacts = BackendContacts();
     contacts.applyEvent('friend_list_updated', {
