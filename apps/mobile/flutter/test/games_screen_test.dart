@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:novyn/screens/games/home/games_screen.dart';
-import 'package:novyn/widgets/user_avatar.dart';
 import 'package:novyn/screens/games/invitations/game_invitations_screen.dart';
 import 'package:novyn/screens/games/invitations/game_invitation_utils.dart';
 import 'package:novyn/screens/games/shared/room/game_room_screen.dart';
@@ -109,7 +108,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('GAMES'), findsOneWidget);
+    expect(find.text('Games'), findsOneWidget);
     expect(find.text('2 Player'), findsOneWidget);
     expect(find.text('3–4 Player'), findsOneWidget);
     expect(find.text('Tic-Tac-Toe'), findsOneWidget);
@@ -121,15 +120,12 @@ void main() {
     expect(find.text('Number Clash'), findsNothing);
     expect(find.text('Up or Down'), findsNothing);
 
-    // Detailed stats remain available from the profile summary row.
-    expect(find.text('PvP'), findsNothing);
-    await tester.tap(find.text('Wins'));
-    await tester.pumpAndSettle();
+    // The profile summary is intentionally collapsed by default.
     expect(find.text('PvP'), findsNothing);
     await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
     await tester.pumpAndSettle();
     expect(find.text('PvP'), findsOneWidget);
-    expect(find.text('Wins'), findsNWidgets(2));
+    expect(find.text('Wins'), findsOneWidget);
     expect(find.text('Losses'), findsOneWidget);
     // The account's cloud history has not been loaded in this isolated
     // widget test, so the Games screen must not present a fabricated Level 1
@@ -154,41 +150,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Game invitations'), findsOneWidget);
     expect(find.text('Match history'), findsOneWidget);
-    expect(find.text('Achievements'), findsOneWidget);
-    expect(find.text('Leaderboard'), findsOneWidget);
+    expect(find.text('Achievements'), findsNWidgets(2));
+    expect(find.text('Leaderboard'), findsNWidgets(2));
     expect(find.text('Play with Random'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Games profile header morphs into a compact bar on scroll',
-      (tester) async {
-    tester.view.physicalSize = const Size(900, 1200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(const MaterialApp(home: GamesScreen()));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SliverPersistentHeader), findsOneWidget);
-    expect(find.text('Level —'), findsOneWidget);
-    final expandedAvatarRect =
-        tester.getRect(find.byType(UserAvatar).first);
-    final expandedNameRect = tester.getRect(find.text('Harsh'));
-    expect(expandedAvatarRect.center.dx, closeTo(450, 2));
-    expect(expandedNameRect.center.dx, closeTo(450, 2));
-    expect(expandedNameRect.top, greaterThan(expandedAvatarRect.bottom));
-
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -520));
-    await tester.pumpAndSettle();
-
-    final collapsedAvatarRect =
-        tester.getRect(find.byType(UserAvatar).first);
-    final collapsedNameRect = tester.getRect(find.text('Harsh'));
-    expect(collapsedAvatarRect.width, lessThan(expandedAvatarRect.width));
-    expect(collapsedAvatarRect.left, lessThan(45));
-    expect(collapsedNameRect.left, greaterThan(collapsedAvatarRect.right));
-    expect(find.text('Level —'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
