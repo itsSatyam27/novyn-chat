@@ -963,6 +963,8 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
           text: m.isEncrypted && !m.deletedAt ? ENCRYPTED_MESSAGE_PLACEHOLDER : m.text || '',
           timestamp: m.timestamp,
           status: (m.seenAt ? 'seen' : m.deliveredAt ? 'delivered' : m.status || 'sent') as MessageStatus,
+          deliveredAt: m.deliveredAt || null,
+          seenAt: m.seenAt || null,
           attachment: m.attachment,
           replyTo: m.replyTo,
           reactions: m.reactions || {},
@@ -1027,7 +1029,12 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!msgId) return;
       const newStatus: MessageStatus = data.seenAt ? 'seen' : data.deliveredAt ? 'delivered' : 'sent';
       setMessages((prev) => {
-        const next = prev.map((m) => (m.id === msgId ? { ...m, status: newStatus } : m));
+        const next = prev.map((m) => (m.id === msgId ? {
+          ...m,
+          status: newStatus,
+          deliveredAt: data.deliveredAt || m.deliveredAt,
+          seenAt: data.seenAt || m.seenAt,
+        } : m));
         if (activeChatRef.current) {
           messagesCacheRef.current[activeChatRef.current.toLowerCase()] = next;
         }
@@ -1104,6 +1111,8 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         text: resolvedText,
         timestamp: rawMsg.timestamp || new Date().toISOString(),
         status,
+        deliveredAt: rawMsg.deliveredAt || null,
+        seenAt: rawMsg.seenAt || null,
         attachment: rawMsg.attachment,
         replyTo: rawMsg.replyTo,
         reactions: rawMsg.reactions || {},
