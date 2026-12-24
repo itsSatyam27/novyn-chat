@@ -16,7 +16,7 @@ void main() {
   ];
 
   group('main dock horizontal swipe navigation', () {
-    test('left swipe from Calls opens Settings', () {
+    test('left swipe from Calls opens Me', () {
       expect(
         mainTabIndexAfterHorizontalSwipe(
           currentIndex: 2,
@@ -36,7 +36,7 @@ void main() {
       );
     });
 
-    test('Settings can swipe right back to Calls', () {
+    test('Me can swipe right back to Calls', () {
       expect(
         mainTabIndexAfterHorizontalSwipe(
           currentIndex: 3,
@@ -111,7 +111,7 @@ void main() {
     }
   });
 
-  testWidgets('dock contains Messages, Games, Calls and Settings',
+  testWidgets('dock contains Messages, Games, Calls and Me',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
@@ -131,11 +131,11 @@ void main() {
     expect(find.text('Discover'), findsNothing);
     expect(find.text('Games'), findsOneWidget);
     expect(find.text('Calls'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Me'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Settings dock tab shows the signed-in account avatar',
+  testWidgets('Me dock tab shows the signed-in account avatar',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
@@ -153,7 +153,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dock keeps Settings selected across all appearance styles',
+  testWidgets('dock keeps Me selected across all appearance styles',
       (tester) async {
     for (final style in styles) {
       await tester.pumpWidget(MaterialApp(
