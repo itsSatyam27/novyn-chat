@@ -7690,6 +7690,7 @@ class _MessageBubble extends StatelessWidget {
       ],
     );
   }
+}
 
 // ── Contact Info Sheet ─────────────────────────────────────────────────────
 
