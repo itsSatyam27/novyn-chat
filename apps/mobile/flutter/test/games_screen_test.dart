@@ -172,14 +172,21 @@ void main() {
 
     expect(find.byType(SliverPersistentHeader), findsOneWidget);
     expect(find.text('Level —'), findsOneWidget);
-    final expandedAvatar =
-        tester.getSize(find.byType(UserAvatar).first);
+    final expandedAvatarRect =
+        tester.getRect(find.byType(UserAvatar).first);
+    final expandedNameRect = tester.getRect(find.text('Harsh'));
+    expect(expandedAvatarRect.left, lessThan(40));
+    expect(expandedNameRect.left, greaterThan(expandedAvatarRect.right));
+
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -520));
     await tester.pumpAndSettle();
-    final collapsedAvatar =
-        tester.getSize(find.byType(UserAvatar).first);
 
-    expect(collapsedAvatar.width, lessThan(expandedAvatar.width));
+    final collapsedAvatarRect =
+        tester.getRect(find.byType(UserAvatar).first);
+    final collapsedNameRect = tester.getRect(find.text('Harsh'));
+    expect(collapsedAvatarRect.width, lessThan(expandedAvatarRect.width));
+    expect(collapsedAvatarRect.left, lessThan(35));
+    expect(collapsedNameRect.left, greaterThan(collapsedAvatarRect.right));
     expect(find.text('LV —'), findsOneWidget);
     expect(find.text('XP —'), findsOneWidget);
     expect(tester.takeException(), isNull);
