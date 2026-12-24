@@ -701,11 +701,11 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   }
 
   void _handleSocketUpdate() {
-    // This route remains mounted underneath ChatDetailScreen. Processing every
-    // SocketService notification here needlessly filters/sorts the whole chat
-    // list while it is invisible, and can compete with the push/pop animation.
-    // Reconcile once when the chat route returns to the foreground.
-    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    // Keep this mounted Chats route synchronized even while a chat detail
+    // page is above it. Presence events are transient; ignoring them while the
+    // route is covered leaves stale online indicators and cached avatars when
+    // the user returns home. The reconciliation below only runs for actual
+    // socket snapshot changes.
     final owner = context
         .read<AuthService>()
         .user
