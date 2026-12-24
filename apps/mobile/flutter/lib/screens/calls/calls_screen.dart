@@ -873,12 +873,12 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.black.withValues(alpha: .16),
       child: SizedBox(
-        width: 48,
-        height: 46,
+        width: 38,
+        height: 38,
         child: Icon(
           Icons.more_horiz_rounded,
-          size: 25,
-          color: theme.colorScheme.primary,
+          size: 23,
+          color: theme.colorScheme.onPrimary,
         ),
       ),
     );
@@ -1326,6 +1326,298 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       ),
     );
   }}
+
+
+class _CallsHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _CallsHeaderDelegate({
+    required this.expandedExtent,
+    required this.collapsedExtent,
+    required this.topInset,
+    required this.quickCallContent,
+    required this.onSearchTap,
+    required this.moreAction,
+  });
+
+  final double expandedExtent;
+  final double collapsedExtent;
+  final double topInset;
+  final Widget quickCallContent;
+  final VoidCallback onSearchTap;
+  final Widget moreAction;
+
+  @override
+  double get minExtent => collapsedExtent;
+
+  @override
+  double get maxExtent => expandedExtent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
+    final progress = (shrinkOffset / range).clamp(0.0, 1.0).toDouble();
+    return _CallsHeader(
+      progress: progress,
+      topInset: topInset,
+      quickCallContent: quickCallContent,
+      onSearchTap: onSearchTap,
+      moreAction: moreAction,
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _CallsHeaderDelegate oldDelegate) =>
+      expandedExtent != oldDelegate.expandedExtent ||
+      collapsedExtent != oldDelegate.collapsedExtent ||
+      topInset != oldDelegate.topInset ||
+      quickCallContent != oldDelegate.quickCallContent ||
+      onSearchTap != oldDelegate.onSearchTap ||
+      moreAction != oldDelegate.moreAction;
+}
+
+class _CallsHeader extends StatelessWidget {
+  const _CallsHeader({
+    required this.progress,
+    required this.topInset,
+    required this.quickCallContent,
+    required this.onSearchTap,
+    required this.moreAction,
+  });
+
+  final double progress;
+  final double topInset;
+  final Widget quickCallContent;
+  final VoidCallback onSearchTap;
+  final Widget moreAction;
+
+  double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+  @override
+  Widget build(BuildContext context) {
+    final collapse = progress.clamp(0.0, 1.0).toDouble();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final accent = colors.primary;
+    final content = colors.onPrimary;
+    final dark = theme.brightness == Brightness.dark;
+    final page = NovynTheme.pageBg(context);
+    final bannerHeight = _lerp(246 + topInset, topInset + 64, collapse);
+    final bannerRadius = _lerp(34, 20, collapse);
+    final actionSize = _lerp(46, 38, collapse);
+    final titleTop = _lerp(topInset + 14, topInset + 22, collapse);
+    final titleLeft = _lerp(0, 18, collapse);
+    final titleRight = _lerp(0, 112, collapse);
+    final quickCallTop = topInset + 100;
+    final quickOpacity = (1 - collapse).clamp(0.0, 1.0);
+
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        Positioned.fill(child: ColoredBox(color: page)),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: bannerHeight,
+          child: ClipRRect(
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(bannerRadius),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.lerp(accent, Colors.white, dark ? .04 : .02)!,
+                    accent,
+                    Color.lerp(accent, Colors.black, dark ? .34 : .24)!,
+                  ],
+                ),
+              ),
+              child: Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Positioned(
+                    top: _lerp(-118, -66, collapse),
+                    right: _lerp(-56, -22, collapse),
+                    child: Container(
+                      width: _lerp(270, 150, collapse),
+                      height: _lerp(270, 150, collapse),
+                      decoration: BoxDecoration(
+                        color: content.withValues(alpha: dark ? .08 : .13),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  if (collapse < .98)
+                    Positioned(
+                      top: 72,
+                      left: -102,
+                      child: Container(
+                        width: 215,
+                        height: 215,
+                        decoration: BoxDecoration(
+                          color: content.withValues(alpha: dark ? .07 : .11),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: titleTop,
+          left: titleLeft,
+          right: titleRight,
+          child: IgnorePointer(
+            ignoring: collapse > .94,
+            child: Align(
+              alignment: Alignment.lerp(
+                Alignment.center,
+                Alignment.centerLeft,
+                collapse,
+              )!,
+              child: Text(
+                'CALLS',
+                textAlign: collapse < .5 ? TextAlign.center : TextAlign.start,
+                style: TextStyle(
+                  color: content,
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: _lerp(16, 14, collapse),
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: _lerp(4.0, 2.4, collapse),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: topInset + 8,
+          right: 18 + actionSize + 8,
+          width: actionSize,
+          height: actionSize,
+          child: _CallsHeaderAction(
+            size: actionSize,
+            child: moreAction,
+          ),
+        ),
+        Positioned(
+          top: topInset + 8,
+          right: 18,
+          width: actionSize,
+          height: actionSize,
+          child: _CallsHeaderAction(
+            size: actionSize,
+            onTap: onSearchTap,
+            child: Icon(
+              Icons.search_rounded,
+              color: content,
+              size: actionSize * .52,
+            ),
+          ),
+        ),
+        if (quickOpacity > 0)
+          Positioned(
+            top: quickCallTop,
+            left: 22,
+            right: 22,
+            child: IgnorePointer(
+              ignoring: collapse > .9,
+              child: Opacity(
+                opacity: quickOpacity,
+                child: Transform.translate(
+                  offset: Offset(0, collapse * -8),
+                  child: quickCallContent,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CallsHeaderAction extends StatelessWidget {
+  const _CallsHeaderAction({
+    required this.size,
+    required this.child,
+    this.onTap,
+  });
+
+  final double size;
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Theme.of(context).colorScheme.onPrimary;
+    return Tooltip(
+      message: onTap == null ? 'More call options' : 'Search calls',
+      child: Material(
+        color: content.withValues(alpha: .12),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: content.withValues(alpha: .34)),
+            ),
+            child: Center(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CallsFilterTab extends StatelessWidget {
+  const _CallsFilterTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: Center(
+            child: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 160),
+              style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 13.5,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected
+                    ? Colors.white
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              child: Text(label),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
