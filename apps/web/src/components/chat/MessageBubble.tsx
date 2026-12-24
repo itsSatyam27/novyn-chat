@@ -4,8 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Message } from '../../types';
 import {
   Check,
-  CheckCheck,
-  Clock,
   FileText,
   CornerDownRight,
   MoreVertical,
@@ -48,6 +46,63 @@ interface MessageBubbleProps {
   grouped?: boolean;
   onRetry?: (id: string) => void;
 }
+
+const HEART_PATH =
+  'M12 21 C10.3 19.8 2 14.5 2 8.6 C2 4.9 4.6 2.3 7.8 2.3 C9.8 2.3 11.1 3.3 12 4.7 C12.9 3.3 14.2 2.3 16.2 2.3 C19.4 2.3 22 4.9 22 8.6 C22 14.5 13.7 19.8 12 21 Z';
+
+const HeartReceipt: React.FC<{ status: Message['status'] }> = ({ status }) => {
+  const isSeen = status === 'seen';
+  const isDelivered = status === 'delivered';
+  const isSending = status === 'sending';
+  const isDouble = isSeen || isDelivered;
+  const width = isDouble ? 24 : 16;
+  const heart = (transform: string, className: string) => (
+    <path
+      key={transform}
+      d={HEART_PATH}
+      transform={transform}
+      className={className}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+  );
+
+  return (
+    <motion.svg
+      aria-hidden="true"
+      viewBox={isDouble ? '0 0 34 24' : '0 0 24 24'}
+      width={width}
+      height={16}
+      fill="none"
+      initial={isSeen ? { scale: 0.82 } : false}
+      animate={{ scale: 1 }}
+      transition={isSeen ? { type: 'spring', stiffness: 520, damping: 18 } : undefined}
+      style={{ display: 'block', flex: '0 0 auto', overflow: 'visible' }}
+    >
+      {isSeen ? (
+        <>
+          {heart('translate(-1 1) scale(.88)', 'heart-receipt-violet')}
+          {heart('translate(10 1) scale(.88)', 'heart-receipt-pink')}
+        </>
+      ) : isDelivered ? (
+        <>
+          {heart('translate(-1 1) scale(.88)', 'heart-receipt-outline')}
+          {heart('translate(10 1) scale(.88)', 'heart-receipt-outline')}
+        </>
+      ) : (
+        <path
+          d={HEART_PATH}
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeDasharray={isSending ? '1.2 2.4' : undefined}
+          fill="none"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      )}
+    </motion.svg>
+  );
+};
 
 const HighlightText: React.FC<{ text: string; query?: string }> = ({ text, query }) => {
   if (!query || !query.trim()) return <>{text}</>;
@@ -327,31 +382,34 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const renderStatus = () => {
     if (!isMe) return null;
-    if (message.status === 'sending') {
-      return (
-        <span title="Sending / Queued" style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '3px', opacity: 0.75 }}>
-          <Clock style={{ width: '11px', height: '11px', color: 'var(--text-muted)' }} />
-        </span>
-      );
+    if (message.status === 'failed') {
+      return <button type="button" className="message-retry" title={message.sendError} onClick={() => onRetry?.(message.id)}>Couldn’t send · Retry</button>;
     }
-    if (message.status === 'failed') return <button type="button" className="message-retry" title={message.sendError} onClick={() => onRetry?.(message.id)}>Couldn’t send · Retry</button>;
-    if (message.status === 'seen') {
-      return (
-        <span title="Seen" style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '3px' }}>
-          <CheckCheck style={{ width: '13px', height: '13px', color: '#22c55e', strokeWidth: 2.6 }} />
-        </span>
-      );
-    }
-    if (message.status === 'delivered') {
-      return (
-        <span title="Delivered" style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '3px' }}>
-          <CheckCheck style={{ width: '13px', height: '13px', color: '#a78bfa', strokeWidth: 2.4 }} />
-        </span>
-      );
-    }
+    const status = message.status || 'sent';
+    const label = status === 'sending'
+      ? 'Sending'
+      : status === 'delivered'
+        ? 'Delivered'
+        : status === 'seen'
+          ? `Seen${message.seenAt ? ` ${formatTime(message.seenAt)}` : ''}`
+          : 'Sent';
     return (
-      <span title="Sent" style={{ display: 'inline-flex', alignItems: 'center', marginLeft: '3px' }}>
-        <Check style={{ width: '12px', height: '12px', color: '#94a3b8', strokeWidth: 2.4 }} />
+      <span
+        title={label}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '3px',
+          marginLeft: '3px',
+          color: 'var(--text-muted)',
+          fontSize: '0.68rem',
+          fontStyle: 'italic',
+          lineHeight: 1,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <HeartReceipt status={status} />
+        <span>{label}</span>
       </span>
     );
   };
@@ -1028,7 +1086,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               <Pin style={{ width: '11px', height: '11px', color: '#a86d0b', marginRight: '2px' }} />
             </span>
           )}
-          <span>{formatTime(message.timestamp)}</span>
+          {(!isMe || message.status === 'failed') && (
+            <span>{formatTime(message.timestamp)}</span>
+          )}
           {renderStatus()}
         </div>
       </div>
