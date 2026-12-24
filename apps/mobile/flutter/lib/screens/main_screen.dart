@@ -57,6 +57,7 @@ class _MainScreenState extends State<MainScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
   int _previousSelectedIndex = -1;
+  int _tabTransitionDirection = 1;
   late final AnimationController _tabTransitionController;
   late final AnimationController _edgeStretchController;
   double _horizontalDragDistance = 0;
@@ -479,6 +480,7 @@ class _MainScreenState extends State<MainScreen>
     _tabTransitionController.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 240);
+    _tabTransitionDirection = index > _selectedIndex ? 1 : -1;
     setState(() {
       _previousSelectedIndex = _selectedIndex;
       _selectedIndex = index;
@@ -708,25 +710,35 @@ class _MainScreenState extends State<MainScreen>
                                     : isOutgoing && outgoingPhase;
 
                                 var opacity = 1.0;
+                                var scale = 1.0;
+                                var horizontalOffset = 0.0;
                                 if (isAnimating && shouldPaint) {
                                   if (isOutgoing) {
                                     final outgoingProgress =
                                         (transitionProgress / handoff)
                                             .clamp(0.0, 1.0)
                                             .toDouble();
-                                    opacity = 1.0 -
-                                        Curves.easeOutCubic.transform(
-                                          outgoingProgress,
-                                        );
+                                    final eased = Curves.easeOutCubic.transform(
+                                      outgoingProgress,
+                                    );
+                                    opacity = 1.0 - eased;
+                                    scale = 1.0 - (.004 * eased);
+                                    horizontalOffset =
+                                        -_tabTransitionDirection * 4.0 * eased;
                                   } else {
                                     final incomingProgress =
                                         ((transitionProgress - handoff) /
                                                 (1.0 - handoff))
                                             .clamp(0.0, 1.0)
                                             .toDouble();
-                                    opacity = Curves.easeOutCubic.transform(
+                                    final eased = Curves.easeOutCubic.transform(
                                       incomingProgress,
                                     );
+                                    opacity = eased;
+                                    scale = .992 + (.008 * eased);
+                                    horizontalOffset = _tabTransitionDirection *
+                                        6.0 *
+                                        (1.0 - eased);
                                   }
                                 }
 
@@ -738,9 +750,16 @@ class _MainScreenState extends State<MainScreen>
                                       excluding: !isSelected,
                                       child: TickerMode(
                                         enabled: isSelected,
-                                        child: Opacity(
-                                          opacity: opacity,
-                                          child: child!,
+                                        child: Transform.translate(
+                                          offset: Offset(horizontalOffset, 0),
+                                          child: Transform.scale(
+                                            scale: scale,
+                                            alignment: Alignment.center,
+                                            child: Opacity(
+                                              opacity: opacity,
+                                              child: child!,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
