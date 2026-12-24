@@ -103,6 +103,53 @@ void main() {
     contacts.dispose();
   });
 
+  test('Home cached peer uses current server Offline state', () {
+    final cachedPeer = UserModel(
+      uid: 'sushma',
+      name: 'Sushma',
+      username: 'sushma',
+      email: '',
+      bio: '',
+      createdAt: DateTime.utc(2026, 1, 1),
+      isOnline: true,
+      status: 'online',
+      photoUrl: '/uploads/old-avatar.png',
+    );
+
+    final merged = mergeServerPresenceIntoCachedUser(cachedPeer, {
+      'username': 'sushma',
+      'online': false,
+      'presence': 'offline',
+      'lastSeenAt': '2026-12-21T04:00:00.000Z',
+      'avatarId': '',
+    });
+
+    expect(merged.isOnline, isFalse);
+    expect(merged.status, 'offline');
+    expect(merged.lastSeen, DateTime.parse('2026-12-21T04:00:00.000Z'));
+    expect(merged.photoUrl, '');
+  });
+
+  test('cached-only Home row cannot remain Online without server presence', () {
+    final cachedPeer = UserModel(
+      uid: 'sushma',
+      name: 'Sushma',
+      username: 'sushma',
+      email: '',
+      bio: '',
+      createdAt: DateTime.utc(2026, 1, 1),
+      isOnline: true,
+      status: 'online',
+      photoUrl: '/uploads/old-avatar.png',
+    );
+
+    final merged = mergeServerPresenceIntoCachedUser(cachedPeer, null);
+
+    expect(merged.isOnline, isFalse);
+    expect(merged.status, 'offline');
+    expect(merged.photoUrl, '');
+  });
+
   group('presenceStatusColor', () {
     test('returns emerald for online', () {
       expect(presenceStatusColor('online'), const Color(0xFF10B981));
