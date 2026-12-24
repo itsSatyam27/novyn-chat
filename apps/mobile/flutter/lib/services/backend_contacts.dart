@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/user_model.dart';
+import '../utils/presence_state.dart';
 
 /// Contacts from the same Socket.IO backend used by Novyn web.
 class BackendContacts extends ChangeNotifier {
@@ -13,6 +14,8 @@ class BackendContacts extends ChangeNotifier {
 
   static UserModel userFromMap(Map data) {
     final username = data['username']?.toString() ?? '';
+    final reportedPresence = data['presence']?.toString();
+    final online = isPresenceOnline(data['online'] == true, reportedPresence);
     return UserModel(
       uid: username,
       username: username,
@@ -21,8 +24,8 @@ class BackendContacts extends ChangeNotifier {
       bio: data['bio']?.toString() ?? '',
       createdAt: DateTime.tryParse(data['createdAt']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
-      isOnline: data['online'] == true,
-      status: data['presence']?.toString() ?? 'offline',
+      isOnline: online,
+      status: normalizePresenceLabel(reportedPresence, isOnline: online),
       lastSeen: DateTime.tryParse(data['lastSeenAt']?.toString() ?? ''),
       photoUrl: data['avatarId']?.toString() ?? '',
       canMessage: data['canMessage'] == true,
@@ -65,12 +68,14 @@ class BackendContacts extends ChangeNotifier {
       case 'user_status':
         final hasLastSeenAt = data.containsKey('lastSeenAt');
         final lastSeenAt = DateTime.tryParse(data['lastSeenAt']?.toString() ?? '');
+        final hasAvatarId = data.containsKey('avatarId');
         updateStatus(
           data['username']?.toString() ?? '',
           data['online'] == true,
           presence: data['presence']?.toString(),
           lastSeenAt: lastSeenAt,
           clearLastSeen: hasLastSeenAt && lastSeenAt == null,
+          photoUrl: hasAvatarId ? data['avatarId']?.toString() ?? '' : null,
         );
         return;
       default:
@@ -113,17 +118,22 @@ class BackendContacts extends ChangeNotifier {
     String? presence,
     DateTime? lastSeenAt,
     bool clearLastSeen = false,
+    String? photoUrl,
   }) {
     UserModel update(UserModel user) {
       if (user.username.toLowerCase() != username.toLowerCase()) return user;
+      final normalizedOnline = isPresenceOnline(online, presence);
+      final nextStatus = presence == null
+          ? (normalizedOnline
+              ? (user.status == 'offline' ? 'online' : user.status)
+              : 'offline')
+          : normalizePresenceLabel(presence, isOnline: normalizedOnline);
       return user.copyWith(
-        isOnline: online,
-        status: presence ??
-            (online
-                ? (user.status == 'offline' ? 'online' : user.status)
-                : 'offline'),
+        isOnline: normalizedOnline,
+        status: nextStatus,
         lastSeen: lastSeenAt,
         clearLastSeen: clearLastSeen,
+        photoUrl: photoUrl,
       );
     }
 
