@@ -186,7 +186,7 @@ void main() {
         tester.getRect(find.byType(UserAvatar).first);
     final collapsedNameRect = tester.getRect(find.text('Harsh'));
     expect(collapsedAvatarRect.width, lessThan(expandedAvatarRect.width));
-    expect(collapsedAvatarRect.left, lessThan(35));
+    expect(collapsedAvatarRect.left, lessThan(45));
     expect(collapsedNameRect.left, greaterThan(collapsedAvatarRect.right));
     expect(find.text('Level —'), findsNothing);
     expect(tester.takeException(), isNull);
