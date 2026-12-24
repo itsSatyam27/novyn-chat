@@ -817,7 +817,6 @@ class _GamesProfileHeader extends StatelessWidget {
     final actionTint = Colors.white.withValues(alpha: .18);
 
     Widget outlinedInfo(String expandedValue, String compactValue) {
-      final compact = collapse > .58;
       return Expanded(
         child: Container(
           height: _gamesHeaderLerp(40, 18, collapse),
