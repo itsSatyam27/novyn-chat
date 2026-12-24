@@ -595,6 +595,215 @@ app.get(
   }
 );
 
+const infrastructureSnapshotCache = { value: null, expiresAt: 0 };
+
+function formatUptime(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return days ? `${days}d ${hours}h` : hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+function cloudinaryUsageValue(value) {
+  const usage = Number(value?.usage);
+  const limit = Number(value?.limit);
+  if (!Number.isFinite(usage)) return null;
+  return {
+    usage,
+    limit: Number.isFinite(limit) && limit > 0 ? limit : null,
+  };
+}
+
+app.options("/api/admin/infrastructure", handleAdminOptions);
+app.get(
+  "/api/admin/infrastructure",
+  createIpRateLimiter({ getStore: () => httpRateLimits }, "admin-infrastructure", 30, 60 * 1000),
+  requireAdmin,
+  async (_req, res) => {
+    if (infrastructureSnapshotCache.value && infrastructureSnapshotCache.expiresAt > Date.now()) {
+      res.json(infrastructureSnapshotCache.value);
+      return;
+    }
+
+    const memory = process.memoryUsage();
+    const database = {
+      status: "unavailable",
+      storage: "Not configured",
+      metrics: {},
+      note: "",
+    };
+    if (MONGODB_URI && mongoStorage?.isConnected()) {
+      try {
+        await mongoStorage.ping();
+        database.status = "healthy";
+        database.storage = "MongoDB Atlas";
+        const stats = await mongoStorage.db.stats();
+        database.metrics = {
+          dataSizeBytes: Number(stats.dataSize) || 0,
+          storageSizeBytes: Number(stats.storageSize) || 0,
+          indexSizeBytes: Number(stats.indexSize) || 0,
+          collections: Number(stats.collections) || 0,
+          documents: Number(stats.objects) || 0,
+        };
+        try {
+          const serverStatus = await mongoStorage.db.admin().serverStatus();
+          database.metrics.connections = Number(serverStatus.connections?.current) || 0;
+          database.metrics.availableConnections = Number(serverStatus.connections?.available) || 0;
+        } catch {
+          database.note = "Atlas connection counters require additional database monitoring privileges.";
+        }
+      } catch {
+        database.status = "error";
+        database.note = "MongoDB health or database statistics could not be read.";
+      }
+    } else if (!MONGODB_URI) {
+      database.status = "degraded";
+      database.storage = "Local file storage";
+      database.note = "Persistent database is not configured; local file storage is not suitable for horizontal scaling.";
+    } else {
+      database.status = "error";
+      database.storage = "MongoDB Atlas";
+      database.note = "MongoDB is configured but the connection is not healthy.";
+    }
+
+    const services = [
+      {
+        name: "Novyn API · Render",
+        status: "healthy",
+        statusLabel: "Operational",
+        description: "Live Node.js API process serving REST and Socket.IO traffic.",
+        metrics: {
+          "Process uptime": formatUptime(process.uptime()),
+          "Resident memory": `${(memory.rss / 1024 / 1024).toFixed(1)} MB`,
+          "Heap used": `${(memory.heapUsed / 1024 / 1024).toFixed(1)} MB`,
+          "Node.js": process.version,
+          "Environment": process.env.NODE_ENV || "development",
+        },
+        note: process.env.RENDER_SERVICE_ID
+          ? "Render service ID is configured. Instance scaling and deploy controls are available in the Render dashboard."
+          : "Add RENDER_SERVICE_ID and (optionally) RENDER_API_KEY to enable service-specific monitoring.",
+        dashboardUrl: "https://dashboard.render.com/",
+        actionLabel: "Open Render dashboard",
+      },
+      {
+        name: "MongoDB Atlas",
+        status: database.status,
+        statusLabel: database.status === "healthy" ? "Connected" : database.status === "degraded" ? "Not configured" : "Unavailable",
+        description: "Primary database health, database footprint, indexes and connection counters.",
+        metrics: {
+          "Database": database.storage,
+          "Data size": database.metrics.dataSizeBytes == null ? "Unavailable" : `${(database.metrics.dataSizeBytes / 1024 / 1024).toFixed(1)} MB`,
+          "Storage allocated": database.metrics.storageSizeBytes == null ? "Unavailable" : `${(database.metrics.storageSizeBytes / 1024 / 1024).toFixed(1)} MB`,
+          "Index size": database.metrics.indexSizeBytes == null ? "Unavailable" : `${(database.metrics.indexSizeBytes / 1024 / 1024).toFixed(1)} MB`,
+          "Collections / documents": database.metrics.collections == null ? "Unavailable" : `${database.metrics.collections} / ${database.metrics.documents}`,
+          "Current connections": database.metrics.connections == null ? "Permission unavailable" : database.metrics.connections,
+        },
+        note: database.note || "Database-level statistics are live. Cluster tier, CPU and IOPS require Atlas API credentials.",
+        dashboardUrl: "https://cloud.mongodb.com/",
+        actionLabel: "Manage Atlas cluster",
+      },
+      {
+        name: "Cloudinary",
+        status: hasCloudinaryConfig ? "configured" : "unavailable",
+        statusLabel: hasCloudinaryConfig ? "Configured" : "Not configured",
+        description: "Media storage, bandwidth and transformation usage.",
+        metrics: {},
+        note: hasCloudinaryConfig
+          ? "Cloudinary credentials are present. Usage metrics are fetched below when the account API permits it."
+          : "Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.",
+        dashboardUrl: "https://console.cloudinary.com/console",
+        actionLabel: "Manage media resources",
+      },
+      {
+        name: "Firebase · chat-novyn",
+        status: firebaseAdmin ? "configured" : "unavailable",
+        statusLabel: firebaseAdmin ? "Admin SDK ready" : "Not connected",
+        description: "Authentication identity verification and Firebase Admin integration.",
+        metrics: {
+          "Primary project": firebaseAdmin?.options?.projectId || "Unavailable",
+          "Legacy project": firebaseLegacyAdmin?.options?.projectId || "Not connected",
+        },
+        note: "Firebase Authentication, FCM and Hosting quota usage is not exposed by the Admin SDK; inspect usage in the Firebase console.",
+        dashboardUrl: "https://console.firebase.google.com/project/chat-novyn/overview",
+        actionLabel: "Open Firebase console",
+      },
+      {
+        name: "Email · Resend",
+        status: RESEND_API_KEY && RESEND_FROM ? "configured" : "needs-credentials",
+        statusLabel: RESEND_API_KEY && RESEND_FROM ? "Configured" : "Needs setup",
+        description: "Transactional email delivery for password and account recovery.",
+        metrics: { "Sender": RESEND_FROM || "Not configured" },
+        note: "Delivery volume and plan quota require Resend account analytics; this panel does not estimate sends.",
+        dashboardUrl: "https://resend.com/overview",
+        actionLabel: "View email usage",
+      },
+      {
+        name: "WebRTC · TURN",
+        status: RTC_TURN_URL && RTC_TURN_USERNAME && RTC_TURN_CREDENTIAL ? "configured" : "needs-credentials",
+        statusLabel: RTC_TURN_URL && RTC_TURN_USERNAME && RTC_TURN_CREDENTIAL ? "TURN configured" : "STUN only / no TURN",
+        description: "Call connectivity and relay configuration.",
+        metrics: {
+          "TURN endpoint": RTC_TURN_URL ? RTC_TURN_URL.replace(/^(turns?:).*@/i, "$1") : "Not configured",
+          "ICE servers": String(RTC_ICE_SERVERS.length),
+        },
+        note: "Relay traffic and allocation usage depend on the TURN provider; add provider telemetry for bandwidth and quota.",
+        dashboardUrl: "https://webrtc.org/",
+        actionLabel: "WebRTC operations guide",
+      },
+    ];
+
+    if (hasCloudinaryConfig) {
+      try {
+        const usage = await cloudinary.api.usage();
+        const fields = [
+          ["Storage", cloudinaryUsageValue(usage.storage)],
+          ["Bandwidth", cloudinaryUsageValue(usage.bandwidth)],
+          ["Transformations", cloudinaryUsageValue(usage.transformations)],
+          ["Requests", cloudinaryUsageValue(usage.requests)],
+        ];
+        const cloud = services.find((service) => service.name === "Cloudinary");
+        for (const [label, value] of fields) {
+          if (!value) continue;
+          const format = (amount) => label === "Storage" || label === "Bandwidth"
+            ? `${(amount / 1024 / 1024).toFixed(1)} MB`
+            : amount.toLocaleString();
+          cloud.metrics[label] = value.limit
+            ? `${format(value.usage)} / ${format(value.limit)}`
+            : format(value.usage);
+        }
+        cloud.note = "Live account usage returned by the Cloudinary Admin API.";
+        cloud.status = "healthy";
+        cloud.statusLabel = "Connected";
+      } catch {
+        const cloud = services.find((service) => service.name === "Cloudinary");
+        cloud.note = "Credentials are configured, but Cloudinary usage could not be fetched. Check Admin API permissions.";
+        cloud.status = "degraded";
+        cloud.statusLabel = "Usage unavailable";
+      }
+    }
+
+    const payload = {
+      generatedAt: nowIso(),
+      runtime: {
+        uptime: formatUptime(process.uptime()),
+        memory: {
+          rss: memory.rss,
+          heapUsed: memory.heapUsed,
+          heapTotal: memory.heapTotal,
+        },
+        node: process.version,
+      },
+      database,
+      services,
+    };
+    infrastructureSnapshotCache.value = payload;
+    infrastructureSnapshotCache.expiresAt = Date.now() + 60_000;
+    res.set("Cache-Control", "no-store, max-age=0");
+    res.json(payload);
+  }
+);
+
 function handleAdminOptions(req, res) {
   if (!setAdminCors(req, res)) return res.status(403).end();
   return res.status(204).end();
