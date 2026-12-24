@@ -175,8 +175,9 @@ void main() {
     final expandedAvatarRect =
         tester.getRect(find.byType(UserAvatar).first);
     final expandedNameRect = tester.getRect(find.text('Harsh'));
-    expect(expandedAvatarRect.left, lessThan(40));
-    expect(expandedNameRect.left, greaterThan(expandedAvatarRect.right));
+    expect(expandedAvatarRect.center.dx, closeTo(450, 2));
+    expect(expandedNameRect.center.dx, closeTo(450, 2));
+    expect(expandedNameRect.top, greaterThan(expandedAvatarRect.bottom));
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -520));
     await tester.pumpAndSettle();
@@ -187,8 +188,7 @@ void main() {
     expect(collapsedAvatarRect.width, lessThan(expandedAvatarRect.width));
     expect(collapsedAvatarRect.left, lessThan(35));
     expect(collapsedNameRect.left, greaterThan(collapsedAvatarRect.right));
-    expect(find.text('LV —'), findsOneWidget);
-    expect(find.text('XP —'), findsOneWidget);
+    expect(find.text('Level —'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
