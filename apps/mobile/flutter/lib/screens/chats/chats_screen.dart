@@ -146,6 +146,17 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         context.read<AuthService>().user?.username.trim().toLowerCase() != username) {
       return;
     }
+
+    // A completed socket snapshot is newer than the in-memory preview cache.
+    // Prefer it before painting cached rows so old avatars/presence/receipts
+    // cannot flash for a frame when returning to the Chats tab.
+    final socket = context.read<SocketService>();
+    if (_hasCurrentServerSnapshot(socket, username)) {
+      _loadGeneration++;
+      _applyServerConversations(username, socket.conversations);
+      return;
+    }
+
     final cached = ChatsScreen.cachedChats;
     if (cached != null && ChatsScreen.cachedChatsOwner == username) {
       final previews = _withPinnedPreferences(List<ChatPreview>.from(cached));
@@ -777,23 +788,35 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     if (_sameConversationReferences(_lastSocketConversations, conversations)) {
       return;
     }
-    _lastSocketConversations = List<ChatPreview>.from(conversations);
-
     // A completed server snapshot supersedes any in-flight cache hydration.
     // This prevents an older local read from overwriting fresh conversations.
     _loadGeneration++;
+    _applyServerConversations(owner, conversations);
+  }
+
+  bool _hasCurrentServerSnapshot(SocketService socket, String username) {
+    final owner = username.trim().toLowerCase();
+    return owner.isNotEmpty &&
+        socket.isAuthenticated &&
+        socket.hasLoadedConversations &&
+        socket.myUsername?.trim().toLowerCase() == owner;
+  }
+
+  void _applyServerConversations(
+    String username,
+    List<ChatPreview> conversations,
+  ) {
+    final owner = username.trim().toLowerCase();
     final previews = _withPinnedPreferences(
       List<ChatPreview>.from(conversations),
     );
-    previews.sort((a, b) {
-      if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-      return b.lastTime.compareTo(a.lastTime);
-    });
+    _lastSocketConversations = List<ChatPreview>.from(conversations);
     ChatsScreen.cachedChats = previews;
     ChatsScreen.cachedChatsOwner = owner;
     ChatsScreen.totalUnread =
         previews.fold(0, (total, chat) => total + chat.unreadCount);
 
+    if (!mounted) return;
     setState(() {
       _chats = previews;
       _loading = false;
@@ -817,6 +840,15 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
     if (!mounted || generation != _loadGeneration ||
         context.read<AuthService>().user?.username != myUsername) {
+      return;
+    }
+
+    final socket = context.read<SocketService>();
+    // If the authenticated socket already has a complete snapshot, it is the
+    // correct first-frame source. Do not briefly paint an older Hive/Drift row
+    // and replace it immediately afterwards.
+    if (_hasCurrentServerSnapshot(socket, myUsername)) {
+      _applyServerConversations(myUsername, socket.conversations);
       return;
     }
 
@@ -896,32 +928,11 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
 
     // 2. Use only the authenticated account's completed server snapshot.
     // An unauthenticated/empty socket list must never replace the local cache.
-    final socket = context.read<SocketService>();
-    final hasCurrentServerSnapshot = socket.isAuthenticated &&
-        socket.hasLoadedConversations &&
-        socket.myUsername?.toLowerCase() == myUsername.toLowerCase();
+    final hasCurrentServerSnapshot = _hasCurrentServerSnapshot(socket, myUsername);
     final conversations = socket.conversations;
 
     if (hasCurrentServerSnapshot && mounted) {
-      _lastSocketConversations = List<ChatPreview>.from(conversations);
-      final previews = _withPinnedPreferences(
-        List<ChatPreview>.from(conversations),
-      );
-      previews.sort((a, b) {
-        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-        return b.lastTime.compareTo(a.lastTime);
-      });
-
-      ChatsScreen.cachedChats = previews;
-      ChatsScreen.cachedChatsOwner = myUsername.toLowerCase();
-      ChatsScreen.totalUnread = previews.fold(0, (s, c) => s + c.unreadCount);
-
-      if (!mounted) return;
-      setState(() {
-        _chats = previews;
-        _loading = false;
-      });
-      _applyFilters();
+      _applyServerConversations(myUsername, conversations);
       return;
     }
 
@@ -2471,6 +2482,12 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
   }
 
+  String _chatIdentity(ChatPreview chat) {
+    final chatId = chat.chatId.trim();
+    if (chatId.isNotEmpty) return chatId;
+    return '${chat.isGroup ? 'group' : 'dm'}:${chat.peerUid.trim()}';
+  }
+
   Widget _buildChatGroupSliver(List<ChatPreview> chats) {
     if (chats.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
@@ -2492,6 +2509,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             );
 
             final card = RepaintBoundary(
+              key: ValueKey<String>('chat-${_chatIdentity(chats[index])}'),
               child: Material(
                 color: cardColor,
                 elevation: 0,
@@ -2505,6 +2523,13 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
             return card;
           },
           childCount: chats.length,
+          findChildIndexCallback: (key) {
+            if (key is! ValueKey<String>) return null;
+            final index = chats.indexWhere(
+              (chat) => 'chat-${_chatIdentity(chat)}' == key.value,
+            );
+            return index < 0 ? null : index;
+          },
           addAutomaticKeepAlives: false,
           addRepaintBoundaries: false,
         ),
@@ -2537,6 +2562,15 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
         itemCount: _filtered.length,
+        // Keep stateful row descendants attached to the same conversation when
+        // filters or fresh snapshots reorder the list.
+        findChildIndexCallback: (key) {
+          if (key is! ValueKey<String>) return null;
+          final index = _filtered.indexWhere(
+            (chat) => 'chat-${_chatIdentity(chat)}' == key.value,
+          );
+          return index < 0 ? null : index;
+        },
         // Performance: Fixed height allows Flutter to skip layout calculations
         itemExtent: 86,
         itemBuilder: (context, i) {
@@ -2549,6 +2583,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           }
 
           return RepaintBoundary(
+            key: ValueKey<String>('chat-${_chatIdentity(_filtered[i])}'),
             child: _ChatCard(
               preview: _filtered[i],
               isSelected: _selectedChatIds.contains(_filtered[i].chatId),
@@ -2856,6 +2891,9 @@ class _ChatCard extends StatelessWidget {
           ? preview.peer.name.trim()
           : preview.peer.username.trim();
       avatar = UserAvatar(
+        key: ValueKey<String>(
+          'chat-avatar-${preview.chatId.isNotEmpty ? preview.chatId : preview.peerUid}',
+        ),
         name: displayName,
         photoUrl: preview.peer.photoUrl.trim(),
         radius: 26,
@@ -2905,9 +2943,34 @@ class _ChatCard extends StatelessWidget {
                 : '${typingNames.first} and ${typingNames.length - 1} others are typing…';
     final titleColor = colors.onSurface;
     final metaColor = colors.onSurfaceVariant;
-    final currentUsername = context.read<SocketService>().myUsername
-        ?.trim()
-        .toLowerCase() ?? '';
+    // Auth is restored before the live socket identity is guaranteed. Use the
+    // signed-in account for outgoing receipts so cached delivery hearts are
+    // present on the first painted frame instead of appearing after connect.
+    final currentUsername = context.select<AuthService, String>(
+      (service) => service.user?.username.trim().toLowerCase() ?? '',
+    );
+    final livePresence = context.select<
+        SocketService,
+        ({bool isOnline, String status})
+    >((service) {
+      final hasCurrentSnapshot = currentUsername.isNotEmpty &&
+          service.isAuthenticated &&
+          service.hasLoadedConversations &&
+          service.myUsername?.trim().toLowerCase() == currentUsername;
+      if (!hasCurrentSnapshot) {
+        return (isOnline: false, status: 'offline');
+      }
+      for (final conversation in service.conversations) {
+        if (conversation.chatId == preview.chatId ||
+            conversation.peerUid == preview.peerUid) {
+          return (
+            isOnline: conversation.peer.isOnline,
+            status: conversation.peer.status,
+          );
+        }
+      }
+      return (isOnline: false, status: 'offline');
+    });
     final showOutgoingReceipt = !isTyping &&
         !preview.isGroup &&
         preview.lastMessageId.isNotEmpty &&
@@ -2951,8 +3014,10 @@ class _ChatCard extends StatelessWidget {
             ],
             if (!preview.isGroup)
               PresenceIndicatorBar(
-                isOnline: preview.peer.isOnline,
-                status: preview.peer.status,
+                // Persisted preview presence is only last-known state. Keep
+                // it neutral until this session has a complete server snapshot.
+                isOnline: livePresence.isOnline,
+                status: livePresence.status,
                 margin: const EdgeInsets.only(right: 10),
               )
             else
