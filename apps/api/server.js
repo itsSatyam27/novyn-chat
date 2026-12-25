@@ -12585,7 +12585,7 @@ io.on("connection", (socket) => {
     respond({ username: target?.username || targetName, publicKey });
   });
 
-  socket.on("save_e2ee_identity_backup", (payload, callback) => {
+  socket.on("save_e2ee_identity_backup", async (payload, callback) => {
     const respond = typeof callback === "function" ? callback : (data) => socket.emit("e2ee_identity_backup_saved", data);
     const userKey = socket.data.userKey;
     const user = userKey ? users.get(userKey) : null;
@@ -12623,8 +12623,17 @@ io.on("connection", (socket) => {
     }
     user.e2eeIdentityBackup = serialized;
     user.e2eeIdentityBackupPublicKey = publicKey;
-    schedulePersist();
-    respond({ ok: true });
+
+    // Do not ACK an identity backup until the state store confirms the write.
+    // This prevents a successful client response followed by an app/server
+    // shutdown from losing the recovery envelope during the debounce window.
+    try {
+      await flushStatePersistNow();
+      respond({ ok: true });
+    } catch (error) {
+      console.error("[NovynE2EE] Failed to persist identity backup:", error?.message || error);
+      respond({ ok: false, message: "Unable to save the encrypted identity backup." });
+    }
   });
 
   socket.on("get_e2ee_identity_backup", (_payload, callback) => {
