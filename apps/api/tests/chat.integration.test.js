@@ -512,7 +512,7 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   );
   assert.equal(bobIdentityBackup.ok, true);
   assert.equal(bobIdentityBackup.backup, null, 'a user cannot read another account?s recovery envelope');
-  await new Promise((resolve) => setTimeout(resolve, 250));
+  // The ACK is sent only after the durable write completes.
   const persistedIdentityState = JSON.parse(
     await fs.readFile(path.join(directory, 'data', 'chat-state.json'), 'utf8'),
   );
