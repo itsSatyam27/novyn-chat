@@ -12,6 +12,7 @@ class ProfileAvatarWithOrbit extends StatefulWidget {
   final double avatarSize;
   final bool showGlow;
   final bool showCometGlow;
+  final bool showOrbit;
 
   const ProfileAvatarWithOrbit({
     super.key,
@@ -22,6 +23,7 @@ class ProfileAvatarWithOrbit extends StatefulWidget {
     this.avatarSize = 70,
     this.showGlow = true,
     this.showCometGlow = true,
+    this.showOrbit = true,
   });
 
   @override
@@ -87,7 +89,7 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
           ),
         );
 
-    final orbitSize = widget.avatarSize + 22;
+    final orbitSize = widget.avatarSize + (widget.showOrbit ? 22 : 0);
 
     return SizedBox(
       width: orbitSize,
@@ -96,8 +98,9 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
         alignment: Alignment.center,
         children: [
           // Rotating orbit is constrained to the same 92px footprint.
-          AnimatedBuilder(
-            animation: _controller,
+          if (widget.showOrbit)
+            AnimatedBuilder(
+              animation: _controller,
             child: RepaintBoundary(
               child: CustomPaint(
                 size: Size.square(orbitSize),
@@ -107,11 +110,11 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
                 ),
               ),
             ),
-            builder: (context, child) => Transform.rotate(
-              angle: _controller.value * 2 * math.pi,
-              child: child,
+              builder: (context, child) => Transform.rotate(
+                angle: _controller.value * 2 * math.pi,
+                child: child,
+              ),
             ),
-          ),
           Container(
             width: widget.avatarSize,
             height: widget.avatarSize,
