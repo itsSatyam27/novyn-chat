@@ -4252,34 +4252,56 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                                   ),
                                 ),
                                 const SizedBox(width: 9),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFDDF4EB),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.check_circle_rounded,
-                                        size: 14,
-                                        color: Color(0xFF159B70),
+                                Builder(
+                                  builder: (context) {
+                                    final saved = !_hasChanges && !_saving;
+                                    final statusColor = _saving
+                                        ? colors.primary
+                                        : saved
+                                            ? const Color(0xFF159B70)
+                                            : const Color(0xFFB7791F);
+                                    final statusLabel = _saving
+                                        ? 'Saving…'
+                                        : saved
+                                            ? 'Saved'
+                                            : 'Unsaved';
+                                    final statusIcon = _saving
+                                        ? Icons.sync_rounded
+                                        : saved
+                                            ? Icons.check_circle_rounded
+                                            : Icons.edit_rounded;
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
                                       ),
-                                      SizedBox(width: 5),
-                                      Text(
-                                        'Saved',
-                                        style: TextStyle(
-                                          color: Color(0xFF08764F),
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
+                                      decoration: BoxDecoration(
+                                        color: statusColor.withValues(
+                                          alpha: isDark ? .18 : .12,
                                         ),
+                                        borderRadius: BorderRadius.circular(20),
                                       ),
-                                    ],
-                                  ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            statusIcon,
+                                            size: 14,
+                                            color: statusColor,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            statusLabel,
+                                            style: TextStyle(
+                                              color: statusColor,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
                                 ),
                               ],
                             ),
@@ -4410,6 +4432,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                         avatarSize: avatarSize - (10 * progress),
                         showGlow: false,
                         showCometGlow: false,
+                        showOrbit: false,
                       ),
                     ),
                   ),
