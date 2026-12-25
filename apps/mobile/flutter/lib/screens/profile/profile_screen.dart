@@ -240,8 +240,8 @@ class _SettingsProfileHeader extends StatelessWidget {
             right: 18,
             child: _action(
               context: context,
-              icon: Icons.search_rounded,
-              tooltip: 'Search settings',
+              icon: Icons.settings_outlined,
+              tooltip: 'Settings',
               onTap: onSearch,
               size: actionSize,
             ),
@@ -383,7 +383,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
                     onEdit: () => _profileCardKey.currentState?._beginEdit(),
-                    onSearch: () => _showSettingsSearch(context, settings),
+                    onSearch: () => Navigator.of(context).push(
+                NovynPageRoute<void>(
+                  child: _ProfileSettingsScreen(
+                    logoutLabel: l10n.logOut,
+                    onLogout: () => _confirmLogout(context, auth),
+                    onHelp: () => _showSupportMenu(context),
+                  ),
+                  settingsPage: true,
+                ),
+              ),
                     profileBuilder: (progress) => _NovynSettingsProfileCard(
                       key: _profileCardKey,
                       displayName: displayName,
