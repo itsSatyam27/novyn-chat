@@ -13,10 +13,8 @@ import '../../../widgets/novyn_header_actions.dart';
 import '../../../widgets/novyn_main_tab_header.dart';
 import '../../../widgets/user_avatar.dart';
 import '../shared/history/game_history_screen.dart';
-import '../achievements/game_achievements_screen.dart';
 import '../shared/lobby/game_lobby_screen.dart';
 import '../raja_mantri/raja_mantri_lobby_screen.dart';
-import '../leaderboard/leaderboard_screen.dart';
 import '../invitations/game_invitations_screen.dart';
 
 class GamesScreen extends StatefulWidget {
@@ -325,16 +323,6 @@ class _GamesScreenState extends State<GamesScreen> {
     if (mounted) _statsLoadFuture = _loadStats(_statsUsername);
   }
 
-  Future<void> _openHistory(String username) async {
-    _searchFocusNode.unfocus();
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => GameHistoryScreen(username: username),
-      ),
-    );
-    if (mounted) _statsLoadFuture = _loadStats(_statsUsername);
-  }
-
   static bool _sameGameType(String a, String b) {
     String normalize(String value) {
       final v = value.toLowerCase().replaceAll('_', '');
@@ -453,27 +441,6 @@ class _GamesScreenState extends State<GamesScreen> {
                     trailingAction: _GamesOverflowMenu(
                       pendingInviteCount: _pendingInviteCount,
                       onInvitations: _openInvitations,
-                      onLeaderboard: () {
-                        _searchFocusNode.unfocus();
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const LeaderboardScreen(),
-                          ),
-                        );
-                      },
-                      onHistory: () => _openHistory(username),
-                      onAchievements: () {
-                        _searchFocusNode.unfocus();
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => GameAchievementsScreen(
-                              matches: _stats.matches,
-                              username: username,
-                              onPlayNow: _openGameByType,
-                            ),
-                          ),
-                        );
-                      },
                     ),
                   ),
                   avatarAction: widget.onOpenSettings == null
@@ -496,27 +463,6 @@ class _GamesScreenState extends State<GamesScreen> {
                     statsLoading: _statsLoading,
                     hasSnapshot: _statsHasSnapshot,
                     cloudUnavailable: _statsCloudUnavailable,
-                    onHistoryTap: () => _openHistory(username),
-                    onLeaderboardTap: () {
-                      _searchFocusNode.unfocus();
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const LeaderboardScreen(),
-                        ),
-                      );
-                    },
-                    onAchievementsTap: () {
-                      _searchFocusNode.unfocus();
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => GameAchievementsScreen(
-                            matches: _stats.matches,
-                            username: _statsUsername,
-                            onPlayNow: _openGameByType,
-                          ),
-                        ),
-                      );
-                    },
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -643,22 +589,16 @@ class _GamesScreenState extends State<GamesScreen> {
   }
 }
 
-enum _GamesMenuAction { invitations, leaderboard, history, achievements }
+enum _GamesMenuAction { invitations }
 
 class _GamesOverflowMenu extends StatelessWidget {
   const _GamesOverflowMenu({
     required this.pendingInviteCount,
     required this.onInvitations,
-    required this.onLeaderboard,
-    required this.onHistory,
-    required this.onAchievements,
   });
 
   final int pendingInviteCount;
   final VoidCallback onInvitations;
-  final VoidCallback onLeaderboard;
-  final VoidCallback onHistory;
-  final VoidCallback onAchievements;
 
   @override
   Widget build(BuildContext context) {
@@ -728,20 +668,7 @@ class _GamesOverflowMenu extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       constraints: const BoxConstraints(minWidth: 232),
       onSelected: (action) {
-        switch (action) {
-          case _GamesMenuAction.invitations:
-            onInvitations();
-            break;
-          case _GamesMenuAction.leaderboard:
-            onLeaderboard();
-            break;
-          case _GamesMenuAction.history:
-            onHistory();
-            break;
-          case _GamesMenuAction.achievements:
-            onAchievements();
-            break;
-        }
+        if (action == _GamesMenuAction.invitations) onInvitations();
       },
       itemBuilder: (context) => [
         PopupMenuItem<_GamesMenuAction>(
@@ -753,24 +680,6 @@ class _GamesOverflowMenu extends StatelessWidget {
             'Game invitations',
             badge: pendingInviteCount,
           ),
-        ),
-        PopupMenuItem<_GamesMenuAction>(
-          value: _GamesMenuAction.leaderboard,
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: menuRow(Icons.emoji_events_outlined, 'Leaderboard'),
-        ),
-        PopupMenuItem<_GamesMenuAction>(
-          value: _GamesMenuAction.history,
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: menuRow(Icons.history_rounded, 'Match history'),
-        ),
-        PopupMenuItem<_GamesMenuAction>(
-          value: _GamesMenuAction.achievements,
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: menuRow(Icons.military_tech_rounded, 'Achievements'),
         ),
       ],
       child: SizedBox(
@@ -924,9 +833,6 @@ class _GameProfileHeroCard extends StatefulWidget {
     required this.statsLoading,
     required this.hasSnapshot,
     required this.cloudUnavailable,
-    required this.onHistoryTap,
-    required this.onLeaderboardTap,
-    required this.onAchievementsTap,
   });
 
   final String displayName;
@@ -936,9 +842,6 @@ class _GameProfileHeroCard extends StatefulWidget {
   final bool statsLoading;
   final bool hasSnapshot;
   final bool cloudUnavailable;
-  final VoidCallback onHistoryTap;
-  final VoidCallback onLeaderboardTap;
-  final VoidCallback onAchievementsTap;
 
   @override
   State<_GameProfileHeroCard> createState() => _GameProfileHeroCardState();
@@ -1127,38 +1030,6 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
             const SizedBox(height: 8),
           ],
         ],
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: widget.onHistoryTap,
-                icon: const Icon(Icons.history_rounded, size: 19),
-                label: const Text('Game History'),
-                style: glassButton(),
-              ),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: widget.onLeaderboardTap,
-                icon: const Icon(Icons.emoji_events_rounded, size: 19),
-                label: const Text('Leaderboard'),
-                style: glassButton(),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: widget.onAchievementsTap,
-            icon: const Icon(Icons.military_tech_rounded, size: 19),
-            label: const Text('Achievements'),
-            style: glassButton(),
-          ),
-        ),
       ],
     );
   }
