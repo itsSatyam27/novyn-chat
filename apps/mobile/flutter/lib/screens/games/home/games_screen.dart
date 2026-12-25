@@ -841,8 +841,6 @@ class _GameProfileHeroCard extends StatefulWidget {
 }
 
 class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
-  bool _expanded = false;
-
   String _v(Object value) => widget.hasSnapshot ? '$value' : '—';
 
   Widget _quickStats(GameStatsSnapshot stats) {
@@ -874,155 +872,6 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
             label: 'Best streak',
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _expandedContent(GameStatsSnapshot stats) {
-    final total = stats.competitiveTotal;
-    final wins = stats.competitiveWins;
-    final losses = stats.competitiveLosses;
-    final draws = stats.competitiveDraws;
-    final practiceMatches = stats.practiceMatches;
-    final winRate = stats.competitiveWinRate.round();
-    const track = Color(0x40FFFFFF);
-
-    ButtonStyle glassButton() => FilledButton.styleFrom(
-          foregroundColor: Colors.white,
-          backgroundColor: Colors.white.withValues(alpha: .2),
-          elevation: 0,
-          minimumSize: const Size.fromHeight(46),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontFamily: 'PlusJakartaSans',
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-        );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: _GlassStat(value: _v(total), label: 'PvP')),
-            const SizedBox(width: 8),
-            Expanded(child: _GlassStat(value: _v(wins), label: 'Wins')),
-            const SizedBox(width: 8),
-            Expanded(child: _GlassStat(value: _v(losses), label: 'Losses')),
-            const SizedBox(width: 8),
-            Expanded(child: _GlassStat(value: _v(draws), label: 'Draws')),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            const Text(
-              'Win rate',
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  height: 7,
-                  child: total == 0
-                      ? Container(color: track)
-                      : Row(
-                          children: [
-                            if (wins > 0)
-                              Expanded(
-                                flex: wins,
-                                child: Container(color: const Color(0xFF4ADE80)),
-                              ),
-                            if (draws > 0)
-                              Expanded(
-                                flex: draws,
-                                child: Container(color: const Color(0xFFDDD6FE)),
-                              ),
-                            if (losses > 0)
-                              Expanded(
-                                flex: losses,
-                                child: Container(color: const Color(0xFFFB7185)),
-                              ),
-                          ],
-                        ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              widget.hasSnapshot ? '$winRate%' : '—',
-              style: const TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFFBBF7D0),
-              ),
-            ),
-          ],
-        ),
-        if (practiceMatches > 0) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.smart_toy_rounded,
-                    size: 17, color: Colors.white70),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Practice matches',
-                    style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-                Text(
-                  '$practiceMatches',
-                  style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-        if (stats.gameBreakdown.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          const Text(
-            'By game',
-            style: TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 9),
-          for (final game in stats.gameBreakdown) ...[
-            _GameBreakdownTile(stats: game),
-            const SizedBox(height: 8),
-          ],
-        ],
       ],
     );
   }
@@ -1077,7 +926,7 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    onTap: () => setState(() => _expanded = !_expanded),
+                    onTap: null,
                     borderRadius: BorderRadius.circular(24),
                     child: Row(
                       children: [
@@ -1202,44 +1051,12 @@ class _GameProfileHeroCardState extends State<_GameProfileHeroCard> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            _expanded
-                                ? Icons.keyboard_arrow_up_rounded
-                                : Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white,
-                            size: 23,
-                          ),
-                        ),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 14),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeInOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: KeyedSubtree(
-                      key: ValueKey<bool>(_expanded),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: _expanded
-                            ? _expandedContent(stats)
-                            : _quickStats(stats),
-                      ),
-                    ),
-                  ),
-                ),
+                _quickStats(stats),
               ],
             ),
           ),

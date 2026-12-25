@@ -120,18 +120,21 @@ void main() {
     expect(find.text('Number Clash'), findsNothing);
     expect(find.text('Up or Down'), findsNothing);
 
-    // The profile summary is intentionally collapsed by default.
+    // The player summary stays fixed like the compact profile reference.
+    // It has no expand/collapse control and shows only the three key stats.
     expect(find.text('PvP'), findsNothing);
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
-    await tester.pumpAndSettle();
-    expect(find.text('PvP'), findsOneWidget);
     expect(find.text('Wins'), findsOneWidget);
-    expect(find.text('Losses'), findsOneWidget);
+    expect(find.text('Win rate'), findsOneWidget);
+    expect(find.text('Best streak'), findsOneWidget);
+    expect(find.text('Losses'), findsNothing);
+    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);
     // The account's cloud history has not been loaded in this isolated
     // widget test, so the Games screen must not present a fabricated Level 1
     // or zero-XP snapshot as if it were confirmed account progress.
     expect(find.text('Lv—'), findsOneWidget);
     expect(find.text('Game progress not loaded'), findsOneWidget);
+    // Detailed per-game statistics are available in Profile → Games.
+    expect(find.text('By game'), findsNothing);
     expect(find.byKey(const ValueKey('game-streak-tictactoe')), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-rps')), findsOneWidget);
     expect(find.byKey(const ValueKey('game-streak-chess')), findsOneWidget);
