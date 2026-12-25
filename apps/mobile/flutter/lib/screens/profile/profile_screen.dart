@@ -203,16 +203,19 @@ class _SettingsProfileHeader extends StatelessWidget {
         ),
         Positioned.fill(child: profile),
           Positioned(
-            top: topInset + 22,
-            left: 0,
-            right: 0,
+            top: topInset + 18,
+            left: 24,
+            right: 126,
+            height: 48,
             child: IgnorePointer(
               ignoring: progress > .92,
               child: Opacity(
                 opacity: 1 - progress,
-                child: Center(
+                child: Align(
+                  alignment: Alignment.centerLeft,
                   child: Text(
                     'PROFILE',
+                    maxLines: 1,
                     style: GoogleFonts.plusJakartaSans(
                       color: Colors.white,
                       fontSize: 24,
@@ -631,7 +634,7 @@ Container(
         ? user!.displayName.trim()
         : 'You';
     final bio = user?.bio.trim() ?? '';
-    final rawPresence = (user?.presenceMode ?? 'online').toLowerCase();
+    final rawPresence = (user?.presenceMode ?? 'online').trim().toLowerCase();
     final presence = switch (rawPresence) {
       'busy' || 'dnd' => 'Busy',
       'away' => 'Away',
@@ -649,10 +652,10 @@ Container(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 17),
           decoration: BoxDecoration(
             color: surface,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(26),
             border: Border.all(color: outline),
           ),
           child: Column(
@@ -662,29 +665,29 @@ Container(
                 'PROFILE OVERVIEW',
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 1.15,
+                  letterSpacing: 1.05,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 15),
               Row(
                 children: [
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
                       color: colors.primary.withValues(alpha: .11),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(15),
                     ),
                     alignment: Alignment.center,
                     child: Icon(
                       Icons.person_outline_rounded,
                       color: colors.primary,
-                      size: 22,
+                      size: 24,
                     ),
                   ),
-                  const SizedBox(width: 11),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -695,18 +698,19 @@ Container(
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurface,
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
+                            letterSpacing: -.2,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '@$username',
+                          '@' + username,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurfaceVariant,
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -716,30 +720,30 @@ Container(
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 6,
+                      horizontal: 10,
+                      vertical: 7,
                     ),
                     decoration: BoxDecoration(
                       color: presenceColor.withValues(alpha: .11),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 6,
-                          height: 6,
+                          width: 7,
+                          height: 7,
                           decoration: BoxDecoration(
                             color: presenceColor,
                             shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 5),
+                        const SizedBox(width: 6),
                         Text(
                           presence,
                           style: TextStyle(
                             color: presenceColor,
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -748,17 +752,17 @@ Container(
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 'ABOUT',
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
-                  fontSize: 10,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: .9,
+                  letterSpacing: 1,
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 6),
               Text(
                 bio.isEmpty
                     ? 'Add a short bio so people can know a little about you.'
@@ -769,8 +773,8 @@ Container(
                   color: bio.isEmpty
                       ? colors.onSurfaceVariant
                       : colors.onSurface,
-                  fontSize: 12,
-                  height: 1.4,
+                  fontSize: 12.5,
+                  height: 1.42,
                 ),
               ),
             ],
@@ -781,12 +785,12 @@ Container(
           'YOUR SHORTCUTS',
           style: TextStyle(
             color: colors.onSurfaceVariant,
-            fontSize: 10.5,
+            fontSize: 11,
             fontWeight: FontWeight.w800,
-            letterSpacing: 1.1,
+            letterSpacing: 1.05,
           ),
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: 10),
         _profileActionCard(
           context,
           surface: surface,
@@ -794,9 +798,10 @@ Container(
           icon: Icons.bookmark_border_rounded,
           title: 'Saved messages',
           subtitle: 'Open your starred conversations',
+          compact: false,
           onTap: () => setState(() => _selectedProfileTab = 2),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 9),
         _profileActionCard(
           context,
           surface: surface,
@@ -804,6 +809,7 @@ Container(
           icon: Icons.timeline_rounded,
           title: 'Your activity',
           subtitle: 'See your recent activity',
+          compact: false,
           onTap: () => setState(() => _selectedProfileTab = 3),
         ),
       ],
@@ -1449,48 +1455,72 @@ Container(
     required String title,
     required String subtitle,
     required VoidCallback onTap,
+    bool compact = true,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final tileSize = compact ? 42.0 : 46.0;
+    final tileRadius = compact ? 14.0 : 15.0;
+    final cardRadius = compact ? 22.0 : 24.0;
+    final cardPadding = compact ? 14.0 : 16.0;
     return Material(
       color: surface,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(cardRadius),
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(cardRadius),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(cardPadding),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(cardRadius),
             border: Border.all(color: outline),
           ),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: tileSize,
+                height: tileSize,
                 decoration: BoxDecoration(
                   color: colors.primary.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(tileRadius),
                 ),
-                child: Icon(icon, color: colors.primary, size: 21),
+                child: Icon(
+                  icon,
+                  color: colors.primary,
+                  size: compact ? 21 : 23,
+                ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 13),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: TextStyle(color: colors.onSurface, fontSize: 14, fontWeight: FontWeight.w800)),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: compact ? 14 : 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text(subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11.5)),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: compact ? 11.5 : 12,
+                      ),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant, size: 20),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: colors.onSurfaceVariant,
+                size: compact ? 20 : 22,
+              ),
             ],
           ),
         ),
