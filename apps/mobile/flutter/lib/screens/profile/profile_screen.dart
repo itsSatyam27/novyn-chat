@@ -38,6 +38,12 @@ import 'settings/help_support_screen.dart';
 import 'settings/feedback_screen.dart';
 import '../people/manage_feeds_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
+import '../chats/chat_detail_screen.dart';
+import '../chats/starred_messages_screen.dart';
+import '../games/shared/history/game_history_screen.dart';
+import '../games/achievements/game_achievements_screen.dart';
+import '../../services/game_history_service.dart';
+import '../../services/game_achievements_service.dart';
 
 double _settingsLerp(double a, double b, double t) => a + (b - a) * t;
 
@@ -254,6 +260,62 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final GlobalKey<_NovynSettingsProfileCardState> _profileCardKey =
       GlobalKey<_NovynSettingsProfileCardState>();
+  int _selectedProfileTab = 0;
+  String _profileStatsUsername = '';
+  int _profileStatsGeneration = 0;
+  bool _profileStatsLoading = true;
+  GameStatsSnapshot _profileStats = GameStatsSnapshot.empty;
+
+  @override
+  void initState() {
+    super.initState();
+    GameHistoryService.revision.addListener(_handleProfileStatsRevision);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final username = context.read<AuthService>().user?.username.trim() ?? '';
+    if (username != _profileStatsUsername) {
+      _profileStatsUsername = username;
+      unawaited(_loadProfileStats(username));
+    }
+  }
+
+  @override
+  void dispose() {
+    GameHistoryService.revision.removeListener(_handleProfileStatsRevision);
+    _profileStatsGeneration++;
+    super.dispose();
+  }
+
+  void _handleProfileStatsRevision() {
+    final username = _profileStatsUsername;
+    if (username.isNotEmpty) unawaited(_loadProfileStats(username));
+  }
+
+  Future<void> _loadProfileStats(String username) async {
+    final generation = ++_profileStatsGeneration;
+    if (username.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _profileStats = GameStatsSnapshot.empty;
+          _profileStatsLoading = false;
+        });
+      }
+      return;
+    }
+    final snapshot = await GameHistoryService.load(username);
+    if (!mounted ||
+        generation != _profileStatsGeneration ||
+        context.read<AuthService>().user?.username.trim() != username) {
+      return;
+    }
+    setState(() {
+      _profileStats = snapshot;
+      _profileStatsLoading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -280,119 +342,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ink = colors.onSurface;
     final muted = colors.onSurfaceVariant;
     final topInset = MediaQuery.paddingOf(context).top;
-
-    Widget featureCard({
-      required String title,
-      required String subtitle,
-      required IconData icon,
-      required Color tint,
-      required Color accent,
-      required VoidCallback onTap,
-    }) {
-      final top = isDark ? Color.lerp(surface, tint, .72)! : tint;
-      final bottom = isDark ? Color.lerp(surface, tint, .62)! : tint;
-      return Expanded(
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(24),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(24),
-            onTap: onTap,
-            child: Container(
-              height: 112,
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [top, bottom],
-                ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: isDark ? outline : tint.withValues(alpha: .42),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Color.lerp(tint, Colors.white, .16)!
-                              : accent,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          icon,
-                          size: 19,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        width: 27,
-                        height: 27,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: isDark ? .08 : .64),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.north_east_rounded,
-                          size: 14,
-                          color: ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -.2,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final securityTint = isDark
-        ? const Color(0xFF3E3159)
-        : const Color(0xFFCFE3FF);
-    final securityAccent = isDark
-        ? const Color(0xFF8EAFFF)
-        : const Color(0xFF2563EB);
-    final securitySubtitle = isDark
-        ? const Color(0xFFC8B9E8)
-        : const Color(0xFF34415F);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -538,283 +487,13 @@ Container(
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(24),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
-                  onTap: () => Navigator.push(
-                    context,
-                    NovynPageRoute<void>(
-                      child: const SecurityPrivacyScreen(),
-                      settingsPage: true,
-                    ),
-                  ),
-                  child: Container(
-                    height: 80,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: securityTint,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: isDark ? outline : securityTint.withValues(alpha: .55),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: securityAccent,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(
-                            Icons.shield_outlined,
-                            color: Colors.white,
-                            size: 23,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Security & privacy',
-                                style: TextStyle(
-                                  color: ink,
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -.2,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                'Manage app lock, privacy and account safety',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: securitySubtitle,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: isDark ? .08 : .65),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.north_east_rounded,
-                            size: 15,
-                            color: ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  featureCard(
-                    title: 'Data & storage',
-                    subtitle: 'Files, cache & backups',
-                    icon: Icons.storage_rounded,
-                    tint: isDark
-                        ? const Color(0xFF244C3B)
-                        : const Color(0xFFBDF3D8),
-                    accent: const Color(0xFF007A52),
-                    onTap: () => Navigator.push(
-                      context,
-                      NovynPageRoute<void>(
-                        child: const DataStorageScreen(),
-                        settingsPage: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  featureCard(
-                    title: l10n.appearance,
-                    subtitle: _getThemeLabel(settings.themeMode) + ' · Personalize',
-                    icon: Icons.palette_outlined,
-                    tint: isDark
-                        ? const Color(0xFF5A3C2E)
-                        : const Color(0xFFFFD9BD),
-                    accent: const Color(0xFFD9540B),
-                    onTap: () => Navigator.push(
-                      context,
-                      NovynPageRoute<void>(
-                        child: const AppearanceScreen(),
-                        settingsPage: true,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              _SettingsGroupCard(
-                background: surface,
-                border: outline,
-                children: [
-                  _SettingsListTile(
-                    title: l10n.notifications,
-                    icon: Icons.notifications_none_rounded,
-                    tint: isDark ? const Color(0xFF5A3028) : const Color(0xFFF4511E),
-                    onTap: () => Navigator.push(
-                      context,
-                      NovynPageRoute<void>(
-                        child: const NotificationSettingsScreen(),
-                        settingsPage: true,
-                      ),
-                    ),
-                  ),
-                  _SettingsListTile(
-                    title: 'Discover & Feeds',
-                    icon: Icons.tune_rounded,
-                    tint: isDark ? const Color(0xFF244653) : const Color(0xFF0B7FA8),
-                    onTap: () => Navigator.push(
-                      context,
-                      NovynPageRoute<void>(
-                        child: ManageFeedsScreen(
-                          accountKey: context.read<AuthService?>()?.user?.username ?? 'guest',
-                        ),
-                        settingsPage: true,
-                      ),
-                    ),
-                  ),
-                  _SettingsListTile(
-                    title: 'Chats',
-                    icon: Icons.chat_bubble_outline_rounded,
-                    tint: isDark ? const Color(0xFF233D62) : const Color(0xFF1D6BF3),
-                    onTap: () => Navigator.push(
-                      context,
-                      NovynPageRoute<void>(
-                        child: const ChatSettingsScreen(),
-                        settingsPage: true,
-                      ),
-                    ),
-                  ),
-                  _SettingsListTile(
-                    title: 'Sound & vibration',
-                    icon: Icons.volume_up_outlined,
-                    tint: isDark ? const Color(0xFF44305D) : const Color(0xFF9B3FE0),
-                    onTap: () => Navigator.push(
-                      context,
-                      NovynPageRoute<void>(
-                        child: const SoundVibrationScreen(),
-                        settingsPage: true,
-                      ),
-                    ),
-                  ),
-                  _SettingsListTile(
-                    title: l10n.languageRegion,
-                    icon: Icons.language_rounded,
-                    tint: isDark ? const Color(0xFF214B43) : const Color(0xFF00896B),
-                    onTap: () => Navigator.push(
-                      context,
-                      NovynPageRoute<void>(
-                        child: const LanguageRegionScreen(),
-                        settingsPage: true,
-                      ),
-                    ),
-                  ),
-                  _SettingsListTile(
-                    title: 'Accessibility',
-                    icon: Icons.accessibility_new_rounded,
-                    tint: isDark ? const Color(0xFF4A315B) : const Color(0xFFD12C7A),
-                    onTap: () => Navigator.push(
-                      context,
-                      NovynPageRoute<void>(
-                        child: const AccessibilityScreen(),
-                        settingsPage: true,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 12,
-                    child: Material(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(24),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(24),
-                        onTap: () => _showSupportMenu(context),
-                        child: Container(
-                          height: 48,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: outline),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.help_outline_rounded, size: 18, color: isDark ? ink : const Color(0xFF17132E)),
-                              const SizedBox(width: 7),
-                              Flexible(
-                                child: Text(
-                                  'Help & about',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: isDark ? ink : const Color(0xFF17132E),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              AnimatedBuilder(
-                                animation: AppUpdateService.instance,
-                                builder: (context, _) =>
-                                    AppUpdateService.instance.hasAvailableUpdate
-                                        ? Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const SizedBox(width: 6),
-                                              Container(
-                                                width: 7,
-                                                height: 7,
-                                                decoration: const BoxDecoration(
-                                                  color: Color(0xFFE5484D),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                        : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 10,
-                    child: _NovynLogoutTile(
-                      title: l10n.logOut,
-                      onTap: () => _confirmLogout(context, auth),
-                    ),
-                  ),
-                ],
+              _buildProfileDashboard(
+                context,
+                username: username,
+                logoutLabel: l10n.logOut,
+                auth: auth,
               ),
-              const SizedBox(height: 8),
                       ],
                     ),
                   ),
@@ -823,6 +502,674 @@ Container(
             ),
           ),
         ),
+      ),
+    );
+  }
+
+
+  Widget _buildProfileDashboard(
+    BuildContext context, {
+    required String username,
+    required String logoutLabel,
+    required AuthService auth,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final surface = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    final outline = NovynTheme.settingsCardOutline(
+      context,
+      lightColor: colors.primary.withValues(alpha: .14),
+    );
+    const tabs = ['Overview', 'Games', 'Saved', 'Activity'];
+    final children = <Widget>[
+      _buildOverviewTab(context, username, auth, logoutLabel, surface, outline),
+      _buildGamesTab(context, username, surface, outline),
+      _buildSavedTab(context, surface, outline),
+      _buildActivityTab(context, surface, outline),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: outline),
+          ),
+          child: Row(
+            children: [
+              for (var index = 0; index < tabs.length; index++)
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(15),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(15),
+                      onTap: () => setState(() => _selectedProfileTab = index),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: _selectedProfileTab == index ? colors.primary : Colors.transparent,
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Text(
+                          tabs[index],
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: _selectedProfileTab == index
+                                ? colors.onPrimary
+                                : colors.onSurfaceVariant,
+                            fontSize: 12.5,
+                            fontWeight: _selectedProfileTab == index
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 230),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: KeyedSubtree(
+            key: ValueKey<int>(_selectedProfileTab),
+            child: children[_selectedProfileTab],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOverviewTab(
+    BuildContext context,
+    String username,
+    AuthService auth,
+    String logoutLabel,
+    Color surface,
+    Color outline,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final achievements = GameAchievementsService.evaluate(_profileStats.matches);
+    final matches = _profileStatsLoading ? '—' : _profileStats.total.toString();
+    final wins = _profileStatsLoading ? '—' : _profileStats.wins.toString();
+    final trophies = _profileStatsLoading ? '—' : achievements.unlocked.toString();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: outline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'YOUR NOVYN',
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.15,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _profileMetric(colors, 'Matches', matches)),
+                  Expanded(child: _profileMetric(colors, 'Wins', wins)),
+                  Expanded(child: _profileMetric(colors, 'Trophies', trophies)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Your profile, game progress and saved conversations in one place.',
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  height: 1.4,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _profileActionCard(
+          context,
+          surface: surface,
+          outline: outline,
+          icon: Icons.settings_outlined,
+          title: 'Settings',
+          subtitle: 'Account, chats, privacy and app preferences',
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: _ProfileSettingsScreen(
+                logoutLabel: logoutLabel,
+                onLogout: () => _confirmLogout(context, auth),
+                onHelp: () => _showSupportMenu(context),
+              ),
+              settingsPage: true,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _profileActionCard(
+          context,
+          surface: surface,
+          outline: outline,
+          icon: Icons.qr_code_2_rounded,
+          title: 'My QR code',
+          subtitle: 'Let people find your Novyn profile',
+          onTap: () => _showQRCode(context),
+        ),
+        if (!_profileStatsLoading && _profileStats.matches.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          _profileSectionHeading(context, 'Recent activity', 'View all', () {
+            setState(() => _selectedProfileTab = 3);
+          }),
+          const SizedBox(height: 8),
+          ..._profileStats.matches.take(2).map(
+                (match) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _profileMatchTile(context, match, compact: true),
+                ),
+              ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildGamesTab(
+    BuildContext context,
+    String username,
+    Color surface,
+    Color outline,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final achievements = GameAchievementsService.evaluate(_profileStats.matches);
+    final level = _profileStatsLoading ? '—' : _profileStats.level.toString();
+    final xp = _profileStatsLoading
+        ? 'Loading game progress…'
+        : _profileStats.xpIntoCurrentLevel.toString() + ' / ' +
+            GameStatsSnapshot.xpPerLevel.toString() + ' XP';
+    final progress = _profileStatsLoading ? null : _profileStats.levelProgress;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                colors.primary.withValues(alpha: .16),
+                colors.primary.withValues(alpha: .06),
+              ],
+            ),
+            color: surface,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: outline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Icon(Icons.military_tech_rounded, color: colors.primary, size: 25),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('GAMING LEVEL',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.1,
+                            )),
+                        const SizedBox(height: 3),
+                        Text('Level ' + level,
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.5,
+                            )),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    _profileStatsLoading ? '— XP' : _profileStats.totalXp.toString() + ' XP',
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 9,
+                  backgroundColor: colors.primary.withValues(alpha: .12),
+                  color: colors.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                xp,
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _profileStatCard(context, surface, outline, 'Wins',
+                _profileStatsLoading ? '—' : _profileStats.wins.toString(), Icons.emoji_events_outlined)),
+            const SizedBox(width: 8),
+            Expanded(child: _profileStatCard(context, surface, outline, 'Matches',
+                _profileStatsLoading ? '—' : _profileStats.competitiveTotal.toString(), Icons.sports_esports_outlined)),
+            const SizedBox(width: 8),
+            Expanded(child: _profileStatCard(context, surface, outline, 'Trophies',
+                _profileStatsLoading ? '—' : achievements.unlocked.toString(), Icons.workspace_premium_outlined)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _profileActionCard(
+          context,
+          surface: surface,
+          outline: outline,
+          icon: Icons.emoji_events_outlined,
+          title: 'Achievements',
+          subtitle: _profileStatsLoading
+              ? 'Loading achievements…'
+              : achievements.unlocked.toString() + ' of ' + achievements.total.toString() + ' unlocked',
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: GameAchievementsScreen(matches: _profileStats.matches, username: username),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _profileActionCard(
+          context,
+          surface: surface,
+          outline: outline,
+          icon: Icons.history_rounded,
+          title: 'Game history',
+          subtitle: 'Review your matches, wins and results',
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(child: GameHistoryScreen(username: username)),
+          ),
+        ),
+        if (!_profileStatsLoading && _profileStats.matches.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          _profileSectionHeading(context, 'Recent matches', 'See all', () {
+            Navigator.of(context).push(
+              NovynPageRoute<void>(child: GameHistoryScreen(username: username)),
+            );
+          }),
+          const SizedBox(height: 8),
+          ..._profileStats.matches.take(3).map(
+                (match) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _profileMatchTile(context, match),
+                ),
+              ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSavedTab(BuildContext context, Color surface, Color outline) {
+    final colors = Theme.of(context).colorScheme;
+    final chats = context.read<SocketService>().conversations;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _profileActionCard(
+          context,
+          surface: surface,
+          outline: outline,
+          icon: Icons.bookmark_border_rounded,
+          title: 'Starred messages',
+          subtitle: 'Pinned messages from your conversations',
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: StarredMessagesScreen(
+                chats: chats,
+                onOpenChat: (chat) => Navigator.of(context).push(
+                  NovynPageRoute<void>(
+                    child: ChatDetailScreen(peer: chat.peer),
+                    chatPage: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: outline),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.lock_outline_rounded, color: colors.onSurfaceVariant, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Saved content stays linked to the chats where it was shared.',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActivityTab(BuildContext context, Color surface, Color outline) {
+    final colors = Theme.of(context).colorScheme;
+    if (_profileStatsLoading) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: CircularProgressIndicator(color: colors.primary),
+        ),
+      );
+    }
+    if (_profileStats.matches.isEmpty) {
+      return _profileEmptyState(
+        context,
+        surface,
+        outline,
+        icon: Icons.timeline_rounded,
+        title: 'No activity yet',
+        subtitle: 'Your completed game matches will appear here.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _profileSectionHeading(
+          context,
+          'Recent activity',
+          'Refresh',
+          () => unawaited(_loadProfileStats(_profileStatsUsername)),
+        ),
+        const SizedBox(height: 8),
+        ..._profileStats.matches.take(20).map(
+              (match) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _profileMatchTile(context, match),
+              ),
+            ),
+      ],
+    );
+  }
+
+  Widget _profileMetric(ColorScheme colors, String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value,
+            style: TextStyle(color: colors.onSurface, fontSize: 22, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(label,
+            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+
+  Widget _profileStatCard(
+    BuildContext context,
+    Color surface,
+    Color outline,
+    String label,
+    String value,
+    IconData icon,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: colors.primary),
+          const SizedBox(height: 8),
+          Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colors.onSurface, fontSize: 20, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 2),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10.5, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  Widget _profileActionCard(
+    BuildContext context, {
+    required Color surface,
+    required Color outline,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: outline),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: colors.primary, size: 21),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: TextStyle(color: colors.onSurface, fontSize: 14, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 3),
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11.5)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _profileSectionHeading(
+    BuildContext context,
+    String title,
+    String action,
+    VoidCallback onTap,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(title,
+              style: TextStyle(color: colors.onSurface, fontSize: 15, fontWeight: FontWeight.w800)),
+        ),
+        TextButton(
+          onPressed: onTap,
+          child: Text(action, style: TextStyle(color: colors.primary)),
+        ),
+      ],
+    );
+  }
+
+  Widget _profileMatchTile(
+    BuildContext context,
+    GameHistoryEntry match, {
+    bool compact = false,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final isWin = match.result == 'win';
+    final isDraw = match.result == 'draw';
+    final tone = isWin
+        ? const Color(0xFF169B70)
+        : isDraw
+            ? const Color(0xFFC28A22)
+            : const Color(0xFFD45D72);
+    final game = switch (match.gameType.toLowerCase()) {
+      'tictactoe' => 'Tic-Tac-Toe',
+      'rps' || 'rockpaperscissors' => 'Rock Paper Scissors',
+      'chess' => 'Chess',
+      'rajamantri' || 'raja_mantri' || 'rmcs' => 'Raja Mantri',
+      _ => 'Game',
+    };
+    final date = match.playedAt.toLocal();
+    final dateLabel = date.day.toString().padLeft(2, '0') + '/' +
+        date.month.toString().padLeft(2, '0') + '/' + date.year.toString();
+    return Container(
+      padding: EdgeInsets.all(compact ? 11 : 13),
+      decoration: BoxDecoration(
+        color: NovynTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .58)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: tone.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(Icons.sports_esports_rounded, size: 20, color: tone),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(game,
+                    style: TextStyle(color: colors.onSurface, fontSize: 13, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(
+                  'vs ' + match.opponent + ' · ' + dateLabel + (match.isBotMatch ? ' · Practice' : ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(match.result.toUpperCase(),
+              style: TextStyle(color: tone, fontSize: 10.5, fontWeight: FontWeight.w900)),
+        ],
+      ),
+    );
+  }
+
+  Widget _profileEmptyState(
+    BuildContext context,
+    Color surface,
+    Color outline, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: outline),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: colors.primary, size: 31),
+          const SizedBox(height: 10),
+          Text(title,
+              style: TextStyle(color: colors.onSurface, fontSize: 15, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          Text(subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12, height: 1.4)),
+        ],
       ),
     );
   }
@@ -3944,6 +4291,280 @@ class _NovynLogoutTile extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _ProfileSettingsScreen extends StatefulWidget {
+  const _ProfileSettingsScreen({
+    required this.logoutLabel,
+    required this.onLogout,
+    required this.onHelp,
+  });
+
+  final String logoutLabel;
+  final VoidCallback onLogout;
+  final VoidCallback onHelp;
+
+  @override
+  State<_ProfileSettingsScreen> createState() => _ProfileSettingsScreenState();
+}
+
+class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
+  String _query = '';
+
+  void _open(Widget screen) {
+    Navigator.of(context).push(
+      NovynPageRoute<void>(child: screen, settingsPage: true),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final surface = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    final border = NovynTheme.settingsCardOutline(
+      context,
+      lightColor: colors.primary.withValues(alpha: .14),
+    );
+    final account = <_ProfileSettingsEntry>[
+      _ProfileSettingsEntry('Security & privacy', 'App lock, privacy and account safety',
+          Icons.shield_outlined, () => _open(const SecurityPrivacyScreen())),
+      _ProfileSettingsEntry('Data & storage', 'Files, cache and backups',
+          Icons.storage_rounded, () => _open(const DataStorageScreen())),
+    ];
+    final chats = <_ProfileSettingsEntry>[
+      _ProfileSettingsEntry('Chats', 'Chat behavior and conversation preferences',
+          Icons.chat_bubble_outline_rounded, () => _open(const ChatSettingsScreen())),
+    ];
+    final app = <_ProfileSettingsEntry>[
+      _ProfileSettingsEntry('Appearance', 'Theme, colours and text size',
+          Icons.palette_outlined, () => _open(const AppearanceScreen())),
+      _ProfileSettingsEntry('Notifications', 'Messages and call alerts',
+          Icons.notifications_none_rounded, () => _open(const NotificationSettingsScreen())),
+      _ProfileSettingsEntry('Discover & Feeds', 'Manage Discover sections and rooms',
+          Icons.tune_rounded, () => _open(ManageFeedsScreen(
+            accountKey: context.read<AuthService>().user?.username ?? 'guest',
+          ))),
+      _ProfileSettingsEntry('Sound & vibration', 'Ringtones and haptics',
+          Icons.volume_up_outlined, () => _open(const SoundVibrationScreen())),
+      _ProfileSettingsEntry('Language & region', 'App language and regional formats',
+          Icons.language_rounded, () => _open(const LanguageRegionScreen())),
+      _ProfileSettingsEntry('Accessibility', 'Make Novyn easier to use',
+          Icons.accessibility_new_rounded, () => _open(const AccessibilityScreen())),
+    ];
+    final help = <_ProfileSettingsEntry>[
+      _ProfileSettingsEntry('Help & support', 'FAQs and ways to get help',
+          Icons.help_outline_rounded, widget.onHelp),
+      _ProfileSettingsEntry('Send feedback', 'Share ideas or report a problem',
+          Icons.rate_review_outlined, () => _open(const FeedbackScreen())),
+      _ProfileSettingsEntry('About Novyn', 'App information and updates',
+          Icons.info_outline_rounded, () => _open(const AboutNovynScreen())),
+    ];
+
+    Widget group(String title, List<_ProfileSettingsEntry> entries) {
+      final filtered = entries.where((entry) {
+        final query = _query.trim().toLowerCase();
+        return query.isEmpty ||
+            entry.title.toLowerCase().contains(query) ||
+            entry.subtitle.toLowerCase().contains(query);
+      }).toList();
+      if (filtered.isEmpty) return const SizedBox.shrink();
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.fromLTRB(14, 13, 14, 8),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(23),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 3, bottom: 8),
+              child: Text(
+                title.toUpperCase(),
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.05,
+                ),
+              ),
+            ),
+            for (final entry in filtered)
+              _ProfileSettingsRow(entry: entry),
+          ],
+        ),
+      );
+    }
+
+    final hasAny = [...account, ...chats, ...app, ...help].any((entry) {
+      final query = _query.trim().toLowerCase();
+      return query.isEmpty ||
+          entry.title.toLowerCase().contains(query) ||
+          entry.subtitle.toLowerCase().contains(query);
+    });
+
+    return Scaffold(
+      backgroundColor: NovynTheme.pageBg(context),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 18, 14),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Settings',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+              child: TextField(
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  hintText: 'Search settings',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  filled: true,
+                  fillColor: surface,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: colors.primary, width: 1.3),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
+                children: [
+                  group('Account', account),
+                  group('Chats & media', chats),
+                  group('App', app),
+                  group('Help & about', help),
+                  if (!hasAny)
+                    Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Center(
+                        child: Text(
+                          'No settings found',
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  _NovynLogoutTile(
+                    title: widget.logoutLabel,
+                    onTap: widget.onLogout,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileSettingsEntry {
+  const _ProfileSettingsEntry(
+    this.title,
+    this.subtitle,
+    this.icon,
+    this.onTap,
+  );
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+}
+
+class _ProfileSettingsRow extends StatelessWidget {
+  const _ProfileSettingsRow({required this.entry});
+
+  final _ProfileSettingsEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: entry.onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(entry.icon, size: 19, color: colors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(entry.title,
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        )),
+                    const SizedBox(height: 2),
+                    Text(entry.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 11,
+                        )),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded,
+                  color: colors.onSurfaceVariant, size: 19),
             ],
           ),
         ),
