@@ -45,7 +45,6 @@ import '../games/shared/history/game_history_screen.dart';
 import '../games/achievements/game_achievements_screen.dart';
 import '../games/leaderboard/leaderboard_screen.dart';
 import '../../services/game_history_service.dart';
-import '../../services/game_achievements_service.dart';
 
 double _settingsLerp(double a, double b, double t) => a + (b - a) * t;
 
