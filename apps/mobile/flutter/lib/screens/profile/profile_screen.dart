@@ -5038,41 +5038,27 @@ class _NovynLogoutTile extends StatelessWidget {
     final surface = dark
         ? NovynTheme.settingsCardSurface(context, lightColor: Colors.white)
         : const Color(0xFFFFE0E5);
-    final border = NovynTheme.settingsCardOutline(
-      context,
-      lightColor: Theme.of(context).colorScheme.primary.withValues(alpha: .14),
-    );
-
     return Material(
       color: surface,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(30),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(30),
         child: Container(
-          height: 48,
+          height: 50,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: border),
+            borderRadius: BorderRadius.circular(30),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.logout_rounded, size: 17, color: red),
-              const SizedBox(width: 7),
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: red,
-                  ),
-                ),
-              ),
-            ],
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+              color: red,
+            ),
           ),
         ),
       ),
