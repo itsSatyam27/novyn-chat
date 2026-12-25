@@ -12,7 +12,6 @@ import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_header_actions.dart';
 import '../../../widgets/novyn_main_tab_header.dart';
 import '../../../widgets/user_avatar.dart';
-import '../shared/history/game_history_screen.dart';
 import '../shared/lobby/game_lobby_screen.dart';
 import '../raja_mantri/raja_mantri_lobby_screen.dart';
 import '../invitations/game_invitations_screen.dart';
