@@ -32,19 +32,35 @@ class ProfileAvatarWithOrbit extends StatefulWidget {
 
 class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+  AnimationController? _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller =
-        AnimationController(vsync: this, duration: const Duration(seconds: 10))
-          ..repeat();
+    if (widget.showOrbit) _startOrbit();
+  }
+
+  void _startOrbit() {
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 10),
+    )..repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileAvatarWithOrbit oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.showOrbit && !oldWidget.showOrbit) {
+      _startOrbit();
+    } else if (!widget.showOrbit && oldWidget.showOrbit) {
+      _controller?.dispose();
+      _controller = null;
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -97,21 +113,22 @@ class ProfileAvatarWithOrbitState extends State<ProfileAvatarWithOrbit>
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Rotating orbit is constrained to the same 92px footprint.
+          // Keep the animated presence orbit out of editor avatars when
+          // a clean, static profile photo is requested.
           if (widget.showOrbit)
             AnimatedBuilder(
-              animation: _controller,
-            child: RepaintBoundary(
-              child: CustomPaint(
-                size: Size.square(orbitSize),
-                painter: _OrbitCometPainter(
-                  color: orbitColor,
-                  glowHead: widget.showCometGlow,
+              animation: _controller!,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size.square(orbitSize),
+                  painter: _OrbitCometPainter(
+                    color: orbitColor,
+                    glowHead: widget.showCometGlow,
+                  ),
                 ),
               ),
-            ),
               builder: (context, child) => Transform.rotate(
-                angle: _controller.value * 2 * math.pi,
+                angle: _controller!.value * 2 * math.pi,
                 child: child,
               ),
             ),
