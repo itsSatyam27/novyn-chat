@@ -85,4 +85,31 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('Edit profile avatar can hide the presence orbit', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: ProfileAvatarWithOrbit(
+            photoUrl: null,
+            displayName: 'Harsh',
+            status: 'online',
+            avatarSize: 82,
+            showGlow: false,
+            showCometGlow: false,
+            showOrbit: false,
+          ),
+        ),
+      ),
+    ));
+
+    final avatarWidget = tester.widget<ProfileAvatarWithOrbit>(
+      find.byType(ProfileAvatarWithOrbit),
+    );
+    expect(avatarWidget.showOrbit, isFalse);
+    expect(tester.getSize(find.byType(ProfileAvatarWithOrbit)), const Size.square(82));
+    expect(find.byType(CustomPaint), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
 }
