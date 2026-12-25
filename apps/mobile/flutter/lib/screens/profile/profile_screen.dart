@@ -53,11 +53,12 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.expandedExtent,
     required this.collapsedExtent,
     required this.topInset,
+    required this.verticalScale,
     required this.profileBuilder,
     required this.onEdit,
     required this.onSearch,
   });
-  final double expandedExtent, collapsedExtent, topInset;
+  final double expandedExtent, collapsedExtent, topInset, verticalScale;
   final Widget Function(double progress) profileBuilder;
   final VoidCallback onEdit, onSearch;
 
@@ -73,6 +74,7 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
     return _SettingsProfileHeader(
       progress: progress,
       topInset: topInset,
+      verticalScale: verticalScale,
       profile: profileBuilder(progress),
       onEdit: onEdit,
       onSearch: onSearch,
@@ -84,6 +86,7 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       expandedExtent != oldDelegate.expandedExtent ||
       collapsedExtent != oldDelegate.collapsedExtent ||
       topInset != oldDelegate.topInset ||
+      verticalScale != oldDelegate.verticalScale ||
       profileBuilder != oldDelegate.profileBuilder ||
       onEdit != oldDelegate.onEdit ||
       onSearch != oldDelegate.onSearch;
@@ -93,11 +96,12 @@ class _SettingsProfileHeader extends StatelessWidget {
   const _SettingsProfileHeader({
     required this.progress,
     required this.topInset,
+    required this.verticalScale,
     required this.profile,
     required this.onEdit,
     required this.onSearch,
   });
-  final double progress, topInset;
+  final double progress, topInset, verticalScale;
   final Widget profile;
   final VoidCallback onEdit, onSearch;
 
@@ -148,7 +152,11 @@ class _SettingsProfileHeader extends StatelessWidget {
           top: 0,
           left: 0,
           right: 0,
-          height: _settingsLerp(180 + topInset, topInset + 64, progress),
+          height: _settingsLerp(
+            180 * verticalScale + topInset,
+            topInset + 64,
+            progress,
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
             child: DecoratedBox(
@@ -348,7 +356,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       lightColor: colors.primary.withValues(alpha: .14),
     );
     final muted = colors.onSurfaceVariant;
-    final topInset = MediaQuery.paddingOf(context).top;
+    final media = MediaQuery.of(context);
+    final topInset = media.padding.top;
+    // Keep the expanded profile header proportional to the available screen
+    // height. Short devices need a tighter starting layout so the avatar,
+    // identity and action row complete their morph before the header collapses.
+    final headerScale = (media.size.height / 800).clamp(.78, 1.0).toDouble();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -379,9 +392,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SettingsProfileHeaderDelegate(
-                    expandedExtent: 346 + topInset,
+                    expandedExtent: 346 * headerScale + topInset,
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
+                    verticalScale: headerScale,
                     onEdit: () => _profileCardKey.currentState?._beginEdit(),
                     onSearch: () => Navigator.of(context).push(
                 NovynPageRoute<void>(
@@ -405,6 +419,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onQr: () => _showQRCode(context),
                       collapseProgress: progress,
                       topInset: topInset,
+                      verticalScale: headerScale,
                     ),
                   ),
                 ),
@@ -3650,11 +3665,13 @@ class _NovynSettingsProfileCard extends StatefulWidget {
     required this.onQr,
     required this.collapseProgress,
     required this.topInset,
+    required this.verticalScale,
   });
 
   final String displayName, username, status, bio;
   final double collapseProgress;
   final double topInset;
+  final double verticalScale;
   final String? photoUrl;
   final bool busy;
   final ValueChanged<String> onStatusSelected;
@@ -3846,25 +3863,29 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final avatarBox = _settingsLerp(112, 56, progress);
-        final avatarSize = _settingsLerp(82, 34, progress);
+        final avatarBox = _settingsLerp(112 * widget.verticalScale, 56, progress);
+        final avatarSize = _settingsLerp(82 * widget.verticalScale, 34, progress);
         // Keep the collapsed identity cluster anchored to the left edge,
         // leaving the right side clear for the QR and search actions.
-        final avatarLeft = _settingsLerp((width - 112) / 2, 30, progress);
-        final avatarTop = _settingsLerp(112 + widget.topInset, widget.topInset + 3, progress);
-        final nameTop = _settingsLerp(233 + widget.topInset, widget.topInset + 12, progress);
+        final avatarLeft = _settingsLerp(
+          (width - 112 * widget.verticalScale) / 2,
+          30,
+          progress,
+        );
+        final avatarTop = _settingsLerp(112 * widget.verticalScale + widget.topInset, widget.topInset + 3, progress);
+        final nameTop = _settingsLerp(233 * widget.verticalScale + widget.topInset, widget.topInset + 12, progress);
         final nameLeft = _settingsLerp(18, 94, progress);
         final nameRight = _settingsLerp(18, 132, progress);
         final nameFont = _settingsLerp(25, 14, progress);
-        final usernameTop = _settingsLerp(267 + widget.topInset, widget.topInset + 36, progress);
+        final usernameTop = _settingsLerp(267 * widget.verticalScale + widget.topInset, widget.topInset + 36, progress);
         final usernameFont = _settingsLerp(13.5, 10.5, progress);
-        final rowTop = 296 + widget.topInset;
+        final rowTop = 296 * widget.verticalScale + widget.topInset;
         final statusWidth = _settingsLerp(126, 0, progress);
-        final statusHeight = _settingsLerp(42, 10, progress);
+        final statusHeight = _settingsLerp(42 * widget.verticalScale, 10, progress);
         final statusLeft = _settingsLerp((width - 266) / 2, width * .48, progress);
         final statusTop = _settingsLerp(rowTop, widget.topInset + 19, progress);
         final qrWidth = _settingsLerp(130, 38, progress);
-        final qrHeight = _settingsLerp(42, 38, progress);
+        final qrHeight = _settingsLerp(42 * widget.verticalScale, 38, progress);
         final qrLeft = _settingsLerp((width - 266) / 2 + 136, width - 102, progress);
         final qrTop = _settingsLerp(rowTop, widget.topInset + 8, progress);
 
