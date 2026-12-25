@@ -276,12 +276,6 @@ class _GamesScreenState extends State<GamesScreen> {
     });
   }
 
-  void _openGameByType(String gameType) {
-    final options = <_GameOption>[..._games, _rajaMantriGame];
-    final selected = options.where((game) => game.type == gameType);
-    unawaited(_openGame(selected.isEmpty ? _games.first : selected.first));
-  }
-
   Future<void> _openGame(_GameOption game) async {
     if (!mounted) return;
     // The game lobby displays the same XP level shown on the Games profile.
