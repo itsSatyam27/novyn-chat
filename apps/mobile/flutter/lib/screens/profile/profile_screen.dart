@@ -3708,20 +3708,31 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
       _pendingPhoto = null;
       _editing = true;
     });
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: .48),
-      enableDrag: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          _sheetSetState = setSheetState;
-          return _buildEditor(Theme.of(context));
-        },
+
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final saved = await Navigator.of(context).push<bool>(
+      PageRouteBuilder<bool>(
+        opaque: false,
+        barrierColor: Colors.transparent,
+        barrierDismissible: false,
+        transitionDuration: Duration(
+          milliseconds: reduceMotion ? 1 : 540,
+        ),
+        reverseTransitionDuration: Duration(
+          milliseconds: reduceMotion ? 1 : 490,
+        ),
+        pageBuilder: (routeContext, animation, secondaryAnimation) =>
+            StatefulBuilder(
+          builder: (context, setMorphState) {
+            _sheetSetState = setMorphState;
+            return _buildMorphEditor(Theme.of(context), animation);
+          },
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+            child,
       ),
     );
+
     if (!mounted) return;
     _sheetSetState = null;
     setState(() {
@@ -3731,6 +3742,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
       _nameController.text = widget.displayName;
       _bioController.text = widget.bio;
     });
+    if (saved == true) _showMessage('Profile updated successfully');
   }
 
   void _refreshEditor() {
@@ -3800,14 +3812,9 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
         bio: _bioController.text.trim(),
       );
       if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _editing = false;
-        _pendingPhoto = null;
-      });
+      setState(() => _saving = false);
       _sheetSetState?.call(() {});
-      if (mounted) Navigator.of(context).pop();
-      _showMessage('Profile updated successfully');
+      Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) setState(() => _saving = false);
       _sheetSetState?.call(() {});
@@ -4086,213 +4093,487 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     );
   }
 
-  Widget _buildEditor(ThemeData theme) {
+  Widget _buildMorphEditor(
+    ThemeData theme,
+    Animation<double> routeAnimation,
+  ) {
+    final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final panel = isDark ? const Color(0xFF191824) : Colors.white;
-    final ink = isDark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
-    final muted = isDark ? const Color(0xFFAAA8C6) : const Color(0xFF716B8E);
-    final banner = isDark ? const Color(0xFF302B50) : const Color(0xFFDCD6FF);
-    final hasChanges = _hasChanges;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final content = colors.onPrimary;
+    final start = Color.lerp(colors.primary, Colors.white, isDark ? .04 : .02)!;
+    final end = Color.lerp(colors.primary, Colors.black, isDark ? .34 : .24)!;
+    final panel = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
+    final screenSize = MediaQuery.sizeOf(context);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .92),
-        child: Material(
-          color: panel,
-          clipBehavior: Clip.antiAlias,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+    return PopScope(
+      canPop: !_saving,
+      child: AnimatedBuilder(
+        animation: routeAnimation,
+        builder: (context, _) {
+          final progress = const Cubic(.7, 0, .2, 1)
+              .transform(routeAnimation.value.clamp(0.0, 1.0));
+          final heroHeight = lerpDouble(
+            180 + topInset,
+            screenSize.height,
+            progress,
+          )!;
+          final sheetTop = lerpDouble(
+            screenSize.height + 36,
+            topInset + 202,
+            progress,
+          )!;
+          final avatarSize = lerpDouble(82, 104, progress)!;
+          final avatarTop = lerpDouble(
+            topInset + 127,
+            topInset + 150,
+            progress,
+          )!;
+          final avatarLeft = (screenSize.width - avatarSize) / 2;
+          final editRight = lerpDouble(72, 18, progress)!;
+          final titleStart = 1 - progress;
+
+          Widget staggered(Widget child, double start, double end) {
+            final raw = ((progress - start) / (end - start))
+                .clamp(0.0, 1.0);
+            final value = Curves.easeOutCubic.transform(raw);
+            return IgnorePointer(
+              ignoring: value < .75,
+              child: Opacity(
+                opacity: value,
+                child: Transform.translate(
+                  offset: Offset(0, 18 * (1 - value)),
+                  child: child,
+                ),
+              ),
+            );
+          }
+
+          return Material(
+            type: MaterialType.transparency,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                SizedBox(
-                  height: 164,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: banner,
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-                          ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: heroHeight,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(34 * (1 - progress)),
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [start, end],
                         ),
                       ),
-                      Positioned(
-                        top: 16,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Container(
-                            width: 52,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF8F83D8) : const Color(0xFF9C91E6),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 20,
-                        top: 54,
-                        child: Text(
-                          'Edit profile',
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -.45, color: ink),
-                        ),
-                      ),
-                      Positioned(
-                        right: 20,
-                        top: 44,
-                        child: Material(
-                          color: Colors.white,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            onTap: _saving ? null : _cancelEdit,
-                            customBorder: const CircleBorder(),
-                            child: const SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: Icon(Icons.close_rounded, size: 24, color: Color(0xFF211D2B)),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 20,
-                        bottom: -54,
-                        child: SizedBox(
-                          width: 112,
-                          height: 112,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: panel, width: 6),
-                            ),
-                            child: ClipOval(
-                              child: ProfileAvatarWithOrbit(
-                                photoUrl: widget.photoUrl,
-                                localFile: _pendingPhoto,
-                                displayName: _nameController.text.trim().isEmpty ? widget.displayName : _nameController.text.trim(),
-                                status: widget.status,
+                      child: Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned(
+                            top: -118 + (52 * progress),
+                            right: -56 + (34 * progress),
+                            child: Container(
+                              width: 270 - (120 * progress),
+                              height: 270 - (120 * progress),
+                              decoration: BoxDecoration(
+                                color: content.withValues(
+                                  alpha: isDark ? .08 : .13,
+                                ),
+                                shape: BoxShape.circle,
                               ),
                             ),
                           ),
-                        ),
+                          Positioned(
+                            top: 72,
+                            left: -102,
+                            child: Container(
+                              width: 215,
+                              height: 215,
+                              decoration: BoxDecoration(
+                                color: content.withValues(
+                                  alpha: (isDark ? .07 : .11) *
+                                      (1 - progress),
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 126),
-                          child: OutlinedButton.icon(
-                            onPressed: _saving ? null : _choosePhoto,
-                            icon: const Icon(Icons.camera_alt_outlined, size: 18, color: Color(0xFFD04A16)),
-                            label: const Text('Change photo', style: TextStyle(color: Color(0xFF211D2B), fontSize: 14, fontWeight: FontWeight.w600)),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: panel,
-                              side: BorderSide(color: isDark ? const Color(0xFF514B70) : const Color(0xFFD9D2F2), width: 1.4),
-                              shape: const StadiumBorder(),
-                              minimumSize: const Size(0, 48),
-                              padding: const EdgeInsets.symmetric(horizontal: 18),
+
+                // The editor surface rises from below the screen while the
+                // profile header expands behind it.
+                Positioned(
+                  top: sheetTop,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Material(
+                    color: panel,
+                    clipBehavior: Clip.antiAlias,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        64,
+                        20,
+                        24 + bottomInset +
+                            MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          staggered(
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    '@${widget.username}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: colors.onSurface,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 9),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDDF4EB),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 14,
+                                        color: Color(0xFF159B70),
+                                      ),
+                                      SizedBox(width: 5),
+                                      Text(
+                                        'Saved',
+                                        style: TextStyle(
+                                          color: Color(0xFF08764F),
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            .30,
+                            .76,
+                          ),
+                          const SizedBox(height: 20),
+                          staggered(
+                            _inlineField(
+                              theme,
+                              'Full name',
+                              _nameController,
+                              maxLines: 1,
+                            ),
+                            .38,
+                            .84,
+                          ),
+                          const SizedBox(height: 14),
+                          staggered(
+                            _inlineField(
+                              theme,
+                              'Bio',
+                              _bioController,
+                              maxLines: 4,
+                            ),
+                            .46,
+                            .92,
+                          ),
+                          const SizedBox(height: 18),
+                          staggered(
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: _saving ? null : _cancelEdit,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: colors.onSurface,
+                                      side: BorderSide(
+                                        color: colors.outlineVariant,
+                                        width: 1.3,
+                                      ),
+                                      minimumSize: const Size.fromHeight(52),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(30),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Cancel',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: FilledButton(
+                                    onPressed: (!_hasChanges || _saving)
+                                        ? null
+                                        : _save,
+                                    style: FilledButton.styleFrom(
+                                      foregroundColor: colors.onPrimary,
+                                      backgroundColor: colors.primary,
+                                      disabledBackgroundColor:
+                                          colors.onSurface.withValues(
+                                        alpha: isDark ? .12 : .08,
+                                      ),
+                                      disabledForegroundColor:
+                                          colors.onSurfaceVariant,
+                                      minimumSize: const Size.fromHeight(52),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(30),
+                                      ),
+                                    ),
+                                    child: _saving
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Save changes',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            .54,
+                            1,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Avatar stays on top of the rising sheet and follows the
+                // same center-aligned path as the HTML profile prototype.
+                Positioned(
+                  left: avatarLeft,
+                  top: avatarTop,
+                  width: avatarSize,
+                  height: avatarSize,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: panel,
+                        width: 5 * progress,
+                      ),
+                    ),
+                    child: ClipOval(
+                      child: ProfileAvatarWithOrbit(
+                        photoUrl: widget.photoUrl,
+                        localFile: _pendingPhoto,
+                        displayName: _nameController.text.trim().isEmpty
+                            ? widget.displayName
+                            : _nameController.text.trim(),
+                        status: widget.status,
+                        avatarSize: avatarSize - (10 * progress),
+                        showGlow: false,
+                        showCometGlow: false,
+                      ),
+                    ),
+                  ),
+                ),
+
+                Positioned(
+                  left: avatarLeft + avatarSize * .68,
+                  top: avatarTop + avatarSize * .62,
+                  width: 42,
+                  height: 42,
+                  child: Opacity(
+                    opacity: Curves.easeOutCubic.transform(
+                      ((progress - .28) / .62).clamp(0.0, 1.0),
+                    ),
+                    child: Material(
+                      color: panel,
+                      shape: const CircleBorder(),
+                      elevation: 3,
+                      child: InkWell(
+                        onTap: _saving ? null : _choosePhoto,
+                        customBorder: const CircleBorder(),
+                        child: Icon(
+                          Icons.camera_alt_outlined,
+                          color: colors.primary,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Header title transitions from PROFILE to EDIT PROFILE.
+                Positioned(
+                  top: topInset + 8,
+                  left: 0,
+                  right: 0,
+                  height: 46,
+                  child: IgnorePointer(
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Opacity(
+                          opacity: titleStart,
+                          child: Transform.translate(
+                            offset: const Offset(0, 4),
+                            child: Text(
+                              'PROFILE',
+                              style: TextStyle(
+                                color: content,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 2.4,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 22),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF292537) : const Color(0xFFF5F1FF),
-                          borderRadius: BorderRadius.circular(22),
+                        Opacity(
+                          opacity: progress,
+                          child: Text(
+                            'EDIT PROFILE',
+                            style: TextStyle(
+                              color: content,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 3.5,
+                            ),
+                          ),
                         ),
-                        child: Row(
+                      ],
+                    ),
+                  ),
+                ),
+
+                // The existing settings action fades away while the edit
+                // button slides into its final close-button position.
+                Positioned(
+                  top: topInset + 8,
+                  right: 18,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: 1 - progress,
+                      child: Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: content.withValues(alpha: .12),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: content.withValues(alpha: .34),
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          LucideIcons.settings,
+                          color: content,
+                          size: 23,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: topInset + 8,
+                  right: editRight,
+                  child: Material(
+                    color: Color.lerp(
+                      Colors.transparent,
+                      panel,
+                      progress,
+                    ),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: (_saving || progress < .82)
+                          ? null
+                          : _cancelEdit,
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Color.lerp(
+                              content.withValues(alpha: .34),
+                              colors.primary.withValues(alpha: .18),
+                              progress,
+                            )!,
+                          ),
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
                           children: [
-                            Icon(Icons.alternate_email_rounded, size: 26, color: muted),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('USERNAME', style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
-                                  const SizedBox(height: 2),
-                                  Text('@${widget.username}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF5143CF), fontSize: 16, fontWeight: FontWeight.w700)),
-                                ],
+                            Opacity(
+                              opacity: titleStart,
+                              child: Transform.rotate(
+                                angle: -math.pi * .5 * progress,
+                                child: Icon(
+                                  Icons.edit_outlined,
+                                  color: content,
+                                  size: 22,
+                                ),
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                              decoration: BoxDecoration(color: const Color(0xFFDDF4EB), borderRadius: BorderRadius.circular(24)),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.circle, size: 8, color: Color(0xFF159B70)),
-                                  SizedBox(width: 7),
-                                  Text('Saved', style: TextStyle(color: Color(0xFF08764F), fontSize: 13, fontWeight: FontWeight.w700)),
-                                ],
+                            Opacity(
+                              opacity: progress,
+                              child: Transform.rotate(
+                                angle: math.pi * .5 * (1 - progress),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  color: colors.primary,
+                                  size: 23,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      _inlineField(theme, 'Full name', _nameController, maxLines: 1),
-                      const SizedBox(height: 14),
-                      _inlineField(theme, 'Bio', _bioController, maxLines: 4),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: _saving ? null : _cancelEdit,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: ink,
-                                backgroundColor: panel,
-                                side: BorderSide(color: isDark ? const Color(0xFF514B70) : const Color(0xFFD9D2F2), width: 1.4),
-                                minimumSize: const Size.fromHeight(52),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                              ),
-                              child: const Text('Cancel', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: FilledButton(
-                              onPressed: (!hasChanges || _saving) ? null : _save,
-                              style: FilledButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                backgroundColor: const Color(0xFF211D2B),
-                                disabledBackgroundColor: isDark ? const Color(0xFF3C3546) : const Color(0xFFEAE6F2),
-                                disabledForegroundColor: muted,
-                                minimumSize: const Size.fromHeight(52),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                              ),
-                              child: _saving
-                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                  : const Text('Save changes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
