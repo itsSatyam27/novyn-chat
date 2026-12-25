@@ -135,10 +135,11 @@ void main() {
     expect(find.text('Game progress not loaded'), findsOneWidget);
     // Detailed per-game statistics are available in Profile → Games.
     expect(find.text('By game'), findsNothing);
-    expect(find.byKey(const ValueKey('game-streak-tictactoe')), findsNothing);
-    expect(find.byKey(const ValueKey('game-streak-rps')), findsNothing);
-    expect(find.byKey(const ValueKey('game-streak-chess')), findsNothing);
-    expect(find.byKey(const ValueKey('game-streak-rajamantri')), findsNothing);
+    expect(find.byKey(const ValueKey('game-streak-tictactoe')), findsOneWidget);
+    expect(find.byKey(const ValueKey('game-streak-rps')), findsOneWidget);
+    expect(find.byKey(const ValueKey('game-streak-chess')), findsOneWidget);
+    expect(find.byKey(const ValueKey('game-streak-rajamantri')), findsOneWidget);
+    expect(find.byIcon(Icons.local_fire_department_rounded), findsNWidgets(4));
     // History, leaderboard and achievements now live under Profile → Games.
     expect(find.text('Game History'), findsNothing);
     expect(find.text('Leaderboard'), findsNothing);
