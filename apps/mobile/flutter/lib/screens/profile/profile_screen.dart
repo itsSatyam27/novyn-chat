@@ -43,6 +43,7 @@ import '../chats/chats_screen.dart';
 import '../chats/starred_messages_screen.dart';
 import '../games/shared/history/game_history_screen.dart';
 import '../games/achievements/game_achievements_screen.dart';
+import '../games/leaderboard/leaderboard_screen.dart';
 import '../../services/game_history_service.dart';
 import '../../services/game_achievements_service.dart';
 
@@ -716,17 +717,39 @@ Container(
     Color outline,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final achievements = GameAchievementsService.evaluate(_profileStats.matches);
     final level = _profileStatsLoading ? '—' : _profileStats.level.toString();
     final xp = _profileStatsLoading
         ? 'Loading game progress…'
-        : _profileStats.xpIntoCurrentLevel.toString() + ' / ' +
-            GameStatsSnapshot.xpPerLevel.toString() + ' XP';
+        : _profileStats.xpIntoCurrentLevel.toString() +
+            ' / ' +
+            GameStatsSnapshot.xpPerLevel.toString() +
+            ' XP';
     final progress = _profileStatsLoading ? null : _profileStats.levelProgress;
+    final snapshot = _profileStats;
+    final breakdown = snapshot.gameBreakdown;
+    final competitiveTotal = snapshot.competitiveTotal;
+    final wins = snapshot.competitiveWins;
+    final losses = snapshot.competitiveLosses;
+    final draws = snapshot.competitiveDraws;
+    final winRate = snapshot.competitiveWinRate.round();
+
+    final gameActionStyle = FilledButton.styleFrom(
+      backgroundColor: colors.primary.withValues(alpha: isDark ? .22 : .10),
+      foregroundColor: colors.primary,
+      elevation: 0,
+      minimumSize: const Size.fromHeight(44),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Keep the profile's own compact level card; the Games screen's
+        // player header and expand/collapse shell are intentionally omitted.
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -754,33 +777,41 @@ Container(
                       color: colors.primary.withValues(alpha: .14),
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: Icon(Icons.military_tech_rounded, color: colors.primary, size: 25),
+                    child: Icon(
+                      Icons.military_tech_rounded,
+                      color: colors.primary,
+                      size: 25,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('GAMING LEVEL',
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.1,
-                            )),
+                        Text(
+                          'GAMING LEVEL',
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
                         const SizedBox(height: 3),
-                        Text('Level ' + level,
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -.5,
-                            )),
+                        Text(
+                          'Level $level',
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -.5,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   Text(
-                    _profileStatsLoading ? '— XP' : _profileStats.totalXp.toString() + ' XP',
+                    _profileStatsLoading ? '— XP' : '${snapshot.totalXp} XP',
                     style: TextStyle(
                       color: colors.primary,
                       fontWeight: FontWeight.w800,
@@ -812,47 +843,249 @@ Container(
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: _profileStatCard(context, surface, outline, 'Wins',
-                _profileStatsLoading ? '—' : _profileStats.wins.toString(), Icons.emoji_events_outlined)),
-            const SizedBox(width: 8),
-            Expanded(child: _profileStatCard(context, surface, outline, 'Matches',
-                _profileStatsLoading ? '—' : _profileStats.competitiveTotal.toString(), Icons.sports_esports_outlined)),
-            const SizedBox(width: 8),
-            Expanded(child: _profileStatCard(context, surface, outline, 'Trophies',
-                _profileStatsLoading ? '—' : achievements.unlocked.toString(), Icons.workspace_premium_outlined)),
-          ],
+
+        // This is the content shown when the Games screen's player card is
+        // expanded, restyled as an embedded profile section.
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: outline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _profileCompactGameStat(
+                      context,
+                      value: _profileStatsLoading ? '—' : '$competitiveTotal',
+                      label: 'PvP',
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: _profileCompactGameStat(
+                      context,
+                      value: _profileStatsLoading ? '—' : '$wins',
+                      label: 'Wins',
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: _profileCompactGameStat(
+                      context,
+                      value: _profileStatsLoading ? '—' : '$losses',
+                      label: 'Losses',
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: _profileCompactGameStat(
+                      context,
+                      value: _profileStatsLoading ? '—' : '$draws',
+                      label: 'Draws',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Text(
+                    'Win rate',
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        height: 7,
+                        child: competitiveTotal == 0 || _profileStatsLoading
+                            ? Container(
+                                color: colors.primary.withValues(alpha: .16),
+                              )
+                            : Row(
+                                children: [
+                                  if (wins > 0)
+                                    Expanded(
+                                      flex: wins,
+                                      child: Container(
+                                        color: const Color(0xFF4ADE80),
+                                      ),
+                                    ),
+                                  if (draws > 0)
+                                    Expanded(
+                                      flex: draws,
+                                      child: Container(
+                                        color: const Color(0xFFDDD6FE),
+                                      ),
+                                    ),
+                                  if (losses > 0)
+                                    Expanded(
+                                      flex: losses,
+                                      child: Container(
+                                        color: const Color(0xFFFB7185),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    _profileStatsLoading ? '—' : '$winRate%',
+                    style: const TextStyle(
+                      color: Color(0xFF169B70),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+              if (!_profileStatsLoading && snapshot.practiceMatches > 0) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: isDark ? .18 : .08),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.smart_toy_rounded,
+                        size: 17,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Practice matches',
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${snapshot.practiceMatches}',
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Text(
+                'By game',
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 9),
+              if (_profileStatsLoading)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ),
+                )
+              else if (breakdown.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: isDark ? .14 : .06),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Text(
+                    'Complete a PvP match to see your stats by game.',
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 11.5,
+                      height: 1.4,
+                    ),
+                  ),
+                )
+              else
+                for (final game in breakdown) ...[
+                  _profileGameBreakdownTile(context, game),
+                  const SizedBox(height: 8),
+                ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
-        _profileActionCard(
-          context,
-          surface: surface,
-          outline: outline,
-          icon: Icons.emoji_events_outlined,
-          title: 'Achievements',
-          subtitle: _profileStatsLoading
-              ? 'Loading achievements…'
-              : achievements.unlocked.toString() + ' of ' + achievements.total.toString() + ' unlocked',
-          onTap: () => Navigator.of(context).push(
-            NovynPageRoute<void>(
-              child: GameAchievementsScreen(matches: _profileStats.matches, username: username),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  NovynPageRoute<void>(
+                    child: GameHistoryScreen(username: username),
+                  ),
+                ),
+                icon: const Icon(Icons.history_rounded, size: 18),
+                label: const Text('Game History', maxLines: 1),
+                style: gameActionStyle,
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  NovynPageRoute<void>(child: const LeaderboardScreen()),
+                ),
+                icon: const Icon(Icons.emoji_events_rounded, size: 18),
+                label: const Text('Leaderboard', maxLines: 1),
+                style: gameActionStyle,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
-        _profileActionCard(
-          context,
-          surface: surface,
-          outline: outline,
-          icon: Icons.history_rounded,
-          title: 'Game history',
-          subtitle: 'Review your matches, wins and results',
-          onTap: () => Navigator.of(context).push(
-            NovynPageRoute<void>(child: GameHistoryScreen(username: username)),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              NovynPageRoute<void>(
+                child: GameAchievementsScreen(
+                  matches: snapshot.matches,
+                  username: username,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.military_tech_rounded, size: 18),
+            label: const Text('Achievements'),
+            style: gameActionStyle,
           ),
         ),
-        if (!_profileStatsLoading && _profileStats.matches.isNotEmpty) ...[
+        if (!_profileStatsLoading && snapshot.matches.isNotEmpty) ...[
           const SizedBox(height: 18),
           _profileSectionHeading(context, 'Recent matches', 'See all', () {
             Navigator.of(context).push(
@@ -860,7 +1093,7 @@ Container(
             );
           }),
           const SizedBox(height: 8),
-          ..._profileStats.matches.take(3).map(
+          ...snapshot.matches.take(3).map(
                 (match) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _profileMatchTile(context, match),
@@ -868,6 +1101,145 @@ Container(
               ),
         ],
       ],
+    );
+  }
+
+  Widget _profileCompactGameStat(
+    BuildContext context, {
+    required String value,
+    required String label,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 3),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: isDark ? .20 : .08),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            style: TextStyle(
+              color: colors.onSurface,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _profileGameBreakdownTile(
+    BuildContext context,
+    GameTypeStats stats,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final title = switch (stats.gameType) {
+      'tictactoe' => 'Tic-Tac-Toe',
+      'rps' => 'Rock Paper Scissors',
+      'chess' => 'Chess',
+      'rajamantri' || 'raja_mantri' || 'rmcs' => 'Raja Mantri',
+      _ => 'Novyn Game',
+    };
+    final icon = switch (stats.gameType) {
+      'tictactoe' => Icons.tag_rounded,
+      'rps' => Icons.content_cut_rounded,
+      'rajamantri' || 'raja_mantri' || 'rmcs' =>
+        Icons.military_tech_rounded,
+      _ => Icons.sports_esports_rounded,
+    };
+    final tileColor =
+        colors.primary.withValues(alpha: isDark ? .18 : .08);
+
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: tileColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: isDark ? .24 : .12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 20, color: colors.primary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${stats.winRate.round()}%',
+                      style: const TextStyle(
+                        color: Color(0xFF169B70),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${stats.total} matches · ${stats.wins}W / ${stats.losses}L / ${stats.draws}D',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Streak ${stats.currentWinStreak} · Best ${stats.longestWinStreak}',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
