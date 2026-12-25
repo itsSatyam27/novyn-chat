@@ -241,7 +241,7 @@ class _SettingsProfileHeader extends StatelessWidget {
             right: 18,
             child: _action(
               context: context,
-              icon: Icons.settings_outlined,
+              icon: LucideIcons.settings,
               tooltip: 'Settings',
               onTap: onSearch,
               size: actionSize,
@@ -508,8 +508,6 @@ Container(
               _buildProfileDashboard(
                 context,
                 username: username,
-                logoutLabel: l10n.logOut,
-                auth: auth,
               ),
                       ],
                     ),
@@ -527,8 +525,6 @@ Container(
   Widget _buildProfileDashboard(
     BuildContext context, {
     required String username,
-    required String logoutLabel,
-    required AuthService auth,
   }) {
     final colors = Theme.of(context).colorScheme;
     final surface = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
@@ -538,7 +534,7 @@ Container(
     );
     const tabs = ['Overview', 'Games', 'Saved', 'Activity'];
     final children = <Widget>[
-      _buildOverviewTab(context, username, auth, logoutLabel, surface, outline),
+      _buildOverviewTab(context, username, auth, surface, outline),
       _buildGamesTab(context, username, surface, outline),
       _buildSavedTab(context, surface, outline),
       _buildActivityTab(context, surface, outline),
@@ -612,15 +608,28 @@ Container(
     BuildContext context,
     String username,
     AuthService auth,
-    String logoutLabel,
     Color surface,
     Color outline,
   ) {
     final colors = Theme.of(context).colorScheme;
-    final achievements = GameAchievementsService.evaluate(_profileStats.matches);
-    final matches = _profileStatsLoading ? '—' : _profileStats.total.toString();
-    final wins = _profileStatsLoading ? '—' : _profileStats.wins.toString();
-    final trophies = _profileStatsLoading ? '—' : achievements.unlocked.toString();
+    final user = auth.user;
+    final displayName = user?.displayName.trim().isNotEmpty == true
+        ? user!.displayName.trim()
+        : 'You';
+    final bio = user?.bio.trim() ?? '';
+    final rawPresence = (user?.presenceMode ?? 'online').toLowerCase();
+    final presence = switch (rawPresence) {
+      'busy' || 'dnd' => 'Busy',
+      'away' => 'Away',
+      'offline' || 'invisible' => 'Offline',
+      _ => 'Online',
+    };
+    final presenceColor = switch (presence) {
+      'Busy' => const Color(0xFFE58A45),
+      'Away' => const Color(0xFFC28A22),
+      'Offline' => colors.onSurfaceVariant,
+      _ => const Color(0xFF169B70),
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -636,7 +645,7 @@ Container(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'YOUR NOVYN',
+                'PROFILE OVERVIEW',
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
                   fontSize: 10.5,
@@ -644,46 +653,126 @@ Container(
                   letterSpacing: 1.15,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: _profileMetric(colors, 'Matches', matches)),
-                  Expanded(child: _profileMetric(colors, 'Wins', wins)),
-                  Expanded(child: _profileMetric(colors, 'Trophies', trophies)),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: .11),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.person_outline_rounded,
+                      color: colors.primary,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '@$username',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: presenceColor.withValues(alpha: .11),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: presenceColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          presence,
+                          style: TextStyle(
+                            color: presenceColor,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Text(
-                'Your profile, game progress and saved conversations in one place.',
+                'ABOUT',
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
-                  height: 1.4,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .9,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                bio.isEmpty
+                    ? 'Add a short bio so people can know a little about you.'
+                    : bio,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: bio.isEmpty
+                      ? colors.onSurfaceVariant
+                      : colors.onSurface,
                   fontSize: 12,
+                  height: 1.4,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        _profileActionCard(
-          context,
-          surface: surface,
-          outline: outline,
-          icon: Icons.settings_outlined,
-          title: 'Settings',
-          subtitle: 'Account, chats, privacy and app preferences',
-          onTap: () => Navigator.of(context).push(
-            NovynPageRoute<void>(
-              child: _ProfileSettingsScreen(
-                logoutLabel: logoutLabel,
-                onLogout: () => _confirmLogout(context, auth),
-                onHelp: () => _showSupportMenu(context),
-              ),
-              settingsPage: true,
-            ),
+        const SizedBox(height: 18),
+        Text(
+          'YOUR SHORTCUTS',
+          style: TextStyle(
+            color: colors.onSurfaceVariant,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.1,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 9),
         _profileActionCard(
           context,
           surface: surface,
@@ -693,19 +782,26 @@ Container(
           subtitle: 'Let people find your Novyn profile',
           onTap: () => _showQRCode(context),
         ),
-        if (!_profileStatsLoading && _profileStats.matches.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          _profileSectionHeading(context, 'Recent activity', 'View all', () {
-            setState(() => _selectedProfileTab = 3);
-          }),
-          const SizedBox(height: 8),
-          ..._profileStats.matches.take(2).map(
-                (match) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _profileMatchTile(context, match, compact: true),
-                ),
-              ),
-        ],
+        const SizedBox(height: 8),
+        _profileActionCard(
+          context,
+          surface: surface,
+          outline: outline,
+          icon: Icons.bookmark_border_rounded,
+          title: 'Saved messages',
+          subtitle: 'Open your starred conversations',
+          onTap: () => setState(() => _selectedProfileTab = 2),
+        ),
+        const SizedBox(height: 8),
+        _profileActionCard(
+          context,
+          surface: surface,
+          outline: outline,
+          icon: Icons.timeline_rounded,
+          title: 'Your activity',
+          subtitle: 'See your recent activity',
+          onTap: () => setState(() => _selectedProfileTab = 3),
+        ),
       ],
     );
   }
@@ -1337,19 +1433,6 @@ Container(
                 child: _profileMatchTile(context, match),
               ),
             ),
-      ],
-    );
-  }
-
-  Widget _profileMetric(ColorScheme colors, String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value,
-            style: TextStyle(color: colors.onSurface, fontSize: 22, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 3),
-        Text(label,
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11, fontWeight: FontWeight.w600)),
       ],
     );
   }
