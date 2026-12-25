@@ -507,6 +507,7 @@ Container(
               _buildProfileDashboard(
                 context,
                 username: username,
+                auth: auth,
               ),
                       ],
                     ),
@@ -524,6 +525,7 @@ Container(
   Widget _buildProfileDashboard(
     BuildContext context, {
     required String username,
+    required AuthService auth,
   }) {
     final colors = Theme.of(context).colorScheme;
     final surface = NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
