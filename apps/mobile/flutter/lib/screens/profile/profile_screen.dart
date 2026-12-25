@@ -402,7 +402,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: _ProfileSettingsScreen(
                     logoutLabel: l10n.logOut,
                     onLogout: () => _confirmLogout(context, auth),
-                    onHelp: () => _showSupportMenu(context),
                   ),
                   settingsPage: true,
                 ),
@@ -1900,144 +1899,6 @@ Container(
       if (!context.mounted) return;
       NovynAlert.show(context, 'Status could not be saved: ${error.toString()}', isError: true);
     }
-  }
-
-  void _showSupportMenu(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-        final colors = theme.colorScheme;
-
-        void open(Widget screen) {
-          Navigator.pop(sheetContext);
-          Navigator.of(context).push(
-            NovynPageRoute<void>(child: screen, settingsPage: true),
-          );
-        }
-
-        Widget action({
-          required IconData icon,
-          required String title,
-          required String subtitle,
-          required VoidCallback onTap,
-          bool showDot = false,
-        }) {
-          return ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-            leading: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: .11),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(icon, color: colors.primary, size: 20),
-                ),
-                if (showDot)
-                  AnimatedBuilder(
-                    animation: AppUpdateService.instance,
-                    builder: (context, _) =>
-                        AppUpdateService.instance.hasAvailableUpdate
-                            ? Positioned(
-                                right: -2,
-                                top: -2,
-                                child: Container(
-                                  width: 9,
-                                  height: 9,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFE5484D),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              )
-                            : const SizedBox.shrink(),
-                  ),
-              ],
-            ),
-            title: Text(
-              title,
-              style: TextStyle(
-                color: colors.onSurface,
-                fontSize: 14.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: Text(
-              subtitle,
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 12,
-              ),
-            ),
-            trailing: Icon(
-              Icons.chevron_right_rounded,
-              color: colors.onSurfaceVariant,
-            ),
-            onTap: onTap,
-          );
-        }
-
-        return Container(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-          decoration: BoxDecoration(
-            color: NovynTheme.cardBg(sheetContext),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
-            ),
-            border: Border.all(color: colors.outlineVariant),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.onSurfaceVariant.withValues(alpha: .35),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Help & about',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              action(
-                icon: Icons.help_outline_rounded,
-                title: 'Help & support',
-                subtitle: 'Find answers and contact support',
-                onTap: () => open(const HelpSupportScreen()),
-              ),
-              action(
-                icon: Icons.rate_review_outlined,
-                title: 'Feedback',
-                subtitle: 'Share ideas or report an issue',
-                onTap: () => open(const FeedbackScreen()),
-              ),
-              action(
-                icon: Icons.info_outline_rounded,
-                title: 'About Novyn',
-                subtitle: 'App version, updates and credits',
-                showDot: AppUpdateService.instance.hasAvailableUpdate,
-                onTap: () => open(const AboutNovynScreen()),
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   void _showSettingsSearch(BuildContext context, SettingsService settings) {
@@ -5071,12 +4932,10 @@ class _ProfileSettingsScreen extends StatefulWidget {
   const _ProfileSettingsScreen({
     required this.logoutLabel,
     required this.onLogout,
-    required this.onHelp,
   });
 
   final String logoutLabel;
   final VoidCallback onLogout;
-  final VoidCallback onHelp;
 
   @override
   State<_ProfileSettingsScreen> createState() => _ProfileSettingsScreenState();
@@ -5196,7 +5055,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         Icons.help_outline_rounded,
         const Color(0xFFA66B00),
         const Color(0xFFFFF0C9),
-        widget.onHelp,
+        () => _open(const HelpSupportScreen()),
       ),
       _ProfileSettingsEntry(
         'Send feedback',
