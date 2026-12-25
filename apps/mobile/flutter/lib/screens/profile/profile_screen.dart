@@ -1437,41 +1437,6 @@ Container(
     );
   }
 
-  Widget _profileStatCard(
-    BuildContext context,
-    Color surface,
-    Color outline,
-    String label,
-    String value,
-    IconData icon,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: outline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: colors.primary),
-          const SizedBox(height: 8),
-          Text(value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.onSurface, fontSize: 20, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 2),
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10.5, fontWeight: FontWeight.w600)),
-        ],
-      ),
-    );
-  }
-
   Widget _profileActionCard(
     BuildContext context, {
     required Color surface,
