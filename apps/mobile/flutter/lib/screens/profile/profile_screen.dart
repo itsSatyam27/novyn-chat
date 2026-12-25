@@ -3851,7 +3851,13 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final colors = theme.colorScheme;
     final ink = colors.onSurface;
     final muted = colors.onSurfaceVariant;
-    final progress = widget.collapseProgress.clamp(0.0, 1.0).toDouble();
+    // The pinned sliver shrinks continuously, but the profile identity needs
+    // to clear the avatar before moving into its compact, side-by-side layout.
+    // An eased morph keeps the avatar, identity and QR/status cluster in sync
+    // with the shrinking header instead of crossing through overlapping states.
+    final scrollProgress =
+        widget.collapseProgress.clamp(0.0, 1.0).toDouble();
+    final progress = Curves.easeOutCubic.transform(scrollProgress);
     final normalizedStatus = widget.status.trim().toLowerCase() == 'offline'
         ? 'invisible'
         : widget.status.trim().toLowerCase();
@@ -3873,8 +3879,18 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
           progress,
         );
         final avatarTop = _settingsLerp(112 * widget.verticalScale + widget.topInset, widget.topInset + 3, progress);
+        final avatarRight = avatarLeft + avatarBox;
         final nameTop = _settingsLerp(233 * widget.verticalScale + widget.topInset, widget.topInset + 12, progress);
-        final nameLeft = _settingsLerp(18, 94, progress);
+        final baseNameLeft = _settingsLerp(18, 94, progress);
+        final safeNameLeft = math.max(baseNameLeft, avatarRight + 12);
+        final sideAlignment = Curves.easeOutCubic.transform(
+          (progress / .18).clamp(0.0, 1.0),
+        );
+        final nameLeft = _settingsLerp(
+          baseNameLeft,
+          safeNameLeft,
+          sideAlignment,
+        );
         final nameRight = _settingsLerp(18, 132, progress);
         final nameFont = _settingsLerp(25, 14, progress);
         final usernameTop = _settingsLerp(267 * widget.verticalScale + widget.topInset, widget.topInset + 36, progress);
