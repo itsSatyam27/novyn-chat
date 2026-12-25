@@ -39,6 +39,7 @@ import 'settings/feedback_screen.dart';
 import '../people/manage_feeds_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
 import '../chats/chat_detail_screen.dart';
+import '../chats/chats_screen.dart';
 import '../chats/starred_messages_screen.dart';
 import '../games/shared/history/game_history_screen.dart';
 import '../games/achievements/game_achievements_screen.dart';
@@ -305,16 +306,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       return;
     }
-    final snapshot = await GameHistoryService.load(username);
-    if (!mounted ||
-        generation != _profileStatsGeneration ||
-        context.read<AuthService>().user?.username.trim() != username) {
-      return;
+    try {
+      final snapshot = await GameHistoryService.load(username);
+      if (!mounted ||
+          generation != _profileStatsGeneration ||
+          context.read<AuthService>().user?.username.trim() != username) {
+        return;
+      }
+      setState(() {
+        _profileStats = snapshot;
+        _profileStatsLoading = false;
+      });
+    } catch (error) {
+      debugPrint('[NovynProfile] Could not load game activity: $error');
+      if (mounted && generation == _profileStatsGeneration) {
+        setState(() => _profileStatsLoading = false);
+      }
     }
-    setState(() {
-      _profileStats = snapshot;
-      _profileStatsLoading = false;
-    });
   }
 
   @override
@@ -339,7 +347,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       lightColor: colors.primary.withValues(alpha: .14),
     );
-    final ink = colors.onSurface;
     final muted = colors.onSurfaceVariant;
     final topInset = MediaQuery.paddingOf(context).top;
 
@@ -857,7 +864,10 @@ Container(
 
   Widget _buildSavedTab(BuildContext context, Color surface, Color outline) {
     final colors = Theme.of(context).colorScheme;
-    final chats = context.read<SocketService>().conversations;
+    final liveChats = context.read<SocketService>().conversations;
+    final chats = liveChats.isNotEmpty
+        ? liveChats
+        : (ChatsScreen.cachedChats ?? const []);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
