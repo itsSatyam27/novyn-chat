@@ -617,7 +617,6 @@ Container(
     Color outline,
   ) {
     final colors = Theme.of(context).colorScheme;
-    final achievements = GameAchievementsService.evaluate(_profileStats.matches);
     final matches = _profileStatsLoading ? '—' : _profileStats.total.toString();
     final wins = _profileStatsLoading ? '—' : _profileStats.wins.toString();
     final trophies = _profileStatsLoading ? '—' : achievements.unlocked.toString();
