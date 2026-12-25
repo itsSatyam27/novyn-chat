@@ -4286,11 +4286,26 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                                         : saved
                                             ? 'Saved'
                                             : 'Unsaved';
-                                    final statusIcon = _saving
-                                        ? Icons.sync_rounded
+                                    final Widget statusIndicator = _saving
+                                        ? Icon(
+                                            Icons.sync_rounded,
+                                            size: 14,
+                                            color: statusColor,
+                                          )
                                         : saved
-                                            ? Icons.check_circle_rounded
-                                            : Icons.edit_rounded;
+                                            ? Icon(
+                                                Icons.check_circle_rounded,
+                                                size: 14,
+                                                color: statusColor,
+                                              )
+                                            : Container(
+                                                width: 7,
+                                                height: 7,
+                                                decoration: BoxDecoration(
+                                                  color: statusColor,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              );
                                     return Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
@@ -4305,11 +4320,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
-                                            statusIcon,
-                                            size: 14,
-                                            color: statusColor,
-                                          ),
+                                          statusIndicator,
                                           const SizedBox(width: 5),
                                           Text(
                                             statusLabel,
