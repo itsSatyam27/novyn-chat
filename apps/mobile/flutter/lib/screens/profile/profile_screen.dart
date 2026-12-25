@@ -53,6 +53,7 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.expandedExtent,
     required this.collapsedExtent,
     required this.topInset,
+    required this.verticalScale,
     required this.profileBuilder,
     required this.onEdit,
     required this.onSearch,
@@ -3866,7 +3867,11 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
         final avatarSize = _settingsLerp(82 * widget.verticalScale, 34, progress);
         // Keep the collapsed identity cluster anchored to the left edge,
         // leaving the right side clear for the QR and search actions.
-        final avatarLeft = _settingsLerp((width - 112) / 2, 30, progress);
+        final avatarLeft = _settingsLerp(
+          (width - 112 * widget.verticalScale) / 2,
+          30,
+          progress,
+        );
         final avatarTop = _settingsLerp(112 * widget.verticalScale + widget.topInset, widget.topInset + 3, progress);
         final nameTop = _settingsLerp(233 * widget.verticalScale + widget.topInset, widget.topInset + 12, progress);
         final nameLeft = _settingsLerp(18, 94, progress);
