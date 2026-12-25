@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/novyn_alert.dart';
 import '../../l10n/app_localizations.dart';
@@ -202,7 +203,7 @@ class _SettingsProfileHeader extends StatelessWidget {
         ),
         Positioned.fill(child: profile),
           Positioned(
-            top: topInset + 8,
+            top: topInset + 22,
             left: 0,
             right: 0,
             child: IgnorePointer(
@@ -210,16 +211,13 @@ class _SettingsProfileHeader extends StatelessWidget {
               child: Opacity(
                 opacity: 1 - progress,
                 child: Center(
-                  child: Transform.translate(
-                    offset: const Offset(0, 4),
-                    child: Text(
-                      'PROFILE',
-                      style: TextStyle(
-                        color: content,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.4,
-                      ),
+                  child: Text(
+                    'PROFILE',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .35,
                     ),
                   ),
                 ),
