@@ -52,7 +52,8 @@ function buildProfileActivityEvents({
     if (!Array.isArray(messages)) continue;
     for (const message of messages) {
       if (!message || message.localFirst === true || message.deletedAt ||
-          message.messageRequestStatus === "pending") continue;
+          message.messageRequestStatus === "pending" ||
+          String(message.text || "").startsWith("__call_log__:")) continue;
       const createdAt = message.timestamp;
       const timestamp = parseTimestamp(createdAt);
       if (timestamp === null || timestamp > now) continue;
