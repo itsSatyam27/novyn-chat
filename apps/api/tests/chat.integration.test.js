@@ -411,6 +411,15 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   bob.socket.emit('accept_friend', 'alice');
   assert.equal((await accepted).by, 'bob');
 
+  const connectedActivityResponse = await fetch(`${base}/api/profile/activity`, {
+    headers: { Cookie: alice.cookie },
+  });
+  assert.equal(connectedActivityResponse.status, 200);
+  const connectedActivity = await connectedActivityResponse.json();
+  assert.ok(connectedActivity.activities.some((item) =>
+    item.type === 'friend' && item.id === 'friend:alice:bob'
+  ));
+
   const changedRetention = await alice.socket.timeout(3000).emitWithAck('update_profile', { retentionDays: 15 });
   assert.equal(changedRetention.ok, true);
   const fifteenDaySettings = await alice.socket.timeout(3000).emitWithAck('get_account_settings', {});
@@ -434,6 +443,17 @@ test('localhost discovery, requests, reconnect state, and private media', { time
   });
   assert.equal(disappearingSent.ok, true);
   const deliveredDisappearingMessage = await disappearingReceived;
+  const messageActivityResponse = await fetch(`${base}/api/profile/activity`, {
+    headers: { Cookie: alice.cookie },
+  });
+  assert.equal(messageActivityResponse.status, 200);
+  const messageActivity = await messageActivityResponse.json();
+  const messageActivityEntry = messageActivity.activities.find((item) =>
+    item.id === `message:${disappearingSent.id}`
+  );
+  assert.ok(messageActivityEntry, 'accepted chat messages appear in the profile activity feed');
+  assert.equal(JSON.stringify(messageActivityEntry).includes('Disappearing message test'), false,
+    'activity metadata must never expose message contents');
   const expiryDelta = Date.parse(deliveredDisappearingMessage.expiresAt) - Date.now();
   assert.ok(expiryDelta > 23 * 60 * 60 * 1000 && expiryDelta <= 24 * 60 * 60 * 1000, 'disappearing messages expire 24 hours after the server accepts them');
   const disappearingDisabled = await alice.socket.timeout(3000).emitWithAck(
