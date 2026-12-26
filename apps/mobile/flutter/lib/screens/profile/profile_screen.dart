@@ -914,68 +914,70 @@ Container(
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                Material(
-                  color: colors.primary,
-                  borderRadius: BorderRadius.circular(26),
-                  child: InkWell(
+                if (completedItems < 3) ...[
+                  const SizedBox(height: 14),
+                  Material(
+                    color: colors.primary,
                     borderRadius: BorderRadius.circular(26),
-                    onTap: () => _profileCardKey.currentState?._beginEdit(),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Complete your profile',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(26),
+                      onTap: () => _profileCardKey.currentState?._beginEdit(),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Complete your profile',
+                                    style: TextStyle(
+                                      color: colors.onPrimary,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '$completedItems of 3',
                                   style: TextStyle(
                                     color: colors.onPrimary,
-                                    fontSize: 16,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
-                              ),
-                              Text(
-                                '$completedItems of 3',
-                                style: TextStyle(
-                                  color: colors.onPrimary,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w900,
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(99),
+                              child: LinearProgressIndicator(
+                                value: profileProgress,
+                                minHeight: 8,
+                                backgroundColor:
+                                    colors.onPrimary.withValues(alpha: .25),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  colors.onPrimary,
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: profileProgress,
-                              minHeight: 8,
-                              backgroundColor:
-                                  colors.onPrimary.withValues(alpha: .25),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                colors.onPrimary,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              missingItem,
+                              style: TextStyle(
+                                color: colors.onPrimary.withValues(alpha: .90),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            missingItem,
-                            style: TextStyle(
-                              color: colors.onPrimary.withValues(alpha: .90),
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
+                  const SizedBox(height: 14),
+                ],
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
                   decoration: BoxDecoration(
