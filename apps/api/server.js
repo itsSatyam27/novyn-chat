@@ -14,6 +14,7 @@ const {
 } = require("./server/db/mongo-snapshot");
 const { registerHealthRoutes } = require("./server/routes/health");
 const { registerDiscoverRoutes } = require("./server/routes/discover");
+const { buildProfileActivityEvents } = require("./server/profile/activity-feed");
 const { registerDiscoverGlobalChatHandlers } = require("./server/realtime/discover-global-chat");
 const { createSocketAuthMiddleware } = require("./server/realtime/socket-auth");
 const { isAllowedSocketOrigin } = require("./server/security/origins");
@@ -1191,6 +1192,26 @@ app.get("/api/rtc/ice", (req, res) => {
     iceServers: getRtcIceServersForClient(authenticated),
     authenticated,
   });
+});
+
+// Activity is built from the authenticated account's persisted chat, call and social records.
+app.get("/api/profile/activity", requireUser, (req, res) => {
+  const user = users.get(req.userKey);
+  if (!user) return res.status(401).json({ error: "Sign in required." });
+  try {
+    const activities = buildProfileActivityEvents({
+      userKey: req.userKey,
+      user,
+      users,
+      groups,
+      conversations,
+      limit: 1500,
+    });
+    return res.json({ ok: true, activities });
+  } catch (error) {
+    console.warn("[NovynProfile] Activity feed unavailable:", error?.message || error);
+    return res.status(503).json({ error: "Profile activity is temporarily unavailable." });
+  }
 });
 
 // Game history is account-scoped in MongoDB. Bot matches are deliberately never stored.
@@ -2623,6 +2644,8 @@ function createGroupRecord(name, ownerKey, memberKeys = []) {
     members,
     createdAt: nowIso(),
     updatedAt: nowIso(),
+    // Legacy groups are hydrated without guessed member-join timestamps.
+    memberSince: {},
   };
 }
 
@@ -2956,6 +2979,9 @@ function serializeState() {
       members: Array.from(group.members || []),
       createdAt: group.createdAt || "",
       updatedAt: group.updatedAt || "",
+      memberSince: group.memberSince && typeof group.memberSince === "object"
+        ? group.memberSince
+        : {},
     })),
     scheduledMessages: Array.from(scheduledMessages.values()).map((entry) => ({
       id: entry.id,
@@ -3993,6 +4019,14 @@ function applyLoadedState(parsed) {
     group.id = id;
     group.createdAt = toDisplayName(entry?.createdAt) || group.createdAt;
     group.updatedAt = toDisplayName(entry?.updatedAt) || group.updatedAt;
+    const rawMemberSince = entry?.memberSince;
+    group.memberSince = rawMemberSince && typeof rawMemberSince === "object" && !Array.isArray(rawMemberSince)
+      ? Object.fromEntries(
+          Object.entries(rawMemberSince)
+            .map(([memberKey, joinedAt]) => [normalizeName(memberKey), toDisplayName(joinedAt)])
+            .filter(([memberKey, joinedAt]) => members.has(memberKey) && Number.isFinite(Date.parse(joinedAt))),
+        )
+      : {};
     group.ownerKey = members.has(ownerKey) ? ownerKey : Array.from(members)[0];
     group.admins = new Set(
       (entry?.admins || [])
@@ -13019,6 +13053,9 @@ io.on("connection", (socket) => {
 
     const group = createGroupRecord(name, userKey, Array.from(memberKeys));
     group.id = groupId;
+    group.memberSince = Object.fromEntries(
+      Array.from(group.members, (memberKey) => [memberKey, group.createdAt]),
+    );
     groups.set(group.id, group);
 
     for (const memberKey of group.members) {
@@ -13093,6 +13130,10 @@ io.on("connection", (socket) => {
       if (member.groupInvitePrivacy === "nobody" || (member.groupInvitePrivacy === "friends" && !member.friends.has(userKey))) continue;
       if (group.members.size >= MAX_GROUP_MEMBERS) break;
       group.members.add(memberKey);
+      if (!group.memberSince || typeof group.memberSince !== "object" || Array.isArray(group.memberSince)) {
+        group.memberSince = {};
+      }
+      group.memberSince[memberKey] = nowIso();
       if (!(member.groups instanceof Set)) member.groups = new Set();
       member.groups.add(group.id);
       setUnreadCount(member, group.id, 0);
