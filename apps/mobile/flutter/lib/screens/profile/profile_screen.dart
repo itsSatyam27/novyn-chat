@@ -46,9 +46,58 @@ import '../chats/chat_detail_screen.dart';
 import '../chats/chats_screen.dart';
 import '../chats/starred_messages_screen.dart';
 import '../games/shared/history/game_history_screen.dart';
+import '../games/shared/lobby/game_lobby_screen.dart';
+import '../games/raja_mantri/raja_mantri_lobby_screen.dart';
 import '../games/achievements/game_achievements_screen.dart';
 import '../games/leaderboard/leaderboard_screen.dart';
 import '../../services/game_history_service.dart';
+
+
+class _ProfileGameAction {
+  const _ProfileGameAction({
+    required this.type,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  final String type;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  static _ProfileGameAction fromHistory(String? gameType) {
+    final normalized = (gameType ?? 'rps')
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return switch (normalized) {
+      'tictactoe' => const _ProfileGameAction(
+          type: 'tictactoe',
+          title: 'Tic-Tac-Toe',
+          subtitle: 'Quick strategy · 2P',
+          icon: Icons.tag_rounded,
+        ),
+      'chess' => const _ProfileGameAction(
+          type: 'chess',
+          title: 'Chess',
+          subtitle: 'Classic strategy · 1v1',
+          icon: Icons.sports_esports_rounded,
+        ),
+      'rajamantri' || 'rmcs' => const _ProfileGameAction(
+          type: 'rajamantri',
+          title: 'Raja Mantri',
+          subtitle: 'Chor Sipahi · 4P',
+          icon: Icons.military_tech_rounded,
+        ),
+      _ => const _ProfileGameAction(
+          type: 'rps',
+          title: 'Rock Paper Scissors',
+          subtitle: 'Fast showdown · 2P',
+          icon: Icons.content_cut_rounded,
+        ),
+    };
+  }
+}
 
 double _settingsLerp(double a, double b, double t) => a + (b - a) * t;
 
@@ -377,6 +426,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
         isError: true,
       );
     }
+  }
+
+  Future<void> _openProfileGame(
+    BuildContext context,
+    _ProfileGameAction game,
+    int playerLevel,
+  ) async {
+    if (game.type == 'rajamantri') {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => const RajaMantriLobbyScreen(),
+        ),
+      );
+      return;
+    }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => GameLobbyScreen(
+          gameType: game.type,
+          title: game.title,
+          subtitle: game.subtitle,
+          icon: game.icon,
+          playerLevel: playerLevel,
+        ),
+      ),
+    );
   }
 
   Future<void> _loadProfileStats(String username) async {
@@ -1274,6 +1350,10 @@ Container(
     final losses = snapshot.competitiveLosses;
     final draws = snapshot.competitiveDraws;
     final winRate = snapshot.competitiveWinRate.round();
+    // GameHistoryService keeps completed matches newest-first, including
+    // practice matches, so this action always follows the latest game played.
+    final latestMatch = snapshot.matches.isEmpty ? null : snapshot.matches.first;
+    final recentGame = _ProfileGameAction.fromHistory(latestMatch?.gameType);
 
     final gameActionStyle = FilledButton.styleFrom(
       backgroundColor: colors.primary.withValues(alpha: isDark ? .22 : .10),
@@ -1377,6 +1457,36 @@ Container(
                   color: colors.onSurfaceVariant,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => _openProfileGame(
+                    context,
+                    recentGame,
+                    snapshot.level,
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.onPrimary,
+                    foregroundColor: colors.primary,
+                    elevation: 0,
+                    minimumSize: const Size.fromHeight(48),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  child: Text(
+                    'Play ${recentGame.title}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],
