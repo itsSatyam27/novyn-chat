@@ -14,6 +14,9 @@ function buildMongoUserPolicyFields(user = {}) {
     retentionDays: normalizeRetentionDays(user.retentionDays),
     friendSince: safeRecord(user.friendSince),
     disappearingMessages: safeRecord(user.disappearingMessages),
+    activityEvents: Array.isArray(user.activityEvents)
+      ? user.activityEvents.slice(0, 1000)
+      : [],
   };
 }
 
