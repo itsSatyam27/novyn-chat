@@ -1506,20 +1506,14 @@ Container(
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _profileStatsLoading
-                      ? null
-                      : () => _openProfileGame(
-                            context,
-                            recentGame,
-                            snapshot.level,
-                          ),
+                  onPressed: () => _openProfileGame(
+                    context,
+                    recentGame,
+                    snapshot.level,
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.onPrimary,
-                    disabledBackgroundColor:
-                        colors.onPrimary.withValues(alpha: .55),
                     foregroundColor: colors.primary,
-                    disabledForegroundColor:
-                        colors.primary.withValues(alpha: .70),
                     elevation: 0,
                     minimumSize: const Size.fromHeight(48),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1701,14 +1695,14 @@ Container(
     final colors = Theme.of(context).colorScheme;
     final title = switch (stats.gameType) {
       'tictactoe' => 'Tic-Tac-Toe',
-      'rps' => 'Rock Paper Scissors',
+      'rps' || 'rockpaperscissors' => 'Rock Paper Scissors',
       'chess' => 'Chess',
       'rajamantri' || 'raja_mantri' || 'rmcs' => 'Raja Mantri',
       _ => 'Novyn Game',
     };
     final icon = switch (stats.gameType) {
       'tictactoe' => Icons.tag_rounded,
-      'rps' => Icons.content_cut_rounded,
+      'rps' || 'rockpaperscissors' => Icons.content_cut_rounded,
       'chess' => Icons.sports_esports_rounded,
       'rajamantri' || 'raja_mantri' || 'rmcs' =>
         Icons.military_tech_rounded,
