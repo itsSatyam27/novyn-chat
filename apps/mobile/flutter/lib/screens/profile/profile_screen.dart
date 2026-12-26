@@ -278,6 +278,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _profileStatsGeneration = 0;
   bool _profileStatsLoading = true;
   GameStatsSnapshot _profileStats = GameStatsSnapshot.empty;
+  List<Map<String, dynamic>> _profileActivityEvents = const [];
   Stream<List<UserModel>>? _profileFriendsStream;
   String _profileFriendsUsername = '';
   DateTime? _profileJoinedAt;
@@ -384,13 +385,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) {
         setState(() {
           _profileStats = GameStatsSnapshot.empty;
+          _profileActivityEvents = const [];
           _profileStatsLoading = false;
         });
       }
       return;
     }
     try {
-      final snapshot = await GameHistoryService.load(username);
+      final results = await Future.wait<dynamic>([
+        GameHistoryService.load(username),
+        ApiService.getProfileActivity(),
+      ]);
+      final snapshot = results[0] as GameStatsSnapshot;
+      final activityEvents =
+          results[1] as List<Map<String, dynamic>>?;
       if (!mounted ||
           generation != _profileStatsGeneration ||
           context.read<AuthService>().user?.username.trim() != username) {
@@ -398,6 +406,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       setState(() {
         _profileStats = snapshot;
+        _profileActivityEvents = activityEvents ?? const [];
         _profileStatsLoading = false;
       });
     } catch (error) {
@@ -1834,15 +1843,37 @@ Container(
       '90 days' => 90,
       _ => null,
     };
-    final filteredMatches = _profileStats.matches.where((match) {
-      if (periodDays == null) return true;
-      final cutoff = now.subtract(Duration(days: periodDays));
-      return !match.playedAt.isBefore(cutoff) && !match.playedAt.isAfter(now);
-    }).toList()
-      ..sort((a, b) => b.playedAt.compareTo(a.playedAt));
-    final visibleMatches =
-        filteredMatches.take(_activityVisibleCount).toList();
-    final hasMore = filteredMatches.length > visibleMatches.length;
+
+    final allActivities = <Map<String, dynamic>>[
+      for (final match in _profileStats.matches)
+        {
+          'kind': 'game',
+          'createdAt': match.playedAt,
+          'match': match,
+        },
+      for (final event in _profileActivityEvents)
+        if (DateTime.tryParse(event['createdAt']?.toString() ?? '') case final date?)
+          {
+            'kind': 'backend',
+            'createdAt': date,
+            'event': event,
+          },
+    ]..sort(
+        (a, b) => (b['createdAt'] as DateTime)
+            .compareTo(a['createdAt'] as DateTime),
+      );
+
+    final cutoff = periodDays == null
+        ? null
+        : now.subtract(Duration(days: periodDays));
+    final filteredActivities = allActivities.where((activity) {
+      final createdAt = activity['createdAt'] as DateTime;
+      if (createdAt.isAfter(now)) return false;
+      return cutoff == null || !createdAt.isBefore(cutoff);
+    }).toList();
+    final visibleActivities =
+        filteredActivities.take(_activityVisibleCount).toList();
+    final hasMore = filteredActivities.length > visibleActivities.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1931,7 +1962,7 @@ Container(
               child: CircularProgressIndicator(color: colors.primary),
             ),
           )
-        else if (filteredMatches.isEmpty)
+        else if (filteredActivities.isEmpty)
           _profileEmptyState(
             context,
             surface,
@@ -1939,12 +1970,12 @@ Container(
             icon: Icons.timeline_rounded,
             title: 'No activity in this period',
             subtitle: _activityPeriod == 'All time'
-                ? 'Your completed game matches will appear here.'
+                ? 'Your chats, calls, connections, groups and game matches will appear here.'
                 : 'Try a longer time period to see older activity.',
           )
         else ...[
           Text(
-            '${filteredMatches.length} game activities',
+            '${filteredActivities.length} activities',
             style: TextStyle(
               color: colors.onSurfaceVariant,
               fontSize: 11.5,
@@ -1952,12 +1983,24 @@ Container(
             ),
           ),
           const SizedBox(height: 8),
-          ...visibleMatches.map(
-            (match) => Padding(
+          ...visibleActivities.map((activity) {
+            if (activity['kind'] == 'game') {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _profileMatchTile(
+                  context,
+                  activity['match'] as GameHistoryEntry,
+                ),
+              );
+            }
+            return Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _profileMatchTile(context, match),
-            ),
-          ),
+              child: _profileBackendActivityTile(
+                context,
+                activity['event'] as Map<String, dynamic>,
+              ),
+            );
+          }),
           if (hasMore)
             Center(
               child: TextButton(
@@ -1975,6 +2018,92 @@ Container(
             ),
         ],
       ],
+    );
+  }
+
+  Widget _profileBackendActivityTile(
+    BuildContext context,
+    Map<String, dynamic> event,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final type = event['type']?.toString() ?? '';
+    final icon = switch (type) {
+      'message' => Icons.chat_bubble_outline_rounded,
+      'call' => Icons.call_outlined,
+      'friend' => Icons.person_add_alt_1_rounded,
+      'group' => Icons.groups_2_outlined,
+      _ => Icons.timeline_rounded,
+    };
+    final title = event['title']?.toString().trim() ?? 'Activity';
+    final description = event['description']?.toString().trim() ?? '';
+    final createdAt = DateTime.tryParse(event['createdAt']?.toString() ?? '');
+    final dateLabel = createdAt == null
+        ? ''
+        : '${createdAt.toLocal().day.toString().padLeft(2, '0')}/'
+            '${createdAt.toLocal().month.toString().padLeft(2, '0')}/'
+            '${createdAt.toLocal().year}';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .65)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: colors.primary, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+                if (dateLabel.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    dateLabel,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
