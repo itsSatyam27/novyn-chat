@@ -282,6 +282,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _profileFriendsUsername = '';
   DateTime? _profileJoinedAt;
   int _profileJoinedDateGeneration = 0;
+  String _activityPeriod = '7 days';
+  int _activityVisibleCount = 20;
 
   @override
   void initState() {
@@ -1824,40 +1826,154 @@ Container(
 
   Widget _buildActivityTab(BuildContext context, Color surface, Color outline) {
     final colors = Theme.of(context).colorScheme;
-    if (_profileStatsLoading) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: CircularProgressIndicator(color: colors.primary),
-        ),
-      );
-    }
-    if (_profileStats.matches.isEmpty) {
-      return _profileEmptyState(
-        context,
-        surface,
-        outline,
-        icon: Icons.timeline_rounded,
-        title: 'No activity yet',
-        subtitle: 'Your completed game matches will appear here.',
-      );
-    }
+    final now = DateTime.now();
+    final periodDays = switch (_activityPeriod) {
+      '24 hours' => 1,
+      '7 days' => 7,
+      '30 days' => 30,
+      '90 days' => 90,
+      _ => null,
+    };
+    final filteredMatches = _profileStats.matches.where((match) {
+      if (periodDays == null) return true;
+      final cutoff = now.subtract(Duration(days: periodDays));
+      return !match.playedAt.isBefore(cutoff) && !match.playedAt.isAfter(now);
+    }).toList()
+      ..sort((a, b) => b.playedAt.compareTo(a.playedAt));
+    final visibleMatches =
+        filteredMatches.take(_activityVisibleCount).toList();
+    final hasMore = filteredMatches.length > visibleMatches.length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _profileSectionHeading(
-          context,
-          'Recent activity',
-          'Refresh',
-          () => unawaited(_loadProfileStats(_profileStatsUsername)),
-        ),
-        const SizedBox(height: 8),
-        ..._profileStats.matches.take(20).map(
-              (match) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _profileMatchTile(context, match),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Activity',
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
+            IconButton(
+              tooltip: 'Refresh activity',
+              onPressed: _profileStatsLoading
+                  ? null
+                  : () => unawaited(_loadProfileStats(_profileStatsUsername)),
+              icon: Icon(Icons.refresh_rounded, color: colors.primary),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Show activity from',
+          style: TextStyle(
+            color: colors.onSurfaceVariant,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 9),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final period in [
+                '24 hours',
+                '7 days',
+                '30 days',
+                '90 days',
+                'All time',
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 7),
+                  child: ChoiceChip(
+                    label: Text(period),
+                    selected: _activityPeriod == period,
+                    onSelected: (selected) {
+                      if (!selected) return;
+                      setState(() {
+                        _activityPeriod = period;
+                        _activityVisibleCount = 20;
+                      });
+                    },
+                    selectedColor: colors.primary,
+                    backgroundColor: surface,
+                    side: BorderSide(
+                      color: _activityPeriod == period
+                          ? colors.primary
+                          : outline,
+                    ),
+                    labelStyle: TextStyle(
+                      color: _activityPeriod == period
+                          ? colors.onPrimary
+                          : colors.onSurfaceVariant,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_profileStatsLoading)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: CircularProgressIndicator(color: colors.primary),
+            ),
+          )
+        else if (filteredMatches.isEmpty)
+          _profileEmptyState(
+            context,
+            surface,
+            outline,
+            icon: Icons.timeline_rounded,
+            title: 'No activity in this period',
+            subtitle: _activityPeriod == 'All time'
+                ? 'Your completed game matches will appear here.'
+                : 'Try a longer time period to see older activity.',
+          )
+        else ...[
+          Text(
+            '${filteredMatches.length} game activities',
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...visibleMatches.map(
+            (match) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _profileMatchTile(context, match),
+            ),
+          ),
+          if (hasMore)
+            Center(
+              child: TextButton(
+                onPressed: () => setState(
+                  () => _activityVisibleCount += 20,
+                ),
+                child: Text(
+                  'Load more',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
