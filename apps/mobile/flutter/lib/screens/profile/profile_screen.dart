@@ -410,7 +410,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _profileStatsLoading = false;
       });
     } catch (error) {
-      debugPrint('[NovynProfile] Could not load game activity: $error');
+      debugPrint('[NovynProfile] Could not load profile activity: $error');
       if (mounted && generation == _profileStatsGeneration) {
         setState(() => _profileStatsLoading = false);
       }
@@ -658,7 +658,14 @@ Container(
                     borderRadius: BorderRadius.circular(15),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(15),
-                      onTap: () => setState(() => _selectedProfileTab = index),
+                      onTap: () {
+                        final shouldRefreshActivity =
+                            index == 3 && _selectedProfileTab != 3;
+                        setState(() => _selectedProfileTab = index);
+                        if (shouldRefreshActivity) {
+                          unawaited(_loadProfileStats(username));
+                        }
+                      },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
