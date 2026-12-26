@@ -1726,7 +1726,16 @@ Container(
             borderRadius: BorderRadius.circular(17),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, size: 27, color: colors.primary),
+          child: stats.gameType == 'chess'
+              ? Text(
+                  '♞',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 31,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              : Icon(icon, size: 27, color: colors.primary),
         ),
         const SizedBox(width: 12),
         Expanded(
