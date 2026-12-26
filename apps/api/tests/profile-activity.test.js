@@ -70,3 +70,25 @@ test('returns only records belonging to the authenticated user', () => {
   });
   assert.deepEqual(events, []);
 });
+
+test('keeps durable event records after chat retention removes the message', () => {
+  const user = {
+    username: 'alice',
+    friends: new Set(),
+    callLogs: [],
+    activityEvents: [
+      { id: 'message:expired-but-recorded', type: 'message', title: 'Sent a message', description: '@bob', createdAt: '2026-12-01T10:00:00.000Z' },
+    ],
+  };
+  const events = buildProfileActivityEvents({
+    userKey: 'alice',
+    user,
+    users: new Map([['alice', user], ['bob', { username: 'bob' }]]),
+    groups: new Map(),
+    conversations: new Map(),
+    now: Date.parse('2026-12-10T00:00:00.000Z'),
+  });
+  assert.equal(events.length, 1);
+  assert.equal(events[0].id, 'message:expired-but-recorded');
+  assert.equal(events[0].title, 'Sent a message');
+});
