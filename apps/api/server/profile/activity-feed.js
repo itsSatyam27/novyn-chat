@@ -9,10 +9,6 @@ function parseTimestamp(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function displayName(user, fallback) {
-  return String(user?.displayName || user?.username || fallback || "").trim();
-}
-
 function buildProfileActivityEvents({
   userKey,
   user,
@@ -55,7 +51,8 @@ function buildProfileActivityEvents({
   for (const messages of conversations?.values?.() || []) {
     if (!Array.isArray(messages)) continue;
     for (const message of messages) {
-      if (!message || message.localFirst === true || message.deletedAt) continue;
+      if (!message || message.localFirst === true || message.deletedAt ||
+          message.messageRequestStatus === "pending") continue;
       const createdAt = message.timestamp;
       const timestamp = parseTimestamp(createdAt);
       if (timestamp === null || timestamp > now) continue;
