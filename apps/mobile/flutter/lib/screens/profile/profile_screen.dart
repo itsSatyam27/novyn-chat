@@ -278,10 +278,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _profileStatsGeneration = 0;
   bool _profileStatsLoading = true;
   GameStatsSnapshot _profileStats = GameStatsSnapshot.empty;
+  List<Map<String, dynamic>> _profileActivityEvents = const [];
   Stream<List<UserModel>>? _profileFriendsStream;
   String _profileFriendsUsername = '';
   DateTime? _profileJoinedAt;
   int _profileJoinedDateGeneration = 0;
+  String _activityPeriod = '7 days';
+  int _activityVisibleCount = 20;
 
   @override
   void initState() {
@@ -382,13 +385,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) {
         setState(() {
           _profileStats = GameStatsSnapshot.empty;
+          _profileActivityEvents = const [];
           _profileStatsLoading = false;
         });
       }
       return;
     }
     try {
-      final snapshot = await GameHistoryService.load(username);
+      final results = await Future.wait<dynamic>([
+        GameHistoryService.load(username),
+        ApiService.getProfileActivity(),
+      ]);
+      final snapshot = results[0] as GameStatsSnapshot;
+      final activityEvents =
+          results[1] as List<Map<String, dynamic>>?;
       if (!mounted ||
           generation != _profileStatsGeneration ||
           context.read<AuthService>().user?.username.trim() != username) {
@@ -396,10 +406,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       setState(() {
         _profileStats = snapshot;
+        _profileActivityEvents = activityEvents ?? const [];
         _profileStatsLoading = false;
       });
     } catch (error) {
-      debugPrint('[NovynProfile] Could not load game activity: $error');
+      debugPrint('[NovynProfile] Could not load profile activity: $error');
       if (mounted && generation == _profileStatsGeneration) {
         setState(() => _profileStatsLoading = false);
       }
@@ -647,7 +658,14 @@ Container(
                     borderRadius: BorderRadius.circular(15),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(15),
-                      onTap: () => setState(() => _selectedProfileTab = index),
+                      onTap: () {
+                        final shouldRefreshActivity =
+                            index == 3 && _selectedProfileTab != 3;
+                        setState(() => _selectedProfileTab = index);
+                        if (shouldRefreshActivity) {
+                          unawaited(_loadProfileStats(username));
+                        }
+                      },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
@@ -1824,41 +1842,275 @@ Container(
 
   Widget _buildActivityTab(BuildContext context, Color surface, Color outline) {
     final colors = Theme.of(context).colorScheme;
-    if (_profileStatsLoading) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: CircularProgressIndicator(color: colors.primary),
-        ),
+    final now = DateTime.now();
+    final periodDays = switch (_activityPeriod) {
+      '24 hours' => 1,
+      '7 days' => 7,
+      '30 days' => 30,
+      '90 days' => 90,
+      _ => null,
+    };
+
+    final allActivities = <Map<String, dynamic>>[
+      for (final match in _profileStats.matches)
+        {
+          'kind': 'game',
+          'createdAt': match.playedAt,
+          'match': match,
+        },
+      for (final event in _profileActivityEvents)
+        if (DateTime.tryParse(event['createdAt']?.toString() ?? '') case final date?)
+          {
+            'kind': 'backend',
+            'createdAt': date,
+            'event': event,
+          },
+    ]..sort(
+        (a, b) => (b['createdAt'] as DateTime)
+            .compareTo(a['createdAt'] as DateTime),
       );
-    }
-    if (_profileStats.matches.isEmpty) {
-      return _profileEmptyState(
-        context,
-        surface,
-        outline,
-        icon: Icons.timeline_rounded,
-        title: 'No activity yet',
-        subtitle: 'Your completed game matches will appear here.',
-      );
-    }
+
+    final cutoff = periodDays == null
+        ? null
+        : now.subtract(Duration(days: periodDays));
+    final filteredActivities = allActivities.where((activity) {
+      final createdAt = activity['createdAt'] as DateTime;
+      if (createdAt.isAfter(now)) return false;
+      return cutoff == null || !createdAt.isBefore(cutoff);
+    }).toList();
+    final visibleActivities =
+        filteredActivities.take(_activityVisibleCount).toList();
+    final hasMore = filteredActivities.length > visibleActivities.length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _profileSectionHeading(
-          context,
-          'Recent activity',
-          'Refresh',
-          () => unawaited(_loadProfileStats(_profileStatsUsername)),
-        ),
-        const SizedBox(height: 8),
-        ..._profileStats.matches.take(20).map(
-              (match) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _profileMatchTile(context, match),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Activity',
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
+            IconButton(
+              tooltip: 'Refresh activity',
+              onPressed: _profileStatsLoading
+                  ? null
+                  : () => unawaited(_loadProfileStats(_profileStatsUsername)),
+              icon: Icon(Icons.refresh_rounded, color: colors.primary),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Show activity from',
+          style: TextStyle(
+            color: colors.onSurfaceVariant,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 9),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final period in [
+                '24 hours',
+                '7 days',
+                '30 days',
+                '90 days',
+                'All time',
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 7),
+                  child: ChoiceChip(
+                    label: Text(period),
+                    selected: _activityPeriod == period,
+                    onSelected: (selected) {
+                      if (!selected) return;
+                      setState(() {
+                        _activityPeriod = period;
+                        _activityVisibleCount = 20;
+                      });
+                    },
+                    selectedColor: colors.primary,
+                    backgroundColor: surface,
+                    side: BorderSide(
+                      color: _activityPeriod == period
+                          ? colors.primary
+                          : outline,
+                    ),
+                    labelStyle: TextStyle(
+                      color: _activityPeriod == period
+                          ? colors.onPrimary
+                          : colors.onSurfaceVariant,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_profileStatsLoading)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: CircularProgressIndicator(color: colors.primary),
+            ),
+          )
+        else if (filteredActivities.isEmpty)
+          _profileEmptyState(
+            context,
+            surface,
+            outline,
+            icon: Icons.timeline_rounded,
+            title: 'No activity in this period',
+            subtitle: _activityPeriod == 'All time'
+                ? 'Your chats, calls, connections, groups and game matches will appear here.'
+                : 'Try a longer time period to see older activity.',
+          )
+        else ...[
+          Text(
+            '${filteredActivities.length} activities',
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...visibleActivities.map((activity) {
+            if (activity['kind'] == 'game') {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _profileMatchTile(
+                  context,
+                  activity['match'] as GameHistoryEntry,
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _profileBackendActivityTile(
+                context,
+                activity['event'] as Map<String, dynamic>,
+              ),
+            );
+          }),
+          if (hasMore)
+            Center(
+              child: TextButton(
+                onPressed: () => setState(
+                  () => _activityVisibleCount += 20,
+                ),
+                child: Text(
+                  'Load more',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ],
+    );
+  }
+
+  Widget _profileBackendActivityTile(
+    BuildContext context,
+    Map<String, dynamic> event,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final type = event['type']?.toString() ?? '';
+    final icon = switch (type) {
+      'message' => Icons.chat_bubble_outline_rounded,
+      'call' => Icons.call_outlined,
+      'friend' => Icons.person_add_alt_1_rounded,
+      'group' => Icons.groups_2_outlined,
+      _ => Icons.timeline_rounded,
+    };
+    final title = event['title']?.toString().trim() ?? 'Activity';
+    final description = event['description']?.toString().trim() ?? '';
+    final createdAt = DateTime.tryParse(event['createdAt']?.toString() ?? '');
+    final dateLabel = createdAt == null
+        ? ''
+        : '${createdAt.toLocal().day.toString().padLeft(2, '0')}/'
+            '${createdAt.toLocal().month.toString().padLeft(2, '0')}/'
+            '${createdAt.toLocal().year}';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .65)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: colors.primary, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+                if (dateLabel.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    dateLabel,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

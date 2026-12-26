@@ -162,11 +162,13 @@ test("Mongo user snapshots preserve per-account retention and disappearing-messa
       retentionDays: 15,
       friendSince: { bob: "2026-11-20T00:00:00.000Z" },
       disappearingMessages: { bob: 1 },
+      activityEvents: [{ id: "message:one", type: "message", title: "Sent a message", description: "@bob", createdAt: "2026-12-01T00:00:00.000Z" }],
     }),
     {
       retentionDays: 15,
       friendSince: { bob: "2026-11-20T00:00:00.000Z" },
       disappearingMessages: { bob: 1 },
+      activityEvents: [{ id: "message:one", type: "message", title: "Sent a message", description: "@bob", createdAt: "2026-12-01T00:00:00.000Z" }],
     },
   );
   assert.equal(buildMongoUserPolicyFields({ retentionDays: 0 }).retentionDays, 7);

@@ -1193,6 +1193,34 @@ class ApiService {
     return payload;
   }
 
+  /// Fetch persisted chat, call and social events for the signed-in profile.
+  /// null means the feed could not be reached; an empty list is a confirmed empty feed.
+  static Future<List<Map<String, dynamic>>?> getProfileActivity() async {
+    await initializeSessionStorage();
+    if (_cookieHeader.isEmpty) return null;
+    try {
+      Future<http.Response> request() => http.get(
+        Uri.parse('$baseUrl/api/profile/activity'),
+        headers: _authHeaders,
+      ).timeout(const Duration(seconds: 12));
+      var response = await request();
+      if (response.statusCode == 401) {
+        final refreshed = await refreshSessionStatus();
+        if (refreshed == 200) response = await request();
+      }
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map || decoded['activities'] is! List) return null;
+      return (decoded['activities'] as List)
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(growable: false);
+    } catch (error) {
+      debugPrint('[NovynProfile] Backend activity read deferred: $error');
+      return null;
+    }
+  }
+
   static Future<List<Map<String, dynamic>>?> getGameHistory() async {
     await initializeSessionStorage();
     if (_cookieHeader.isEmpty) return null;
