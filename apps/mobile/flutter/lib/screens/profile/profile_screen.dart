@@ -732,7 +732,7 @@ Container(
                     color: Colors.transparent,
                     borderRadius: BorderRadius.circular(999),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(15),
+                      borderRadius: BorderRadius.circular(999),
                       onTap: () {
                         final shouldRefreshActivity =
                             index == 3 && _selectedProfileTab != 3;
@@ -747,7 +747,7 @@ Container(
                         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
                         decoration: BoxDecoration(
                           color: _selectedProfileTab == index ? colors.primary : Colors.transparent,
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           tabs[index],
