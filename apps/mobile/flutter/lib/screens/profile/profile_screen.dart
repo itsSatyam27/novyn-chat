@@ -366,7 +366,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'Connect with me on Novyn: @${normalizedUsername}. Open my profile or download the app: $inviteUrl',
         subject: 'Join me on Novyn',
       );
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       NovynAlert.show(
         context,
@@ -702,9 +702,6 @@ Container(
     final colors = Theme.of(context).colorScheme;
     final user = auth.user;
     final bio = user?.bio.trim() ?? '';
-    final displayName = user?.displayName.trim().isNotEmpty == true
-        ? user!.displayName.trim()
-        : username;
     final rawPresence = (user?.presenceMode ?? 'online').trim().toLowerCase();
     final presenceIndex = PresenceDock.modes.indexOf(rawPresence);
     final safePresenceIndex = presenceIndex < 0 ? 0 : presenceIndex;
