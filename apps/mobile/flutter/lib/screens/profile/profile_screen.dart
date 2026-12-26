@@ -1428,7 +1428,7 @@ Container(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                _profileStatsLoading ? '—' : '\${winRate}%',
+                                _profileStatsLoading ? '—' : '${winRate}%',
                                 style: TextStyle(
                                   color: colors.onPrimary,
                                   fontSize: 24,
@@ -1459,7 +1459,7 @@ Container(
                         Text(
                           _profileStatsLoading
                               ? 'Level —'
-                              : 'Level \${snapshot.level}',
+                              : 'Level ${snapshot.level}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1474,7 +1474,7 @@ Container(
                         Text(
                           _profileStatsLoading
                               ? 'Syncing game progress…'
-                              : '\${snapshot.xpToNextLevel} XP to Level \${snapshot.level + 1}',
+                              : '${snapshot.xpToNextLevel} XP to Level ${snapshot.level + 1}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1487,7 +1487,7 @@ Container(
                         Text(
                           _profileStatsLoading
                               ? 'Loading record…'
-                              : '\$wins wins · \$losses losses · \$draws draws',
+                              : '$wins wins · $losses losses · $draws draws',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1532,7 +1532,7 @@ Container(
                     ),
                   ),
                   child: Text(
-                    'Play \${recentGame.title}',
+                    'Play ${recentGame.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1715,12 +1715,12 @@ Container(
       _ => Icons.sports_esports_rounded,
     };
     final streakLabel = stats.currentWinStreak > 0
-        ? '\${stats.currentWinStreak}-win streak'
+        ? '${stats.currentWinStreak}-win streak'
         : stats.longestWinStreak > 0
-            ? 'best streak \${stats.longestWinStreak}'
+            ? 'best streak ${stats.longestWinStreak}'
             : stats.draws == stats.total
-                ? '\${stats.draws} draws'
-                : '\${stats.wins} wins · \${stats.losses} losses';
+                ? '${stats.draws} draws'
+                : '${stats.wins} wins · ${stats.losses} losses';
 
     return Row(
       children: [
@@ -1751,7 +1751,7 @@ Container(
               ),
               const SizedBox(height: 3),
               Text(
-                '\${stats.total} matches · \$streakLabel',
+                '${stats.total} matches · $streakLabel',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1765,7 +1765,7 @@ Container(
         ),
         const SizedBox(width: 8),
         Text(
-          '\${stats.winRate.round()}%',
+          '${stats.winRate.round()}%',
           style: TextStyle(
             color: colors.onSurface,
             fontSize: 18,
