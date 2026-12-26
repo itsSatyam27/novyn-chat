@@ -52,7 +52,6 @@ import '../games/achievements/game_achievements_screen.dart';
 import '../games/leaderboard/leaderboard_screen.dart';
 import '../../services/game_history_service.dart';
 
-
 class _ProfileGameAction {
   const _ProfileGameAction({
     required this.type,
@@ -1352,7 +1351,8 @@ Container(
     final winRate = snapshot.competitiveWinRate.round();
     // GameHistoryService keeps completed matches newest-first, including
     // practice matches, so this action always follows the latest game played.
-    final latestMatch = snapshot.matches.isEmpty ? null : snapshot.matches.first;
+    final latestMatch =
+        snapshot.matches.isEmpty ? null : snapshot.matches.first;
     final recentGame = _ProfileGameAction.fromHistory(latestMatch?.gameType);
 
     final gameActionStyle = FilledButton.styleFrom(
