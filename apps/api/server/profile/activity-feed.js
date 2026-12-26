@@ -35,7 +35,22 @@ function buildProfileActivityEvents({
     events.push({ ...event, createdAt: new Date(timestamp).toISOString() });
   };
 
-  // Messages remain the source of truth for chat activity. Do not copy message
+  // New activity is durably recorded on the account. These bounded records
+  // survive chat retention cleanup; legacy records below backfill what is still
+  // available in the existing conversation, call and social snapshots.
+  for (const stored of Array.isArray(user.activityEvents) ? user.activityEvents : []) {
+    const type = String(stored?.type || "");
+    if (!["message", "call", "friend", "group"].includes(type)) continue;
+    add({
+      id: String(stored.id || ""),
+      type,
+      title: String(stored.title || "Activity").slice(0, 100),
+      description: String(stored.description || "").slice(0, 120),
+      createdAt: stored.createdAt,
+    });
+  }
+
+  // Messages remain the source of truth for legacy chat activity. Do not copy
   // bodies, encrypted payloads, attachment URLs, or other private content.
   for (const messages of conversations?.values?.() || []) {
     if (!Array.isArray(messages)) continue;
