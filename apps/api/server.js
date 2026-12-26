@@ -1484,6 +1484,16 @@ app.post("/api/calls", requireUser, requireCsrf, (req, res) => {
   if (existingIndex >= 0) user.callLogs[existingIndex] = { ...user.callLogs[existingIndex], ...entry };
   else user.callLogs.unshift(entry);
   user.callLogs = user.callLogs.slice(0, 500);
+  const peerKey = callerKey === req.userKey ? receiverKey : callerKey;
+  const peer = users.get(peerKey);
+  const callDirection = status === "missed" ? "Missed" : callerKey === req.userKey ? "Outgoing" : "Incoming";
+  recordProfileActivityEvent(req.userKey, {
+    id: "call:" + entry.callId,
+    type: "call",
+    title: callDirection + " " + (type === "video" ? "video" : "voice") + " call",
+    description: "@" + (peer?.username || peerKey),
+    createdAt: entry.createdAt,
+  });
   schedulePersist();
   res.json({ ok: true });
 });
@@ -2889,6 +2899,7 @@ function createUserRecord(username) {
     groupInvitePrivacy: "friends",
     friendRequestPrivacy: "everyone",
     callLogs: [],
+    activityEvents: [],
   };
 }
 
@@ -2965,6 +2976,7 @@ function serializeState() {
       readReceiptsEnabled: user.readReceiptsEnabled !== false, typingIndicatorsEnabled: user.typingIndicatorsEnabled !== false,
       groupInvitePrivacy: user.groupInvitePrivacy || "friends", friendRequestPrivacy: user.friendRequestPrivacy || "everyone",
       callLogs: Array.isArray(user.callLogs) ? user.callLogs.slice(0, 500) : [],
+      activityEvents: Array.isArray(user.activityEvents) ? user.activityEvents.slice(0, 1000) : [],
     })),
     conversations: Array.from(conversations.entries()).map(([key, messages]) => ({
       key,
@@ -3952,6 +3964,19 @@ function applyLoadedState(parsed) {
     user.groupInvitePrivacy = ["everyone", "friends", "nobody"].includes(entry.groupInvitePrivacy) ? entry.groupInvitePrivacy : "friends";
     user.friendRequestPrivacy = ["everyone", "mutuals", "nobody"].includes(entry.friendRequestPrivacy) ? entry.friendRequestPrivacy : "everyone";
     user.callLogs = Array.isArray(entry.callLogs) ? entry.callLogs.slice(0, 500) : [];
+    user.activityEvents = Array.isArray(entry.activityEvents)
+      ? entry.activityEvents
+          .filter((event) => event && typeof event === "object" && !Array.isArray(event))
+          .map((event) => ({
+            id: toDisplayName(event.id).slice(0, 180),
+            type: ["message", "call", "friend", "group"].includes(event.type) ? event.type : "",
+            title: toDisplayName(event.title).slice(0, 100),
+            description: toDisplayName(event.description).slice(0, 120),
+            createdAt: toDisplayName(event.createdAt),
+          }))
+          .filter((event) => event.id && event.type && Number.isFinite(Date.parse(event.createdAt)))
+          .slice(0, 1000)
+      : [];
     user.pushSubs = Array.isArray(entry.pushSubs)
       ? entry.pushSubs.filter((sub) => sub && sub.endpoint && sub.keys)
       : [];
@@ -4943,6 +4968,30 @@ function riddleForViewer(message, viewerKey) {
 }
 
 
+function recordProfileActivityEvent(ownerKey, rawEvent) {
+  const key = normalizeName(ownerKey);
+  const user = users.get(key);
+  const id = toDisplayName(rawEvent?.id).slice(0, 180);
+  const type = ["message", "call", "friend", "group"].includes(rawEvent?.type)
+    ? rawEvent.type
+    : "";
+  const timestamp = Date.parse(rawEvent?.createdAt || "");
+  if (!user || !id || !type || !Number.isFinite(timestamp) || timestamp > Date.now()) return;
+
+  const event = {
+    id,
+    type,
+    title: toDisplayName(rawEvent?.title).slice(0, 100) || "Activity",
+    description: toDisplayName(rawEvent?.description).slice(0, 120),
+    createdAt: new Date(timestamp).toISOString(),
+  };
+  if (!Array.isArray(user.activityEvents)) user.activityEvents = [];
+  const existingIndex = user.activityEvents.findIndex((item) => item?.id === id);
+  if (existingIndex >= 0) user.activityEvents[existingIndex] = event;
+  else user.activityEvents.unshift(event);
+  user.activityEvents = user.activityEvents.slice(0, 1000);
+}
+
 function recordBuddyActivity(fromKey, toKey, message) {
   const senderKey = normalizeName(fromKey);
   const recipientKey = normalizeName(toKey);
@@ -5090,6 +5139,22 @@ function deliverFriendMessage(params = {}) {
   }
 
   recordBuddyActivity(fromKey, toKey, message);
+  recordProfileActivityEvent(fromKey, {
+    id: "message:" + message.id,
+    type: "message",
+    title: "Sent a message",
+    description: "@" + (friend.username || toKey),
+    createdAt: timestamp,
+  });
+  if (!isSelf) {
+    recordProfileActivityEvent(toKey, {
+      id: "message:" + message.id,
+      type: "message",
+      title: "Received a message",
+      description: "@" + (me.username || fromKey),
+      createdAt: timestamp,
+    });
+  }
   runRetentionMaintenance();
 
   if (!isSelf) {
@@ -5199,6 +5264,16 @@ function deliverGroupMessage(params = {}) {
   const conversation = conversations.get(conversationKey) || [];
   conversation.push(message);
   conversations.set(conversationKey, conversation);
+  for (const memberKey of group.members) {
+    const isSender = normalizeName(memberKey) === fromKey;
+    recordProfileActivityEvent(memberKey, {
+      id: "message:" + message.id,
+      type: "message",
+      title: isSender ? "Sent a group message" : "Received a group message",
+      description: group.name,
+      createdAt: timestamp,
+    });
+  }
   group.updatedAt = nowIso();
   runRetentionMaintenance();
 
@@ -10942,6 +11017,20 @@ io.on("connection", (socket) => {
     friend.friendSince = friend.friendSince && typeof friend.friendSince === "object" ? friend.friendSince : {};
     me.friendSince[friendKey] = friendshipStartedAt;
     friend.friendSince[userKey] = friendshipStartedAt;
+    recordProfileActivityEvent(userKey, {
+      id: "friend:" + userKey + ":" + friendKey,
+      type: "friend",
+      title: "Connected with a friend",
+      description: "@" + (friend.username || friendKey),
+      createdAt: friendshipStartedAt,
+    });
+    recordProfileActivityEvent(friendKey, {
+      id: "friend:" + friendKey + ":" + userKey,
+      type: "friend",
+      title: "Connected with a friend",
+      description: "@" + (me.username || userKey),
+      createdAt: friendshipStartedAt,
+    });
     initializeUnreadPair(userKey, friendKey);
     void sendPushToUser(friendKey, {
       type: "friend_request_accepted",
@@ -12070,6 +12159,22 @@ io.on("connection", (socket) => {
       if (existingIndex >= 0) user.callLogs[existingIndex] = { ...user.callLogs[existingIndex], ...entry };
       else user.callLogs.unshift(entry);
       user.callLogs = user.callLogs.slice(0, 500);
+      const ownerKey = normalizeName(userKey);
+      const callerKey = normalizeName(entry?.callerId);
+      const peerKey = callerKey === ownerKey
+        ? normalizeName(entry?.receiverId)
+        : callerKey;
+      const peer = users.get(peerKey);
+      const direction = entry?.status === "missed"
+        ? "Missed"
+        : callerKey === ownerKey ? "Outgoing" : "Incoming";
+      recordProfileActivityEvent(ownerKey, {
+        id: "call:" + entry.callId,
+        type: "call",
+        title: direction + " " + (entry.type === "video" ? "video" : "voice") + " call",
+        description: "@" + (peer?.username || peerKey),
+        createdAt: entry.createdAt,
+      });
       schedulePersist();
     }
   });
@@ -12217,6 +12322,20 @@ io.on("connection", (socket) => {
 
     if (queued.inserted) {
       recordBuddyActivity(userKey, toKey, message);
+      recordProfileActivityEvent(userKey, {
+        id: "message:" + acceptedId,
+        type: "message",
+        title: "Sent a message",
+        description: "@" + (peer.username || toKey),
+        createdAt: message.timestamp,
+      });
+      recordProfileActivityEvent(toKey, {
+        id: "message:" + acceptedId,
+        type: "message",
+        title: "Received a message",
+        description: "@" + (me.username || userKey),
+        createdAt: message.timestamp,
+      });
       const recipientViewing = Boolean(
         recipientSocket &&
         recipientSocket.data?.appForeground !== false &&
@@ -13056,6 +13175,15 @@ io.on("connection", (socket) => {
     group.memberSince = Object.fromEntries(
       Array.from(group.members, (memberKey) => [memberKey, group.createdAt]),
     );
+    for (const memberKey of group.members) {
+      recordProfileActivityEvent(memberKey, {
+        id: "group:" + group.id + ":" + memberKey,
+        type: "group",
+        title: "Joined a group",
+        description: group.name,
+        createdAt: group.createdAt,
+      });
+    }
     groups.set(group.id, group);
 
     for (const memberKey of group.members) {
@@ -13134,6 +13262,13 @@ io.on("connection", (socket) => {
         group.memberSince = {};
       }
       group.memberSince[memberKey] = nowIso();
+      recordProfileActivityEvent(memberKey, {
+        id: "group:" + group.id + ":" + memberKey,
+        type: "group",
+        title: "Joined a group",
+        description: group.name,
+        createdAt: group.memberSince[memberKey],
+      });
       if (!(member.groups instanceof Set)) member.groups = new Set();
       member.groups.add(group.id);
       setUnreadCount(member, group.id, 0);
