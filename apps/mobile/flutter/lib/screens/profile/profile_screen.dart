@@ -41,9 +41,8 @@ import 'settings/help_support_screen.dart';
 import 'settings/feedback_screen.dart';
 import '../people/manage_feeds_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
-import '../chats/chat_detail_screen.dart';
 import '../chats/chats_screen.dart';
-import '../chats/starred_messages_screen.dart';
+import 'profile_saved_tab.dart';
 import '../people/people_screen.dart';
 import '../games/shared/history/game_history_screen.dart';
 import '../games/shared/lobby/game_lobby_screen.dart';
@@ -1991,62 +1990,9 @@ Container(
   }
 
   Widget _buildSavedTab(BuildContext context, Color surface, Color outline) {
-    final colors = Theme.of(context).colorScheme;
-    final liveChats = context.read<SocketService>().conversations;
-    final chats = liveChats.isNotEmpty
-        ? liveChats
-        : (ChatsScreen.cachedChats ?? const []);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _profileActionCard(
-          context,
-          surface: surface,
-          outline: outline,
-          icon: Icons.bookmark_border_rounded,
-          title: 'Starred messages',
-          subtitle: 'Pinned messages from your conversations',
-          onTap: () => Navigator.of(context).push(
-            NovynPageRoute<void>(
-              child: StarredMessagesScreen(
-                chats: chats,
-                onOpenChat: (chat) => Navigator.of(context).push(
-                  NovynPageRoute<void>(
-                    child: ChatDetailScreen(peer: chat.peer),
-                    chatPage: true,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: outline),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.lock_outline_rounded, color: colors.onSurfaceVariant, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Saved content stays linked to the chats where it was shared.',
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+    final username =
+        context.read<AuthService>().user?.username.trim() ?? '';
+    return ProfileSavedTab(username: username);
   }
 
   Widget _buildActivityTab(BuildContext context, Color surface, Color outline) {
