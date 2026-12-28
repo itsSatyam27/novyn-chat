@@ -269,9 +269,9 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildSearch(surface, colors),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _buildFilters(surface, tile, colors),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           if (_loading)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 36),
@@ -329,14 +329,14 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
               ),
             ],
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Center(
             child: Text(
               'Saved items stay linked to their original chats.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.onSurfaceVariant,
-                fontSize: 11.5,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -348,16 +348,16 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
 
   Widget _buildSearch(Color surface, ColorScheme colors) {
     return Container(
-      height: 58,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 15),
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, color: colors.onSurfaceVariant, size: 24),
-          const SizedBox(width: 12),
+          Icon(Icons.search_rounded, color: colors.onSurfaceVariant, size: 20),
+          const SizedBox(width: 9),
           Expanded(
             child: TextField(
               controller: _searchController,
@@ -365,13 +365,13 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
               style: TextStyle(
                 fontFamily: 'PlusJakartaSans',
                 color: colors.onSurface,
-                fontSize: 14.5,
+                fontSize: 13.5,
               ),
               decoration: InputDecoration(
                 hintText: 'Search saved items',
                 hintStyle: TextStyle(
                   color: colors.onSurfaceVariant,
-                  fontSize: 14.5,
+                  fontSize: 13.5,
                 ),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -427,10 +427,10 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
       ),
     ];
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
         children: [
@@ -441,35 +441,35 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOut,
-                  height: 96,
-                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  height: 76,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
                     color: _filter == item.filter ? tile : Colors.transparent,
-                    borderRadius: BorderRadius.circular(23),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        width: 43,
-                        height: 43,
+                        width: 35,
+                        height: 35,
                         decoration: BoxDecoration(
                           color: _filter == item.filter
                               ? colors.primary
                               : tile,
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
                         child: HugeIcon(
                           icon: item.icon,
-                          size: 23,
+                          size: 19,
                           color: _filter == item.filter
                               ? colors.onPrimary
                               : colors.primary,
                           strokeWidth: 2,
                         ),
                       ),
-                      const SizedBox(height: 7),
+                      const SizedBox(height: 5),
                       Text(
                         item.label,
                         maxLines: 1,
@@ -478,7 +478,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                           color: _filter == item.filter
                               ? colors.onSurface
                               : colors.onSurfaceVariant,
-                          fontSize: 11.5,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -505,7 +505,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
             title,
             style: TextStyle(
               color: colors.onSurface,
-              fontSize: 18,
+              fontSize: 16.5,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -534,7 +534,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
   ) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const spacing = 9.0;
+        const spacing = 8.0;
         final side = (constraints.maxWidth - spacing * 2) / 3;
         return Wrap(
           spacing: spacing,
@@ -546,7 +546,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                 height: side,
                 child: Material(
                   color: tile,
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(18),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => _openEntry(entry),
@@ -609,7 +609,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
           child: Icon(
             isVideo ? Icons.play_circle_outline_rounded : Icons.photo_outlined,
             color: colors.primary.withValues(alpha: .72),
-            size: 32,
+            size: 26,
           ),
         ),
         Positioned(
@@ -619,7 +619,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
             isVideo ? 'Video' : 'Photo',
             style: TextStyle(
               color: colors.onSurfaceVariant,
-              fontSize: 10.5,
+              fontSize: 10,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -636,10 +636,10 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
     String title = 'Earlier saved',
   }) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 14, 10),
+      padding: const EdgeInsets.fromLTRB(14, 13, 12, 8),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -648,11 +648,11 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
             title,
             style: TextStyle(
               color: colors.onSurface,
-              fontSize: 18,
+              fontSize: 16.5,
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           for (final entry in entries)
             Material(
               color: Colors.transparent,
@@ -662,24 +662,24 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                 onTap: () => _openEntry(entry),
                 onLongPress: () => _removeEntry(entry),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  padding: const EdgeInsets.symmetric(vertical: 7),
                   child: Row(
                     children: [
                       Container(
-                        width: 52,
-                        height: 52,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
                           color: tile,
-                          borderRadius: BorderRadius.circular(19),
+                          borderRadius: BorderRadius.circular(15),
                         ),
                         alignment: Alignment.center,
                         child: Icon(
                           _entryIcon(entry),
                           color: colors.primary,
-                          size: 25,
+                          size: 19,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -690,18 +690,18 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: colors.onSurface,
-                                fontSize: 14,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 3),
                             Text(
                               '${entry.chatName} · ${_dateLabel(entry.reference.savedAt)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: colors.onSurfaceVariant,
-                                fontSize: 11.5,
+                                fontSize: 10,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -712,7 +712,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: colors.primary,
-                                  fontSize: 10.5,
+                                  fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -721,17 +721,17 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                                 _formatSize(entry.message.attachment?['size']),
                                 style: TextStyle(
                                   color: colors.onSurfaceVariant,
-                                  fontSize: 10.5,
+                                  fontSize: 10,
                                 ),
                               ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Icon(
                         Icons.chevron_right_rounded,
                         color: colors.onSurfaceVariant,
-                        size: 22,
+                        size: 19,
                       ),
                     ],
                   ),
@@ -754,7 +754,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
 
   Widget _emptyState(String title, String subtitle, ColorScheme colors) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       child: Column(
         children: [
           Container(
@@ -762,7 +762,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
             height: 62,
             decoration: BoxDecoration(
               color: colors.primary.withValues(alpha: .1),
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
             ),
             alignment: Alignment.center,
             child: Icon(
@@ -774,25 +774,25 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                 _SavedFilter.all => Icons.bookmark_border_rounded,
               },
               color: colors.primary,
-              size: 29,
+              size: 25,
             ),
           ),
-          const SizedBox(height: 13),
+          const SizedBox(height: 10),
           Text(
             title,
             style: TextStyle(
               color: colors.onSurface,
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             subtitle,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: colors.onSurfaceVariant,
-              fontSize: 12,
+              fontSize: 11.5,
               height: 1.4,
             ),
           ),
