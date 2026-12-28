@@ -88,7 +88,7 @@ String _mimeForFile(String filename) {
   return 'application/octet-stream';
 }
 
-class _ChatAttachmentLoader {
+class ChatAttachmentLoader {
   // Keep decrypted media in a bounded LRU. A chat can contain a long history
   // of large encrypted images, so an unbounded static byte cache grows for
   // the entire app session.
@@ -4714,7 +4714,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   }) async {
     try {
       final file = message != null && attachment != null
-          ? File(await _ChatAttachmentLoader.prepareFile(context, attachment, message))
+          ? File(await ChatAttachmentLoader.prepareFile(context, attachment, message))
           : await ApiService.downloadMedia(url, name);
       final mime = attachment?['mime']?.toString() ?? _mimeForFile(name);
       final kind = mime.startsWith('image/')
@@ -4900,14 +4900,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                             final mime = attachment['mime']?.toString().toLowerCase() ?? '';
                             final encrypted = attachment['encrypted'] == true;
                             final imageFuture = encrypted && mime.startsWith('image/')
-                                ? _ChatAttachmentLoader.loadBytes(context, attachment, message)
+                                ? ChatAttachmentLoader.loadBytes(context, attachment, message)
                                 : null;
                             return InkWell(
                               onTap: () async {
                                 if (encrypted) {
                                   if (mime.startsWith('image/')) {
                                     try {
-                                      final bytes = await _ChatAttachmentLoader.loadBytes(context, attachment, message);
+                                      final bytes = await ChatAttachmentLoader.loadBytes(context, attachment, message);
                                       if (!context.mounted) return;
                                       showDialog<void>(
                                         context: context,
@@ -5863,7 +5863,7 @@ ${htmlMessages}
               : widget.peer.name,
           loadImageBytes: (media) {
             final mediaAttachment = media.attachment ?? <String, dynamic>{};
-            return _ChatAttachmentLoader.loadBytes(
+            return ChatAttachmentLoader.loadBytes(
               context,
               mediaAttachment,
               media,
@@ -5871,7 +5871,7 @@ ${htmlMessages}
           },
           loadVideoFile: (media) async {
             final mediaAttachment = media.attachment ?? <String, dynamic>{};
-            final preparedPath = await _ChatAttachmentLoader.prepareFile(
+            final preparedPath = await ChatAttachmentLoader.prepareFile(
               context,
               mediaAttachment,
               media,
@@ -7134,7 +7134,7 @@ class _MessageBubble extends StatelessWidget {
   }) async {
     try {
       final file = message != null && attachment != null
-          ? File(await _ChatAttachmentLoader.prepareFile(context, attachment, message))
+          ? File(await ChatAttachmentLoader.prepareFile(context, attachment, message))
           : await ApiService.downloadMedia(url, name);
       final mime = attachment?['mime']?.toString() ?? _mimeForFile(name);
       final kind = mime.startsWith('image/')
@@ -7219,9 +7219,9 @@ class _MessageBubble extends StatelessWidget {
         sizeBytes: sizeBytes,
         requiresLocalSource: encrypted,
         findLocalSource: () =>
-            _ChatAttachmentLoader.findPreparedFile(attachment, message!),
+            ChatAttachmentLoader.findPreparedFile(attachment, message!),
         prepareLocalSource: () =>
-            _ChatAttachmentLoader.prepareFile(context, attachment, message!),
+            ChatAttachmentLoader.prepareFile(context, attachment, message!),
       );
     }
 
@@ -7270,7 +7270,7 @@ class _MessageBubble extends StatelessWidget {
           );
         }
         final imageFuture =
-            _ChatAttachmentLoader.loadBytes(context, attachment, message!);
+            ChatAttachmentLoader.loadBytes(context, attachment, message!);
         return FutureBuilder<Uint8List>(
           future: imageFuture,
           builder: (context, snapshot) {
