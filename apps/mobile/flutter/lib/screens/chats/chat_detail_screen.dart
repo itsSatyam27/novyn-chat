@@ -848,6 +848,18 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     try {
       cachedMessages = await HybridDbService.getCachedMessages(chatId)
           .timeout(const Duration(seconds: 4), onTimeout: () => <Message>[]);
+      final savedMessageId = widget.initialMessageId?.trim() ?? '';
+      if (savedMessageId.isNotEmpty &&
+          !cachedMessages.any((message) => message.id == savedMessageId)) {
+        final savedMessage =
+            await HybridDbService.getMessageById(savedMessageId);
+        if (savedMessage != null &&
+            (savedMessage.chatId.trim().isEmpty ||
+                savedMessage.chatId.trim().toLowerCase() ==
+                    chatId.trim().toLowerCase())) {
+          cachedMessages = [...cachedMessages, savedMessage];
+        }
+      }
     } catch (error) {
       debugPrint('[NovynChat] Local message cache read failed: $error');
     }
@@ -1094,6 +1106,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       }
       return;
     }
+    // Persist the full message before writing its Saved pointer, so the
+    // profile can resolve and reopen it even if the chat is not in memory.
+    await HybridDbService.saveMessage(message);
     final added = await SavedItemsService.save(
       username: username,
       messageId: message.id,
