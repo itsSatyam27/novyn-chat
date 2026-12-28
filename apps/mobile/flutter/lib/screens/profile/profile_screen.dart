@@ -604,7 +604,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       photoUrl: profile?.photoUrl,
                       bio: profile?.bio ?? '',
                       status: profile?.presenceMode ?? 'online',
-                      busy: auth.updatingPresence,
                       onQr: () => _showQRCode(context),
                       collapseProgress: progress,
                       topInset: topInset,
@@ -1010,7 +1009,7 @@ Container(
                       label: 'Groups',
                       onTap: () => Navigator.of(context).push(
                         NovynPageRoute<void>(
-                          child: const ChatsScreen(),
+                          child: const ChatsScreen(initialChatFilter: 'groups'),
                         ),
                       ),
                     ),
@@ -4155,7 +4154,6 @@ class _NovynSettingsProfileCard extends StatefulWidget {
     required this.photoUrl,
     required this.bio,
     required this.status,
-    required this.busy,
     required this.onQr,
     required this.collapseProgress,
     required this.topInset,
@@ -4167,7 +4165,6 @@ class _NovynSettingsProfileCard extends StatefulWidget {
   final double topInset;
   final double verticalScale;
   final String? photoUrl;
-  final bool busy;
   final VoidCallback onQr;
 
   @override
@@ -4353,7 +4350,6 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final progress = Curves.easeOutCubic.transform(scrollProgress);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
         final avatarBox =
             _settingsLerp(60 * widget.verticalScale, 40, progress);
         final avatarSize =
