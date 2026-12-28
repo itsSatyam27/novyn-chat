@@ -5179,15 +5179,14 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
                 color: widget.value ? accent : inactiveCircle,
                 borderRadius: BorderRadius.circular(18),
               ),
-                child: Center(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 160),
-                    child: Icon(
-                      widget.value ? widget.activeIcon : widget.inactiveIcon,
-                      key: ValueKey(widget.value),
-                      size: 23,
-                      color: widget.value ? Colors.white : ink,
-                    ),
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 160),
+                  child: Icon(
+                    widget.value ? widget.activeIcon : widget.inactiveIcon,
+                    key: ValueKey(widget.value),
+                    size: 23,
+                    color: widget.value ? Colors.white : ink,
                   ),
                 ),
               ),
