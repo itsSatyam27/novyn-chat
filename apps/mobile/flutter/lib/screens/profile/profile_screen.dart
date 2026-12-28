@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import '../../widgets/profile_avatar_with_orbit.dart';
+import '../../widgets/presence_dock.dart';
 import '../../widgets/novyn_ui.dart';
 import '../../widgets/novyn_page_route.dart';
 import '../../theme/novyn_theme.dart';
@@ -589,6 +590,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _updateStatus(BuildContext context, AuthService auth, String mode) async {
+    try {
+      await auth.updateStatus(mode);
+    } catch (error) {
+      if (!context.mounted) return;
+      NovynAlert.show(
+        context,
+        'Status could not be saved: ${error.toString()}',
+        isError: true,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
@@ -670,6 +684,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       photoUrl: profile?.photoUrl,
                       bio: profile?.bio ?? '',
                       status: profile?.presenceMode ?? 'online',
+                      busy: auth.updatingPresence,
+                      onStatusSelected: (mode) => _updateStatus(context, auth, mode),
                       onQr: () => _showQRCode(context),
                       collapseProgress: progress,
                       topInset: topInset,
@@ -4614,6 +4630,8 @@ class _NovynSettingsProfileCard extends StatefulWidget {
     required this.photoUrl,
     required this.bio,
     required this.status,
+    required this.busy,
+    required this.onStatusSelected,
     required this.onQr,
     required this.collapseProgress,
     required this.topInset,
@@ -4625,6 +4643,8 @@ class _NovynSettingsProfileCard extends StatefulWidget {
   final double topInset;
   final double verticalScale;
   final String? photoUrl;
+  final bool busy;
+  final ValueChanged<String> onStatusSelected;
   final VoidCallback onQr;
 
   @override
@@ -4808,47 +4828,133 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final scrollProgress =
         widget.collapseProgress.clamp(0.0, 1.0).toDouble();
     final progress = Curves.easeOutCubic.transform(scrollProgress);
+    final normalizedStatus = widget.status.trim().toLowerCase() == 'offline'
+        ? 'invisible'
+        : widget.status.trim().toLowerCase();
+    final foundStatus = PresenceDock.modes.indexOf(normalizedStatus);
+    final statusIndex = foundStatus < 0 ? 0 : foundStatus;
+    final statusLabel = PresenceDock.labels[statusIndex];
+    final statusColor = PresenceDock.colors[statusIndex];
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final avatarBox =
-            _settingsLerp(60 * widget.verticalScale, 40, progress);
-        final avatarSize =
-            _settingsLerp(60 * widget.verticalScale, 32, progress);
-        final avatarLeft = _settingsLerp(20, 30, progress);
-        final avatarTop = _settingsLerp(
-          widget.topInset + 16 * widget.verticalScale,
-          widget.topInset + 3,
+        final width = constraints.maxWidth;
+        final avatarBox = _settingsLerp(112 * widget.verticalScale, 56, progress);
+        final avatarSize = _settingsLerp(82 * widget.verticalScale, 34, progress);
+        // Keep the collapsed identity cluster anchored to the left edge,
+        // leaving the right side clear for the QR and search actions.
+        final avatarLeft = _settingsLerp(
+          (width - 112 * widget.verticalScale) / 2,
+          30,
           progress,
         );
+        final avatarTop = _settingsLerp(112 * widget.verticalScale + widget.topInset, widget.topInset + 3, progress);
         final avatarRight = avatarLeft + avatarBox;
-        final nameTop = _settingsLerp(
-          widget.topInset + 22 * widget.verticalScale,
-          widget.topInset + 12,
-          progress,
+        final nameTop = _settingsLerp(233 * widget.verticalScale + widget.topInset, widget.topInset + 12, progress);
+        final baseNameLeft = _settingsLerp(18, 94, progress);
+        final safeNameLeft = math.max(baseNameLeft, avatarRight + 12);
+        final sideAlignment = Curves.easeOutCubic.transform(
+          (progress / .18).clamp(0.0, 1.0),
         );
-        final nameLeft = math.max(
-          _settingsLerp(92, 82, progress),
-          avatarRight + 12,
+        final nameLeft = _settingsLerp(
+          baseNameLeft,
+          safeNameLeft,
+          sideAlignment,
         );
-        final nameRight = _settingsLerp(112, 132, progress);
+        final nameRight = _settingsLerp(18, 132, progress);
         final nameFont = _settingsLerp(25, 14, progress);
-        final usernameTop = _settingsLerp(
-          widget.topInset + 55 * widget.verticalScale,
-          widget.topInset + 36,
-          progress,
-        );
+        final usernameTop = _settingsLerp(267 * widget.verticalScale + widget.topInset, widget.topInset + 36, progress);
         final usernameFont = _settingsLerp(13.5, 10.5, progress);
-        final qrWidth = _settingsLerp(44, 38, progress);
-        final qrHeight = _settingsLerp(44, 38, progress);
-        final qrLeft = _settingsLerp(
-          constraints.maxWidth - 114,
-          constraints.maxWidth - 92,
-          progress,
-        );
-        final qrTop = _settingsLerp(
-          widget.topInset + 24 * widget.verticalScale,
-          widget.topInset + 8,
-          progress,
+        final rowTop = 296 * widget.verticalScale + widget.topInset;
+        final statusWidth = _settingsLerp(126, 0, progress);
+        final statusHeight = _settingsLerp(42 * widget.verticalScale, 10, progress);
+        final statusLeft = _settingsLerp((width - 266) / 2, width * .48, progress);
+        final statusTop = _settingsLerp(rowTop, widget.topInset + 19, progress);
+        final qrWidth = _settingsLerp(130, 38, progress);
+        final qrHeight = _settingsLerp(42 * widget.verticalScale, 38, progress);
+        final qrLeft = _settingsLerp((width - 266) / 2 + 136, width - 102, progress);
+        final qrTop = _settingsLerp(rowTop, widget.topInset + 8, progress);
+
+        final statusMenu = PopupMenuButton<String>(
+          enabled: !widget.busy && progress < .9,
+          tooltip: 'Change status',
+          position: PopupMenuPosition.under,
+          offset: const Offset(0, 6),
+          color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
+          surfaceTintColor: Colors.transparent,
+          elevation: 8,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(18),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          constraints: const BoxConstraints(minWidth: 170, maxWidth: 205),
+          onSelected: widget.onStatusSelected,
+          itemBuilder: (_) => [
+            for (var index = 0; index < PresenceDock.modes.length; index++)
+              PopupMenuItem<String>(
+                value: PresenceDock.modes[index],
+                child: Semantics(
+                  selected: statusIndex == index,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: PresenceDock.colors[index],
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          PresenceDock.labels[index],
+                          style: TextStyle(
+                            fontWeight: statusIndex == index ? FontWeight.w700 : FontWeight.w500,
+                            color: statusIndex == index ? PresenceDock.colors[index] : ink,
+                          ),
+                        ),
+                      ),
+                      if (statusIndex == index)
+                        Icon(Icons.check_rounded, color: PresenceDock.colors[index], size: 17),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+          child: Container(
+            width: statusWidth,
+            height: statusHeight,
+            padding: EdgeInsets.symmetric(horizontal: _settingsLerp(15, 0, progress)),
+            decoration: BoxDecoration(
+              color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white)
+                  .withValues(alpha: 1 - progress),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: colors.outlineVariant.withValues(alpha: 1 - progress)),
+            ),
+            child: Opacity(
+              opacity: 1 - progress,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      statusLabel,
+                      maxLines: 1,
+                      style: TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: muted),
+                ],
+              ),
+            ),
+          ),
         );
 
         return Stack(
@@ -4920,23 +5026,69 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
               ),
             ),
             Positioned(
+              left: statusLeft,
+              top: statusTop,
+              width: statusWidth,
+              height: statusHeight,
+              child: IgnorePointer(
+                ignoring: progress > .9,
+                child: Opacity(opacity: 1 - progress, child: statusMenu),
+              ),
+            ),
+            Positioned(
               left: qrLeft,
               top: qrTop,
               width: qrWidth,
               height: qrHeight,
               child: Material(
-                color: Colors.white.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(18),
+                color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white)
+                    .withValues(alpha: 1 - progress * .86),
+                borderRadius: BorderRadius.circular(24),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(24),
                   onTap: widget.onQr,
-                  child: SizedBox(
+                  child: Container(
                     width: qrWidth,
                     height: qrHeight,
-                    child: Icon(
-                      Icons.qr_code_2_rounded,
-                      size: _settingsLerp(21, 20, progress),
-                      color: Colors.white,
+                    padding: EdgeInsets.symmetric(horizontal: _settingsLerp(15, 0, progress)),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: colors.outlineVariant.withValues(alpha: 1 - progress),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.qr_code_2_rounded,
+                          size: _settingsLerp(17, 20, progress),
+                          color: Color.lerp(ink, Colors.white, progress),
+                        ),
+                        ClipRect(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: 1 - progress,
+                            child: Opacity(
+                              opacity: 1 - progress,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: Text(
+                                  'My QR code',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    color: ink,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
