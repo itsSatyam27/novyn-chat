@@ -369,6 +369,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await prefs.setInt('${key}_expires_at', expiresAt);
       if (!mounted || _profileVibeUsername != username) return;
       setState(() => _profileVibe = vibe);
+
+      final presenceMode = switch (vibe) {
+        'Away for now' => 'away',
+        'Chilling' => 'online',
+        'Studying' || 'Gaming' => 'busy',
+        _ => null,
+      };
+      if (presenceMode != null) {
+        try {
+          await context.read<AuthService>().updateStatus(presenceMode);
+        } catch (error) {
+          if (mounted) {
+            NovynAlert.show(
+              context,
+              'Your vibe was saved, but presence could not be updated: $error',
+              isError: true,
+            );
+          }
+        }
+      }
     } catch (error) {
       if (mounted) {
         NovynAlert.show(
