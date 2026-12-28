@@ -709,44 +709,83 @@ Container(
                     color: outline.withValues(alpha: .45),
                   ),
                 ),
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeInOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: quickToggleIds.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            'No quick toggles selected',
-                            style: TextStyle(color: muted, fontSize: 12.5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Quick Toggles',
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            const spacing = 4.0;
-                            final columns =
-                                constraints.maxWidth < 300 ? 3 : 4;
-                            final itemWidth = (constraints.maxWidth -
-                                    spacing * (columns - 1)) /
-                                columns;
-                            return Wrap(
-                              alignment: WrapAlignment.spaceEvenly,
-                              spacing: spacing,
-                              runSpacing: 10,
-                              children: [
-                                for (final id in quickToggleIds)
-                                  SizedBox(
-                                    width: itemWidth,
-                                    child: _buildQuickToggle(
-                                      context,
-                                      settings,
-                                      id,
-                                    ),
-                                  ),
-                              ],
-                            );
-                          },
-                        ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => showQuickToggleCustomizationSheet(
+                              context,
+                              accountKey: username,
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: colors.primary,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(0, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: const Icon(Icons.edit_rounded, size: 15),
+                            label: const Text(
+                              'Edit',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeInOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: quickToggleIds.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Text(
+                                'No quick toggles selected',
+                                style: TextStyle(color: muted, fontSize: 12.5),
+                              ),
+                            )
+                          : LayoutBuilder(
+                              builder: (context, constraints) {
+                                const spacing = 4.0;
+                                final columns =
+                                    constraints.maxWidth < 300 ? 3 : 4;
+                                final itemWidth = (constraints.maxWidth -
+                                        spacing * (columns - 1)) /
+                                    columns;
+                                return Wrap(
+                                  alignment: WrapAlignment.spaceEvenly,
+                                  spacing: spacing,
+                                  runSpacing: 10,
+                                  children: [
+                                    for (final id in quickToggleIds)
+                                      SizedBox(
+                                        width: itemWidth,
+                                        child: _buildQuickToggle(
+                                          context,
+                                          settings,
+                                          id,
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 14),
@@ -2744,11 +2783,9 @@ Container(
       case 'app_lock':
         return _SettingsQuickToggle(
           title: 'App Lock',
-          activeIcon: Icons.lock_outline_rounded,
-          inactiveIcon: Icons.lock_outline_rounded,
+          activeIcon: Icons.lock_rounded,
+          inactiveIcon: Icons.lock_open_rounded,
           value: settings.appLockEnabled,
-          accent: const Color(0xFF7E7A94),
-          iconBackground: const Color(0xFFC6DEFF),
           onChanged: (value) => _toggleAppLock(context, settings, value),
           showBusyIndicator: false,
           expanded: expanded,
@@ -2756,11 +2793,9 @@ Container(
       case 'do_not_disturb':
         return _SettingsQuickToggle(
           title: 'DND',
-          activeIcon: Icons.notifications_none_rounded,
-          inactiveIcon: Icons.notifications_none_rounded,
+          activeIcon: Icons.notifications_off_rounded,
+          inactiveIcon: Icons.notifications_active_rounded,
           value: settings.doNotDisturbEnabled,
-          accent: const Color(0xFF7257F4),
-          iconBackground: const Color(0xFFFFC8DE),
           onChanged: settings.setDoNotDisturbEnabled,
           showBusyIndicator: false,
           expanded: expanded,
@@ -2771,7 +2806,6 @@ Container(
           activeIcon: Icons.done_all_rounded,
           inactiveIcon: Icons.done_rounded,
           value: settings.readReceipts,
-          accent: const Color(0xFF289868),
           onChanged: (value) => _saveQuickToggleAccountSetting(
             context, settings, 'readReceiptsEnabled', value, settings.setReadReceipts,
           ),
@@ -2783,7 +2817,6 @@ Container(
           activeIcon: Icons.volume_up_outlined,
           inactiveIcon: Icons.volume_off_outlined,
           value: settings.inAppSounds,
-          accent: const Color(0xFF3888E9),
           onChanged: settings.setInAppSounds,
           expanded: expanded,
         );
@@ -2793,7 +2826,6 @@ Container(
           activeIcon: Icons.vibration_rounded,
           inactiveIcon: Icons.mobile_off_rounded,
           value: settings.inAppVibration,
-          accent: const Color(0xFFD34F88),
           onChanged: settings.setInAppVibration,
           expanded: expanded,
         );
@@ -2803,7 +2835,6 @@ Container(
           activeIcon: Icons.notifications_none_rounded,
           inactiveIcon: Icons.notifications_off_outlined,
           value: settings.groupNotifications,
-          accent: const Color(0xFF2A9D8F),
           onChanged: (value) => _saveQuickToggleAccountSetting(
             context, settings, 'groupNotificationsEnabled', value, settings.setGroupNotifications,
           ),
@@ -2814,10 +2845,8 @@ Container(
         return _SettingsQuickToggle(
           title: 'Dark',
           activeIcon: Icons.dark_mode_rounded,
-          inactiveIcon: Icons.dark_mode_rounded,
+          inactiveIcon: Icons.light_mode_rounded,
           value: isDark,
-          accent: const Color(0xFF7257F4),
-          iconBackground: const Color(0xFFFFE39A),
           onChanged: (value) => settings.setThemeMode(
             value ? ThemeMode.dark : ThemeMode.light,
           ),
@@ -2828,10 +2857,8 @@ Container(
         return _SettingsQuickToggle(
           title: 'Stealth',
           activeIcon: LucideIcons.hatGlasses,
-          inactiveIcon: LucideIcons.hatGlasses,
+          inactiveIcon: Icons.visibility_outlined,
           value: settings.stealthModeEnabled,
-          accent: const Color(0xFF289868),
-          iconBackground: const Color(0xFFACEEDB),
           onChanged: (value) => _toggleStealthMode(context, settings, value),
           showBusyIndicator: false,
           expanded: expanded,
@@ -5703,10 +5730,8 @@ class _SettingsQuickToggle extends StatefulWidget {
     required this.activeIcon,
     required this.inactiveIcon,
     required this.value,
-    required this.accent,
     required this.onChanged,
     this.showBusyIndicator = true,
-    this.iconBackground,
     this.expanded = false,
   });
 
@@ -5714,10 +5739,8 @@ class _SettingsQuickToggle extends StatefulWidget {
   final IconData activeIcon;
   final IconData inactiveIcon;
   final bool value;
-  final Color accent;
   final Future<void> Function(bool) onChanged;
   final bool showBusyIndicator;
-  final Color? iconBackground;
   final bool expanded;
 
   @override
