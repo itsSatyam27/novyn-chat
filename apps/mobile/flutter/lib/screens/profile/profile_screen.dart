@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/novyn_alert.dart';
-import '../../l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
@@ -4465,7 +4464,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     ),
                   ),
                 ),
-              )),
+              ),
             ),
           ],
         );
