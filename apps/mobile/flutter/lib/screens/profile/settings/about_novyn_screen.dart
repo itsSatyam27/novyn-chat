@@ -1013,7 +1013,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                           const WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: Padding(padding: EdgeInsets.symmetric(horizontal: 3),
-                              child: Text('💜', style: TextStyle(fontSize: 14))),
+                              child: Icon(Icons.favorite_rounded, color: primary, size: 14)),
                           ),
                           TextSpan(text: ' by Team Novyn', style: TextStyle(
                             fontFamily: 'PlaywriteFRTrad', fontSize: 13,
