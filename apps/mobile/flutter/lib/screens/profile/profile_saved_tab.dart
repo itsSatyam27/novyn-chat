@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -48,10 +49,7 @@ class _SavedEntry {
       return _SavedKind.media;
     }
     if (_firstUrl(text) != null) return _SavedKind.link;
-    if (attachmentKind == 'file' ||
-        (message.attachment != null &&
-            !mime.startsWith('audio/') &&
-            attachmentKind != 'audio')) {
+    if (message.attachment != null) {
       return _SavedKind.doc;
     }
     return _SavedKind.chat;
@@ -543,20 +541,40 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
 
   Widget _mediaThumbnail(_SavedEntry entry, ColorScheme colors) {
     final attachment = entry.message.attachment ?? const <String, dynamic>{};
-    final url = attachment['url']?.toString() ?? '';
-    final encrypted = attachment['encrypted'] == true ||
-        entry.message.isEncrypted;
     final isVideo = entry.attachmentKind == 'video' ||
         entry.mime.startsWith('video/');
-    if (url.isNotEmpty && !encrypted && !isVideo) {
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        cacheWidth: 360,
-        errorBuilder: (_, __, ___) => _mediaPlaceholder(colors, isVideo),
-      );
-    }
-    return _mediaPlaceholder(colors, isVideo);
+    if (isVideo) return _mediaPlaceholder(colors, true);
+
+    return FutureBuilder<Uint8List>(
+      future: ChatAttachmentLoader.loadBytes(
+        context,
+        attachment,
+        entry.message,
+      ),
+      builder: (context, snapshot) {
+        if (snapshot.hasData) {
+          return Image.memory(
+            snapshot.data!,
+            fit: BoxFit.cover,
+            cacheWidth: 360,
+            errorBuilder: (_, __, ___) => _mediaPlaceholder(colors, false),
+          );
+        }
+        if (snapshot.hasError) return _mediaPlaceholder(colors, false);
+        return Container(
+          color: colors.primary.withValues(alpha: .08),
+          alignment: Alignment.center,
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.8,
+              color: colors.primary.withValues(alpha: .72),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Widget _mediaPlaceholder(ColorScheme colors, bool isVideo) {
