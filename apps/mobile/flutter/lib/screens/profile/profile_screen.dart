@@ -2270,7 +2270,7 @@ Container(
         return _SettingsQuickToggle(
           title: 'App Lock',
           activeIcon: Icons.lock_outline_rounded,
-          inactiveIcon: Icons.lock_open_rounded,
+          inactiveIcon: Icons.lock_outline_rounded,
           value: settings.appLockEnabled,
           accent: const Color(0xFF7E7A94),
           iconBackground: const Color(0xFFC6DEFF),
@@ -2281,8 +2281,8 @@ Container(
       case 'do_not_disturb':
         return _SettingsQuickToggle(
           title: 'DND',
-          activeIcon: Icons.do_not_disturb_on_rounded,
-          inactiveIcon: Icons.notifications_active_rounded,
+          activeIcon: Icons.notifications_none_rounded,
+          inactiveIcon: Icons.notifications_none_rounded,
           value: settings.doNotDisturbEnabled,
           accent: const Color(0xFF7257F4),
           iconBackground: const Color(0xFFFFC8DE),
@@ -2339,7 +2339,7 @@ Container(
         return _SettingsQuickToggle(
           title: 'Dark',
           activeIcon: Icons.dark_mode_rounded,
-          inactiveIcon: Icons.light_mode_rounded,
+          inactiveIcon: Icons.dark_mode_rounded,
           value: isDark,
           accent: const Color(0xFF7257F4),
           iconBackground: const Color(0xFFFFE39A),
