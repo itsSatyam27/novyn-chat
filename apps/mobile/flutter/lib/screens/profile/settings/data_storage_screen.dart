@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:novyn/services/haptic_service.dart';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:novyn/widgets/novyn_alert.dart';
 import 'package:path_provider/path_provider.dart';
@@ -234,7 +235,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
               children: [
                 _storageSettingRow(
                   title: 'Media quality',
-                  icon: Icons.high_quality_rounded,
+                  icon: LucideIcons.image,
                   tint: const Color(0xFFD7E4FF),
                   trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
                   onTap: () => _showQualityChoice(settings),

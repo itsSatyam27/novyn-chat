@@ -476,7 +476,7 @@ class _RemoveToggleButton extends StatelessWidget {
     child: Container(width: 34, height: 34,
       decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle,
         border: Border.all(color: const Color(0xFFE2A18B), width: 1.3)),
-      child: const Icon(Icons.remove_rounded, color: Color(0xFFB9654A), size: 19)));
+      child: const Icon(LucideIcons.x, color: Color(0xFFB9654A), size: 17)));
 }
 class _AvailableTogglePill extends StatelessWidget {
   const _AvailableTogglePill({required this.option, required this.onTap});
