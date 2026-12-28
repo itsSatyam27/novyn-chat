@@ -1482,7 +1482,7 @@ Container(
                                       initial,
                                       style: TextStyle(
                                         color: colors.primary,
-                                        fontSize: 30,
+                                        fontSize: 26,
                                         fontWeight: FontWeight.w900,
                                       ),
                                     ),
@@ -1597,7 +1597,7 @@ Container(
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onPrimary,
-                            fontSize: 12.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1747,7 +1747,7 @@ Container(
                     'Your recently played games will appear here.',
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
-                      fontSize: 12.5,
+                      fontSize: 11.5,
                     ),
                   ),
                 )
