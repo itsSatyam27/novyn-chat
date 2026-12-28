@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import '../../widgets/profile_avatar_with_orbit.dart';
+import '../../widgets/presence_dock.dart';
 import '../../widgets/novyn_ui.dart';
 import '../../widgets/novyn_page_route.dart';
 import '../../theme/novyn_theme.dart';
@@ -185,6 +186,19 @@ class _SettingsProfileHeader extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _updateStatus(BuildContext context, AuthService auth, String mode) async {
+    try {
+      await auth.updateStatus(mode);
+    } catch (error) {
+      if (!context.mounted) return;
+      NovynAlert.show(
+        context,
+        'Status could not be saved: ${error.toString()}',
+        isError: true,
+      );
+    }
   }
 
   @override
