@@ -1382,7 +1382,7 @@ Container(
               '$value',
               style: TextStyle(
                 color: color,
-                fontSize: 23,
+                fontSize: 21,
                 height: 1.05,
                 fontWeight: FontWeight.w900,
               ),
@@ -1546,8 +1546,8 @@ Container(
                             const SizedBox(width: 7),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 5,
+                                horizontal: 8,
+                                vertical: 4,
                               ),
                               decoration: BoxDecoration(
                                 color: colors.onPrimary.withValues(alpha: .2),
@@ -2288,7 +2288,7 @@ Container(
         if (_profileStatsLoading)
           Center(
             child: Padding(
-              padding: const EdgeInsets.all(28),
+              padding: const EdgeInsets.all(20),
               child: CircularProgressIndicator(color: colors.primary),
             ),
           )
@@ -2518,7 +2518,7 @@ Container(
           'Call ›',
           style: TextStyle(
             color: colors.onSurfaceVariant,
-            fontSize: 11.5,
+            fontSize: 10.5,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -2585,7 +2585,7 @@ Container(
             borderRadius: BorderRadius.circular(15),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, color: tone, size: 25),
+          child: Icon(icon, color: tone, size: 22),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -2653,7 +2653,7 @@ Container(
             borderRadius: BorderRadius.circular(15),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, color: colors.primary, size: 25),
+          child: Icon(icon, color: colors.primary, size: 22),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -2677,7 +2677,7 @@ Container(
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
-                  fontSize: 12,
+                  fontSize: 11,
                 ),
               ),
             ],
