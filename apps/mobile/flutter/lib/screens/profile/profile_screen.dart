@@ -188,19 +188,6 @@ class _SettingsProfileHeader extends StatelessWidget {
     );
   }
 
-  Future<void> _updateStatus(BuildContext context, AuthService auth, String mode) async {
-    try {
-      await auth.updateStatus(mode);
-    } catch (error) {
-      if (!context.mounted) return;
-      NovynAlert.show(
-        context,
-        'Status could not be saved: ${error.toString()}',
-        isError: true,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -600,6 +587,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted && generation == _profileStatsGeneration) {
         setState(() => _profileStatsLoading = false);
       }
+    }
+  }
+
+  Future<void> _updateStatus(BuildContext context, AuthService auth, String mode) async {
+    try {
+      await auth.updateStatus(mode);
+    } catch (error) {
+      if (!context.mounted) return;
+      NovynAlert.show(
+        context,
+        'Status could not be saved: ${error.toString()}',
+        isError: true,
+      );
     }
   }
 
