@@ -758,8 +758,8 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
       child: Column(
         children: [
           Container(
-            width: 62,
-            height: 62,
+            width: 54,
+            height: 54,
             decoration: BoxDecoration(
               color: colors.primary.withValues(alpha: .1),
               borderRadius: BorderRadius.circular(18),
