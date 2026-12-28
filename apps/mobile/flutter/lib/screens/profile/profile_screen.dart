@@ -4,9 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/novyn_alert.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import '../../widgets/profile_avatar_with_orbit.dart';
-import '../../widgets/presence_dock.dart';
 import '../../widgets/novyn_ui.dart';
 import '../../widgets/novyn_page_route.dart';
 import '../../theme/novyn_theme.dart';
@@ -45,6 +45,7 @@ import 'package:novyn/services/haptic_service.dart';
 import '../chats/chat_detail_screen.dart';
 import '../chats/chats_screen.dart';
 import '../chats/starred_messages_screen.dart';
+import '../people/people_screen.dart';
 import '../games/shared/history/game_history_screen.dart';
 import '../games/shared/lobby/game_lobby_screen.dart';
 import '../games/raja_mantri/raja_mantri_lobby_screen.dart';
@@ -107,12 +108,11 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.topInset,
     required this.verticalScale,
     required this.profileBuilder,
-    required this.onEdit,
-    required this.onSearch,
+    required this.onThemeToggle,
   });
   final double expandedExtent, collapsedExtent, topInset, verticalScale;
   final Widget Function(double progress) profileBuilder;
-  final VoidCallback onEdit, onSearch;
+  final VoidCallback onThemeToggle;
 
   @override
   double get minExtent => collapsedExtent;
@@ -128,8 +128,7 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       topInset: topInset,
       verticalScale: verticalScale,
       profile: profileBuilder(progress),
-      onEdit: onEdit,
-      onSearch: onSearch,
+      onThemeToggle: onThemeToggle,
     );
   }
 
@@ -140,8 +139,7 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       topInset != oldDelegate.topInset ||
       verticalScale != oldDelegate.verticalScale ||
       profileBuilder != oldDelegate.profileBuilder ||
-      onEdit != oldDelegate.onEdit ||
-      onSearch != oldDelegate.onSearch;
+      onThemeToggle != oldDelegate.onThemeToggle;
 }
 
 class _SettingsProfileHeader extends StatelessWidget {
@@ -150,12 +148,11 @@ class _SettingsProfileHeader extends StatelessWidget {
     required this.topInset,
     required this.verticalScale,
     required this.profile,
-    required this.onEdit,
-    required this.onSearch,
+    required this.onThemeToggle,
   });
   final double progress, topInset, verticalScale;
   final Widget profile;
-  final VoidCallback onEdit, onSearch;
+  final VoidCallback onThemeToggle;
 
   Widget _action({
     required BuildContext context,
@@ -169,18 +166,18 @@ class _SettingsProfileHeader extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: content.withValues(alpha: .12),
-        shape: const CircleBorder(),
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
-          customBorder: const CircleBorder(),
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Container(
             width: size,
             height: size,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: content.withValues(alpha: .34)),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: content.withValues(alpha: .18)),
             ),
-            child: Icon(icon, color: content, size: size * .5),
+            child: Icon(icon, color: content, size: size * .54),
           ),
         ),
       ),
@@ -205,12 +202,13 @@ class _SettingsProfileHeader extends StatelessWidget {
           left: 0,
           right: 0,
           height: _settingsLerp(
-            180 * verticalScale + topInset,
+            120 * verticalScale,
             topInset + 64,
             progress,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
+            borderRadius:
+                BorderRadius.vertical(bottom: Radius.circular(radius)),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -234,80 +232,25 @@ class _SettingsProfileHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (progress < .98)
-                    Positioned(
-                      top: 72,
-                      left: -102,
-                      child: Container(
-                        width: 215,
-                        height: 215,
-                        decoration: BoxDecoration(
-                          color: content.withValues(alpha: dark ? .07 : .11),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
           ),
         ),
         Positioned.fill(child: profile),
-          Positioned(
-            top: topInset + 8,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              ignoring: progress > .92,
-              child: Opacity(
-                opacity: 1 - progress,
-                child: Center(
-                  child: Transform.translate(
-                    offset: const Offset(0, 4),
-                    child: Text(
-                      'PROFILE',
-                      style: TextStyle(
-                        color: content,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.4,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        Positioned(
+          top: topInset + _settingsLerp(18, 8, progress),
+          right: 18,
+          child: _action(
+            context: context,
+            icon: dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
+            onTap: onThemeToggle,
+            size: actionSize,
           ),
-          Positioned(
-            top: topInset + 8,
-            right: 18 + actionSize + 8,
-            child: IgnorePointer(
-              ignoring: progress > .96,
-              child: Opacity(
-                opacity: 1 - progress,
-                child: _action(
-                  context: context,
-                  icon: Icons.edit_outlined,
-                  tooltip: 'Edit profile',
-                  onTap: onEdit,
-                  size: actionSize,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: topInset + 8,
-            right: 18,
-            child: _action(
-              context: context,
-              icon: LucideIcons.settings,
-              tooltip: 'Settings',
-              onTap: onSearch,
-              size: actionSize,
-            ),
-          ),
-        ],
-      );
+        ),
+      ],
+    );
   }
 }
 
@@ -333,6 +276,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _profileJoinedDateGeneration = 0;
   String _activityPeriod = '7 days';
   int _activityVisibleCount = 20;
+  String _profileVibeUsername = '';
+  String _profileVibe = 'Away for now';
+  static const List<String> _profileVibeOptions = [
+    'Away for now',
+    'Chilling',
+    'Studying',
+    'Gaming',
+  ];
 
   @override
   void initState() {
@@ -347,6 +298,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (username != _profileStatsUsername) {
       _profileStatsUsername = username;
       unawaited(_loadProfileStats(username));
+    }
+    if (username != _profileVibeUsername) {
+      _profileVibeUsername = username;
+      if (username.isNotEmpty) unawaited(_loadProfileVibe(username));
     }
     if (username != _profileFriendsUsername) {
       _profileFriendsUsername = username;
@@ -401,6 +356,103 @@ class _ProfileScreenState extends State<ProfileScreen> {
       'July', 'August', 'September', 'October', 'November', 'December',
     ];
     return '${months[date.month - 1]} ${date.year}';
+  }
+
+  String _profileVibeKey(String username) =>
+      'novyn_profile_vibe_24h_${username.trim().toLowerCase()}';
+
+  String _defaultProfileVibe(String? presenceMode) => switch (
+        (presenceMode ?? 'online').trim().toLowerCase()) {
+      'away' => 'Away for now',
+      'busy' => 'Studying',
+      'invisible' || 'offline' => 'Away for now',
+      _ => 'Chilling',
+    };
+
+  Future<void> _loadProfileVibe(String username) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _profileVibeKey(username);
+      final expiresAt = prefs.getInt('${key}_expires_at') ?? 0;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      String next;
+      if (expiresAt <= now) {
+        await prefs.remove(key);
+        await prefs.remove('${key}_expires_at');
+        next = _defaultProfileVibe(
+          context.read<AuthService>().user?.presenceMode,
+        );
+      } else {
+        next = prefs.getString(key) ?? 'Away for now';
+      }
+      if (!mounted || _profileVibeUsername != username) return;
+      setState(() => _profileVibe = next);
+    } catch (error) {
+      debugPrint('[NovynProfile] Could not load daily vibe: $error');
+    }
+  }
+
+  Future<void> _saveProfileVibe(String username, String vibe) async {
+    final key = _profileVibeKey(username);
+    final expiresAt = DateTime.now()
+        .add(const Duration(hours: 24))
+        .millisecondsSinceEpoch;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, vibe);
+      await prefs.setInt('${key}_expires_at', expiresAt);
+      if (!mounted || _profileVibeUsername != username) return;
+      setState(() => _profileVibe = vibe);
+    } catch (error) {
+      if (mounted) {
+        NovynAlert.show(
+          context,
+          'Could not save your vibe: $error',
+          isError: true,
+        );
+      }
+    }
+  }
+
+  Future<void> _createCustomProfileVibe(String username) async {
+    final controller = TextEditingController(
+      text: _profileVibeOptions.contains(_profileVibe) ? '' : _profileVibe,
+    );
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('Custom vibe'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 32,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (value) =>
+              Navigator.of(dialogContext).pop(value.trim()),
+          decoration: const InputDecoration(
+            hintText: 'What is your vibe today?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final custom = value?.trim() ?? '';
+    if (custom.isNotEmpty && mounted) {
+      await _saveProfileVibe(username, custom);
+    }
   }
 
   Future<void> _shareProfileInvite(String username) async {
@@ -551,20 +603,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SettingsProfileHeaderDelegate(
-                    expandedExtent: 346 * headerScale + topInset,
+                    expandedExtent: 120 * headerScale,
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
                     verticalScale: headerScale,
-                    onEdit: () => _profileCardKey.currentState?._beginEdit(),
-                    onSearch: () => Navigator.of(context).push(
-                NovynPageRoute<void>(
-                  child: _ProfileSettingsScreen(
-                    logoutLabel: l10n.logOut,
-                    onLogout: () => _confirmLogout(context, auth),
-                  ),
-                  settingsPage: true,
-                ),
-              ),
+                    onThemeToggle: () => unawaited(
+                      settings.setThemeMode(
+                        isDark ? ThemeMode.light : ThemeMode.dark,
+                      ),
+                    ),
                     profileBuilder: (progress) => _NovynSettingsProfileCard(
                       key: _profileCardKey,
                       displayName: displayName,
@@ -573,7 +620,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       bio: profile?.bio ?? '',
                       status: profile?.presenceMode ?? 'online',
                       busy: auth.updatingPresence,
-                      onStatusSelected: (mode) => _updateStatus(context, auth, mode),
                       onQr: () => _showQRCode(context),
                       collapseProgress: progress,
                       topInset: topInset,
@@ -589,91 +635,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
 Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 13),
                 decoration: BoxDecoration(
                   color: surface,
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(color: outline),
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                    color: outline.withValues(alpha: .45),
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 5),
-                            child: Text(
-                              'QUICK TOGGLES',
-                              style: TextStyle(
-                                color: muted,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.15,
-                              ),
-                            ),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeInOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: quickToggleIds.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            'No quick toggles selected',
+                            style: TextStyle(color: muted, fontSize: 12.5),
                           ),
+                        )
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            const spacing = 4.0;
+                            final columns =
+                                constraints.maxWidth < 300 ? 3 : 4;
+                            final itemWidth = (constraints.maxWidth -
+                                    spacing * (columns - 1)) /
+                                columns;
+                            return Wrap(
+                              alignment: WrapAlignment.spaceEvenly,
+                              spacing: spacing,
+                              runSpacing: 10,
+                              children: [
+                                for (final id in quickToggleIds)
+                                  SizedBox(
+                                    width: itemWidth,
+                                    child: _buildQuickToggle(
+                                      context,
+                                      settings,
+                                      id,
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
-                        TextButton.icon(
-                          onPressed: () => showQuickToggleCustomizationSheet(
-                            context,
-                            accountKey: username,
-                          ),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            minimumSize: const Size(0, 30),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            foregroundColor: colors.primary,
-                          ),
-                          icon: const Icon(Icons.tune_rounded, size: 15),
-                          label: const Text(
-                            'Edit',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeInOutCubic,
-                      alignment: Alignment.topCenter,
-                      child: quickToggleIds.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Text(
-                                'No quick toggles selected',
-                                style: TextStyle(color: muted, fontSize: 12.5),
-                              ),
-                            )
-                          : LayoutBuilder(
-                              builder: (context, constraints) {
-                                const spacing = 6.0;
-                                final columns = constraints.maxWidth < 300 ? 3 : 4;
-                                final itemWidth = (constraints.maxWidth -
-                                        spacing * (columns - 1)) /
-                                    columns;
-                                return Wrap(
-                                  alignment: WrapAlignment.spaceEvenly,
-                                  spacing: spacing,
-                                  runSpacing: 10,
-                                  children: [
-                                    for (final id in quickToggleIds)
-                                      SizedBox(
-                                        width: itemWidth,
-                                        child: _buildQuickToggle(
-                                          context,
-                                          settings,
-                                          id,
-                                        ),
-                                      ),
-                                  ],
-                                );
-                              },
-                            ),
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(height: 14),
@@ -795,16 +802,6 @@ Container(
     final colors = Theme.of(context).colorScheme;
     final user = auth.user;
     final bio = user?.bio.trim() ?? '';
-    final rawPresence = (user?.presenceMode ?? 'online').trim().toLowerCase();
-    final presenceIndex = PresenceDock.modes.indexOf(rawPresence);
-    final safePresenceIndex = presenceIndex < 0 ? 0 : presenceIndex;
-    final presenceColor = PresenceDock.colors[safePresenceIndex];
-    final presenceDescription = switch (rawPresence) {
-      'busy' || 'dnd' => 'Busy right now',
-      'away' => 'Away for now',
-      'offline' || 'invisible' => 'Showing as offline',
-      _ => 'Available to chat',
-    };
     final hasName = user?.displayName.trim().isNotEmpty == true;
     final hasAvatar = user?.avatarId.trim().isNotEmpty == true;
     final hasBio = bio.isNotEmpty;
@@ -824,85 +821,38 @@ Container(
     final friendService = context.read<FriendService>();
     final initialFriends =
         friendService.cachedFriends ?? socket.contacts.friends;
+    final isCustomVibe = !_profileVibeOptions.contains(_profileVibe);
 
-    Widget statItem({
+    Widget statCard({
       required IconData icon,
       required String value,
       required String label,
-    }) {
-      return Expanded(
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon, color: colors.primary, size: 23),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 22,
-                      height: 1.05,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    Widget actionRow({
-      required IconData icon,
-      required String title,
-      required String subtitle,
       required VoidCallback onTap,
     }) {
-      return Container(
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: outline.withValues(alpha: .65)),
-        ),
+      return Expanded(
         child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
+          color: surface,
+          borderRadius: BorderRadius.circular(28),
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(28),
             onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 76),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13,
+                vertical: 14,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: outline.withValues(alpha: .35),
+                ),
+              ),
               child: Row(
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
                       color: colors.primary.withValues(alpha: .10),
                       borderRadius: BorderRadius.circular(16),
@@ -913,22 +863,28 @@ Container(
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          title,
+                          value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurface,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 23,
+                            height: 1.02,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Text(
-                          subtitle,
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurfaceVariant,
-                            fontSize: 11.5,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -937,8 +893,94 @@ Container(
                   ),
                   Icon(
                     Icons.chevron_right_rounded,
-                    color: colors.primary,
-                    size: 23,
+                    color: colors.onSurfaceVariant,
+                    size: 22,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget vibeChip(
+      String label, {
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return Material(
+        color: selected
+            ? colors.primary
+            : colors.primary.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(19),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(19),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected ? colors.onPrimary : colors.primary,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget overviewAction({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Material(
+          color: surface,
+          borderRadius: BorderRadius.circular(28),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(28),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 98),
+              padding: const EdgeInsets.fromLTRB(14, 15, 12, 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: outline.withValues(alpha: .35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, color: colors.primary, size: 23),
+                  const SizedBox(height: 13),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
@@ -951,8 +993,9 @@ Container(
     return AnimatedBuilder(
       animation: Listenable.merge([socket, socket.contacts]),
       builder: (context, _) {
-        final groupCount =
-            socket.conversations.where((conversation) => conversation.isGroup).length;
+        final groupCount = socket.conversations
+            .where((conversation) => conversation.isGroup)
+            .length;
         return StreamBuilder<List<UserModel>>(
           stream: _profileFriendsStream,
           initialData: initialFriends,
@@ -963,31 +1006,30 @@ Container(
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 17,
-                  ),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(color: outline),
-                  ),
-                  child: Row(
-                    children: [
-                      statItem(
-                        icon: Icons.person_outline_rounded,
-                        value: '$friendCount',
-                        label: 'Friends',
+                Row(
+                  children: [
+                    statCard(
+                      icon: Icons.person_add_alt_1_rounded,
+                      value: '${friendCount}',
+                      label: 'Friends',
+                      onTap: () => Navigator.of(context).push(
+                        NovynPageRoute<void>(
+                          child: const PeopleScreen(),
+                        ),
                       ),
-                      const SizedBox(width: 10),
-                      statItem(
-                        icon: Icons.groups_2_outlined,
-                        value: '$groupCount',
-                        label: 'Groups',
+                    ),
+                    const SizedBox(width: 12),
+                    statCard(
+                      icon: Icons.groups_rounded,
+                      value: '${groupCount}',
+                      label: 'Groups',
+                      onTap: () => Navigator.of(context).push(
+                        NovynPageRoute<void>(
+                          child: const ChatsScreen(),
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 if (completedItems < 3) ...[
                   const SizedBox(height: 14),
@@ -1015,7 +1057,7 @@ Container(
                                   ),
                                 ),
                                 Text(
-                                  '$completedItems of 3',
+                                  '${completedItems} of 3',
                                   style: TextStyle(
                                     color: colors.onPrimary,
                                     fontSize: 15,
@@ -1051,14 +1093,16 @@ Container(
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
                 ],
+                const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(color: outline),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                      color: outline.withValues(alpha: .35),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1070,253 +1114,139 @@ Container(
                               'About me',
                               style: TextStyle(
                                 color: colors.onSurface,
-                                fontSize: 17,
+                                fontSize: 17.5,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
-                          TextButton(
-                            onPressed: () =>
-                                _profileCardKey.currentState?._beginEdit(),
-                            style: TextButton.styleFrom(
-                              foregroundColor: colors.primary,
-                              minimumSize: const Size(0, 34),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: const Text(
-                              'Edit',
-                              style: TextStyle(fontWeight: FontWeight.w800),
+                          Material(
+                            color: colors.primary.withValues(alpha: .10),
+                            borderRadius: BorderRadius.circular(18),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () =>
+                                  _profileCardKey.currentState?._beginEdit(),
+                              child: SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(
+                                  Icons.edit_rounded,
+                                  color: colors.primary,
+                                  size: 22,
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      if (bio.isEmpty)
-                        Material(
-                          color: colors.primary.withValues(alpha: .045),
+                      const SizedBox(height: 10),
+                      Material(
+                        color: colors.primary.withValues(alpha: .085),
+                        borderRadius: BorderRadius.circular(19),
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(19),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(19),
-                            onTap: () =>
-                                _profileCardKey.currentState?._beginEdit(),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 15,
-                                vertical: 13,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(19),
-                                border: Border.all(
-                                  color: colors.primary.withValues(alpha: .30),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '+ Add your bio',
-                                    style: TextStyle(
-                                      color: colors.primary,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'Say what you’re into, in one line.',
-                                    style: TextStyle(
-                                      color: colors.onSurfaceVariant,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(
-                            bio,
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 13,
-                              height: 1.45,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 18),
-                      Text(
-                        'Today’s vibe',
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(14, 11, 8, 11),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: .085),
-                          borderRadius: BorderRadius.circular(19),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    presenceDescription,
-                                    style: TextStyle(
-                                      color: colors.primary,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'Based on your current availability',
-                                    style: TextStyle(
-                                      color: colors.onSurfaceVariant,
-                                      fontSize: 11.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            PopupMenuButton<String>(
-                              tooltip: 'Change availability',
-                              onSelected: (mode) =>
-                                  _updateStatus(context, auth, mode),
-                              color: surface,
-                              surfaceTintColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(17),
-                              ),
-                              itemBuilder: (_) => [
-                                for (var index = 0;
-                                    index < PresenceDock.modes.length;
-                                    index++)
-                                  PopupMenuItem<String>(
-                                    value: PresenceDock.modes[index],
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: BoxDecoration(
-                                            color: PresenceDock.colors[index],
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(PresenceDock.labels[index]),
-                                        if (index == safePresenceIndex) ...[
-                                          const SizedBox(width: 8),
-                                          Icon(
-                                            Icons.check_rounded,
-                                            color: PresenceDock.colors[index],
-                                            size: 17,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: surface,
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                child: Text(
-                                  'Change',
+                          onTap: () =>
+                              _profileCardKey.currentState?._beginEdit(),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  bio.isEmpty ? 'Add your bio' : bio,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: presenceColor,
-                                    fontSize: 12,
+                                    color: colors.onSurface,
+                                    fontSize: 19,
+                                    height: 1.15,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                              ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  'Tell friends a bit about you',
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                      if (_profileJoinedAt != null) ...[
-                        const SizedBox(height: 17),
-                        Text(
-                          'Joined Novyn in ${_formatProfileJoinDate(_profileJoinedAt!)}',
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_profileJoinedAt != null) ...[
-                  const SizedBox(height: 13),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: outline),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Joined',
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Today’s vibe',
+                              style: TextStyle(
+                                color: colors.onSurface,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            'Lasts 24 hours',
                             style: TextStyle(
                               color: colors.onSurfaceVariant,
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ),
-                        Text(
-                          _formatProfileJoinDate(_profileJoinedAt!),
-                          style: TextStyle(
-                            color: colors.onSurface,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final vibe in _profileVibeOptions)
+                            vibeChip(
+                              vibe,
+                              selected: _profileVibe == vibe,
+                              onTap: () => unawaited(
+                                _saveProfileVibe(username, vibe),
+                              ),
+                            ),
+                          vibeChip(
+                            isCustomVibe ? _profileVibe : '+ Custom',
+                            selected: isCustomVibe,
+                            onTap: () => unawaited(
+                              _createCustomProfileVibe(username),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-                const SizedBox(height: 13),
-                actionRow(
-                  icon: Icons.person_add_alt_1_rounded,
-                  title: 'Invite friends',
-                  subtitle: 'Chat with friends on Novyn',
-                  onTap: () => _shareProfileInvite(username),
                 ),
-                const SizedBox(height: 8),
-                actionRow(
-                  icon: Icons.block_rounded,
-                  title: 'Blocked users',
-                  subtitle: 'See and unblock people',
-                  onTap: () => Navigator.of(context).push(
-                    NovynPageRoute<void>(
-                      child: const BlockedUsersScreen(),
-                      settingsPage: true,
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    overviewAction(
+                      icon: Icons.person_add_alt_1_rounded,
+                      title: 'Invite friends',
+                      subtitle: 'Bring your people',
+                      onTap: () => _shareProfileInvite(username),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    overviewAction(
+                      icon: Icons.block_rounded,
+                      title: 'Blocked users',
+                      subtitle: 'Manage list',
+                      onTap: () => Navigator.of(context).push(
+                        NovynPageRoute<void>(
+                          child: const BlockedUsersScreen(),
+                          settingsPage: true,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );
@@ -2365,7 +2295,7 @@ Container(
         );
       case 'do_not_disturb':
         return _SettingsQuickToggle(
-          title: 'Do Not Disturb',
+          title: 'DND',
           activeIcon: Icons.do_not_disturb_on_rounded,
           inactiveIcon: Icons.notifications_active_rounded,
           value: settings.doNotDisturbEnabled,
@@ -2422,7 +2352,7 @@ Container(
       case 'dark_mode':
         final isDark = settings.themeMode == ThemeMode.dark;
         return _SettingsQuickToggle(
-          title: 'Dark Mode',
+          title: 'Dark',
           activeIcon: Icons.dark_mode_rounded,
           inactiveIcon: Icons.light_mode_rounded,
           value: isDark,
@@ -2436,7 +2366,7 @@ Container(
         );
       case 'stealth_mode':
         return _SettingsQuickToggle(
-          title: 'Stealth Mode',
+          title: 'Stealth',
           activeIcon: LucideIcons.hatGlasses,
           inactiveIcon: LucideIcons.hatGlasses,
           value: settings.stealthModeEnabled,
@@ -2619,14 +2549,6 @@ Container(
     }
   }
 
-  Future<void> _updateStatus(BuildContext context, AuthService auth, String mode) async {
-    try {
-      await auth.updateStatus(mode);
-    } catch (error) {
-      if (!context.mounted) return;
-      NovynAlert.show(context, 'Status could not be saved: ${error.toString()}', isError: true);
-    }
-  }
 
   void _showSettingsSearch(BuildContext context, SettingsService settings) {
     final controller = TextEditingController();
@@ -4249,7 +4171,6 @@ class _NovynSettingsProfileCard extends StatefulWidget {
     required this.bio,
     required this.status,
     required this.busy,
-    required this.onStatusSelected,
     required this.onQr,
     required this.collapseProgress,
     required this.topInset,
@@ -4262,7 +4183,6 @@ class _NovynSettingsProfileCard extends StatefulWidget {
   final double verticalScale;
   final String? photoUrl;
   final bool busy;
-  final ValueChanged<String> onStatusSelected;
   final VoidCallback onQr;
 
   @override
@@ -4446,133 +4366,48 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final scrollProgress =
         widget.collapseProgress.clamp(0.0, 1.0).toDouble();
     final progress = Curves.easeOutCubic.transform(scrollProgress);
-    final normalizedStatus = widget.status.trim().toLowerCase() == 'offline'
-        ? 'invisible'
-        : widget.status.trim().toLowerCase();
-    final foundStatus = PresenceDock.modes.indexOf(normalizedStatus);
-    final statusIndex = foundStatus < 0 ? 0 : foundStatus;
-    final statusLabel = PresenceDock.labels[statusIndex];
-    final statusColor = PresenceDock.colors[statusIndex];
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final avatarBox = _settingsLerp(112 * widget.verticalScale, 56, progress);
-        final avatarSize = _settingsLerp(82 * widget.verticalScale, 34, progress);
-        // Keep the collapsed identity cluster anchored to the left edge,
-        // leaving the right side clear for the QR and search actions.
-        final avatarLeft = _settingsLerp(
-          (width - 112 * widget.verticalScale) / 2,
-          30,
+        final avatarBox =
+            _settingsLerp(60 * widget.verticalScale, 40, progress);
+        final avatarSize =
+            _settingsLerp(60 * widget.verticalScale, 32, progress);
+        final avatarLeft = _settingsLerp(20, 30, progress);
+        final avatarTop = _settingsLerp(
+          widget.topInset + 16 * widget.verticalScale,
+          widget.topInset + 3,
           progress,
         );
-        final avatarTop = _settingsLerp(112 * widget.verticalScale + widget.topInset, widget.topInset + 3, progress);
         final avatarRight = avatarLeft + avatarBox;
-        final nameTop = _settingsLerp(233 * widget.verticalScale + widget.topInset, widget.topInset + 12, progress);
-        final baseNameLeft = _settingsLerp(18, 94, progress);
-        final safeNameLeft = math.max(baseNameLeft, avatarRight + 12);
-        final sideAlignment = Curves.easeOutCubic.transform(
-          (progress / .18).clamp(0.0, 1.0),
+        final nameTop = _settingsLerp(
+          widget.topInset + 22 * widget.verticalScale,
+          widget.topInset + 12,
+          progress,
         );
-        final nameLeft = _settingsLerp(
-          baseNameLeft,
-          safeNameLeft,
-          sideAlignment,
+        final nameLeft = math.max(
+          _settingsLerp(92, 82, progress),
+          avatarRight + 12,
         );
-        final nameRight = _settingsLerp(18, 132, progress);
+        final nameRight = _settingsLerp(112, 132, progress);
         final nameFont = _settingsLerp(25, 14, progress);
-        final usernameTop = _settingsLerp(267 * widget.verticalScale + widget.topInset, widget.topInset + 36, progress);
+        final usernameTop = _settingsLerp(
+          widget.topInset + 55 * widget.verticalScale,
+          widget.topInset + 36,
+          progress,
+        );
         final usernameFont = _settingsLerp(13.5, 10.5, progress);
-        final rowTop = 296 * widget.verticalScale + widget.topInset;
-        final statusWidth = _settingsLerp(126, 0, progress);
-        final statusHeight = _settingsLerp(42 * widget.verticalScale, 10, progress);
-        final statusLeft = _settingsLerp((width - 266) / 2, width * .48, progress);
-        final statusTop = _settingsLerp(rowTop, widget.topInset + 19, progress);
-        final qrWidth = _settingsLerp(130, 38, progress);
-        final qrHeight = _settingsLerp(42 * widget.verticalScale, 38, progress);
-        final qrLeft = _settingsLerp((width - 266) / 2 + 136, width - 102, progress);
-        final qrTop = _settingsLerp(rowTop, widget.topInset + 8, progress);
-
-        final statusMenu = PopupMenuButton<String>(
-          enabled: !widget.busy && progress < .9,
-          tooltip: 'Change status',
-          position: PopupMenuPosition.under,
-          offset: const Offset(0, 6),
-          color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
-          surfaceTintColor: Colors.transparent,
-          elevation: 8,
-          clipBehavior: Clip.antiAlias,
-          borderRadius: BorderRadius.circular(18),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          constraints: const BoxConstraints(minWidth: 170, maxWidth: 205),
-          onSelected: widget.onStatusSelected,
-          itemBuilder: (_) => [
-            for (var index = 0; index < PresenceDock.modes.length; index++)
-              PopupMenuItem<String>(
-                value: PresenceDock.modes[index],
-                child: Semantics(
-                  selected: statusIndex == index,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: PresenceDock.colors[index],
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          PresenceDock.labels[index],
-                          style: TextStyle(
-                            fontWeight: statusIndex == index ? FontWeight.w700 : FontWeight.w500,
-                            color: statusIndex == index ? PresenceDock.colors[index] : ink,
-                          ),
-                        ),
-                      ),
-                      if (statusIndex == index)
-                        Icon(Icons.check_rounded, color: PresenceDock.colors[index], size: 17),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-          child: Container(
-            width: statusWidth,
-            height: statusHeight,
-            padding: EdgeInsets.symmetric(horizontal: _settingsLerp(15, 0, progress)),
-            decoration: BoxDecoration(
-              color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white)
-                  .withValues(alpha: 1 - progress),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: colors.outlineVariant.withValues(alpha: 1 - progress)),
-            ),
-            child: Opacity(
-              opacity: 1 - progress,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 9),
-                  Flexible(
-                    child: Text(
-                      statusLabel,
-                      maxLines: 1,
-                      style: TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: muted),
-                ],
-              ),
-            ),
-          ),
+        final qrWidth = _settingsLerp(44, 38, progress);
+        final qrHeight = _settingsLerp(44, 38, progress);
+        final qrLeft = _settingsLerp(
+          constraints.maxWidth - 114,
+          constraints.maxWidth - 92,
+          progress,
+        );
+        final qrTop = _settingsLerp(
+          widget.topInset + 28 * widget.verticalScale,
+          widget.topInset + 8,
+          progress,
         );
 
         return Stack(
@@ -4641,16 +4476,6 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              left: statusLeft,
-              top: statusTop,
-              width: statusWidth,
-              height: statusHeight,
-              child: IgnorePointer(
-                ignoring: progress > .9,
-                child: Opacity(opacity: 1 - progress, child: statusMenu),
               ),
             ),
             Positioned(
@@ -5375,11 +5200,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
     final accent = Theme.of(context).colorScheme.primary;
     final inactiveCircle = dark
         ? const Color(0xFF2B293B)
-        : Color.lerp(
-            const Color(0xFFF2EFFB),
-            widget.iconBackground ?? widget.accent,
-            .15,
-          )!;
+        : accent.withValues(alpha: .10);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -5403,29 +5224,19 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 190),
               curve: Curves.easeOutCubic,
-              width: 48,
-              height: 48,
-              padding: const EdgeInsets.all(4),
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                color: widget.value
-                    ? accent.withValues(alpha: .17)
-                    : Colors.transparent,
-                shape: BoxShape.circle,
+                color: widget.value ? accent : inactiveCircle,
+                borderRadius: BorderRadius.circular(18),
               ),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 190),
-                curve: Curves.easeOutCubic,
-                decoration: BoxDecoration(
-                  color: widget.value ? accent : inactiveCircle,
-                  shape: BoxShape.circle,
-                ),
                 child: Center(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 160),
                     child: Icon(
                       widget.value ? widget.activeIcon : widget.inactiveIcon,
                       key: ValueKey(widget.value),
-                      size: 20,
+                      size: 23,
                       color: widget.value ? Colors.white : ink,
                     ),
                   ),
@@ -5439,7 +5250,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 13,
                 height: 1.12,
                 fontWeight: FontWeight.w600,
                 color: ink,
