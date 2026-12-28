@@ -110,7 +110,12 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
   @override
   void initState() {
     super.initState();
+    SavedItemsService.revision.addListener(_handleSavedItemsChanged);
     unawaited(_loadSavedItems());
+  }
+
+  void _handleSavedItemsChanged() {
+    if (mounted) unawaited(_loadSavedItems());
   }
 
   @override
@@ -123,6 +128,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
 
   @override
   void dispose() {
+    SavedItemsService.revision.removeListener(_handleSavedItemsChanged);
     _searchController.dispose();
     super.dispose();
   }
