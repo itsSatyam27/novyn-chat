@@ -141,10 +141,11 @@ class SavedItemsService {
     if (username.trim().isEmpty) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final remaining = (await load(username))
+      final existing = await load(username);
+      final remaining = existing
           .where((item) => item.key != reference.key)
           .toList(growable: false);
-      if (remaining.length != (await load(username)).length) {
+      if (remaining.length != existing.length) {
         await prefs.setString(
           _key(username),
           jsonEncode(remaining.map((item) => item.toJson()).toList()),
