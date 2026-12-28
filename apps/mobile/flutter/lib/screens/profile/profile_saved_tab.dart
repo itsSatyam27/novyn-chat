@@ -60,7 +60,7 @@ class _SavedEntry {
   String? get url => _firstUrl(text);
 
   static String? _firstUrl(String value) {
-    final match = RegExp(r'https?://[^\\s]+', caseSensitive: false)
+    final match = RegExp(r'https?://[^\s]+', caseSensitive: false)
         .firstMatch(value);
     if (match == null) return null;
     return match.group(0)?.replaceFirst(RegExp(r'[),.?!]+$'), '');
@@ -69,7 +69,7 @@ class _SavedEntry {
   String get linkHost {
     final value = url;
     if (value == null) return '';
-    return Uri.tryParse(value)?.host.replaceFirst(RegExp(r'^www\\.'), '') ??
+    return Uri.tryParse(value)?.host.replaceFirst(RegExp(r'^www\.'), '') ??
         value;
   }
 
