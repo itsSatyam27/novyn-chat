@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 import '../../models/chat_models.dart';
 import '../../models/user_model.dart';
@@ -399,11 +400,31 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
     ColorScheme colors,
   ) {
     const filters = [
-      (filter: _SavedFilter.all, label: 'All', icon: Icons.grid_view_rounded),
-      (filter: _SavedFilter.chats, label: 'Chats', icon: Icons.chat_bubble_outline_rounded),
-      (filter: _SavedFilter.media, label: 'Media', icon: Icons.image_outlined),
-      (filter: _SavedFilter.links, label: 'Links', icon: Icons.link_rounded),
-      (filter: _SavedFilter.docs, label: 'Docs', icon: Icons.description_outlined),
+      (
+        filter: _SavedFilter.all,
+        label: 'All',
+        icon: HugeIcons.strokeRoundedDashboardSquare01,
+      ),
+      (
+        filter: _SavedFilter.chats,
+        label: 'Chats',
+        icon: HugeIcons.strokeRoundedBubbleChat,
+      ),
+      (
+        filter: _SavedFilter.media,
+        label: 'Media',
+        icon: HugeIcons.strokeRoundedImage02,
+      ),
+      (
+        filter: _SavedFilter.links,
+        label: 'Links',
+        icon: HugeIcons.strokeRoundedLink01,
+      ),
+      (
+        filter: _SavedFilter.docs,
+        label: 'Docs',
+        icon: HugeIcons.strokeRoundedFile02,
+      ),
     ];
     return Container(
       padding: const EdgeInsets.all(6),
@@ -439,12 +460,13 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                           borderRadius: BorderRadius.circular(15),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(
-                          item.icon,
+                        child: HugeIcon(
+                          icon: item.icon,
                           size: 23,
                           color: _filter == item.filter
                               ? colors.onPrimary
                               : colors.primary,
+                          strokeWidth: 2,
                         ),
                       ),
                       const SizedBox(height: 7),
