@@ -2449,7 +2449,7 @@ Container(
         ),
         const SizedBox(width: 8),
         Text(
-          'Call›',
+          'Call ›',
           style: TextStyle(
             color: colors.onSurfaceVariant,
             fontSize: 11.5,
@@ -2531,7 +2531,7 @@ Container(
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: isWin ? tone : colors.onSurface,
+                  color: isWin || result == 'loss' ? tone : colors.onSurface,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
