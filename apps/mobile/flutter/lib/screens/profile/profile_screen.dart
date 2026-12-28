@@ -242,7 +242,7 @@ class _SettingsProfileHeader extends StatelessWidget {
           right: 18,
           child: _action(
             context: context,
-            icon: dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            icon: dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
             tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
             onTap: onThemeToggle,
             size: actionSize,
@@ -974,7 +974,7 @@ Container(
                 Row(
                   children: [
                     statCard(
-                      icon: Icons.person_add_alt_1_rounded,
+                      icon: Icons.how_to_reg_rounded,
                       value: '${friendCount}',
                       label: 'Friends',
                       onTap: () => Navigator.of(context).push(
