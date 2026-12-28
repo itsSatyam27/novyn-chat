@@ -10,23 +10,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  SavedMessageReference reference({
-    String messageId = 'message-1',
-    String chatId = 'friend-1',
-    DateTime? savedAt,
-  }) {
-    return SavedMessageReference(
-      messageId: messageId,
-      chatId: chatId,
-      isGroup: false,
-      peerUid: 'friend-uid',
-      peerUsername: 'friend',
-      peerName: 'Friend',
-      peerPhotoUrl: '',
-      savedAt: savedAt ?? DateTime.utc(2026, 12, 28),
-    );
-  }
-
   test('saved references are isolated by signed-in account', () async {
     await SavedItemsService.save(
       username: 'alice',
