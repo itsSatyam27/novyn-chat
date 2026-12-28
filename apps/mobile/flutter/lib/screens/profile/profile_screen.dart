@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/novyn_alert.dart';
 import 'package:flutter/services.dart';
@@ -106,11 +107,12 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.topInset,
     required this.verticalScale,
     required this.profileBuilder,
-    required this.onThemeToggle,
+    required this.onEdit,
+    required this.onSearch,
   });
   final double expandedExtent, collapsedExtent, topInset, verticalScale;
   final Widget Function(double progress) profileBuilder;
-  final VoidCallback onThemeToggle;
+  final VoidCallback onEdit, onSearch;
 
   @override
   double get minExtent => collapsedExtent;
@@ -126,7 +128,8 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       topInset: topInset,
       verticalScale: verticalScale,
       profile: profileBuilder(progress),
-      onThemeToggle: onThemeToggle,
+      onEdit: onEdit,
+      onSearch: onSearch,
     );
   }
 
@@ -137,7 +140,8 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       topInset != oldDelegate.topInset ||
       verticalScale != oldDelegate.verticalScale ||
       profileBuilder != oldDelegate.profileBuilder ||
-      onThemeToggle != oldDelegate.onThemeToggle;
+      onEdit != oldDelegate.onEdit ||
+      onSearch != oldDelegate.onSearch;
 }
 
 class _SettingsProfileHeader extends StatelessWidget {
@@ -146,11 +150,12 @@ class _SettingsProfileHeader extends StatelessWidget {
     required this.topInset,
     required this.verticalScale,
     required this.profile,
-    required this.onThemeToggle,
+    required this.onEdit,
+    required this.onSearch,
   });
   final double progress, topInset, verticalScale;
   final Widget profile;
-  final VoidCallback onThemeToggle;
+  final VoidCallback onEdit, onSearch;
 
   Widget _action({
     required BuildContext context,
@@ -164,18 +169,18 @@ class _SettingsProfileHeader extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: content.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(18),
+        shape: const CircleBorder(),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          customBorder: const CircleBorder(),
           onTap: onTap,
           child: Container(
             width: size,
             height: size,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: content.withValues(alpha: .18)),
+              shape: BoxShape.circle,
+              border: Border.all(color: content.withValues(alpha: .34)),
             ),
-            child: Icon(icon, color: content, size: size * .54),
+            child: Icon(icon, color: content, size: size * .5),
           ),
         ),
       ),
@@ -200,13 +205,12 @@ class _SettingsProfileHeader extends StatelessWidget {
           left: 0,
           right: 0,
           height: _settingsLerp(
-            120 * verticalScale,
+            180 * verticalScale + topInset,
             topInset + 64,
             progress,
           ),
           child: ClipRRect(
-            borderRadius:
-                BorderRadius.vertical(bottom: Radius.circular(radius)),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -230,25 +234,80 @@ class _SettingsProfileHeader extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (progress < .98)
+                    Positioned(
+                      top: 72,
+                      left: -102,
+                      child: Container(
+                        width: 215,
+                        height: 215,
+                        decoration: BoxDecoration(
+                          color: content.withValues(alpha: dark ? .07 : .11),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
         ),
         Positioned.fill(child: profile),
-        Positioned(
-          top: topInset + _settingsLerp(24, 8, progress),
-          right: 18,
-          child: _action(
-            context: context,
-            icon: dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-            tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
-            onTap: onThemeToggle,
-            size: actionSize,
+          Positioned(
+            top: topInset + 8,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              ignoring: progress > .92,
+              child: Opacity(
+                opacity: 1 - progress,
+                child: Center(
+                  child: Transform.translate(
+                    offset: const Offset(0, 4),
+                    child: Text(
+                      'PROFILE',
+                      style: TextStyle(
+                        color: content,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2.4,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-      ],
-    );
+          Positioned(
+            top: topInset + 8,
+            right: 18 + actionSize + 8,
+            child: IgnorePointer(
+              ignoring: progress > .96,
+              child: Opacity(
+                opacity: 1 - progress,
+                child: _action(
+                  context: context,
+                  icon: Icons.edit_outlined,
+                  tooltip: 'Edit profile',
+                  onTap: onEdit,
+                  size: actionSize,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: topInset + 8,
+            right: 18,
+            child: _action(
+              context: context,
+              icon: LucideIcons.settings,
+              tooltip: 'Settings',
+              onTap: onSearch,
+              size: actionSize,
+            ),
+          ),
+        ],
+      );
   }
 }
 
@@ -534,6 +593,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final auth = context.watch<AuthService>();
+    final l10n = AppLocalizations.of(context)!;
     final profile = auth.user;
     final displayName = profile?.displayName.isNotEmpty == true
         ? profile!.displayName
@@ -588,13 +648,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SettingsProfileHeaderDelegate(
-                    expandedExtent: 120 * headerScale,
+                    expandedExtent: 346 * headerScale + topInset,
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
                     verticalScale: headerScale,
-                    onThemeToggle: () => unawaited(
-                      settings.setThemeMode(
-                        isDark ? ThemeMode.light : ThemeMode.dark,
+                    onEdit: () =>
+                        _profileCardKey.currentState?._beginEdit(),
+                    onSearch: () => Navigator.of(context).push(
+                      NovynPageRoute<void>(
+                        child: _ProfileSettingsScreen(
+                          logoutLabel: l10n.logOut,
+                          onLogout: () => _confirmLogout(context, auth),
+                        ),
+                        settingsPage: true,
                       ),
                     ),
                     profileBuilder: (progress) => _NovynSettingsProfileCard(
