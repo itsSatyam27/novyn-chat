@@ -30,6 +30,7 @@ import '../security/app_lock_screen.dart';
 import '../../services/socket_service.dart';
 import '../../services/api_service.dart';
 import '../../services/hybrid_db_service.dart';
+import '../../services/saved_items_service.dart';
 import '../../services/draft_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/media_storage_service.dart';
@@ -301,12 +302,14 @@ class ChatDetailScreen extends StatefulWidget {
   final UserModel peer;
   final bool isGroup;
   final bool chatLockAlreadyVerified;
+  final String? initialMessageId;
 
   const ChatDetailScreen({
     super.key,
     required this.peer,
     this.isGroup = false,
     this.chatLockAlreadyVerified = false,
+    this.initialMessageId,
   });
 
   @override
@@ -322,6 +325,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   final FocusNode _messageFocusNode = FocusNode();
   final ScrollController _scroll = ScrollController();
   final GlobalKey _headerMenuButtonKey = GlobalKey();
+  final GlobalKey _initialMessageKey = GlobalKey();
+  bool _initialMessageScrollStarted = false;
   AudioPlayer? _audioPlayer;
   AudioPlayer get _audioPlayerInstance =>
       _audioPlayer ??= AudioPlayer();
@@ -729,6 +734,77 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     }
   }
 
+  Future<void> _scrollToInitialMessage() async {
+    if (_initialMessageScrollStarted) return;
+    _initialMessageScrollStarted = true;
+    final targetId = widget.initialMessageId?.trim() ?? '';
+    if (targetId.isEmpty) return;
+
+    final socket = context.read<SocketService>();
+    for (var page = 0; page < 24 && mounted; page++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+
+      final targetIndex = socket.messages.indexWhere(
+        (message) => message.id == targetId,
+      );
+      if (targetIndex >= 0) {
+        // ListView.builder lazily creates distant rows. Jump close to the
+        // target first, then use the row's GlobalKey for a precise alignment.
+        await WidgetsBinding.instance.endOfFrame;
+        if (!_scroll.hasClients) return;
+        final timelineIndex = _timelineChildIndices[targetId];
+        if (timelineIndex == null) return;
+        final totalChildren = (_timelineIndices.length + 1).clamp(1, 1 << 30);
+        final targetChild = timelineIndex + 1;
+        final ratio = (targetChild / totalChildren).clamp(0.0, 1.0);
+        final estimatedOffset = _scroll.position.maxScrollExtent * ratio;
+        _scroll.jumpTo(
+          estimatedOffset.clamp(0.0, _scroll.position.maxScrollExtent),
+        );
+        await WidgetsBinding.instance.endOfFrame;
+        final targetContext = _initialMessageKey.currentContext;
+        if (targetContext != null) {
+          await Scrollable.ensureVisible(
+            targetContext,
+            alignment: .48,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+          );
+          return;
+        }
+        // A variable-height timeline may make the first estimate approximate.
+        // A small bounded correction gives the lazy list another chance to
+        // build the target row without rendering the entire chat at once.
+        if (_scroll.hasClients) {
+          final correction = _scroll.position.maxScrollExtent *
+              ((targetIndex + 1) / socket.messages.length);
+          _scroll.jumpTo(
+            correction.clamp(0.0, _scroll.position.maxScrollExtent),
+          );
+          await WidgetsBinding.instance.endOfFrame;
+          final correctedContext = _initialMessageKey.currentContext;
+          if (correctedContext != null) {
+            await Scrollable.ensureVisible(
+              correctedContext,
+              alignment: .48,
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+            );
+            return;
+          }
+        }
+        return;
+      }
+
+      if (!_hasMore || _loadingOlder) return;
+      final beforeCount = socket.messages.length;
+      await _loadOlderMessages();
+      if (!mounted) return;
+      if (socket.messages.length == beforeCount && !_hasMore) return;
+    }
+  }
+
   Future<void> _init() async {
     final auth = context.read<AuthService>();
     final socket = context.read<SocketService>();
@@ -851,6 +927,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               socket.messages.isEmpty && !socket.activeChatHistoryReceived;
         });
       }
+    }
+    if (widget.initialMessageId?.isNotEmpty == true) {
+      unawaited(_scrollToInitialMessage());
     }
   }
 
@@ -1004,6 +1083,34 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _audioPlayer?.dispose();
     _uploadProgressListenable.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveMessage(Message message) async {
+    final username = (_myUid ?? '').trim();
+    final chatId = (_chatId ?? '').trim();
+    if (username.isEmpty || chatId.isEmpty) {
+      if (mounted) {
+        NovynAlert.show(context, 'Sign in to save messages.');
+      }
+      return;
+    }
+    final added = await SavedItemsService.save(
+      username: username,
+      messageId: message.id,
+      chatId: chatId,
+      isGroup: widget.isGroup,
+      peerUid: widget.peer.uid,
+      peerUsername: widget.peer.username,
+      peerName: widget.peer.name,
+      peerPhotoUrl: widget.peer.photoUrl,
+    );
+    if (!mounted) return;
+    NovynAlert.show(
+      context,
+      added ? 'Saved to your collection.' : 'This message is already saved.',
+      title: added ? 'Saved' : 'Already saved',
+      icon: Icons.bookmark_added_rounded,
+    );
   }
 
   void _startReply(dynamic message) {
@@ -2132,6 +2239,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
             return _SwipeToReply(
               onSwipe: () => _startReply(current),
               child: _MessageBubble(
+                key: current.id == widget.initialMessageId
+                    ? _initialMessageKey
+                    : null,
                 message: current,
                 scrollController: _scroll,
                 showAvatar: !current.isFromMe && lastInGroup,
@@ -2145,6 +2255,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                 onReply: _startReply,
                 onForward: _showForwardDialog,
                 onOpenMedia: _openChatMedia,
+                onSave: (message) => unawaited(_saveMessage(message)),
               ),
             );
           },
@@ -6179,8 +6290,10 @@ class _MessageBubble extends StatelessWidget {
   final ValueChanged<dynamic>? onReply;
   final ValueChanged<dynamic>? onForward;
   final ValueChanged<Message>? onOpenMedia;
+  final ValueChanged<Message>? onSave;
 
   const _MessageBubble({
+    super.key,
     required this.message,
     required this.scrollController,
     required this.showAvatar,
@@ -6194,6 +6307,7 @@ class _MessageBubble extends StatelessWidget {
     this.onReply,
     this.onForward,
     this.onOpenMedia,
+    this.onSave,
   });
 
   @override
@@ -6620,6 +6734,15 @@ class _MessageBubble extends StatelessWidget {
             onTap: () {
               Navigator.of(dialogContext).pop();
               onForward?.call(message);
+            },
+          ),
+          _ActionItem(
+            icon: Icons.bookmark_add_outlined,
+            label: 'Save',
+            color: scheme.onSurfaceVariant,
+            onTap: () {
+              Navigator.of(dialogContext).pop();
+              onSave?.call(message);
             },
           ),
           _ActionItem(
