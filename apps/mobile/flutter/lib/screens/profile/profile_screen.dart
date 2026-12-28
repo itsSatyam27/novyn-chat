@@ -775,7 +775,7 @@ Container(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             color: surface,
             borderRadius: BorderRadius.circular(999),
@@ -801,7 +801,7 @@ Container(
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
+                        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
                         decoration: BoxDecoration(
                           color: _selectedProfileTab == index ? colors.primary : Colors.transparent,
                           borderRadius: BorderRadius.circular(999),
@@ -815,7 +815,7 @@ Container(
                             color: _selectedProfileTab == index
                                 ? colors.onPrimary
                                 : colors.onSurfaceVariant,
-                            fontSize: 13.5,
+                            fontSize: 12.5,
                             fontWeight: _selectedProfileTab == index
                                 ? FontWeight.w800
                                 : FontWeight.w600,
@@ -828,7 +828,7 @@ Container(
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 11),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 230),
           switchInCurve: Curves.easeOutCubic,
@@ -883,18 +883,18 @@ Container(
       return Expanded(
         child: Material(
           color: surface,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(22),
           child: InkWell(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(22),
             onTap: onTap,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 76),
+              constraints: const BoxConstraints(minHeight: 68),
               padding: const EdgeInsets.symmetric(
-                horizontal: 13,
-                vertical: 14,
+                horizontal: 11,
+                vertical: 10,
               ),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: outline.withValues(alpha: .35),
                 ),
@@ -902,18 +902,18 @@ Container(
               child: Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
                       color: colors.primary.withValues(alpha: .10),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(13),
                     ),
                     alignment: Alignment.center,
                     child: showCheck
                         ? Stack(
                             clipBehavior: Clip.none,
                             children: [
-                              Icon(icon, color: colors.primary, size: 22),
+                              Icon(icon, color: colors.primary, size: 20),
                               Positioned(
                                 right: -5,
                                 bottom: -2,
@@ -925,9 +925,9 @@ Container(
                               ),
                             ],
                           )
-                        : Icon(icon, color: colors.primary, size: 22),
+                        : Icon(icon, color: colors.primary, size: 20),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -939,7 +939,7 @@ Container(
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurface,
-                            fontSize: 23,
+                            fontSize: 21,
                             height: 1.02,
                             fontWeight: FontWeight.w900,
                           ),
@@ -951,7 +951,7 @@ Container(
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurfaceVariant,
-                            fontSize: 12.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -961,7 +961,7 @@ Container(
                   Icon(
                     Icons.chevron_right_rounded,
                     color: colors.onSurfaceVariant,
-                    size: 22,
+                    size: 19,
                   ),
                 ],
               ),
@@ -980,19 +980,19 @@ Container(
         color: selected
             ? colors.primary
             : colors.primary.withValues(alpha: .09),
-        borderRadius: BorderRadius.circular(19),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          borderRadius: BorderRadius.circular(19),
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: selected ? colors.onPrimary : colors.primary,
-                fontSize: 13.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1010,15 +1010,15 @@ Container(
       return Expanded(
         child: Material(
           color: surface,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(22),
           child: InkWell(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(22),
             onTap: onTap,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 98),
-              padding: const EdgeInsets.fromLTRB(14, 15, 12, 14),
+              constraints: const BoxConstraints(minHeight: 84),
+              padding: const EdgeInsets.fromLTRB(12, 11, 10, 10),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: outline.withValues(alpha: .35),
                 ),
@@ -1026,15 +1026,15 @@ Container(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icon, color: colors.primary, size: 23),
-                  const SizedBox(height: 13),
+                  Icon(icon, color: colors.primary, size: 20),
+                  const SizedBox(height: 8),
                   Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colors.onSurface,
-                      fontSize: 15,
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1045,7 +1045,7 @@ Container(
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
-                      fontSize: 12.5,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -1086,7 +1086,7 @@ Container(
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     statCard(
                       icon: Icons.groups_2_outlined,
                       value: '${groupCount}',
@@ -1103,12 +1103,12 @@ Container(
                   const SizedBox(height: 14),
                   Material(
                     color: colors.primary,
-                    borderRadius: BorderRadius.circular(26),
+                    borderRadius: BorderRadius.circular(23),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(23),
                       onTap: () => _profileCardKey.currentState?._beginEdit(),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
+                        padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1119,7 +1119,7 @@ Container(
                                     'Complete your profile',
                                     style: TextStyle(
                                       color: colors.onPrimary,
-                                      fontSize: 16,
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
@@ -1128,18 +1128,18 @@ Container(
                                   '${completedItems} of 3',
                                   style: TextStyle(
                                     color: colors.onPrimary,
-                                    fontSize: 15,
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(99),
                               child: LinearProgressIndicator(
                                 value: profileProgress,
-                                minHeight: 8,
+                                minHeight: 6,
                                 backgroundColor:
                                     colors.onPrimary.withValues(alpha: .25),
                                 valueColor: AlwaysStoppedAnimation<Color>(
@@ -1147,12 +1147,12 @@ Container(
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 7),
                             Text(
                               missingItem,
                               style: TextStyle(
                                 color: colors.onPrimary.withValues(alpha: .90),
-                                fontSize: 12.5,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -1164,10 +1164,10 @@ Container(
                 ],
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: outline.withValues(alpha: .35),
                     ),
@@ -1182,41 +1182,41 @@ Container(
                               'About me',
                               style: TextStyle(
                                 color: colors.onSurface,
-                                fontSize: 17.5,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
                           Material(
                             color: colors.primary.withValues(alpha: .10),
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(15),
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(15),
                               onTap: () =>
                                   _profileCardKey.currentState?._beginEdit(),
                               child: SizedBox(
-                                width: 44,
-                                height: 44,
+                                width: 38,
+                                height: 38,
                                 child: Icon(
                                   Icons.edit_rounded,
                                   color: colors.primary,
-                                  size: 22,
+                                  size: 19,
                                 ),
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       Material(
                         color: colors.primary.withValues(alpha: .085),
-                        borderRadius: BorderRadius.circular(19),
+                        borderRadius: BorderRadius.circular(16),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(19),
+                          borderRadius: BorderRadius.circular(16),
                           onTap: () =>
                               _profileCardKey.currentState?._beginEdit(),
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                            padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -1226,17 +1226,17 @@ Container(
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: colors.onSurface,
-                                    fontSize: 19,
+                                    fontSize: 17,
                                     height: 1.15,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 4),
                                 Text(
                                   'Tell friends a bit about you',
                                   style: TextStyle(
                                     color: colors.onSurfaceVariant,
-                                    fontSize: 12.5,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -1245,7 +1245,7 @@ Container(
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       Row(
                         children: [
                           Expanded(
@@ -1253,7 +1253,7 @@ Container(
                               'Today’s vibe',
                               style: TextStyle(
                                 color: colors.onSurface,
-                                fontSize: 14.5,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -1270,8 +1270,8 @@ Container(
                       ),
                       const SizedBox(height: 10),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
                           for (final vibe in _profileVibeOptions)
                             vibeChip(
@@ -1293,7 +1293,7 @@ Container(
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     overviewAction(
@@ -1392,7 +1392,7 @@ Container(
               label,
               style: TextStyle(
                 color: colors.onSurfaceVariant,
-                fontSize: 11.5,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1402,7 +1402,7 @@ Container(
     }
 
     Widget resultSegment(Color color) => Container(
-          height: 8,
+          height: 6,
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(99),
@@ -1417,24 +1417,24 @@ Container(
       return Expanded(
         child: Material(
           color: surface,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           child: InkWell(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: SizedBox(
-              height: 78,
+              height: 68,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: colors.primary, size: 25),
-                  const SizedBox(height: 6),
+                  Icon(icon, color: colors.primary, size: 22),
+                  const SizedBox(height: 4),
                   Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colors.onSurface,
-                      fontSize: 12.5,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1451,10 +1451,10 @@ Container(
       children: [
         // Compact player level card matching the supplied Games reference.
         Container(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+          padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
           decoration: BoxDecoration(
             color: colors.primary,
-            borderRadius: BorderRadius.circular(32),
+            borderRadius: BorderRadius.circular(26),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1462,21 +1462,21 @@ Container(
               Row(
                 children: [
                   SizedBox(
-                    width: 66,
-                    height: 66,
+                    width: 56,
+                    height: 56,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(18),
                           child: Container(
                             color: colors.onPrimary,
                             alignment: Alignment.center,
                             child: photoUrl.isNotEmpty
                                 ? Image.network(
                                     photoUrl,
-                                    width: 66,
-                                    height: 66,
+                                    width: 56,
+                                    height: 56,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => Text(
                                       initial,
@@ -1491,7 +1491,7 @@ Container(
                                     initial,
                                     style: TextStyle(
                                       color: colors.primary,
-                                      fontSize: 30,
+                                      fontSize: 26,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
@@ -1502,8 +1502,8 @@ Container(
                           bottom: -7,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 5,
+                              horizontal: 8,
+                              vertical: 4,
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFFC34E),
@@ -1513,7 +1513,7 @@ Container(
                               'Lv $level',
                               style: const TextStyle(
                                 color: Color(0xFF33240A),
-                                fontSize: 11.5,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -1522,7 +1522,7 @@ Container(
                       ],
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1536,14 +1536,14 @@ Container(
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: colors.onPrimary,
-                                  fontSize: 24,
+                                  fontSize: 21.5,
                                   height: 1.05,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -.45,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 9),
+                            const SizedBox(width: 7),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 9,
@@ -1566,7 +1566,7 @@ Container(
                                     'Rookie',
                                     style: TextStyle(
                                       color: colors.onPrimary,
-                                      fontSize: 11.5,
+                                      fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -1575,12 +1575,12 @@ Container(
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 9),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(99),
                           child: LinearProgressIndicator(
                             value: _profileStatsLoading ? 0 : levelProgress,
-                            minHeight: 8,
+                            minHeight: 6,
                             backgroundColor:
                                 colors.onPrimary.withValues(alpha: .25),
                             valueColor: const AlwaysStoppedAnimation<Color>(
@@ -1588,7 +1588,7 @@ Container(
                             ),
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 5),
                         Text(
                           _profileStatsLoading
                               ? 'Syncing game progress…'
@@ -1606,12 +1606,12 @@ Container(
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.fromLTRB(13, 13, 13, 11),
+                padding: const EdgeInsets.fromLTRB(11, 10, 11, 9),
                 decoration: BoxDecoration(
                   color: surface,
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
                   children: [
@@ -1634,10 +1634,10 @@ Container(
                         ),
                       ],
                     ),
-                    const SizedBox(height: 11),
+                    const SizedBox(height: 8),
                     if (totalMatches == 0)
                       Container(
-                        height: 8,
+                        height: 6,
                         decoration: BoxDecoration(
                           color: colors.primary.withValues(alpha: .1),
                           borderRadius: BorderRadius.circular(99),
@@ -1673,7 +1673,7 @@ Container(
                             ),
                         ],
                       ),
-                    const SizedBox(height: 9),
+                    const SizedBox(height: 7),
                     Row(
                       children: [
                         Expanded(
@@ -1681,7 +1681,7 @@ Container(
                             '$totalMatches matches',
                             style: TextStyle(
                               color: colors.onSurfaceVariant,
-                              fontSize: 12.5,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -1690,7 +1690,7 @@ Container(
                           '$winRate% win rate',
                           style: TextStyle(
                             color: colors.primary,
-                            fontSize: 12.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -1703,14 +1703,14 @@ Container(
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
         // Three most recently played game types, including practice-only games.
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
           decoration: BoxDecoration(
             color: surface,
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: outline.withValues(alpha: .28)),
           ),
           child: Column(
@@ -1720,19 +1720,19 @@ Container(
                 'Recently played',
                 style: TextStyle(
                   color: colors.onSurface,
-                  fontSize: 18.5,
+                  fontSize: 16.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.3,
                 ),
               ),
-              const SizedBox(height: 13),
+              const SizedBox(height: 10),
               if (_profileStatsLoading)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Center(
                     child: SizedBox(
-                      width: 22,
-                      height: 22,
+                      width: 20,
+                      height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: colors.primary,
@@ -1762,14 +1762,14 @@ Container(
                     level,
                   ),
                   if (index < recentGameTypes.take(3).length - 1)
-                    const SizedBox(height: 15),
+                    const SizedBox(height: 10),
                 ],
             ],
           ),
         ),
 
         if (!_profileStatsLoading && practiceMatches.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -1777,7 +1777,7 @@ Container(
                   'Recent practice',
                   style: TextStyle(
                     color: colors.onSurface,
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -.25,
                   ),
@@ -1805,7 +1805,7 @@ Container(
               ),
             ],
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 5),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1822,7 +1822,7 @@ Container(
           ),
         ],
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Row(
           children: [
             actionTile(
@@ -1920,20 +1920,20 @@ Container(
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: colors.primary.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   gameIcon,
                   color: colors.primary,
-                  size: gameType == 'chess' ? 27 : 24,
+                  size: gameType == 'chess' ? 24 : 21,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1947,7 +1947,7 @@ Container(
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: colors.onSurface,
-                              fontSize: 14.5,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -1957,18 +1957,18 @@ Container(
                           '$winRate%',
                           style: TextStyle(
                             color: colors.onSurface,
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(99),
                       child: LinearProgressIndicator(
                         value: winRate / 100,
-                        minHeight: 5,
+                        minHeight: 4,
                         backgroundColor:
                             colors.primary.withValues(alpha: .1),
                         valueColor: AlwaysStoppedAnimation<Color>(
@@ -1983,7 +1983,7 @@ Container(
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
-                        fontSize: 11.5,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -2015,17 +2015,17 @@ Container(
     final game = _ProfileGameAction.fromHistory(match.gameType).title;
 
     return Container(
-      constraints: const BoxConstraints(minHeight: 76),
-      padding: const EdgeInsets.fromLTRB(12, 11, 10, 10),
+      constraints: const BoxConstraints(minHeight: 68),
+      padding: const EdgeInsets.fromLTRB(10, 9, 9, 8),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: tone.withValues(alpha: .12),
               borderRadius: BorderRadius.circular(99),
@@ -2035,19 +2035,19 @@ Container(
               maxLines: 1,
               style: TextStyle(
                 color: tone,
-                fontSize: 11.5,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             game,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: colors.onSurface,
-              fontSize: 12.5,
+              fontSize: 11.5,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -2156,7 +2156,7 @@ Container(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.all(5),
+          padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
             color: surface,
             borderRadius: BorderRadius.circular(999),
@@ -2181,7 +2181,7 @@ Container(
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -2189,7 +2189,7 @@ Container(
                 'Showing activity from',
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
-                  fontSize: 12.5,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -2244,8 +2244,8 @@ Container(
               ],
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 11,
+                  horizontal: 11,
+                  vertical: 8,
                 ),
                 decoration: BoxDecoration(
                   color: colors.primary.withValues(alpha: .07),
@@ -2257,9 +2257,9 @@ Container(
                     Icon(
                       Icons.calendar_month_rounded,
                       color: colors.primary,
-                      size: 18,
+                      size: 16,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Text(
                       _activityPeriod == '24 hours'
                           ? 'Last 24 hours'
@@ -2268,7 +2268,7 @@ Container(
                               : 'Last $_activityPeriod',
                       style: TextStyle(
                         color: colors.primary,
-                        fontSize: 12.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -2276,7 +2276,7 @@ Container(
                     Icon(
                       Icons.keyboard_arrow_down_rounded,
                       color: colors.primary,
-                      size: 17,
+                      size: 15,
                     ),
                   ],
                 ),
@@ -2284,7 +2284,7 @@ Container(
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         if (_profileStatsLoading)
           Center(
             child: Padding(
@@ -2317,16 +2317,16 @@ Container(
               _activityDateLabel(day),
               style: TextStyle(
                 color: colors.onSurfaceVariant,
-                fontSize: 14,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 7),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
                 color: surface,
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(22),
               ),
               child: Column(
                 children: [
@@ -2337,12 +2337,12 @@ Container(
                       count: row.length,
                     ),
                     if (row != groupedByDay[day]!.values.last)
-                      const SizedBox(height: 13),
+                      const SizedBox(height: 10),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
           if (hasMore)
             Center(
@@ -2353,14 +2353,14 @@ Container(
                 style: TextButton.styleFrom(
                   foregroundColor: colors.primary,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 9,
+                    horizontal: 18,
+                    vertical: 7,
                   ),
                 ),
                 child: const Text(
                   'Load more',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -2389,21 +2389,21 @@ Container(
             _activityVisibleCount = 20;
           }),
           child: SizedBox(
-            height: 46,
+            height: 42,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
                   icon,
-                  size: 19,
+                  size: 17,
                   color: selected ? colors.onPrimary : colors.onSurfaceVariant,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Text(
                   label,
                   style: TextStyle(
                     color: selected ? colors.onPrimary : colors.onSurfaceVariant,
-                    fontSize: 13.5,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -2471,20 +2471,20 @@ Container(
     return Row(
       children: [
         Container(
-          width: 54,
-          height: 54,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: tone.withValues(alpha: .11),
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(15),
           ),
           alignment: Alignment.center,
           child: Icon(
             isVideo ? Icons.videocam_rounded : icon,
             color: tone,
-            size: 25,
+            size: 22,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2495,7 +2495,7 @@ Container(
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: colors.onSurface,
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -2506,7 +2506,7 @@ Container(
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -2578,16 +2578,16 @@ Container(
     return Row(
       children: [
         Container(
-          width: 54,
-          height: 54,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: tone.withValues(alpha: .11),
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(15),
           ),
           alignment: Alignment.center,
           child: Icon(icon, color: tone, size: 25),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2598,7 +2598,7 @@ Container(
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: isWin || result == 'loss' ? tone : colors.onSurface,
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -2609,7 +2609,7 @@ Container(
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: colors.onSurfaceVariant,
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -2621,7 +2621,7 @@ Container(
           resultLabel,
           style: TextStyle(
             color: isWin ? tone : colors.onSurfaceVariant,
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -2646,16 +2646,16 @@ Container(
     return Row(
       children: [
         Container(
-          width: 54,
-          height: 54,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: colors.primary.withValues(alpha: .1),
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(15),
           ),
           alignment: Alignment.center,
           child: Icon(icon, color: colors.primary, size: 25),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2666,7 +2666,7 @@ Container(
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: colors.onSurface,
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -2697,7 +2697,7 @@ Container(
   }) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 21),
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(22),
@@ -2705,14 +2705,14 @@ Container(
       ),
       child: Column(
         children: [
-          Icon(icon, color: colors.primary, size: 31),
-          const SizedBox(height: 10),
+          Icon(icon, color: colors.primary, size: 27),
+          const SizedBox(height: 8),
           Text(title,
-              style: TextStyle(color: colors.onSurface, fontSize: 15, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
+              style: TextStyle(color: colors.onSurface, fontSize: 14, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
           Text(subtitle,
               textAlign: TextAlign.center,
-              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12, height: 1.4)),
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11.5, height: 1.4)),
         ],
       ),
     );
