@@ -119,9 +119,9 @@ class SettingsService extends ChangeNotifier {
   static const int maxQuickToggles = 4;
   static const List<String> defaultQuickToggleIds = [
     'app_lock',
-    'do_not_disturb',
     'dark_mode',
     'stealth_mode',
+    'do_not_disturb',
   ];
   static const Set<String> supportedQuickToggleIds = {
     'app_lock',
