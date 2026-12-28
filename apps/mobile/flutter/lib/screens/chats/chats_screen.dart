@@ -36,9 +36,14 @@ import 'package:novyn/services/haptic_service.dart';
 import '../../utils/presence_utils.dart';
 
 class ChatsScreen extends StatefulWidget {
-  const ChatsScreen({super.key, this.onOpenSettings});
+  const ChatsScreen({
+    super.key,
+    this.onOpenSettings,
+    this.initialChatFilter = 'all',
+  });
 
   final VoidCallback? onOpenSettings;
+  final String initialChatFilter;
 
   // Public statics for real-time updates from SocketService
   static int totalUnread = 0;
@@ -98,6 +103,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _chatFilter = widget.initialChatFilter == 'groups'
+        ? 'groups'
+        : 'all';
     WidgetsBinding.instance.addObserver(this);
     // Observe auth transitions so a screen created before session restoration
     // can hydrate the account's local chats immediately after login.
