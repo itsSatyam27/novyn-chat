@@ -144,7 +144,7 @@ class _NotificationSimulatorScreenState
       case _Kind.message:
         return InAppNotificationBanner(
           title: 'Aarav Sharma',
-          body: 'Bro kal ka plan final hai na? Ludo room bana diya 🎲',
+          body: 'Bro kal ka plan final hai na? Ludo room bana diya',
           leading: _avatar('AS', s.color),
           onTap: () => _act('Opened chat with Aarav'),
           onDismiss: _dismiss,
@@ -198,7 +198,7 @@ class _NotificationSimulatorScreenState
         );
       case _Kind.gameResult:
         return InAppNotificationBanner(
-          title: 'You won! 🏆',
+          title: 'You won!',
           body: 'Checkmate in 24 moves against Riya',
           leading: _iconTile(Icons.emoji_events_rounded, s.color),
           onTap: () => _act('Opened match summary'),
