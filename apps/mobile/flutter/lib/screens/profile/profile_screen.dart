@@ -809,6 +809,7 @@ Container(
 
     Widget statCard({
       required IconData icon,
+      bool showCheck = false,
       required String value,
       required String label,
       required VoidCallback onTap,
@@ -842,7 +843,23 @@ Container(
                       borderRadius: BorderRadius.circular(16),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(icon, color: colors.primary, size: 22),
+                    child: showCheck
+                        ? Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(icon, color: colors.primary, size: 22),
+                              Positioned(
+                                right: -5,
+                                bottom: -2,
+                                child: Icon(
+                                  Icons.check_rounded,
+                                  color: colors.primary,
+                                  size: 13,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Icon(icon, color: colors.primary, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -993,7 +1010,8 @@ Container(
                 Row(
                   children: [
                     statCard(
-                      icon: Icons.how_to_reg_rounded,
+                      icon: Icons.person_outline_rounded,
+                      showCheck: true,
                       value: '${friendCount}',
                       label: 'Friends',
                       onTap: () => Navigator.of(context).push(
@@ -1004,7 +1022,7 @@ Container(
                     ),
                     const SizedBox(width: 12),
                     statCard(
-                      icon: Icons.groups_rounded,
+                      icon: Icons.groups_2_outlined,
                       value: '${groupCount}',
                       label: 'Groups',
                       onTap: () => Navigator.of(context).push(
