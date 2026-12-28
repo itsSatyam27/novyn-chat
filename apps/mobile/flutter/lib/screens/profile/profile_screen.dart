@@ -648,7 +648,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SettingsProfileHeaderDelegate(
-                    expandedExtent: 346 * headerScale + topInset,
+                    expandedExtent: 180 * headerScale + topInset,
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
                     verticalScale: headerScale,
