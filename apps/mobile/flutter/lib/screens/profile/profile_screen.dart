@@ -239,7 +239,7 @@ class _SettingsProfileHeader extends StatelessWidget {
         ),
         Positioned.fill(child: profile),
         Positioned(
-          top: topInset + _settingsLerp(18, 8, progress),
+          top: topInset + _settingsLerp(24, 8, progress),
           right: 18,
           child: _action(
             context: context,
@@ -272,8 +272,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Map<String, dynamic>> _profileActivityEvents = const [];
   Stream<List<UserModel>>? _profileFriendsStream;
   String _profileFriendsUsername = '';
-  DateTime? _profileJoinedAt;
-  int _profileJoinedDateGeneration = 0;
   String _activityPeriod = '7 days';
   int _activityVisibleCount = 20;
   String _profileVibeUsername = '';
@@ -307,12 +305,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _profileFriendsUsername = username;
       if (username.isEmpty) {
         _profileFriendsStream = null;
-        _profileJoinedAt = null;
       } else {
         final friends = context.read<FriendService>();
         friends.activateAccount(username);
         _profileFriendsStream = friends.friendsStream(username);
-        unawaited(_loadProfileJoinedDate(username));
       }
     }
   }
@@ -327,35 +323,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _handleProfileStatsRevision() {
     final username = _profileStatsUsername;
     if (username.isNotEmpty) unawaited(_loadProfileStats(username));
-  }
-
-  Future<void> _loadProfileJoinedDate(String username) async {
-    final generation = ++_profileJoinedDateGeneration;
-    try {
-      final profile = await ApiService.getPublicProfile(username);
-      final createdAt = DateTime.tryParse(
-        profile?['createdAt']?.toString() ?? '',
-      );
-      if (!mounted ||
-          generation != _profileJoinedDateGeneration ||
-          _profileFriendsUsername != username) {
-        return;
-      }
-      setState(() => _profileJoinedAt = createdAt?.toLocal());
-    } catch (error) {
-      debugPrint('[NovynProfile] Could not load account creation date: $error');
-      if (mounted && generation == _profileJoinedDateGeneration) {
-        setState(() => _profileJoinedAt = null);
-      }
-    }
-  }
-
-  String _formatProfileJoinDate(DateTime date) {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
-    return '${months[date.month - 1]} ${date.year}';
   }
 
   String _profileVibeKey(String username) =>
@@ -548,7 +515,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final auth = context.watch<AuthService>();
-    final l10n = AppLocalizations.of(context)!;
     final profile = auth.user;
     final displayName = profile?.displayName.isNotEmpty == true
         ? profile!.displayName
@@ -4405,7 +4371,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
           progress,
         );
         final qrTop = _settingsLerp(
-          widget.topInset + 28 * widget.verticalScale,
+          widget.topInset + 24 * widget.verticalScale,
           widget.topInset + 8,
           progress,
         );
@@ -4484,58 +4450,22 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
               width: qrWidth,
               height: qrHeight,
               child: Material(
-                color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white)
-                    .withValues(alpha: 1 - progress * .86),
-                borderRadius: BorderRadius.circular(24),
+                color: Colors.white.withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(18),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(18),
                   onTap: widget.onQr,
-                  child: Container(
+                  child: SizedBox(
                     width: qrWidth,
                     height: qrHeight,
-                    padding: EdgeInsets.symmetric(horizontal: _settingsLerp(15, 0, progress)),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: 1 - progress),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.qr_code_2_rounded,
-                          size: _settingsLerp(17, 20, progress),
-                          color: Color.lerp(ink, Colors.white, progress),
-                        ),
-                        ClipRect(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: 1 - progress,
-                            child: Opacity(
-                              opacity: 1 - progress,
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: Text(
-                                  'My QR code',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    color: ink,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Icon(
+                      Icons.qr_code_2_rounded,
+                      size: _settingsLerp(21, 20, progress),
+                      color: Colors.white,
                     ),
                   ),
                 ),
-              ),
+              )),
             ),
           ],
         );
