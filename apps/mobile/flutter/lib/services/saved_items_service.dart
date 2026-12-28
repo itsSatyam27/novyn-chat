@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A lightweight, account-scoped pointer to a real message in the local chat
@@ -57,6 +58,7 @@ class SavedMessageReference {
 class SavedItemsService {
   SavedItemsService._();
 
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
   static const _keyPrefix = 'novyn_saved_message_refs_v1_';
 
   static String _key(String username) =>
@@ -125,6 +127,7 @@ class SavedItemsService {
         _key(username),
         jsonEncode([reference, ...existing].map((item) => item.toJson()).toList()),
       );
+      revision.value++;
       return true;
     } catch (_) {
       return false;
@@ -141,10 +144,13 @@ class SavedItemsService {
       final remaining = (await load(username))
           .where((item) => item.key != reference.key)
           .toList(growable: false);
-      await prefs.setString(
-        _key(username),
-        jsonEncode(remaining.map((item) => item.toJson()).toList()),
-      );
+      if (remaining.length != (await load(username)).length) {
+        await prefs.setString(
+          _key(username),
+          jsonEncode(remaining.map((item) => item.toJson()).toList()),
+        );
+        revision.value++;
+      }
     } catch (_) {
       // A preferences failure should never interrupt chat interactions.
     }
