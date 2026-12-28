@@ -119,9 +119,9 @@ class SettingsService extends ChangeNotifier {
   static const int maxQuickToggles = 4;
   static const List<String> defaultQuickToggleIds = [
     'app_lock',
-    'do_not_disturb',
     'dark_mode',
     'stealth_mode',
+    'do_not_disturb',
   ];
   static const Set<String> supportedQuickToggleIds = {
     'app_lock',
@@ -320,7 +320,8 @@ class SettingsService extends ChangeNotifier {
       return List<String>.unmodifiable(defaultQuickToggleIds);
     }
     final saved = _prefs.getStringList(_quickToggleStorageKey(accountKey));
-    if (saved == null) {
+    if (saved == null ||
+        saved.join('|') == 'app_lock|do_not_disturb|dark_mode|stealth_mode') {
       return List<String>.unmodifiable(defaultQuickToggleIds);
     }
     return sanitizeQuickToggleIds(saved);

@@ -2,11 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/novyn_alert.dart';
-import '../../l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import '../../widgets/profile_avatar_with_orbit.dart';
-import '../../widgets/presence_dock.dart';
 import '../../widgets/novyn_ui.dart';
 import '../../widgets/novyn_page_route.dart';
 import '../../theme/novyn_theme.dart';
@@ -45,6 +44,7 @@ import 'package:novyn/services/haptic_service.dart';
 import '../chats/chat_detail_screen.dart';
 import '../chats/chats_screen.dart';
 import '../chats/starred_messages_screen.dart';
+import '../people/people_screen.dart';
 import '../games/shared/history/game_history_screen.dart';
 import '../games/shared/lobby/game_lobby_screen.dart';
 import '../games/raja_mantri/raja_mantri_lobby_screen.dart';
@@ -107,12 +107,11 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.topInset,
     required this.verticalScale,
     required this.profileBuilder,
-    required this.onEdit,
-    required this.onSearch,
+    required this.onThemeToggle,
   });
   final double expandedExtent, collapsedExtent, topInset, verticalScale;
   final Widget Function(double progress) profileBuilder;
-  final VoidCallback onEdit, onSearch;
+  final VoidCallback onThemeToggle;
 
   @override
   double get minExtent => collapsedExtent;
@@ -128,8 +127,7 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       topInset: topInset,
       verticalScale: verticalScale,
       profile: profileBuilder(progress),
-      onEdit: onEdit,
-      onSearch: onSearch,
+      onThemeToggle: onThemeToggle,
     );
   }
 
@@ -140,8 +138,7 @@ class _SettingsProfileHeaderDelegate extends SliverPersistentHeaderDelegate {
       topInset != oldDelegate.topInset ||
       verticalScale != oldDelegate.verticalScale ||
       profileBuilder != oldDelegate.profileBuilder ||
-      onEdit != oldDelegate.onEdit ||
-      onSearch != oldDelegate.onSearch;
+      onThemeToggle != oldDelegate.onThemeToggle;
 }
 
 class _SettingsProfileHeader extends StatelessWidget {
@@ -150,12 +147,11 @@ class _SettingsProfileHeader extends StatelessWidget {
     required this.topInset,
     required this.verticalScale,
     required this.profile,
-    required this.onEdit,
-    required this.onSearch,
+    required this.onThemeToggle,
   });
   final double progress, topInset, verticalScale;
   final Widget profile;
-  final VoidCallback onEdit, onSearch;
+  final VoidCallback onThemeToggle;
 
   Widget _action({
     required BuildContext context,
@@ -169,18 +165,18 @@ class _SettingsProfileHeader extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: content.withValues(alpha: .12),
-        shape: const CircleBorder(),
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
-          customBorder: const CircleBorder(),
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Container(
             width: size,
             height: size,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: content.withValues(alpha: .34)),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: content.withValues(alpha: .18)),
             ),
-            child: Icon(icon, color: content, size: size * .5),
+            child: Icon(icon, color: content, size: size * .54),
           ),
         ),
       ),
@@ -205,12 +201,13 @@ class _SettingsProfileHeader extends StatelessWidget {
           left: 0,
           right: 0,
           height: _settingsLerp(
-            180 * verticalScale + topInset,
+            120 * verticalScale,
             topInset + 64,
             progress,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
+            borderRadius:
+                BorderRadius.vertical(bottom: Radius.circular(radius)),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -234,80 +231,25 @@ class _SettingsProfileHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (progress < .98)
-                    Positioned(
-                      top: 72,
-                      left: -102,
-                      child: Container(
-                        width: 215,
-                        height: 215,
-                        decoration: BoxDecoration(
-                          color: content.withValues(alpha: dark ? .07 : .11),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
           ),
         ),
         Positioned.fill(child: profile),
-          Positioned(
-            top: topInset + 8,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              ignoring: progress > .92,
-              child: Opacity(
-                opacity: 1 - progress,
-                child: Center(
-                  child: Transform.translate(
-                    offset: const Offset(0, 4),
-                    child: Text(
-                      'PROFILE',
-                      style: TextStyle(
-                        color: content,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2.4,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        Positioned(
+          top: topInset + _settingsLerp(24, 8, progress),
+          right: 18,
+          child: _action(
+            context: context,
+            icon: dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+            tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
+            onTap: onThemeToggle,
+            size: actionSize,
           ),
-          Positioned(
-            top: topInset + 8,
-            right: 18 + actionSize + 8,
-            child: IgnorePointer(
-              ignoring: progress > .96,
-              child: Opacity(
-                opacity: 1 - progress,
-                child: _action(
-                  context: context,
-                  icon: Icons.edit_outlined,
-                  tooltip: 'Edit profile',
-                  onTap: onEdit,
-                  size: actionSize,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: topInset + 8,
-            right: 18,
-            child: _action(
-              context: context,
-              icon: LucideIcons.settings,
-              tooltip: 'Settings',
-              onTap: onSearch,
-              size: actionSize,
-            ),
-          ),
-        ],
-      );
+        ),
+      ],
+    );
   }
 }
 
@@ -329,10 +271,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Map<String, dynamic>> _profileActivityEvents = const [];
   Stream<List<UserModel>>? _profileFriendsStream;
   String _profileFriendsUsername = '';
-  DateTime? _profileJoinedAt;
-  int _profileJoinedDateGeneration = 0;
   String _activityPeriod = '7 days';
   int _activityVisibleCount = 20;
+  String _profileVibeUsername = '';
+  String _profileVibe = 'Away for now';
+  static const List<String> _profileVibeOptions = [
+    'Away for now',
+    'Chilling',
+    'Studying',
+    'Gaming',
+  ];
 
   @override
   void initState() {
@@ -348,16 +296,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _profileStatsUsername = username;
       unawaited(_loadProfileStats(username));
     }
+    if (username != _profileVibeUsername) {
+      _profileVibeUsername = username;
+      if (username.isNotEmpty) unawaited(_loadProfileVibe(username));
+    }
     if (username != _profileFriendsUsername) {
       _profileFriendsUsername = username;
       if (username.isEmpty) {
         _profileFriendsStream = null;
-        _profileJoinedAt = null;
       } else {
         final friends = context.read<FriendService>();
         friends.activateAccount(username);
         _profileFriendsStream = friends.friendsStream(username);
-        unawaited(_loadProfileJoinedDate(username));
       }
     }
   }
@@ -374,33 +324,121 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (username.isNotEmpty) unawaited(_loadProfileStats(username));
   }
 
-  Future<void> _loadProfileJoinedDate(String username) async {
-    final generation = ++_profileJoinedDateGeneration;
+  String _profileVibeKey(String username) =>
+      'novyn_profile_vibe_24h_${username.trim().toLowerCase()}';
+
+  String _defaultProfileVibe(String? presenceMode) => switch (
+        (presenceMode ?? 'online').trim().toLowerCase()) {
+      'away' => 'Away for now',
+      'busy' => 'Studying',
+      'invisible' || 'offline' => 'Away for now',
+      _ => 'Chilling',
+    };
+
+  Future<void> _loadProfileVibe(String username) async {
     try {
-      final profile = await ApiService.getPublicProfile(username);
-      final createdAt = DateTime.tryParse(
-        profile?['createdAt']?.toString() ?? '',
-      );
-      if (!mounted ||
-          generation != _profileJoinedDateGeneration ||
-          _profileFriendsUsername != username) {
-        return;
+      final prefs = await SharedPreferences.getInstance();
+      final key = _profileVibeKey(username);
+      final expiresAt = prefs.getInt('${key}_expires_at') ?? 0;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      String next;
+      if (expiresAt <= now) {
+        await prefs.remove(key);
+        await prefs.remove('${key}_expires_at');
+        next = _defaultProfileVibe(
+          context.read<AuthService>().user?.presenceMode,
+        );
+      } else {
+        next = prefs.getString(key) ?? 'Away for now';
       }
-      setState(() => _profileJoinedAt = createdAt?.toLocal());
+      if (!mounted || _profileVibeUsername != username) return;
+      setState(() => _profileVibe = next);
     } catch (error) {
-      debugPrint('[NovynProfile] Could not load account creation date: $error');
-      if (mounted && generation == _profileJoinedDateGeneration) {
-        setState(() => _profileJoinedAt = null);
+      debugPrint('[NovynProfile] Could not load daily vibe: $error');
+    }
+  }
+
+  Future<void> _saveProfileVibe(String username, String vibe) async {
+    final key = _profileVibeKey(username);
+    final expiresAt = DateTime.now()
+        .add(const Duration(hours: 24))
+        .millisecondsSinceEpoch;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, vibe);
+      await prefs.setInt('${key}_expires_at', expiresAt);
+      if (!mounted || _profileVibeUsername != username) return;
+      setState(() => _profileVibe = vibe);
+
+      final presenceMode = switch (vibe) {
+        'Away for now' => 'away',
+        'Chilling' => 'online',
+        'Studying' || 'Gaming' => 'busy',
+        _ => null,
+      };
+      if (presenceMode != null) {
+        try {
+          await context.read<AuthService>().updateStatus(presenceMode);
+        } catch (error) {
+          if (mounted) {
+            NovynAlert.show(
+              context,
+              'Your vibe was saved, but presence could not be updated: $error',
+              isError: true,
+            );
+          }
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        NovynAlert.show(
+          context,
+          'Could not save your vibe: $error',
+          isError: true,
+        );
       }
     }
   }
 
-  String _formatProfileJoinDate(DateTime date) {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
-    return '${months[date.month - 1]} ${date.year}';
+  Future<void> _createCustomProfileVibe(String username) async {
+    final controller = TextEditingController(
+      text: _profileVibeOptions.contains(_profileVibe) ? '' : _profileVibe,
+    );
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('Custom vibe'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 32,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (value) =>
+              Navigator.of(dialogContext).pop(value.trim()),
+          decoration: const InputDecoration(
+            hintText: 'What is your vibe today?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final custom = value?.trim() ?? '';
+    if (custom.isNotEmpty && mounted) {
+      await _saveProfileVibe(username, custom);
+    }
   }
 
   Future<void> _shareProfileInvite(String username) async {
@@ -496,7 +534,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final auth = context.watch<AuthService>();
-    final l10n = AppLocalizations.of(context)!;
     final profile = auth.user;
     final displayName = profile?.displayName.isNotEmpty == true
         ? profile!.displayName
@@ -551,20 +588,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SettingsProfileHeaderDelegate(
-                    expandedExtent: 346 * headerScale + topInset,
+                    expandedExtent: 120 * headerScale,
                     collapsedExtent: topInset + 64,
                     topInset: topInset,
                     verticalScale: headerScale,
-                    onEdit: () => _profileCardKey.currentState?._beginEdit(),
-                    onSearch: () => Navigator.of(context).push(
-                NovynPageRoute<void>(
-                  child: _ProfileSettingsScreen(
-                    logoutLabel: l10n.logOut,
-                    onLogout: () => _confirmLogout(context, auth),
-                  ),
-                  settingsPage: true,
-                ),
-              ),
+                    onThemeToggle: () => unawaited(
+                      settings.setThemeMode(
+                        isDark ? ThemeMode.light : ThemeMode.dark,
+                      ),
+                    ),
                     profileBuilder: (progress) => _NovynSettingsProfileCard(
                       key: _profileCardKey,
                       displayName: displayName,
@@ -572,8 +604,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       photoUrl: profile?.photoUrl,
                       bio: profile?.bio ?? '',
                       status: profile?.presenceMode ?? 'online',
-                      busy: auth.updatingPresence,
-                      onStatusSelected: (mode) => _updateStatus(context, auth, mode),
                       onQr: () => _showQRCode(context),
                       collapseProgress: progress,
                       topInset: topInset,
@@ -589,91 +619,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
 Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 13),
                 decoration: BoxDecoration(
                   color: surface,
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(color: outline),
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                    color: outline.withValues(alpha: .45),
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 5),
-                            child: Text(
-                              'QUICK TOGGLES',
-                              style: TextStyle(
-                                color: muted,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.15,
-                              ),
-                            ),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeInOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: quickToggleIds.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            'No quick toggles selected',
+                            style: TextStyle(color: muted, fontSize: 12.5),
                           ),
+                        )
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            const spacing = 4.0;
+                            final columns =
+                                constraints.maxWidth < 300 ? 3 : 4;
+                            final itemWidth = (constraints.maxWidth -
+                                    spacing * (columns - 1)) /
+                                columns;
+                            return Wrap(
+                              alignment: WrapAlignment.spaceEvenly,
+                              spacing: spacing,
+                              runSpacing: 10,
+                              children: [
+                                for (final id in quickToggleIds)
+                                  SizedBox(
+                                    width: itemWidth,
+                                    child: _buildQuickToggle(
+                                      context,
+                                      settings,
+                                      id,
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
-                        TextButton.icon(
-                          onPressed: () => showQuickToggleCustomizationSheet(
-                            context,
-                            accountKey: username,
-                          ),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            minimumSize: const Size(0, 30),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            foregroundColor: colors.primary,
-                          ),
-                          icon: const Icon(Icons.tune_rounded, size: 15),
-                          label: const Text(
-                            'Edit',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeInOutCubic,
-                      alignment: Alignment.topCenter,
-                      child: quickToggleIds.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Text(
-                                'No quick toggles selected',
-                                style: TextStyle(color: muted, fontSize: 12.5),
-                              ),
-                            )
-                          : LayoutBuilder(
-                              builder: (context, constraints) {
-                                const spacing = 6.0;
-                                final columns = constraints.maxWidth < 300 ? 3 : 4;
-                                final itemWidth = (constraints.maxWidth -
-                                        spacing * (columns - 1)) /
-                                    columns;
-                                return Wrap(
-                                  alignment: WrapAlignment.spaceEvenly,
-                                  spacing: spacing,
-                                  runSpacing: 10,
-                                  children: [
-                                    for (final id in quickToggleIds)
-                                      SizedBox(
-                                        width: itemWidth,
-                                        child: _buildQuickToggle(
-                                          context,
-                                          settings,
-                                          id,
-                                        ),
-                                      ),
-                                  ],
-                                );
-                              },
-                            ),
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(height: 14),
@@ -795,16 +786,6 @@ Container(
     final colors = Theme.of(context).colorScheme;
     final user = auth.user;
     final bio = user?.bio.trim() ?? '';
-    final rawPresence = (user?.presenceMode ?? 'online').trim().toLowerCase();
-    final presenceIndex = PresenceDock.modes.indexOf(rawPresence);
-    final safePresenceIndex = presenceIndex < 0 ? 0 : presenceIndex;
-    final presenceColor = PresenceDock.colors[safePresenceIndex];
-    final presenceDescription = switch (rawPresence) {
-      'busy' || 'dnd' => 'Busy right now',
-      'away' => 'Away for now',
-      'offline' || 'invisible' => 'Showing as offline',
-      _ => 'Available to chat',
-    };
     final hasName = user?.displayName.trim().isNotEmpty == true;
     final hasAvatar = user?.avatarId.trim().isNotEmpty == true;
     final hasBio = bio.isNotEmpty;
@@ -824,111 +805,87 @@ Container(
     final friendService = context.read<FriendService>();
     final initialFriends =
         friendService.cachedFriends ?? socket.contacts.friends;
+    final isCustomVibe = !_profileVibeOptions.contains(_profileVibe);
 
-    Widget statItem({
+    Widget statCard({
       required IconData icon,
+      bool showCheck = false,
       required String value,
       required String label,
-    }) {
-      return Expanded(
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon, color: colors.primary, size: 23),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 22,
-                      height: 1.05,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    Widget actionRow({
-      required IconData icon,
-      required String title,
-      required String subtitle,
       required VoidCallback onTap,
     }) {
-      return Container(
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: outline.withValues(alpha: .65)),
-        ),
+      return Expanded(
         child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
+          color: surface,
+          borderRadius: BorderRadius.circular(28),
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(28),
             onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 76),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13,
+                vertical: 14,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: outline.withValues(alpha: .35),
+                ),
+              ),
               child: Row(
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
                       color: colors.primary.withValues(alpha: .10),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(icon, color: colors.primary, size: 22),
+                    child: showCheck
+                        ? Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(icon, color: colors.primary, size: 22),
+                              Positioned(
+                                right: -5,
+                                bottom: -2,
+                                child: Icon(
+                                  Icons.check_rounded,
+                                  color: colors.primary,
+                                  size: 13,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Icon(icon, color: colors.primary, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          title,
+                          value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurface,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 23,
+                            height: 1.02,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Text(
-                          subtitle,
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onSurfaceVariant,
-                            fontSize: 11.5,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -937,8 +894,94 @@ Container(
                   ),
                   Icon(
                     Icons.chevron_right_rounded,
-                    color: colors.primary,
-                    size: 23,
+                    color: colors.onSurfaceVariant,
+                    size: 22,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget vibeChip(
+      String label, {
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return Material(
+        color: selected
+            ? colors.primary
+            : colors.primary.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(19),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(19),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected ? colors.onPrimary : colors.primary,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget overviewAction({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Material(
+          color: surface,
+          borderRadius: BorderRadius.circular(28),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(28),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 98),
+              padding: const EdgeInsets.fromLTRB(14, 15, 12, 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: outline.withValues(alpha: .35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, color: colors.primary, size: 23),
+                  const SizedBox(height: 13),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
@@ -951,8 +994,9 @@ Container(
     return AnimatedBuilder(
       animation: Listenable.merge([socket, socket.contacts]),
       builder: (context, _) {
-        final groupCount =
-            socket.conversations.where((conversation) => conversation.isGroup).length;
+        final groupCount = socket.conversations
+            .where((conversation) => conversation.isGroup)
+            .length;
         return StreamBuilder<List<UserModel>>(
           stream: _profileFriendsStream,
           initialData: initialFriends,
@@ -963,31 +1007,31 @@ Container(
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 17,
-                  ),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(color: outline),
-                  ),
-                  child: Row(
-                    children: [
-                      statItem(
-                        icon: Icons.person_outline_rounded,
-                        value: '$friendCount',
-                        label: 'Friends',
+                Row(
+                  children: [
+                    statCard(
+                      icon: Icons.person_outline_rounded,
+                      showCheck: true,
+                      value: '${friendCount}',
+                      label: 'Friends',
+                      onTap: () => Navigator.of(context).push(
+                        NovynPageRoute<void>(
+                          child: const PeopleScreen(),
+                        ),
                       ),
-                      const SizedBox(width: 10),
-                      statItem(
-                        icon: Icons.groups_2_outlined,
-                        value: '$groupCount',
-                        label: 'Groups',
+                    ),
+                    const SizedBox(width: 12),
+                    statCard(
+                      icon: Icons.groups_2_outlined,
+                      value: '${groupCount}',
+                      label: 'Groups',
+                      onTap: () => Navigator.of(context).push(
+                        NovynPageRoute<void>(
+                          child: const ChatsScreen(initialChatFilter: 'groups'),
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 if (completedItems < 3) ...[
                   const SizedBox(height: 14),
@@ -1015,7 +1059,7 @@ Container(
                                   ),
                                 ),
                                 Text(
-                                  '$completedItems of 3',
+                                  '${completedItems} of 3',
                                   style: TextStyle(
                                     color: colors.onPrimary,
                                     fontSize: 15,
@@ -1051,14 +1095,16 @@ Container(
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
                 ],
+                const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(color: outline),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                      color: outline.withValues(alpha: .35),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1070,253 +1116,139 @@ Container(
                               'About me',
                               style: TextStyle(
                                 color: colors.onSurface,
-                                fontSize: 17,
+                                fontSize: 17.5,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
-                          TextButton(
-                            onPressed: () =>
-                                _profileCardKey.currentState?._beginEdit(),
-                            style: TextButton.styleFrom(
-                              foregroundColor: colors.primary,
-                              minimumSize: const Size(0, 34),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: const Text(
-                              'Edit',
-                              style: TextStyle(fontWeight: FontWeight.w800),
+                          Material(
+                            color: colors.primary.withValues(alpha: .10),
+                            borderRadius: BorderRadius.circular(18),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () =>
+                                  _profileCardKey.currentState?._beginEdit(),
+                              child: SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(
+                                  Icons.edit_rounded,
+                                  color: colors.primary,
+                                  size: 22,
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      if (bio.isEmpty)
-                        Material(
-                          color: colors.primary.withValues(alpha: .045),
+                      const SizedBox(height: 10),
+                      Material(
+                        color: colors.primary.withValues(alpha: .085),
+                        borderRadius: BorderRadius.circular(19),
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(19),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(19),
-                            onTap: () =>
-                                _profileCardKey.currentState?._beginEdit(),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 15,
-                                vertical: 13,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(19),
-                                border: Border.all(
-                                  color: colors.primary.withValues(alpha: .30),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '+ Add your bio',
-                                    style: TextStyle(
-                                      color: colors.primary,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'Say what you’re into, in one line.',
-                                    style: TextStyle(
-                                      color: colors.onSurfaceVariant,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(
-                            bio,
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 13,
-                              height: 1.45,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 18),
-                      Text(
-                        'Today’s vibe',
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(14, 11, 8, 11),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: .085),
-                          borderRadius: BorderRadius.circular(19),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    presenceDescription,
-                                    style: TextStyle(
-                                      color: colors.primary,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    'Based on your current availability',
-                                    style: TextStyle(
-                                      color: colors.onSurfaceVariant,
-                                      fontSize: 11.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            PopupMenuButton<String>(
-                              tooltip: 'Change availability',
-                              onSelected: (mode) =>
-                                  _updateStatus(context, auth, mode),
-                              color: surface,
-                              surfaceTintColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(17),
-                              ),
-                              itemBuilder: (_) => [
-                                for (var index = 0;
-                                    index < PresenceDock.modes.length;
-                                    index++)
-                                  PopupMenuItem<String>(
-                                    value: PresenceDock.modes[index],
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: BoxDecoration(
-                                            color: PresenceDock.colors[index],
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(PresenceDock.labels[index]),
-                                        if (index == safePresenceIndex) ...[
-                                          const SizedBox(width: 8),
-                                          Icon(
-                                            Icons.check_rounded,
-                                            color: PresenceDock.colors[index],
-                                            size: 17,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: surface,
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                child: Text(
-                                  'Change',
+                          onTap: () =>
+                              _profileCardKey.currentState?._beginEdit(),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  bio.isEmpty ? 'Add your bio' : bio,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: presenceColor,
-                                    fontSize: 12,
+                                    color: colors.onSurface,
+                                    fontSize: 19,
+                                    height: 1.15,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                              ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  'Tell friends a bit about you',
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                      if (_profileJoinedAt != null) ...[
-                        const SizedBox(height: 17),
-                        Text(
-                          'Joined Novyn in ${_formatProfileJoinDate(_profileJoinedAt!)}',
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_profileJoinedAt != null) ...[
-                  const SizedBox(height: 13),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: outline),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Joined',
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Today’s vibe',
+                              style: TextStyle(
+                                color: colors.onSurface,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            'Lasts 24 hours',
                             style: TextStyle(
                               color: colors.onSurfaceVariant,
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ),
-                        Text(
-                          _formatProfileJoinDate(_profileJoinedAt!),
-                          style: TextStyle(
-                            color: colors.onSurface,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final vibe in _profileVibeOptions)
+                            vibeChip(
+                              vibe,
+                              selected: _profileVibe == vibe,
+                              onTap: () => unawaited(
+                                _saveProfileVibe(username, vibe),
+                              ),
+                            ),
+                          vibeChip(
+                            isCustomVibe ? _profileVibe : '+ Custom',
+                            selected: isCustomVibe,
+                            onTap: () => unawaited(
+                              _createCustomProfileVibe(username),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-                const SizedBox(height: 13),
-                actionRow(
-                  icon: Icons.person_add_alt_1_rounded,
-                  title: 'Invite friends',
-                  subtitle: 'Chat with friends on Novyn',
-                  onTap: () => _shareProfileInvite(username),
                 ),
-                const SizedBox(height: 8),
-                actionRow(
-                  icon: Icons.block_rounded,
-                  title: 'Blocked users',
-                  subtitle: 'See and unblock people',
-                  onTap: () => Navigator.of(context).push(
-                    NovynPageRoute<void>(
-                      child: const BlockedUsersScreen(),
-                      settingsPage: true,
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    overviewAction(
+                      icon: Icons.person_add_alt_1_rounded,
+                      title: 'Invite friends',
+                      subtitle: 'Bring your people',
+                      onTap: () => _shareProfileInvite(username),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    overviewAction(
+                      icon: Icons.block_rounded,
+                      title: 'Blocked users',
+                      subtitle: 'Manage list',
+                      onTap: () => Navigator.of(context).push(
+                        NovynPageRoute<void>(
+                          child: const BlockedUsersScreen(),
+                          settingsPage: true,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );
@@ -1326,27 +1258,90 @@ Container(
     );
   }
 
+
   Widget _buildGamesTab(
     BuildContext context,
     String username,
     Color surface,
     Color outline,
   ) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final snapshot = _profileStats;
-    final breakdown = snapshot.gameBreakdown;
-    final wins = snapshot.competitiveWins;
-    final losses = snapshot.competitiveLosses;
-    final draws = snapshot.competitiveDraws;
-    final winRate = snapshot.competitiveWinRate.round().clamp(0, 100);
-    final latestMatch =
-        snapshot.matches.isEmpty ? null : snapshot.matches.first;
-    final recentGame = _ProfileGameAction.fromHistory(latestMatch?.gameType);
-    final practiceMatches = snapshot.matches
+    final profile = context.read<AuthService>().user;
+    final displayName = profile?.displayName.trim().isNotEmpty == true
+        ? profile!.displayName.trim()
+        : username;
+    final photoUrl = profile?.photoUrl.trim() ?? '';
+    final initial = displayName.isNotEmpty
+        ? displayName.substring(0, 1).toUpperCase()
+        : 'N';
+    final level = snapshot.level;
+    final levelProgress = snapshot.levelProgress.clamp(0.0, 1.0).toDouble();
+
+    final matches = List<GameHistoryEntry>.from(snapshot.matches)
+      ..sort((a, b) => b.playedAt.compareTo(a.playedAt));
+    final recentGameGroups = <String, List<GameHistoryEntry>>{};
+    for (final match in matches) {
+      final gameType = match.gameType
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]'), '');
+      (recentGameGroups[gameType] ??= <GameHistoryEntry>[]).add(match);
+    }
+    final recentGameTypes = recentGameGroups.keys.toList()
+      ..sort((a, b) => recentGameGroups[b]!.first.playedAt.compareTo(
+            recentGameGroups[a]!.first.playedAt,
+          ));
+    final practiceMatches = matches
         .where((match) => match.isBotMatch)
         .take(3)
         .toList(growable: false);
+
+    final wins = snapshot.wins;
+    final losses = snapshot.losses;
+    final draws = snapshot.draws;
+    final totalMatches = snapshot.total;
+    final winRate = totalMatches == 0
+        ? 0
+        : (wins / totalMatches * 100).round().clamp(0, 100);
+
+    Widget metric({
+      required int value,
+      required String label,
+      required Color color,
+    }) {
+      return Expanded(
+        child: Column(
+          children: [
+            Text(
+              '$value',
+              style: TextStyle(
+                color: color,
+                fontSize: 23,
+                height: 1.05,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget resultSegment(Color color) => Container(
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(99),
+          ),
+        );
 
     Widget actionTile({
       required IconData icon,
@@ -1356,23 +1351,16 @@ Container(
       return Expanded(
         child: Material(
           color: surface,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(24),
             onTap: onTap,
-            child: Container(
+            child: SizedBox(
               height: 78,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: outline.withValues(alpha: .42),
-                ),
-              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: colors.primary, size: 23),
+                  Icon(icon, color: colors.primary, size: 25),
                   const SizedBox(height: 6),
                   Text(
                     title,
@@ -1395,106 +1383,156 @@ Container(
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Level card follows the supplied reference: win-rate ring, level
-        // progress copy, record and a single game-specific primary action.
+        // Compact player level card matching the supplied Games reference.
         Container(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
           decoration: BoxDecoration(
             color: colors.primary,
             borderRadius: BorderRadius.circular(32),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
                   SizedBox(
-                    width: 104,
-                    height: 104,
+                    width: 66,
+                    height: 66,
                     child: Stack(
-                      fit: StackFit.expand,
+                      clipBehavior: Clip.none,
                       children: [
-                        CircularProgressIndicator(
-                          value: 1,
-                          strokeWidth: 10,
-                          color: colors.onPrimary.withValues(alpha: .28),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(22),
+                          child: Container(
+                            color: colors.onPrimary,
+                            alignment: Alignment.center,
+                            child: photoUrl.isNotEmpty
+                                ? Image.network(
+                                    photoUrl,
+                                    width: 66,
+                                    height: 66,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Text(
+                                      initial,
+                                      style: TextStyle(
+                                        color: colors.primary,
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  )
+                                : Text(
+                                    initial,
+                                    style: TextStyle(
+                                      color: colors.primary,
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                          ),
                         ),
-                        CircularProgressIndicator(
-                          value: _profileStatsLoading ? 0 : winRate / 100,
-                          strokeWidth: 10,
-                          color: colors.onPrimary,
-                        ),
-                        Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _profileStatsLoading ? '—' : '${winRate}%',
-                                style: TextStyle(
-                                  color: colors.onPrimary,
-                                  fontSize: 24,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                ),
+                        Positioned(
+                          right: -7,
+                          bottom: -7,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFC34E),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              'Lv $level',
+                              style: const TextStyle(
+                                color: Color(0xFF33240A),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w900,
                               ),
-                              const SizedBox(height: 5),
-                              Text(
-                                'win rate',
-                                style: TextStyle(
-                                  color: colors.onPrimary,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 17),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          _profileStatsLoading
-                              ? 'Level —'
-                              : 'Level ${snapshot.level}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colors.onPrimary,
-                            fontSize: 32,
-                            height: 1.05,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -.8,
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.onPrimary,
+                                  fontSize: 24,
+                                  height: 1.05,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.45,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 9),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.onPrimary.withValues(alpha: .2),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.star_rounded,
+                                    size: 13,
+                                    color: colors.onPrimary,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'Rookie',
+                                    style: TextStyle(
+                                      color: colors.onPrimary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: _profileStatsLoading ? 0 : levelProgress,
+                            minHeight: 8,
+                            backgroundColor:
+                                colors.onPrimary.withValues(alpha: .25),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFFFFC34E),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 6),
                         Text(
                           _profileStatsLoading
                               ? 'Syncing game progress…'
-                              : '${snapshot.xpToNextLevel} XP to Level ${snapshot.level + 1}',
+                              : '${snapshot.xpToNextLevel} XP more for Level ${level + 1}',
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colors.onPrimary.withValues(alpha: .94),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 9),
-                        Text(
-                          _profileStatsLoading
-                              ? 'Loading record…'
-                              : '$wins wins · $losses losses · $draws draws',
-                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onPrimary,
                             fontSize: 12.5,
-                            height: 1.25,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -1502,65 +1540,129 @@ Container(
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => _openProfileGame(
-                    context,
-                    recentGame,
-                    snapshot.level,
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.onPrimary,
-                    foregroundColor: colors.primary,
-                    elevation: 0,
-                    minimumSize: const Size.fromHeight(48),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(99),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.fromLTRB(13, 13, 13, 11),
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        metric(
+                          value: wins,
+                          label: 'Wins',
+                          color: const Color(0xFF218C61),
+                        ),
+                        metric(
+                          value: losses,
+                          label: 'Losses',
+                          color: const Color(0xFFD13E5B),
+                        ),
+                        metric(
+                          value: draws,
+                          label: 'Draws',
+                          color: const Color(0xFF9A6A08),
+                        ),
+                      ],
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                    const SizedBox(height: 11),
+                    if (totalMatches == 0)
+                      Container(
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: .1),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      )
+                    else
+                      Row(
+                        children: [
+                          if (wins > 0)
+                            Expanded(
+                              flex: wins,
+                              child: resultSegment(
+                                const Color(0xFF218C61),
+                              ),
+                            ),
+                          if (wins > 0 && (losses > 0 || draws > 0))
+                            const SizedBox(width: 3),
+                          if (losses > 0)
+                            Expanded(
+                              flex: losses,
+                              child: resultSegment(
+                                const Color(0xFFD13E5B),
+                              ),
+                            ),
+                          if (losses > 0 && draws > 0)
+                            const SizedBox(width: 3),
+                          if (draws > 0)
+                            Expanded(
+                              flex: draws,
+                              child: resultSegment(
+                                const Color(0xFF9A6A08),
+                              ),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: 9),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '$totalMatches matches',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '$winRate% win rate',
+                          style: TextStyle(
+                            color: colors.primary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  child: Text(
-                    'Play ${recentGame.title}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
 
-        // Per-game competitive records, sorted by matches played.
+        const SizedBox(height: 12),
+
+        // Three most recently played game types, including practice-only games.
         Container(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
           decoration: BoxDecoration(
             color: surface,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: outline.withValues(alpha: .42)),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: outline.withValues(alpha: .28)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Your games',
+                'Recently played',
                 style: TextStyle(
                   color: colors.onSurface,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -.25,
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.3,
                 ),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 13),
               if (_profileStatsLoading)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Center(
                     child: SizedBox(
                       width: 22,
@@ -1572,39 +1674,45 @@ Container(
                     ),
                   ),
                 )
-              else if (breakdown.isEmpty)
+              else if (recentGameTypes.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
+                  padding: const EdgeInsets.only(bottom: 2),
                   child: Text(
-                    'Your game stats will appear here after your first match.',
+                    'Your recently played games will appear here.',
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
                       fontSize: 12.5,
-                      height: 1.4,
                     ),
                   ),
                 )
               else
-                for (var index = 0; index < breakdown.length; index++) ...[
-                  _profileGameBreakdownTile(context, breakdown[index]),
-                  if (index != breakdown.length - 1)
-                    const SizedBox(height: 16),
+                for (var index = 0;
+                    index < recentGameTypes.take(3).length;
+                    index++) ...[
+                  _profileRecentlyPlayedTile(
+                    context,
+                    recentGameTypes[index],
+                    recentGameGroups[recentGameTypes[index]]!,
+                    level,
+                  ),
+                  if (index < recentGameTypes.take(3).length - 1)
+                    const SizedBox(height: 15),
                 ],
             ],
           ),
         ),
 
         if (!_profileStatsLoading && practiceMatches.isNotEmpty) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'Last 3 practice matches',
+                  'Recent practice',
                   style: TextStyle(
                     color: colors.onSurface,
                     fontSize: 18,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: -.25,
                   ),
                 ),
@@ -1631,8 +1739,9 @@ Container(
               ),
             ],
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 7),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var index = 0; index < practiceMatches.length; index++) ...[
                 if (index > 0) const SizedBox(width: 8),
@@ -1688,94 +1797,137 @@ Container(
     );
   }
 
-  Widget _profileGameBreakdownTile(
+  Widget _profileRecentlyPlayedTile(
     BuildContext context,
-    GameTypeStats stats,
+    String gameType,
+    List<GameHistoryEntry> matches,
+    int playerLevel,
   ) {
     final colors = Theme.of(context).colorScheme;
-    final title = switch (stats.gameType) {
-      'tictactoe' => 'Tic-Tac-Toe',
-      'rps' || 'rockpaperscissors' => 'Rock Paper Scissors',
-      'chess' => 'Chess',
-      'rajamantri' || 'raja_mantri' || 'rmcs' => 'Raja Mantri',
-      _ => 'Novyn Game',
-    };
-    final icon = switch (stats.gameType) {
-      'tictactoe' => Icons.tag_rounded,
-      'rps' || 'rockpaperscissors' => Icons.content_cut_rounded,
-      'chess' => Icons.sports_esports_rounded,
-      'rajamantri' || 'raja_mantri' || 'rmcs' =>
-        Icons.military_tech_rounded,
-      _ => Icons.sports_esports_rounded,
-    };
-    final streakLabel = stats.currentWinStreak > 0
-        ? '${stats.currentWinStreak}-win streak'
-        : stats.longestWinStreak > 0
-            ? 'best streak ${stats.longestWinStreak}'
-            : stats.draws == stats.total
-                ? '${stats.draws} draws'
-                : '${stats.wins} wins · ${stats.losses} losses';
+    final action = _ProfileGameAction.fromHistory(gameType);
+    final ordered = List<GameHistoryEntry>.from(matches)
+      ..sort((a, b) => b.playedAt.compareTo(a.playedAt));
+    final wins = ordered.where((match) => match.result == 'win').length;
+    final losses = ordered.where((match) => match.result == 'loss').length;
+    final draws = ordered.where((match) => match.result == 'draw').length;
+    final winRate = ordered.isEmpty
+        ? 0
+        : (wins / ordered.length * 100).round().clamp(0, 100);
+    final practiceOnly = ordered.isNotEmpty &&
+        ordered.every((match) => match.isBotMatch);
+    final latest = ordered.first;
+    final chronological = List<GameHistoryEntry>.from(ordered)
+      ..sort((a, b) => a.playedAt.compareTo(b.playedAt));
+    var streak = 0;
+    var bestStreak = 0;
+    for (final match in chronological) {
+      if (match.result == 'win') {
+        streak++;
+        if (streak > bestStreak) bestStreak = streak;
+      } else {
+        streak = 0;
+      }
+    }
+    final detail = practiceOnly
+        ? 'Practice only · last: ${latest.result}'
+        : draws == ordered.length
+            ? '${ordered.length} matches · ${draws} draws'
+            : bestStreak > 1
+                ? '${ordered.length} matches · best streak ${bestStreak}'
+                : '${ordered.length} matches · last: ${latest.result}';
 
-    return Row(
-      children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            color: colors.primary.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(17),
-          ),
-          alignment: Alignment.center,
-          child: stats.gameType == 'chess'
-              ? Text(
-                  '♞',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 31,
-                    fontWeight: FontWeight.w600,
-                  ),
-                )
-              : Icon(icon, size: 27, color: colors.primary),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final gameIcon = switch (gameType) {
+      'rajamantri' || 'raja_mantri' || 'rmcs' => LucideIcons.crown,
+      'tictactoe' => LucideIcons.hash,
+      'chess' => LucideIcons.chessKnight,
+      _ => action.icon,
+    };
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _openProfileGame(context, action, playerLevel),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 1),
+          child: Row(
             children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colors.onSurface,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: .1),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  gameIcon,
+                  color: colors.primary,
+                  size: gameType == 'chess' ? 27 : 24,
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                '${stats.total} matches · $streakLabel',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            action.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '$winRate%',
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: winRate / 100,
+                        minHeight: 5,
+                        backgroundColor:
+                            colors.primary.withValues(alpha: .1),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          colors.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 8),
-        Text(
-          '${stats.winRate.round()}%',
-          style: TextStyle(
-            color: colors.onSurface,
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -1789,46 +1941,48 @@ Container(
       'loss' => 'Loss',
       _ => 'Draw',
     };
-    final (background, foreground) = switch (match.result) {
-      'win' => (colors.primaryContainer, colors.onPrimaryContainer),
-      'loss' => (colors.errorContainer, colors.onErrorContainer),
-      _ => (colors.tertiaryContainer, colors.onTertiaryContainer),
+    final tone = switch (match.result) {
+      'win' => const Color(0xFF168B5B),
+      'loss' => colors.error,
+      _ => colors.primary,
     };
     final game = _ProfileGameAction.fromHistory(match.gameType).title;
 
     return Container(
-      height: 88,
-      padding: const EdgeInsets.fromLTRB(12, 11, 8, 10),
+      constraints: const BoxConstraints(minHeight: 76),
+      padding: const EdgeInsets.fromLTRB(12, 11, 10, 10),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(20),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(25),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            result,
-            maxLines: 1,
-            style: TextStyle(
-              color: foreground,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: tone.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              result,
+              maxLines: 1,
+              style: TextStyle(
+                color: tone,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Text(
-                game,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+          const SizedBox(height: 6),
+          Text(
+            game,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: colors.onSurface,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -2355,7 +2509,7 @@ Container(
         return _SettingsQuickToggle(
           title: 'App Lock',
           activeIcon: Icons.lock_outline_rounded,
-          inactiveIcon: Icons.lock_open_rounded,
+          inactiveIcon: Icons.lock_outline_rounded,
           value: settings.appLockEnabled,
           accent: const Color(0xFF7E7A94),
           iconBackground: const Color(0xFFC6DEFF),
@@ -2365,9 +2519,9 @@ Container(
         );
       case 'do_not_disturb':
         return _SettingsQuickToggle(
-          title: 'Do Not Disturb',
-          activeIcon: Icons.do_not_disturb_on_rounded,
-          inactiveIcon: Icons.notifications_active_rounded,
+          title: 'DND',
+          activeIcon: Icons.notifications_none_rounded,
+          inactiveIcon: Icons.notifications_none_rounded,
           value: settings.doNotDisturbEnabled,
           accent: const Color(0xFF7257F4),
           iconBackground: const Color(0xFFFFC8DE),
@@ -2422,9 +2576,9 @@ Container(
       case 'dark_mode':
         final isDark = settings.themeMode == ThemeMode.dark;
         return _SettingsQuickToggle(
-          title: 'Dark Mode',
+          title: 'Dark',
           activeIcon: Icons.dark_mode_rounded,
-          inactiveIcon: Icons.light_mode_rounded,
+          inactiveIcon: Icons.dark_mode_rounded,
           value: isDark,
           accent: const Color(0xFF7257F4),
           iconBackground: const Color(0xFFFFE39A),
@@ -2436,7 +2590,7 @@ Container(
         );
       case 'stealth_mode':
         return _SettingsQuickToggle(
-          title: 'Stealth Mode',
+          title: 'Stealth',
           activeIcon: LucideIcons.hatGlasses,
           inactiveIcon: LucideIcons.hatGlasses,
           value: settings.stealthModeEnabled,
@@ -2619,14 +2773,6 @@ Container(
     }
   }
 
-  Future<void> _updateStatus(BuildContext context, AuthService auth, String mode) async {
-    try {
-      await auth.updateStatus(mode);
-    } catch (error) {
-      if (!context.mounted) return;
-      NovynAlert.show(context, 'Status could not be saved: ${error.toString()}', isError: true);
-    }
-  }
 
   void _showSettingsSearch(BuildContext context, SettingsService settings) {
     final controller = TextEditingController();
@@ -4248,8 +4394,6 @@ class _NovynSettingsProfileCard extends StatefulWidget {
     required this.photoUrl,
     required this.bio,
     required this.status,
-    required this.busy,
-    required this.onStatusSelected,
     required this.onQr,
     required this.collapseProgress,
     required this.topInset,
@@ -4261,8 +4405,6 @@ class _NovynSettingsProfileCard extends StatefulWidget {
   final double topInset;
   final double verticalScale;
   final String? photoUrl;
-  final bool busy;
-  final ValueChanged<String> onStatusSelected;
   final VoidCallback onQr;
 
   @override
@@ -4446,133 +4588,47 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
     final scrollProgress =
         widget.collapseProgress.clamp(0.0, 1.0).toDouble();
     final progress = Curves.easeOutCubic.transform(scrollProgress);
-    final normalizedStatus = widget.status.trim().toLowerCase() == 'offline'
-        ? 'invisible'
-        : widget.status.trim().toLowerCase();
-    final foundStatus = PresenceDock.modes.indexOf(normalizedStatus);
-    final statusIndex = foundStatus < 0 ? 0 : foundStatus;
-    final statusLabel = PresenceDock.labels[statusIndex];
-    final statusColor = PresenceDock.colors[statusIndex];
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final avatarBox = _settingsLerp(112 * widget.verticalScale, 56, progress);
-        final avatarSize = _settingsLerp(82 * widget.verticalScale, 34, progress);
-        // Keep the collapsed identity cluster anchored to the left edge,
-        // leaving the right side clear for the QR and search actions.
-        final avatarLeft = _settingsLerp(
-          (width - 112 * widget.verticalScale) / 2,
-          30,
+        final avatarBox =
+            _settingsLerp(60 * widget.verticalScale, 40, progress);
+        final avatarSize =
+            _settingsLerp(60 * widget.verticalScale, 32, progress);
+        final avatarLeft = _settingsLerp(20, 30, progress);
+        final avatarTop = _settingsLerp(
+          widget.topInset + 16 * widget.verticalScale,
+          widget.topInset + 3,
           progress,
         );
-        final avatarTop = _settingsLerp(112 * widget.verticalScale + widget.topInset, widget.topInset + 3, progress);
         final avatarRight = avatarLeft + avatarBox;
-        final nameTop = _settingsLerp(233 * widget.verticalScale + widget.topInset, widget.topInset + 12, progress);
-        final baseNameLeft = _settingsLerp(18, 94, progress);
-        final safeNameLeft = math.max(baseNameLeft, avatarRight + 12);
-        final sideAlignment = Curves.easeOutCubic.transform(
-          (progress / .18).clamp(0.0, 1.0),
+        final nameTop = _settingsLerp(
+          widget.topInset + 22 * widget.verticalScale,
+          widget.topInset + 12,
+          progress,
         );
-        final nameLeft = _settingsLerp(
-          baseNameLeft,
-          safeNameLeft,
-          sideAlignment,
+        final nameLeft = math.max(
+          _settingsLerp(92, 82, progress),
+          avatarRight + 12,
         );
-        final nameRight = _settingsLerp(18, 132, progress);
+        final nameRight = _settingsLerp(112, 132, progress);
         final nameFont = _settingsLerp(25, 14, progress);
-        final usernameTop = _settingsLerp(267 * widget.verticalScale + widget.topInset, widget.topInset + 36, progress);
+        final usernameTop = _settingsLerp(
+          widget.topInset + 55 * widget.verticalScale,
+          widget.topInset + 36,
+          progress,
+        );
         final usernameFont = _settingsLerp(13.5, 10.5, progress);
-        final rowTop = 296 * widget.verticalScale + widget.topInset;
-        final statusWidth = _settingsLerp(126, 0, progress);
-        final statusHeight = _settingsLerp(42 * widget.verticalScale, 10, progress);
-        final statusLeft = _settingsLerp((width - 266) / 2, width * .48, progress);
-        final statusTop = _settingsLerp(rowTop, widget.topInset + 19, progress);
-        final qrWidth = _settingsLerp(130, 38, progress);
-        final qrHeight = _settingsLerp(42 * widget.verticalScale, 38, progress);
-        final qrLeft = _settingsLerp((width - 266) / 2 + 136, width - 102, progress);
-        final qrTop = _settingsLerp(rowTop, widget.topInset + 8, progress);
-
-        final statusMenu = PopupMenuButton<String>(
-          enabled: !widget.busy && progress < .9,
-          tooltip: 'Change status',
-          position: PopupMenuPosition.under,
-          offset: const Offset(0, 6),
-          color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
-          surfaceTintColor: Colors.transparent,
-          elevation: 8,
-          clipBehavior: Clip.antiAlias,
-          borderRadius: BorderRadius.circular(18),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          constraints: const BoxConstraints(minWidth: 170, maxWidth: 205),
-          onSelected: widget.onStatusSelected,
-          itemBuilder: (_) => [
-            for (var index = 0; index < PresenceDock.modes.length; index++)
-              PopupMenuItem<String>(
-                value: PresenceDock.modes[index],
-                child: Semantics(
-                  selected: statusIndex == index,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: PresenceDock.colors[index],
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          PresenceDock.labels[index],
-                          style: TextStyle(
-                            fontWeight: statusIndex == index ? FontWeight.w700 : FontWeight.w500,
-                            color: statusIndex == index ? PresenceDock.colors[index] : ink,
-                          ),
-                        ),
-                      ),
-                      if (statusIndex == index)
-                        Icon(Icons.check_rounded, color: PresenceDock.colors[index], size: 17),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-          child: Container(
-            width: statusWidth,
-            height: statusHeight,
-            padding: EdgeInsets.symmetric(horizontal: _settingsLerp(15, 0, progress)),
-            decoration: BoxDecoration(
-              color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white)
-                  .withValues(alpha: 1 - progress),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: colors.outlineVariant.withValues(alpha: 1 - progress)),
-            ),
-            child: Opacity(
-              opacity: 1 - progress,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 9),
-                  Flexible(
-                    child: Text(
-                      statusLabel,
-                      maxLines: 1,
-                      style: TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: muted),
-                ],
-              ),
-            ),
-          ),
+        final qrWidth = _settingsLerp(44, 38, progress);
+        final qrHeight = _settingsLerp(44, 38, progress);
+        final qrLeft = _settingsLerp(
+          constraints.maxWidth - 114,
+          constraints.maxWidth - 92,
+          progress,
+        );
+        final qrTop = _settingsLerp(
+          widget.topInset + 24 * widget.verticalScale,
+          widget.topInset + 8,
+          progress,
         );
 
         return Stack(
@@ -4644,69 +4700,23 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
               ),
             ),
             Positioned(
-              left: statusLeft,
-              top: statusTop,
-              width: statusWidth,
-              height: statusHeight,
-              child: IgnorePointer(
-                ignoring: progress > .9,
-                child: Opacity(opacity: 1 - progress, child: statusMenu),
-              ),
-            ),
-            Positioned(
               left: qrLeft,
               top: qrTop,
               width: qrWidth,
               height: qrHeight,
               child: Material(
-                color: NovynTheme.settingsCardSurface(context, lightColor: Colors.white)
-                    .withValues(alpha: 1 - progress * .86),
-                borderRadius: BorderRadius.circular(24),
+                color: Colors.white.withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(18),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(18),
                   onTap: widget.onQr,
-                  child: Container(
+                  child: SizedBox(
                     width: qrWidth,
                     height: qrHeight,
-                    padding: EdgeInsets.symmetric(horizontal: _settingsLerp(15, 0, progress)),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: 1 - progress),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.qr_code_2_rounded,
-                          size: _settingsLerp(17, 20, progress),
-                          color: Color.lerp(ink, Colors.white, progress),
-                        ),
-                        ClipRect(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: 1 - progress,
-                            child: Opacity(
-                              opacity: 1 - progress,
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: Text(
-                                  'My QR code',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    color: ink,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Icon(
+                      Icons.qr_code_2_rounded,
+                      size: _settingsLerp(21, 20, progress),
+                      color: Colors.white,
                     ),
                   ),
                 ),
@@ -5375,11 +5385,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
     final accent = Theme.of(context).colorScheme.primary;
     final inactiveCircle = dark
         ? const Color(0xFF2B293B)
-        : Color.lerp(
-            const Color(0xFFF2EFFB),
-            widget.iconBackground ?? widget.accent,
-            .15,
-          )!;
+        : accent.withValues(alpha: .10);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -5403,31 +5409,20 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 190),
               curve: Curves.easeOutCubic,
-              width: 48,
-              height: 48,
-              padding: const EdgeInsets.all(4),
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                color: widget.value
-                    ? accent.withValues(alpha: .17)
-                    : Colors.transparent,
-                shape: BoxShape.circle,
+                color: widget.value ? accent : inactiveCircle,
+                borderRadius: BorderRadius.circular(18),
               ),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 190),
-                curve: Curves.easeOutCubic,
-                decoration: BoxDecoration(
-                  color: widget.value ? accent : inactiveCircle,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 160),
-                    child: Icon(
-                      widget.value ? widget.activeIcon : widget.inactiveIcon,
-                      key: ValueKey(widget.value),
-                      size: 20,
-                      color: widget.value ? Colors.white : ink,
-                    ),
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 160),
+                  child: Icon(
+                    widget.value ? widget.activeIcon : widget.inactiveIcon,
+                    key: ValueKey(widget.value),
+                    size: 23,
+                    color: widget.value ? Colors.white : ink,
                   ),
                 ),
               ),
@@ -5439,7 +5434,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 13,
                 height: 1.12,
                 fontWeight: FontWeight.w600,
                 color: ink,
