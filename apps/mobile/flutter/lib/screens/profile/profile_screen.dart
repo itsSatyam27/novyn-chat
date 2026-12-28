@@ -41,8 +41,6 @@ import 'settings/help_support_screen.dart';
 import 'settings/feedback_screen.dart';
 import '../people/manage_feeds_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
-import '../chats/chat_detail_screen.dart';
-import '../chats/chats_screen.dart';
 import 'profile_saved_tab.dart';
 import '../people/people_screen.dart';
 import '../games/shared/history/game_history_screen.dart';
