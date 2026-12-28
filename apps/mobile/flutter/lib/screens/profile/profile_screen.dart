@@ -3046,7 +3046,7 @@ Container(
       {'title': 'Discover & Feeds', 'subtitle': 'Manage Discover sections and rooms', 'icon': Icons.tune_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: ManageFeedsScreen(accountKey: context.read<AuthService?>()?.user?.username ?? 'guest'), settingsPage: true))},
       {'title': 'Language & Region', 'subtitle': 'App language and region', 'icon': Icons.language_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const LanguageRegionScreen(), settingsPage: true))},
       {'title': 'Chat Settings', 'subtitle': 'Chat behavior and backup & restore', 'icon': Icons.chat_bubble_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const ChatSettingsScreen(), settingsPage: true))},
-      {'title': 'Data & Storage', 'subtitle': 'Storage usage and downloads', 'icon': Icons.storage_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const DataStorageScreen(), settingsPage: true))},
+      {'title': 'Data & Storage', 'subtitle': 'Storage usage and downloads', 'icon': LucideIcons.hardDrive, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const DataStorageScreen(), settingsPage: true))},
       {'title': 'Accessibility', 'subtitle': 'Make Novyn easier to use', 'icon': Icons.accessibility_new_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AccessibilityScreen(), settingsPage: true))},
       {'title': 'Security & Privacy', 'subtitle': 'Privacy and account protection', 'icon': Icons.shield_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const SecurityPrivacyScreen(), settingsPage: true))},
       {'title': 'QR Code', 'subtitle': 'Share your Novyn profile', 'icon': Icons.qr_code_2_rounded, 'open': () => _showQRCode(context)},
@@ -6097,7 +6097,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       _ProfileSettingsEntry(
         'Data & storage',
         'Files, cache and backups',
-        Icons.storage_rounded,
+        LucideIcons.hardDrive,
         const Color(0xFF2868D7),
         const Color(0xFFE0ECFF),
         () => _open(const DataStorageScreen()),
