@@ -313,16 +313,31 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
     _QuickToggleOption('group_notifications', 'Groups', Icons.groups_rounded),
     _QuickToggleOption('dark_mode', 'Dark Mode', Icons.dark_mode_rounded),
     _QuickToggleOption('stealth_mode', 'Stealth', LucideIcons.hatGlasses),
+    _QuickToggleOption('last_seen', 'Last Seen', Icons.visibility_off_outlined),
+    _QuickToggleOption('typing_status', 'Typing', Icons.chat_bubble_outline_rounded),
+    _QuickToggleOption('screen_lock', 'Screen Lock', Icons.shield_outlined),
+    _QuickToggleOption('calls', 'Calls', Icons.call_outlined),
+    _QuickToggleOption('wifi_downloads', 'Wi-Fi', LucideIcons.wifi),
+    _QuickToggleOption('auto_download', 'Auto Download', Icons.download_for_offline_outlined),
   ];
 
   static const groups = <_QuickToggleGroup>[
-    _QuickToggleGroup('Privacy', ['app_lock', 'read_receipts', 'stealth_mode']),
+    _QuickToggleGroup('Privacy', [
+      'app_lock',
+      'read_receipts',
+      'stealth_mode',
+      'last_seen',
+      'typing_status',
+      'screen_lock',
+    ]),
     _QuickToggleGroup('Alerts', [
       'do_not_disturb',
       'in_app_sounds',
       'in_app_vibration',
       'group_notifications',
+      'calls',
     ]),
+    _QuickToggleGroup('Data', ['wifi_downloads', 'auto_download']),
     _QuickToggleGroup('Appearance', ['dark_mode']),
   ];
 
@@ -568,22 +583,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
                   children: [
                     for (final group in groups)
                       _availableGroup(context, group, columns),
-                    if (groups.every(
-                      (group) =>
-                          group.ids.every((id) => selectedIds.contains(id)),
-                    ))
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 22),
-                        child: Center(
-                          child: Text(
-                            'All available shortcuts are pinned.',
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ),
+
                   ],
                 ),
               ),
