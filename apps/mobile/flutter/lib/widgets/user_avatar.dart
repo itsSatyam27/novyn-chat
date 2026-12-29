@@ -10,6 +10,7 @@ class UserAvatar extends StatefulWidget {
   final String name;
   final String photoUrl; // base64 string or empty
   final double radius;
+  final double? cornerRadius;
   final Color? fallbackColor;
   final bool showOnlineIndicator;
   final bool isOnline;
@@ -22,6 +23,7 @@ class UserAvatar extends StatefulWidget {
     required this.name,
     required this.photoUrl,
     this.radius = 24,
+    this.cornerRadius,
     this.fallbackColor,
     this.showOnlineIndicator = false,
     this.isOnline = false,
@@ -258,7 +260,10 @@ class _UserAvatarState extends State<UserAvatar> {
       width: widget.radius * 2,
       height: widget.radius * 2,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        shape: widget.cornerRadius == null ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: widget.cornerRadius == null
+            ? null
+            : BorderRadius.circular(widget.cornerRadius!),
         color: hasPhoto ? Colors.transparent : backgroundColor,
         border: widget.borderWidth > 0
             ? Border.all(
