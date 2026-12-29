@@ -6253,7 +6253,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       _ProfileSettingsEntry(
         'Accessibility',
         'Make Novyn easier to use',
-        Icons.accessibility_new_outlined,
+        Icons.accessibility_outlined,
         () => _open(const AccessibilityScreen()),
       ),
     ];
@@ -6508,7 +6508,6 @@ class _ProfileSettingsRow extends StatelessWidget {
                     entry.icon,
                     size: 27,
                     color: accent,
-                    opticalSize: 27,
                   ),
                 ),
                 const SizedBox(width: 16),
