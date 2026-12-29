@@ -658,7 +658,7 @@ class _QuickToggleVectorIconPainter extends CustomPainter {
     final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(width, height) * .095
+      ..strokeWidth = (math.max(width, height) * .095).toDouble()
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
@@ -691,16 +691,19 @@ class _QuickToggleVectorIconPainter extends CustomPainter {
       return;
     }
 
+    canvas.drawCircle(
+      Offset(width * .5, height * .5),
+      width * .39,
+      stroke,
+    );
     final download = Path()
-      ..moveTo(width * .5, height * .12)
-      ..lineTo(width * .5, height * .60)
-      ..moveTo(width * .28, height * .40)
+      ..moveTo(width * .5, height * .25)
+      ..lineTo(width * .5, height * .59)
+      ..moveTo(width * .32, height * .45)
       ..lineTo(width * .5, height * .63)
-      ..lineTo(width * .72, height * .40)
-      ..moveTo(width * .18, height * .68)
-      ..lineTo(width * .18, height * .86)
-      ..lineTo(width * .82, height * .86)
-      ..lineTo(width * .82, height * .68);
+      ..lineTo(width * .68, height * .45)
+      ..moveTo(width * .35, height * .73)
+      ..lineTo(width * .65, height * .73);
     canvas.drawPath(download, stroke);
   }
 
