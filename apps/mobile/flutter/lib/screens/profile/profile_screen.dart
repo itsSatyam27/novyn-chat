@@ -6213,13 +6213,13 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       _ProfileSettingsEntry(
         'Chats',
         'Chat behavior and conversation preferences',
-        Icons.chat_bubble_outline_rounded,
+        Icons.chat_bubble_outline,
         () => _open(const ChatSettingsScreen()),
       ),
       _ProfileSettingsEntry(
         'Notifications',
         'Messages and call alerts',
-        Icons.notifications_none_rounded,
+        Icons.notifications_outlined,
         () => _open(const NotificationSettingsScreen()),
       ),
       _ProfileSettingsEntry(
@@ -6297,7 +6297,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       if (filtered.isEmpty) return const SizedBox.shrink();
 
       return Padding(
-        padding: const EdgeInsets.only(bottom: 17),
+        padding: const EdgeInsets.only(bottom: 11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -6307,7 +6307,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                 title,
                 style: TextStyle(
                   color: muted,
-                  fontSize: 13.5,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -.1,
                 ),
@@ -6322,11 +6322,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
               child: Column(
                 children: [
                   for (final entry in filtered)
-                    _ProfileSettingsRow(
-                      entry: entry,
-                      accent: accent,
-                      ink: ink,
-                    ),
+                    _ProfileSettingsRow(entry: entry),
                 ],
               ),
             ),
@@ -6346,7 +6342,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 20, 16),
+              padding: const EdgeInsets.fromLTRB(14, 10, 16, 12),
               child: Row(
                 children: [
                   Material(
@@ -6356,12 +6352,12 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                       onTap: () => Navigator.of(context).maybePop(),
                       borderRadius: BorderRadius.circular(20),
                       child: SizedBox(
-                        width: 54,
-                        height: 54,
+                        width: 46,
+                        height: 46,
                         child: Icon(
                           Icons.arrow_back_rounded,
                           color: ink,
-                          size: 23,
+                          size: 21,
                         ),
                       ),
                     ),
@@ -6371,7 +6367,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                     'Settings',
                     style: TextStyle(
                       color: ink,
-                      fontSize: 24,
+                      fontSize: 22,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -.65,
                     ),
@@ -6380,9 +6376,9 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 11),
               child: SizedBox(
-                height: 54,
+                height: 48,
                 child: TextField(
                   onChanged: (value) => setState(() => _query = value),
                   textInputAction: TextInputAction.search,
@@ -6391,13 +6387,13 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                     hintText: 'Search settings',
                     hintStyle: TextStyle(
                       color: muted,
-                      fontSize: 14.5,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w500,
                     ),
                     prefixIcon: Icon(
                       Icons.search_rounded,
                       color: muted,
-                      size: 24,
+                      size: 21,
                     ),
                     suffixIcon: _query.isEmpty
                         ? null
@@ -6420,7 +6416,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                       borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(24),
                       borderSide: BorderSide(
                         color: accent.withValues(alpha: .45),
                         width: 1.2,
@@ -6433,7 +6429,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
             Expanded(
               child: ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
                 children: [
                   for (final section in groups)
                     buildGroup(section.title, section.entries),
@@ -6479,38 +6475,35 @@ class _ProfileSettingsEntry {
 }
 
 class _ProfileSettingsRow extends StatelessWidget {
-  const _ProfileSettingsRow({
-    required this.entry,
-    required this.accent,
-    required this.ink,
-  });
+  const _ProfileSettingsRow({required this.entry});
 
   final _ProfileSettingsEntry entry;
-  final Color accent;
-  final Color ink;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final ink = colors.onSurface;
+    final muted = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFAAA4C4)
+        : const Color(0xFF77718F);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        borderRadius: BorderRadius.circular(14),
         onTap: entry.onTap,
         child: SizedBox(
-          height: 72,
+          height: 60,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 17),
+            padding: const EdgeInsets.symmetric(horizontal: 15),
             child: Row(
               children: [
                 SizedBox(
-                  width: 31,
-                  height: 34,
-                  child: Icon(
-                    entry.icon,
-                    size: 27,
-                    color: accent,
-                  ),
+                  width: 28,
+                  height: 30,
+                  child: Icon(entry.icon, size: 22, color: colors.primary),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     entry.title,
@@ -6518,20 +6511,14 @@ class _ProfileSettingsRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: ink,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -.25,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -.15,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFAAA4C4)
-                      : const Color(0xFF77718F),
-                  size: 22,
-                ),
+                const SizedBox(width: 7),
+                Icon(Icons.chevron_right_rounded, color: muted, size: 20),
               ],
             ),
           ),
