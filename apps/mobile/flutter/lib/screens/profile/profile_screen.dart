@@ -6185,18 +6185,15 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final page = NovynTheme.pageBg(context);
-    final surface = NovynTheme.settingsCardSurface(
-      context,
-      lightColor: Colors.white,
-    );
-    final border = NovynTheme.settingsCardOutline(
-      context,
-      lightColor: colors.primary.withValues(alpha: .08),
-    );
-    final searchFill = dark
-        ? Color.lerp(surface, colors.primary, .12)!
-        : Color.lerp(page, colors.primary, .075)!;
+    final page = dark ? NovynTheme.pageBg(context) : const Color(0xFFF3F1FC);
+    final surface = dark
+        ? NovynTheme.settingsCardSurface(context, lightColor: const Color(0xFF252233))
+        : Colors.white;
+    final ink = dark ? const Color(0xFFF1EEFF) : const Color(0xFF211D3A);
+    final muted = dark ? const Color(0xFFBDB8D5) : const Color(0xFF696482);
+    final accent = colors.primary;
+    final border = dark ? const Color(0xFF403A50) : const Color(0xFFE9E5F4);
+    final query = _query.trim().toLowerCase();
 
     final account = <_ProfileSettingsEntry>[
       _ProfileSettingsEntry(
@@ -6210,7 +6207,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       _ProfileSettingsEntry(
         'Data & storage',
         'Files, cache and backups',
-        LucideIcons.hardDrive,
+        Icons.storage_outlined,
         const Color(0xFF2868D7),
         const Color(0xFFE0ECFF),
         () => _open(const DataStorageScreen()),
@@ -6264,7 +6261,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       _ProfileSettingsEntry(
         'Language & region',
         'App language and regional formats',
-        Icons.language_rounded,
+        Icons.language_outlined,
         const Color(0xFF4657D8),
         const Color(0xFFE4E8FF),
         () => _open(const LanguageRegionScreen()),
@@ -6272,7 +6269,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       _ProfileSettingsEntry(
         'Accessibility',
         'Make Novyn easier to use',
-        Icons.accessibility_new_rounded,
+        Icons.accessibility_new_outlined,
         const Color(0xFF1686B5),
         const Color(0xFFDDF2FF),
         () => _open(const AccessibilityScreen()),
@@ -6312,57 +6309,60 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       (title: 'Help & about', entries: help),
     ];
 
-    Widget group(
+    Widget buildGroup(
       String title,
       List<_ProfileSettingsEntry> entries,
     ) {
-      final query = _query.trim().toLowerCase();
       final filtered = entries.where((entry) {
         return query.isEmpty ||
             entry.title.toLowerCase().contains(query) ||
             entry.subtitle.toLowerCase().contains(query);
-      }).toList();
+      }).toList(growable: false);
       if (filtered.isEmpty) return const SizedBox.shrink();
 
-      return Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.fromLTRB(16, 13, 14, 10),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(27),
-          border: Border.all(color: border),
-        ),
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 17),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 2, bottom: 7),
+              padding: const EdgeInsets.only(left: 6, bottom: 8),
               child: Text(
                 title,
                 style: TextStyle(
-                  color: dark
-                      ? colors.onSurfaceVariant
-                      : const Color(0xFF6D6685),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -.15,
+                  color: muted,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.1,
                 ),
               ),
             ),
-            for (final entry in filtered)
-              _ProfileSettingsRow(entry: entry),
+            Container(
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(30),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (final entry in filtered)
+                    _ProfileSettingsRow(
+                      entry: entry,
+                      accent: accent,
+                      ink: ink,
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       );
     }
 
-    final hasAny = groups.any((group) {
-      final query = _query.trim().toLowerCase();
-      return group.entries.any((entry) =>
-          query.isEmpty ||
-          entry.title.toLowerCase().contains(query) ||
-          entry.subtitle.toLowerCase().contains(query));
-    });
+    final hasAny = groups.any((group) => group.entries.any((entry) =>
+        query.isEmpty ||
+        entry.title.toLowerCase().contains(query) ||
+        entry.subtitle.toLowerCase().contains(query)));
 
     return Scaffold(
       backgroundColor: page,
@@ -6370,60 +6370,71 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 13, 20, 17),
+              padding: const EdgeInsets.fromLTRB(16, 14, 20, 16),
               child: Row(
                 children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.arrow_back_rounded,
-                      color: colors.onSurface,
-                      size: 25,
+                  Material(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      borderRadius: BorderRadius.circular(20),
+                      child: SizedBox(
+                        width: 54,
+                        height: 54,
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          color: ink,
+                          size: 23,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Settings',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 27,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.8,
-                      ),
+                  const SizedBox(width: 14),
+                  Text(
+                    'Settings',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.65,
                     ),
                   ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 15),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: SizedBox(
-                height: 52,
+                height: 54,
                 child: TextField(
                   onChanged: (value) => setState(() => _query = value),
                   textInputAction: TextInputAction.search,
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontSize: 15.5,
-                  ),
+                  style: TextStyle(color: ink, fontSize: 14.5),
                   decoration: InputDecoration(
                     hintText: 'Search settings',
                     hintStyle: TextStyle(
-                      color: dark
-                          ? colors.onSurfaceVariant
-                          : const Color(0xFF77738A),
-                      fontSize: 15.5,
+                      color: muted,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w500,
                     ),
-                    filled: true,
-                    fillColor: searchFill,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 0,
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: muted,
+                      size: 24,
                     ),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () => setState(() => _query = ''),
+                            icon: Icon(Icons.close_rounded,
+                                color: muted, size: 19),
+                          ),
+                    filled: true,
+                    fillColor: surface,
+                    contentPadding:
+                        const EdgeInsets.symmetric(vertical: 14),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(30),
                       borderSide: BorderSide.none,
@@ -6435,7 +6446,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(30),
                       borderSide: BorderSide(
-                        color: colors.primary.withValues(alpha: .42),
+                        color: accent.withValues(alpha: .45),
                         width: 1.2,
                       ),
                     ),
@@ -6446,25 +6457,27 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
             Expanded(
               child: ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 25),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 children: [
                   for (final section in groups)
-                    group(section.title, section.entries),
+                    buildGroup(section.title, section.entries),
                   if (!hasAny)
                     Padding(
-                      padding: const EdgeInsets.all(28),
+                      padding: const EdgeInsets.symmetric(vertical: 30),
                       child: Center(
                         child: Text(
                           'No settings found',
-                          style: TextStyle(color: colors.onSurfaceVariant),
+                          style: TextStyle(color: muted, fontSize: 14),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 2),
-                  _NovynLogoutTile(
-                    title: widget.logoutLabel,
-                    onTap: widget.onLogout,
-                  ),
+                  if (query.isEmpty) ...[
+                    const SizedBox(height: 1),
+                    _NovynLogoutTile(
+                      title: widget.logoutLabel,
+                      onTap: widget.onLogout,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -6494,71 +6507,59 @@ class _ProfileSettingsEntry {
 }
 
 class _ProfileSettingsRow extends StatelessWidget {
-  const _ProfileSettingsRow({required this.entry});
+  const _ProfileSettingsRow({
+    required this.entry,
+    required this.accent,
+    required this.ink,
+  });
 
   final _ProfileSettingsEntry entry;
+  final Color accent;
+  final Color ink;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final iconBackground = dark
-        ? Color.lerp(
-            NovynTheme.settingsCardSurface(context, lightColor: Colors.white),
-            entry.iconColor,
-            .18,
-          )!
-        : entry.iconBackground;
-    final iconColor = dark
-        ? Color.lerp(entry.iconColor, Colors.white, .22)!
-        : entry.iconColor;
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
         onTap: entry.onTap,
         child: SizedBox(
-          height: 56,
+          height: 72,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 0),
+            padding: const EdgeInsets.symmetric(horizontal: 17),
             child: Row(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: iconBackground,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  alignment: Alignment.center,
+                SizedBox(
+                  width: 31,
+                  height: 34,
                   child: Icon(
                     entry.icon,
-                    size: 20,
-                    color: iconColor,
+                    size: 27,
+                    color: accent,
+                    opticalSize: 27,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Text(
                     entry.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: colors.onSurface,
+                      color: ink,
                       fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -.2,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.25,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: dark
-                      ? colors.onSurfaceVariant
-                      : const Color(0xFF77718B),
-                  size: 23,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFAAA4C4)
+                      : const Color(0xFF77718F),
+                  size: 22,
                 ),
               ],
             ),
