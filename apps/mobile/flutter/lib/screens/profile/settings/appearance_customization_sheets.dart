@@ -826,7 +826,7 @@ class _AvailableToggleTile extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      LucideIcons.plus,
+                      Icons.add_rounded,
                       color: accent,
                       size: 16,
                     ),
