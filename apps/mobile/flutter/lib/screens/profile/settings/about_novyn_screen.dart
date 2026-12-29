@@ -717,7 +717,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFF3F1FC);
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D3A);
     final muted = dark ? const Color(0xFFC4C1DD) : const Color(0xFF696482);
-    final doodleWidth = math.min(MediaQuery.of(context).size.width * .70, 280.0);
+    final doodleWidth = math.min(MediaQuery.of(context).size.width * .70, 280.0).toDouble();
     final surface = dark ? const Color(0xFF252233) : Colors.white;
     final statusTitle = _installing
         ? 'Installing update'
