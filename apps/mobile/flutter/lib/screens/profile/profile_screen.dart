@@ -2863,6 +2863,72 @@ Container(
           showBusyIndicator: false,
           expanded: expanded,
         );
+      case 'last_seen':
+        return _SettingsQuickAction(
+          title: 'Last Seen',
+          icon: Icons.visibility_off_outlined,
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: const SecurityPrivacyScreen(),
+              settingsPage: true,
+            ),
+          ),
+        );
+      case 'typing_status':
+        return _SettingsQuickAction(
+          title: 'Typing',
+          icon: Icons.chat_bubble_outline_rounded,
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: const SecurityPrivacyScreen(),
+              settingsPage: true,
+            ),
+          ),
+        );
+      case 'screen_lock':
+        return _SettingsQuickAction(
+          title: 'Screen Lock',
+          icon: Icons.shield_outlined,
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: const SecurityPrivacyScreen(),
+              settingsPage: true,
+            ),
+          ),
+        );
+      case 'calls':
+        return _SettingsQuickAction(
+          title: 'Calls',
+          icon: Icons.call_outlined,
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: const NotificationSettingsScreen(),
+              settingsPage: true,
+            ),
+          ),
+        );
+      case 'wifi_downloads':
+        return _SettingsQuickAction(
+          title: 'Wi-Fi',
+          icon: LucideIcons.wifi,
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: const DataStorageScreen(),
+              settingsPage: true,
+            ),
+          ),
+        );
+      case 'auto_download':
+        return _SettingsQuickAction(
+          title: 'Auto Download',
+          icon: Icons.download_for_offline_outlined,
+          onTap: () => Navigator.of(context).push(
+            NovynPageRoute<void>(
+              child: const DataStorageScreen(),
+              settingsPage: true,
+            ),
+          ),
+        );
       default:
         return const SizedBox.shrink();
     }
@@ -5847,6 +5913,66 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
               )
             else
               const SizedBox(height: 4),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsQuickAction extends StatelessWidget {
+  const _SettingsQuickAction({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String title;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D2B);
+    final inactiveCircle = dark
+        ? const Color(0xFF2B293B)
+        : colors.primary.withValues(alpha: .10);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: inactiveCircle,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, color: ink, size: 23),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.12,
+                fontWeight: FontWeight.w600,
+                color: ink,
+              ),
+            ),
+            const SizedBox(height: 4),
           ],
         ),
       ),
