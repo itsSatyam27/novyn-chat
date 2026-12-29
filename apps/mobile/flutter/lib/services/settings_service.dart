@@ -132,6 +132,12 @@ class SettingsService extends ChangeNotifier {
     'group_notifications',
     'dark_mode',
     'stealth_mode',
+    'last_seen',
+    'typing_status',
+    'screen_lock',
+    'calls',
+    'wifi_downloads',
+    'auto_download',
   };
 
   late SharedPreferences _prefs;
