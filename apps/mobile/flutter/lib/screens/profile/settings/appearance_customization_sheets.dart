@@ -306,7 +306,7 @@ class _QuickToggleSheet extends StatefulWidget {
 class _QuickToggleSheetState extends State<_QuickToggleSheet> {
   static const catalog = <_QuickToggleOption>[
     _QuickToggleOption('app_lock', 'App Lock', Icons.fingerprint_rounded),
-    _QuickToggleOption('do_not_disturb', 'DND', LucideIcons.bellOff),
+    _QuickToggleOption('do_not_disturb', 'DND', Icons.notifications_off_rounded),
     _QuickToggleOption('read_receipts', 'Receipts', Icons.done_all_rounded),
     _QuickToggleOption('in_app_sounds', 'Sounds', Icons.volume_up_rounded),
     _QuickToggleOption('in_app_vibration', 'Vibration', Icons.vibration_rounded),
@@ -317,8 +317,8 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
     _QuickToggleOption('typing_status', 'Typing', Icons.chat_bubble_outline_rounded),
     _QuickToggleOption('screen_lock', 'Screen Lock', Icons.shield_outlined),
     _QuickToggleOption('calls', 'Calls', Icons.call_outlined),
-    _QuickToggleOption('wifi_downloads', 'Wi-Fi', LucideIcons.wifi),
-    _QuickToggleOption('auto_download', 'Auto Download', Icons.download_for_offline_outlined),
+    _QuickToggleOption('wifi_downloads', 'Wi-Fi', Icons.wifi_rounded),
+    _QuickToggleOption('auto_download', 'Auto Download', Icons.download_rounded),
   ];
 
   static const groups = <_QuickToggleGroup>[
@@ -430,17 +430,17 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
 
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 13),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            padding: const EdgeInsets.only(left: 2, bottom: 5),
             child: Text(
               group.title,
               style: TextStyle(
                 color: colors.onSurfaceVariant,
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -.15,
               ),
@@ -454,7 +454,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
               crossAxisCount: columns,
               crossAxisSpacing: 7,
               mainAxisSpacing: 7,
-              childAspectRatio: .78,
+              childAspectRatio: .94,
             ),
             itemBuilder: (context, index) {
               final option = options[index];
@@ -478,8 +478,8 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
     final accent = colors.primary;
     final pinnedPanel = Color.lerp(surface, accent, dark ? .16 : .075)!;
     final height = math.min(
-      MediaQuery.of(context).size.height * .90,
-      900.0,
+      MediaQuery.of(context).size.height * .80,
+      760.0,
     ).toDouble();
     final columns = MediaQuery.of(context).size.width < 350 ? 3 : 4;
 
@@ -491,7 +491,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
           children: [
             const _SheetHandle(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 9),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -503,7 +503,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
                           'Quick toggles',
                           style: TextStyle(
                             color: colors.onSurface,
-                            fontSize: 23,
+                            fontSize: 21.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -.55,
                           ),
@@ -540,10 +540,10 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 9),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(7, 9, 7, 7),
+                padding: const EdgeInsets.fromLTRB(6, 7, 6, 5),
                 decoration: BoxDecoration(
                   color: pinnedPanel,
                   borderRadius: BorderRadius.circular(25),
@@ -556,7 +556,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
                     crossAxisCount: 4,
                     crossAxisSpacing: 2,
                     mainAxisSpacing: 0,
-                    childAspectRatio: .76,
+                    childAspectRatio: .88,
                   ),
                   itemBuilder: (context, index) {
                     if (index >= selectedIds.length) {
@@ -589,10 +589,10 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
               child: SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 48,
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: FilledButton.styleFrom(
@@ -657,14 +657,14 @@ class _SelectedToggleSlot extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 color: accent,
                 borderRadius: BorderRadius.circular(19),
               ),
               alignment: Alignment.center,
-              child: Icon(option.icon, color: colors.onPrimary, size: 26),
+              child: Icon(option.icon, color: colors.onPrimary, size: 24),
             ),
             Positioned(
               top: -5,
@@ -673,7 +673,7 @@ class _SelectedToggleSlot extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 5),
         Text(
           option.title,
           maxLines: 1,
@@ -681,7 +681,7 @@ class _SelectedToggleSlot extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             color: colors.onSurface,
-            fontSize: 11.5,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -732,7 +732,7 @@ class _EmptyToggleSlot extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           child: Icon(
-            LucideIcons.plus,
+            Icons.add_rounded,
             color: colors.primary.withValues(alpha: .78),
             size: 23,
           ),
@@ -757,17 +757,17 @@ class _RemoveToggleButton extends StatelessWidget {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Container(
-          width: 29,
-          height: 29,
+          width: 28,
+          height: 28,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: colors.surface, width: 2.5),
           ),
           alignment: Alignment.center,
           child: Icon(
-            LucideIcons.minus,
+            Icons.remove_rounded,
             color: colors.surface,
-            size: 16,
+            size: 15,
           ),
         ),
       ),
@@ -802,8 +802,8 @@ class _AvailableToggleTile extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 54,
-                  height: 54,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: dark
                         ? Color.lerp(colors.surface, accent, .20)
@@ -811,7 +811,7 @@ class _AvailableToggleTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(option.icon, color: accent, size: 27),
+                  child: Icon(option.icon, color: accent, size: 24),
                 ),
                 Positioned(
                   top: -5,
