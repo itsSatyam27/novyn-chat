@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 330" width="600" height="330"><g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="300" cy="300" rx="230" ry="18" fill="#E6E1FD"/>
+<g transform="translate(215,210) rotate(-8) scale(1.9)"><path d="M0 30C-42 2-52-22-38-40C-26-55-6-50 0-32C6-50 26-55 38-40C52-22 42 2 0 30Z" fill="#6C55F0" stroke="#6C55F0" stroke-width="3"/>
+<g stroke="#fff" stroke-width="2.6" fill="none"><circle cx="-15" cy="-22" r="3" fill="#fff" stroke="none"/><circle cx="15" cy="-22" r="3" fill="#fff" stroke="none"/><path d="M-9-10Q0 0 9-10"/></g>
+<path d="M-15 24q-5 14-14 16M15 24q5 14 14 16" stroke="#6C55F0" stroke-width="3" fill="none"/></g><g transform="translate(385,215) rotate(8) scale(1.75)"><path d="M0 30C-42 2-52-22-38-40C-26-55-6-50 0-32C6-50 26-55 38-40C52-22 42 2 0 30Z" fill="#E6E1FD" stroke="#6C55F0" stroke-width="3"/>
+<g stroke="#6C55F0" stroke-width="2.6" fill="none"><circle cx="-15" cy="-22" r="3" fill="#6C55F0" stroke="none"/><path d="M9-21q6-7 12 0" /><path d="M-9-10Q0 0 9-10"/></g>
+<path d="M-15 24q-5 14-14 16M15 24q5 14 14 16" stroke="#6C55F0" stroke-width="3" fill="none"/></g>
+<path d="M262 215Q300 245 335 218" stroke="#6C55F0" stroke-width="7" fill="none"/>
+<path d="M250 40h100a28 28 0 0 1 0 72h-35l-18 20v-20h-47a28 28 0 0 1 0-72Z" fill="#fff" stroke="#6C55F0" stroke-width="5"/>
+<g fill="#6C55F0"><circle cx="270" cy="76" r="7"/><circle cx="300" cy="76" r="7"/><circle cx="330" cy="76" r="7"/></g>
+<path d="M40 190C20 120 90 70 150 105" stroke="#6C55F0" stroke-width="3" stroke-dasharray="4 12" fill="none" opacity=".6"/>
+<path d="M150 105l-42-18 56-20-8 52-10-16Z" fill="#fff" stroke="#6C55F0" stroke-width="4"/>
+<path d="M470 60Q470 80 490 80Q470 80 470 100Q470 80 450 80Q470 80 470 60Z" fill="#6C55F0" opacity=".55"/><path d="M525 159Q525 170 536 170Q525 170 525 181Q525 170 514 170Q525 170 525 159Z" fill="#6C55F0" opacity=".55"/><path d="M75 252Q75 265 88 265Q75 265 75 278Q75 265 62 265Q75 265 75 252Z" fill="#6C55F0" opacity=".55"/><path d="M190 36Q190 45 199 45Q190 45 190 54Q190 45 181 45Q190 45 190 36Z" fill="#6C55F0" opacity=".55"/>
+<path transform="translate(520,265) rotate(14) scale(.5)" d="M0 30C-42 2-52-22-38-40C-26-55-6-50 0-32C6-50 26-55 38-40C52-22 42 2 0 30Z" fill="none" stroke="#6C55F0" stroke-width="7"/></g></svg>
