@@ -317,8 +317,8 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
     _QuickToggleOption('typing_status', 'Typing', Icons.chat_bubble_outline_rounded),
     _QuickToggleOption('screen_lock', 'Screen Lock', Icons.shield_outlined),
     _QuickToggleOption('calls', 'Calls', Icons.call_outlined),
-    _QuickToggleOption('wifi_downloads', 'Wi-Fi', Icons.wifi_rounded),
-    _QuickToggleOption('auto_download', 'Auto Download', Icons.download_rounded),
+    _QuickToggleOption('wifi_downloads', 'Wi-Fi', Icons.wifi),
+    _QuickToggleOption('auto_download', 'Auto Download', Icons.file_download_rounded),
   ];
 
   static const groups = <_QuickToggleGroup>[
