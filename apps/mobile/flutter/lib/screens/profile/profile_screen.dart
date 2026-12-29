@@ -2793,8 +2793,8 @@ Container(
       case 'do_not_disturb':
         return _SettingsQuickToggle(
           title: 'DND',
-          activeIcon: Icons.notifications_off_rounded,
-          inactiveIcon: Icons.notifications_active_rounded,
+          activeIcon: LucideIcons.bellOff,
+          inactiveIcon: LucideIcons.bell,
           value: settings.doNotDisturbEnabled,
           onChanged: settings.setDoNotDisturbEnabled,
           showBusyIndicator: false,
