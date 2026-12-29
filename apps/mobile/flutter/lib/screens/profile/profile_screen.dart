@@ -6322,11 +6322,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
               child: Column(
                 children: [
                   for (final entry in filtered)
-                    _ProfileSettingsRow(
-                      entry: entry,
-                      accent: accent,
-                      ink: ink,
-                    ),
+                    _ProfileSettingsRow(entry: entry),
                 ],
               ),
             ),
