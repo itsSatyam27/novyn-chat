@@ -114,8 +114,7 @@ class SettingsService extends ChangeNotifier {
   static const _kSmartPresenceOverrides = 'smart_presence_overrides_v1';
   static const _kActiveSmartPresenceMode = 'active_smart_presence_mode_v1';
 
-  // Settings-screen shortcuts are account-scoped and never change the setting
-  // values themselves. Keep the catalog limited to actions with real setters.
+  // Quick shortcuts are account-scoped and point to working setting actions or screens.
   static const int maxQuickToggles = 4;
   static const List<String> defaultQuickToggleIds = [
     'app_lock',
