@@ -1184,7 +1184,7 @@ Container(
                                   '${completedItems} of 3',
                                   style: TextStyle(
                                     color: colors.onPrimary,
-                                    fontSize: 13.5,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
@@ -1789,7 +1789,7 @@ Container(
                 'Recently played',
                 style: TextStyle(
                   color: colors.onSurface,
-                  fontSize: 16.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.3,
                 ),
@@ -2670,7 +2670,7 @@ Container(
     final title = event['title']?.toString().trim() ?? 'Activity';
     final description = event['description']?.toString().trim() ?? '';
     final icon = switch (type) {
-      'message' => Icons.chat_bubble_outline_rounded,
+      'message' => Icons.chat_bubble_outline,
       'friend' => Icons.person_add_alt_1_rounded,
       'group' => Icons.groups_2_outlined,
       _ => Icons.history_rounded,
@@ -2809,7 +2809,7 @@ Container(
       case 'group_notifications':
         return _SettingsQuickToggle(
           title: 'Notifications',
-          activeIcon: Icons.notifications_none_rounded,
+          activeIcon: Icons.notifications_outlined,
           inactiveIcon: Icons.notifications_off_outlined,
           value: settings.groupNotifications,
           onChanged: (value) => _saveQuickToggleAccountSetting(
@@ -3095,7 +3095,7 @@ Container(
       {'title': 'Accessibility', 'subtitle': 'Make Novyn easier to use', 'icon': Icons.accessibility_new_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AccessibilityScreen(), settingsPage: true))},
       {'title': 'Security & Privacy', 'subtitle': 'Privacy and account protection', 'icon': Icons.shield_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const SecurityPrivacyScreen(), settingsPage: true))},
       {'title': 'QR Code', 'subtitle': 'Share your Novyn profile', 'icon': Icons.qr_code_2_rounded, 'open': () => _showQRCode(context)},
-      {'title': 'Help & Support', 'subtitle': 'FAQs and get help', 'icon': Icons.help_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const HelpSupportScreen(), settingsPage: true))},
+      {'title': 'Help & Support', 'subtitle': 'FAQs and get help', 'icon': Icons.help_outline, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const HelpSupportScreen(), settingsPage: true))},
       {'title': 'Send Feedback', 'subtitle': 'Share ideas, report bugs or rate Novyn', 'icon': Icons.rate_review_outlined, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const FeedbackScreen(), settingsPage: true))},
       {'title': 'About Novyn', 'subtitle': 'App information and credits', 'icon': Icons.info_outline_rounded, 'open': () => Navigator.push(context, NovynPageRoute<void>(child: const AboutNovynScreen(), settingsPage: true))},
     ];
@@ -3324,7 +3324,7 @@ Container(
                     title,
                     style: TextStyle(
                       color: ink,
-                      fontSize: 15.5,
+                      fontSize: 14.5,
                       height: 1.2,
                       fontWeight: FontWeight.w600,
                     ),
@@ -3585,7 +3585,7 @@ Container(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF111827) : Colors.white,
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(25),
             border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.10) : const Color(0xFFDCE3EF)),
             boxShadow: [
               BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.32 : 0.12), blurRadius: 34, offset: const Offset(0, 18)),
@@ -3814,7 +3814,7 @@ Container(
                       'Appearance',
                       style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
-                        fontSize: 24,
+                        fontSize: 22,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
                       ),
@@ -4270,7 +4270,7 @@ class _AuroraSectionLabel extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Container(
               height: 1.5,
@@ -6136,7 +6136,7 @@ class _NovynLogoutTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(30),
         child: Container(
-          height: 62,
+          height: 54,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
@@ -6297,7 +6297,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
       if (filtered.isEmpty) return const SizedBox.shrink();
 
       return Padding(
-        padding: const EdgeInsets.only(bottom: 17),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -6346,7 +6346,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 20, 16),
+              padding: const EdgeInsets.fromLTRB(14, 10, 16, 12),
               child: Row(
                 children: [
                   Material(
@@ -6356,8 +6356,8 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                       onTap: () => Navigator.of(context).maybePop(),
                       borderRadius: BorderRadius.circular(20),
                       child: SizedBox(
-                        width: 54,
-                        height: 54,
+                        width: 46,
+                        height: 46,
                         child: Icon(
                           Icons.arrow_back_rounded,
                           color: ink,
@@ -6380,13 +6380,13 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
               child: SizedBox(
-                height: 54,
+                height: 48,
                 child: TextField(
                   onChanged: (value) => setState(() => _query = value),
                   textInputAction: TextInputAction.search,
-                  style: TextStyle(color: ink, fontSize: 14.5),
+                  style: TextStyle(color: ink, fontSize: 13.5),
                   decoration: InputDecoration(
                     hintText: 'Search settings',
                     hintStyle: TextStyle(
@@ -6496,17 +6496,17 @@ class _ProfileSettingsRow extends StatelessWidget {
       child: InkWell(
         onTap: entry.onTap,
         child: SizedBox(
-          height: 72,
+          height: 60,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 17),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
                 SizedBox(
-                  width: 31,
-                  height: 34,
+                  width: 27,
+                  height: 30,
                   child: Icon(
                     entry.icon,
-                    size: 27,
+                    size: 22,
                     color: accent,
                   ),
                 ),
@@ -6530,7 +6530,7 @@ class _ProfileSettingsRow extends StatelessWidget {
                   color: Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFAAA4C4)
                       : const Color(0xFF77718F),
-                  size: 22,
+                  size: 20,
                 ),
               ],
             ),
