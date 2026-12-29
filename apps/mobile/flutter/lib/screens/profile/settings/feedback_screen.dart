@@ -194,11 +194,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     required Color muted,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(left: 1, top: 20, bottom: 10),
+      padding: const EdgeInsets.only(left: 1, top: 15, bottom: 8),
       child: Row(
         children: [
           Text(title, style: TextStyle(
-            color: ink, fontSize: 15.5, fontWeight: FontWeight.w700,
+            color: ink, fontSize: 14, fontWeight: FontWeight.w700,
             letterSpacing: -.2)),
           const Spacer(),
           if (optionalLabel != null)
@@ -232,7 +232,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 170),
               curve: Curves.easeOutCubic,
-              height: 78,
+              height: 68,
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
               decoration: BoxDecoration(
                 color: selected ? accent : surface,
@@ -244,12 +244,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(item.$3, color: selected ? onAccent : accent, size: 29),
-                  const SizedBox(height: 6),
+                  Icon(item.$3, color: selected ? onAccent : accent, size: 19),
+                  const SizedBox(height: 4),
                   Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: selected ? onAccent : ink,
-                      fontSize: 12.5, fontWeight: FontWeight.w700,
+                      fontSize: 11.5, fontWeight: FontWeight.w700,
                       letterSpacing: -.15,
                     )),
                 ],
@@ -283,7 +283,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               child: ListView(
                 physics: const BouncingScrollPhysics(),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                 children: [
                   Row(
                     children: [
@@ -294,8 +294,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                           onTap: () => Navigator.maybePop(context),
                           borderRadius: BorderRadius.circular(20),
                           child: SizedBox(
-                            width: 44,
-                            height: 44,
+                            width: 42,
+                            height: 42,
                             child: Icon(Icons.arrow_back_rounded,
                                 color: ink, size: 21),
                           ),
@@ -305,7 +305,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       Expanded(
                         child: Text('Send feedback', maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: ink, fontSize: 22,
+                          style: TextStyle(color: ink, fontSize: 20.5,
                             fontWeight: FontWeight.w800, letterSpacing: -.55)),
                       ),
                     ],
@@ -329,7 +329,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   _sectionLabel("How's Novyn so far?",
                     optionalLabel: 'Optional', ink: ink, muted: muted),
                   Container(
-                    height: 62,
+                    height: 54,
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
                     decoration: BoxDecoration(
                       color: surface,
@@ -356,7 +356,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                                   child: Center(
                                     child: Icon(
                                       selected ? Icons.star_rounded : Icons.star_outline_rounded,
-                                      size: 33,
+                                      size: 27,
                                       color: accent,
                                     ),
                                   ),
@@ -370,8 +370,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   ),
                   _sectionLabel('Your message', ink: ink, muted: muted),
                   Container(
-                    height: 205,
-                    padding: const EdgeInsets.fromLTRB(18, 15, 16, 12),
+                    height: 174,
+                    padding: const EdgeInsets.fromLTRB(15, 12, 14, 10),
                     decoration: BoxDecoration(
                       color: surface,
                       borderRadius: BorderRadius.circular(29),
@@ -390,10 +390,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                             maxLengthEnforcement: MaxLengthEnforcement.enforced,
                             textCapitalization: TextCapitalization.sentences,
                             textAlignVertical: TextAlignVertical.top,
-                            style: TextStyle(color: ink, fontSize: 15, height: 1.45),
+                            style: TextStyle(color: ink, fontSize: 14, height: 1.4),
                             decoration: InputDecoration(
                               hintText: "Tell us what's on your mind...",
-                              hintStyle: TextStyle(color: muted, fontSize: 15),
+                              hintStyle: TextStyle(color: muted, fontSize: 14),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
@@ -410,7 +410,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                             valueListenable: _messageController,
                             builder: (context, value, child) => Text(
                               value.text.length.toString() + ' / 2000',
-                              style: TextStyle(color: muted, fontSize: 13,
+                              style: TextStyle(color: muted, fontSize: 11.5,
                                 fontWeight: FontWeight.w500),
                             ),
                           ),
@@ -420,8 +420,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   ),
                   const SizedBox(height: 12),
                   Container(
-                    height: 64,
-                    padding: const EdgeInsets.symmetric(horizontal: 17),
+                    height: 56,
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
                     decoration: BoxDecoration(
                       color: surface,
                       borderRadius: BorderRadius.circular(27),
@@ -439,7 +439,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                             textInputAction: TextInputAction.done,
                             autofillHints: const [AutofillHints.email],
                             autocorrect: false,
-                            style: TextStyle(color: ink, fontSize: 14.5),
+                            style: TextStyle(color: ink, fontSize: 13.5),
                             decoration: InputDecoration(
                               hintText: 'Email for a reply (optional)',
                               hintStyle: TextStyle(color: muted, fontSize: 14.5),
@@ -458,10 +458,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
               child: SizedBox(
                 width: double.infinity,
-                height: 62,
+                height: 54,
                 child: FilledButton.icon(
                   onPressed: _sending ? null : _submit,
                   style: FilledButton.styleFrom(
