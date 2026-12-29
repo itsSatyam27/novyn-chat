@@ -734,6 +734,8 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
         ? "Please don't close Novyn"
         : _checking
             ? 'Looking for the latest version'
+            : hasError
+            ? _status!
             : (_downloading || _paused)
                 ? (_paused ? 'Your download is saved' : (_releaseName ?? 'Update in progress'))
                 : _lastCheckedLabel();
@@ -742,25 +744,20 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
 
     Future<void> Function()? updateAction;
     String updateLabel;
-    IconData updateIcon;
     if (_available) {
       updateAction = _checking ? null : _showUpdateAvailableSheet;
       updateLabel = (_ready || _downloading || _paused) ? 'View' : 'Check';
-      updateIcon = Icons.refresh_rounded;
     } else if (_downloading || _paused) {
       updateAction = _showUpdateAvailableSheet;
       updateLabel = 'View';
-      updateIcon = Icons.download_rounded;
     } else if (_ready) {
       updateAction = _installing ? null : _installUpdate;
       updateLabel = 'Install';
-      updateIcon = Icons.install_mobile_rounded;
     } else {
       updateAction = (_checking || _installing)
           ? null
           : () => _checkForUpdates(showAvailableSheet: true);
       updateLabel = _checking ? 'Checking' : 'Check';
-      updateIcon = Icons.refresh_rounded;
     }
 
     Widget actionTile({
@@ -991,35 +988,6 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     );
   }
 
-  Color _aboutTintInk(IconData icon) {
-    if (icon == Icons.shield_outlined) return const Color(0xFF08734E);
-    if (icon == Icons.description_outlined) return const Color(0xFF2453A6);
-    if (icon == Icons.help_outline_rounded) return const Color(0xFFB42B61);
-    if (icon == Icons.auto_awesome_rounded) return const Color(0xFF8A5A00);
-    return const Color(0xFF4C3CCB);
-  }
-
-  Widget _legalLink(String label, String url) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _openLegalLink(url),
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   String _installedReleaseDateLabel() {
     final date = _installedReleaseDate?.toLocal();
     if (date == null) return 'Unavailable';
@@ -1028,64 +996,6 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     return '${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]} ${date.year}';
-  }
-
-  Widget _buildDetailsCard(BuildContext context, Color surface, Color border, Color ink, Color muted) {
-    final build = _installedBuild > 0 ? _installedBuild.toString() : '—';
-    final items = <(String, String)>[
-      ('VERSION', _cleanDisplayVersion),
-      ('BUILD', build),
-      ('RELEASED', _installedReleaseDateLabel()),
-    ];
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      decoration: BoxDecoration(
-        color: surface.withValues(alpha: .96),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0)
-              Container(width: 1, height: 38,
-                color: border.withValues(alpha: .95)),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                child: Column(
-                  children: [
-                    Text(items[i].$1, maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: muted, fontSize: 9.5,
-                        fontWeight: FontWeight.w600, letterSpacing: .7)),
-                    const SizedBox(height: 4),
-                    Text(items[i].$2, maxLines: 2,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: ink, fontSize: 12,
-                        height: 1.15, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _detailRow(String label, String value, Color ink, Color muted) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(color: muted, fontSize: 13.5, fontWeight: FontWeight.w500)),
-          Text(value, style: TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
   }
 
   Future<void> _shareNovyn() async {
