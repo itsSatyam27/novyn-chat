@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import '../../widgets/profile_avatar_with_orbit.dart';
+import '../../widgets/user_avatar.dart';
 import '../../widgets/presence_dock.dart';
 import '../../widgets/novyn_ui.dart';
 import '../../widgets/novyn_page_route.dart';
@@ -1522,35 +1523,11 @@ Container(
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: Container(
-                            color: colors.onPrimary,
-                            alignment: Alignment.center,
-                            child: photoUrl.isNotEmpty
-                                ? Image.network(
-                                    photoUrl,
-                                    width: 56,
-                                    height: 56,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Text(
-                                      initial,
-                                      style: TextStyle(
-                                        color: colors.primary,
-                                        fontSize: 26,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  )
-                                : Text(
-                                    initial,
-                                    style: TextStyle(
-                                      color: colors.primary,
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                          ),
+                        UserAvatar(
+                          name: displayName,
+                          photoUrl: photoUrl,
+                          radius: 28,
+                          cornerRadius: 18,
                         ),
                         Positioned(
                           right: -7,
@@ -1760,6 +1737,46 @@ Container(
 
         const SizedBox(height: 10),
 
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            actionTile(
+              icon: Icons.history_rounded,
+              title: 'History',
+              onTap: () => Navigator.of(context).push(
+                NovynPageRoute<void>(
+                  child: GameHistoryScreen(username: username),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            actionTile(
+              icon: Icons.bar_chart_rounded,
+              title: 'Leaderboard',
+              onTap: () => Navigator.of(context).push(
+                NovynPageRoute<void>(
+                  child: const LeaderboardScreen(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            actionTile(
+              icon: Icons.workspace_premium_outlined,
+              title: 'Badges',
+              onTap: () => Navigator.of(context).push(
+                NovynPageRoute<void>(
+                  child: GameAchievementsScreen(
+                    matches: snapshot.matches,
+                    username: username,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 10),
+
         // Three most recently played game types, including practice-only games.
         Container(
           padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
@@ -1877,43 +1894,6 @@ Container(
           ),
         ],
 
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            actionTile(
-              icon: Icons.history_rounded,
-              title: 'History',
-              onTap: () => Navigator.of(context).push(
-                NovynPageRoute<void>(
-                  child: GameHistoryScreen(username: username),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            actionTile(
-              icon: Icons.bar_chart_rounded,
-              title: 'Leaderboard',
-              onTap: () => Navigator.of(context).push(
-                NovynPageRoute<void>(
-                  child: const LeaderboardScreen(),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            actionTile(
-              icon: Icons.workspace_premium_outlined,
-              title: 'Badges',
-              onTap: () => Navigator.of(context).push(
-                NovynPageRoute<void>(
-                  child: GameAchievementsScreen(
-                    matches: snapshot.matches,
-                    username: username,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
