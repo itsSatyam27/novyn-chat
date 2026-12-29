@@ -634,6 +634,110 @@ class _QuickToggleOption {
   final IconData icon;
 }
 
+Widget _quickToggleGlyph(
+  BuildContext context,
+  _QuickToggleOption option,
+  Color color,
+  double size,
+) {
+  switch (option.id) {
+    case 'do_not_disturb':
+      return CustomPaint(
+        size: Size.square(size),
+        painter: _QuickToggleDndPainter(color),
+      );
+    case 'wifi_downloads':
+      return CustomPaint(
+        size: Size.square(size),
+        painter: _QuickToggleWifiPainter(color),
+      );
+    default:
+      return Icon(option.icon, color: color, size: size);
+  }
+}
+
+class _QuickToggleDndPainter extends CustomPainter {
+  const _QuickToggleDndPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * .075
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final w = size.width;
+    final h = size.height;
+    final bell = Path()
+      ..moveTo(w * .23, h * .69)
+      ..cubicTo(w * .31, h * .60, w * .32, h * .49, w * .34, h * .37)
+      ..cubicTo(w * .36, h * .22, w * .43, h * .16, w * .50, h * .16)
+      ..cubicTo(w * .57, h * .16, w * .64, h * .22, w * .66, h * .37)
+      ..cubicTo(w * .68, h * .49, w * .69, h * .60, w * .77, h * .69);
+    canvas.drawPath(bell, stroke);
+    canvas.drawLine(Offset(w * .23, h * .69), Offset(w * .77, h * .69), stroke);
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(w * .50, h * .77),
+        width: w * .18,
+        height: h * .15,
+      ),
+      0,
+      math.pi,
+      false,
+      stroke,
+    );
+    canvas.drawLine(Offset(w * .50, h * .10), Offset(w * .50, h * .16), stroke);
+    canvas.drawLine(Offset(w * .16, h * .18), Offset(w * .84, h * .82), stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuickToggleDndPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _QuickToggleWifiPainter extends CustomPainter {
+  const _QuickToggleWifiPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * .085
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final w = size.width;
+    final h = size.height;
+    final outer = Path()
+      ..moveTo(w * .13, h * .37)
+      ..quadraticBezierTo(w * .50, h * .02, w * .87, h * .37);
+    final middle = Path()
+      ..moveTo(w * .28, h * .53)
+      ..quadraticBezierTo(w * .50, h * .31, w * .72, h * .53);
+    final inner = Path()
+      ..moveTo(w * .41, h * .68)
+      ..quadraticBezierTo(w * .50, h * .57, w * .59, h * .68);
+    canvas.drawPath(outer, stroke);
+    canvas.drawPath(middle, stroke);
+    canvas.drawPath(inner, stroke);
+    canvas.drawCircle(
+      Offset(w * .50, h * .83),
+      size.shortestSide * .055,
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuickToggleWifiPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
 class _SelectedToggleSlot extends StatelessWidget {
   const _SelectedToggleSlot({
     required this.option,
@@ -664,7 +768,7 @@ class _SelectedToggleSlot extends StatelessWidget {
                 borderRadius: BorderRadius.circular(19),
               ),
               alignment: Alignment.center,
-              child: Icon(option.icon, color: colors.onPrimary, size: 24),
+              child: _quickToggleGlyph(context, option, colors.onPrimary, 24),
             ),
             Positioned(
               top: -5,
@@ -764,10 +868,15 @@ class _RemoveToggleButton extends StatelessWidget {
             border: Border.all(color: colors.surface, width: 2.5),
           ),
           alignment: Alignment.center,
-          child: Icon(
-            Icons.remove_rounded,
-            color: colors.surface,
-            size: 15,
+          child: Text(
+            '−',
+            style: TextStyle(
+              color: colors.surface,
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 19,
+              height: 1,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ),
@@ -811,7 +920,7 @@ class _AvailableToggleTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(option.icon, color: accent, size: 24),
+                  child: _quickToggleGlyph(context, option, accent, 24),
                 ),
                 Positioned(
                   top: -5,
@@ -825,10 +934,15 @@ class _AvailableToggleTile extends StatelessWidget {
                       border: Border.all(color: accent, width: 1.2),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.add_rounded,
-                      color: accent,
-                      size: 16,
+                    child: Text(
+                      '+',
+                      style: TextStyle(
+                        color: accent,
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 19,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
