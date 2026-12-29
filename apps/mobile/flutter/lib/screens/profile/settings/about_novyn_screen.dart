@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
@@ -716,6 +717,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     final pageBg = dark ? NovynTheme.pageBg(context) : const Color(0xFFF3F1FC);
     final ink = dark ? const Color(0xFFF0EFFF) : const Color(0xFF211D3A);
     final muted = dark ? const Color(0xFFC4C1DD) : const Color(0xFF696482);
+    final doodleWidth = math.min(MediaQuery.of(context).size.width * .70, 280.0).toDouble();
     final surface = dark ? const Color(0xFF252233) : Colors.white;
     final statusTitle = _installing
         ? 'Installing update'
@@ -761,10 +763,9 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
     }
 
     Widget actionTile({
-      required IconData icon,
+      required Widget icon,
       required String title,
       required VoidCallback onTap,
-      double iconSize = 22,
       double height = 96,
     }) {
       return Material(
@@ -778,7 +779,7 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: primary, size: iconSize),
+                icon,
                 const SizedBox(height: 7),
                 Text(title, textAlign: TextAlign.center,
                   style: TextStyle(color: ink, fontSize: 12.5,
@@ -906,13 +907,13 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         Row(
                           children: [
                             Expanded(child: actionTile(
-                              icon: Icons.share_outlined,
+                              icon: Icon(Icons.share_outlined, color: primary, size: 22),
                               title: 'Share Novyn',
                               onTap: _shareNovyn,
                             )),
                             const SizedBox(width: 10),
                             Expanded(child: actionTile(
-                              icon: Icons.new_releases_outlined,
+                              icon: _WhatsNewGlyph(color: primary, size: 22),
                               title: "What's new",
                               onTap: _showWhatsNewSheet,
                             )),
@@ -922,25 +923,33 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         Row(
                           children: [
                             Expanded(child: actionTile(
-                              icon: Icons.help_outline_rounded,
+                              icon: Icon(Icons.help_outline_rounded, color: primary, size: 22),
                               title: 'Support',
                               onTap: () => _openLegalLink('https://chat-novyn.web.app/support.html'),
                             )),
                             const SizedBox(width: 10),
                             Expanded(child: actionTile(
-                              icon: Icons.shield_outlined,
+                              icon: Icon(Icons.shield_outlined, color: primary, size: 22),
                               title: 'Privacy',
                               onTap: () => _openLegalLink('https://chat-novyn.web.app/privacy.html'),
                             )),
                             const SizedBox(width: 10),
                             Expanded(child: actionTile(
-                              icon: Icons.description_outlined,
+                              icon: Icon(Icons.description_outlined, color: primary, size: 22),
                               title: 'Terms',
                               onTap: () => _openLegalLink('https://chat-novyn.web.app/terms.html'),
                             )),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 22),
+                        SvgPicture.asset(
+                          'assets/images/novyn_about_doodle.svg',
+                          width: doodleWidth,
+                          height: doodleWidth * 330 / 600,
+                          fit: BoxFit.contain,
+                          semanticsLabel: 'Novyn friends illustration',
+                        ),
+                        const SizedBox(height: 8),
                       ],
                     ),
                   ),
@@ -1174,6 +1183,65 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
       ),
     );
   }
+}
+
+class _WhatsNewGlyph extends StatelessWidget {
+  const _WhatsNewGlyph({required this.color, required this.size});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _WhatsNewGlyphPainter(color),
+      );
+}
+
+class _WhatsNewGlyphPainter extends CustomPainter {
+  const _WhatsNewGlyphPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final page = Path()
+      ..moveTo(4.5, 3.5)
+      ..lineTo(13, 3.5)
+      ..lineTo(17, 7.5)
+      ..lineTo(17, 20.5)
+      ..lineTo(4.5, 20.5)
+      ..close();
+    canvas.drawPath(page, pen);
+    canvas.drawLine(const Offset(13, 3.5), const Offset(13, 7.5), pen);
+    canvas.drawLine(const Offset(13, 7.5), const Offset(17, 7.5), pen);
+    canvas.drawLine(const Offset(7.5, 12), const Offset(13.5, 12), pen);
+    canvas.drawLine(const Offset(7.5, 15.5), const Offset(13.5, 15.5), pen);
+    canvas.drawLine(const Offset(7.5, 18.5), const Offset(11.5, 18.5), pen);
+
+    final sparkle = Path()
+      ..moveTo(20, 10)
+      ..quadraticBezierTo(20.7, 12.6, 23, 13.2)
+      ..quadraticBezierTo(20.7, 13.8, 20, 16.5)
+      ..quadraticBezierTo(19.3, 13.8, 17, 13.2)
+      ..quadraticBezierTo(19.3, 12.6, 20, 10)
+      ..close();
+    canvas.drawPath(sparkle, pen);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _WhatsNewGlyphPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _UpdateNote extends StatelessWidget {
