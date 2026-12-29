@@ -635,7 +635,6 @@ class _QuickToggleOption {
 }
 
 Widget _quickToggleGlyph(
-  BuildContext context,
   _QuickToggleOption option,
   Color color,
   double size,
@@ -768,7 +767,7 @@ class _SelectedToggleSlot extends StatelessWidget {
                 borderRadius: BorderRadius.circular(19),
               ),
               alignment: Alignment.center,
-              child: _quickToggleGlyph(context, option, colors.onPrimary, 24),
+              child: _quickToggleGlyph(option, colors.onPrimary, 24),
             ),
             Positioned(
               top: -5,
@@ -835,10 +834,15 @@ class _EmptyToggleSlot extends StatelessWidget {
             color: colors.primary.withValues(alpha: .045),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Icon(
-            Icons.add_rounded,
-            color: colors.primary.withValues(alpha: .78),
-            size: 23,
+          child: Text(
+            '+',
+            style: TextStyle(
+              color: colors.primary.withValues(alpha: .78),
+              fontFamily: 'PlusJakartaSans',
+              fontSize: 21,
+              height: 1,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ),
@@ -920,7 +924,7 @@ class _AvailableToggleTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                   ),
                   alignment: Alignment.center,
-                  child: _quickToggleGlyph(context, option, accent, 24),
+                  child: _quickToggleGlyph(option, accent, 24),
                 ),
                 Positioned(
                   top: -5,
