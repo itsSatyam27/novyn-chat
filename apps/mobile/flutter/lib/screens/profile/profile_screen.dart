@@ -6136,7 +6136,7 @@ class _NovynLogoutTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(30),
         child: Container(
-          height: 50,
+          height: 62,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
@@ -6146,8 +6146,8 @@ class _NovynLogoutTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
               color: red,
             ),
           ),
@@ -6200,16 +6200,12 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         'Security & privacy',
         'App lock, privacy and account safety',
         Icons.shield_outlined,
-        const Color(0xFF168B5B),
-        const Color(0xFFDDF5E7),
         () => _open(const SecurityPrivacyScreen()),
       ),
       _ProfileSettingsEntry(
         'Data & storage',
         'Files, cache and backups',
         Icons.storage_outlined,
-        const Color(0xFF2868D7),
-        const Color(0xFFE0ECFF),
         () => _open(const DataStorageScreen()),
       ),
     ];
@@ -6218,24 +6214,18 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         'Chats',
         'Chat behavior and conversation preferences',
         Icons.chat_bubble_outline_rounded,
-        const Color(0xFF7548E8),
-        const Color(0xFFEDE5FF),
         () => _open(const ChatSettingsScreen()),
       ),
       _ProfileSettingsEntry(
         'Notifications',
         'Messages and call alerts',
         Icons.notifications_none_rounded,
-        const Color(0xFFCD6417),
-        const Color(0xFFFFEBD9),
         () => _open(const NotificationSettingsScreen()),
       ),
       _ProfileSettingsEntry(
         'Sound & vibration',
         'Ringtones and haptics',
         Icons.volume_up_outlined,
-        const Color(0xFFC12B79),
-        const Color(0xFFFFE0EF),
         () => _open(const SoundVibrationScreen()),
       ),
     ];
@@ -6244,16 +6234,12 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         'Appearance',
         'Theme, colours and text size',
         Icons.palette_outlined,
-        const Color(0xFFA528C7),
-        const Color(0xFFF5DFFF),
         () => _open(const AppearanceScreen()),
       ),
       _ProfileSettingsEntry(
         'Discover',
         'Manage Discover sections and rooms',
         Icons.explore_outlined,
-        const Color(0xFF138783),
-        const Color(0xFFDDF6F4),
         () => _open(ManageFeedsScreen(
           accountKey: context.read<AuthService>().user?.username ?? 'guest',
         )),
@@ -6262,16 +6248,12 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         'Language & region',
         'App language and regional formats',
         Icons.language_outlined,
-        const Color(0xFF4657D8),
-        const Color(0xFFE4E8FF),
         () => _open(const LanguageRegionScreen()),
       ),
       _ProfileSettingsEntry(
         'Accessibility',
         'Make Novyn easier to use',
         Icons.accessibility_new_outlined,
-        const Color(0xFF1686B5),
-        const Color(0xFFDDF2FF),
         () => _open(const AccessibilityScreen()),
       ),
     ];
@@ -6280,24 +6262,18 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
         'Help & support',
         'FAQs and ways to get help',
         Icons.help_outline_rounded,
-        const Color(0xFFA66B00),
-        const Color(0xFFFFF0C9),
         () => _open(const HelpSupportScreen()),
       ),
       _ProfileSettingsEntry(
         'Send feedback',
         'Share ideas or report a problem',
         Icons.edit_outlined,
-        const Color(0xFFC33A2D),
-        const Color(0xFFFFE3DF),
         () => _open(const FeedbackScreen()),
       ),
       _ProfileSettingsEntry(
         'About Novyn',
         'App information and updates',
         Icons.info_outline_rounded,
-        const Color(0xFF5A647D),
-        const Color(0xFFE8EAF0),
         () => _open(const AboutNovynScreen()),
       ),
     ];
@@ -6493,16 +6469,12 @@ class _ProfileSettingsEntry {
     this.title,
     this.subtitle,
     this.icon,
-    this.iconColor,
-    this.iconBackground,
     this.onTap,
   );
 
   final String title;
   final String subtitle;
   final IconData icon;
-  final Color iconColor;
-  final Color iconBackground;
   final VoidCallback onTap;
 }
 
