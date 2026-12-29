@@ -298,43 +298,79 @@ class _DockPreview extends StatelessWidget {
 class _QuickToggleSheet extends StatefulWidget {
   const _QuickToggleSheet({required this.accountKey});
   final String accountKey;
+
   @override
   State<_QuickToggleSheet> createState() => _QuickToggleSheetState();
 }
+
 class _QuickToggleSheetState extends State<_QuickToggleSheet> {
   static const catalog = <_QuickToggleOption>[
-    _QuickToggleOption('app_lock', 'App Lock', Icons.lock_outline_rounded),
-    _QuickToggleOption('do_not_disturb', 'Do Not Disturb', Icons.do_not_disturb_on_rounded),
-    _QuickToggleOption('read_receipts', 'Read Receipts', Icons.done_all_rounded),
-    _QuickToggleOption('in_app_sounds', 'In-App Sounds', Icons.volume_up_rounded),
-    _QuickToggleOption('in_app_vibration', 'In-App Vibration', Icons.vibration_rounded),
-    _QuickToggleOption('group_notifications', 'Group Alerts', Icons.groups_rounded),
+    _QuickToggleOption('app_lock', 'App Lock', Icons.fingerprint_rounded),
+    _QuickToggleOption('do_not_disturb', 'DND', LucideIcons.bellOff),
+    _QuickToggleOption('read_receipts', 'Receipts', Icons.done_all_rounded),
+    _QuickToggleOption('in_app_sounds', 'Sounds', Icons.volume_up_rounded),
+    _QuickToggleOption('in_app_vibration', 'Vibration', Icons.vibration_rounded),
+    _QuickToggleOption('group_notifications', 'Groups', Icons.groups_rounded),
     _QuickToggleOption('dark_mode', 'Dark Mode', Icons.dark_mode_rounded),
-    _QuickToggleOption('stealth_mode', 'Stealth Mode', LucideIcons.hatGlasses),
+    _QuickToggleOption('stealth_mode', 'Stealth', LucideIcons.hatGlasses),
   ];
+
+  static const groups = <_QuickToggleGroup>[
+    _QuickToggleGroup('Privacy', ['app_lock', 'read_receipts', 'stealth_mode']),
+    _QuickToggleGroup('Alerts', [
+      'do_not_disturb',
+      'in_app_sounds',
+      'in_app_vibration',
+      'group_notifications',
+    ]),
+    _QuickToggleGroup('Appearance', ['dark_mode']),
+  ];
+
   late List<String> selectedIds;
+
   @override
   void initState() {
     super.initState();
-    selectedIds = context.read<SettingsService>().quickToggleIdsFor(widget.accountKey);
+    selectedIds = context
+        .read<SettingsService>()
+        .quickToggleIdsFor(widget.accountKey);
   }
-  _QuickToggleOption optionFor(String id) => catalog.firstWhere((e) => e.id == id);
+
+  _QuickToggleOption optionFor(String id) =>
+      catalog.firstWhere((option) => option.id == id);
+
   Future<void> save(List<String> ids) async {
     try {
-      await context.read<SettingsService>().setQuickToggleIdsFor(widget.accountKey, ids);
+      await context
+          .read<SettingsService>()
+          .setQuickToggleIdsFor(widget.accountKey, ids);
     } catch (error) {
-      if (mounted) context.showNovynAlert(SnackBar(content: Text('Could not save Quick Toggles: $error'),
-        behavior: SnackBarBehavior.floating));
+      if (mounted) {
+        context.showNovynAlert(
+          SnackBar(
+            content: Text('Could not save Quick Toggles: $error'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
+
   Future<void> toggleOption(String id) async {
     final updated = List<String>.from(selectedIds);
     if (updated.contains(id)) {
-      if (updated.length == 1) { showMessage('Keep at least one quick toggle visible.'); return; }
+      if (updated.length == 1) {
+        showMessage('Keep at least one quick toggle visible.');
+        return;
+      }
       updated.remove(id);
     } else {
       if (updated.length >= SettingsService.maxQuickToggles) {
-        showMessage('You can show a maximum of ' + SettingsService.maxQuickToggles.toString() + ' quick toggles.');
+        showMessage(
+          'You can show a maximum of ' +
+              SettingsService.maxQuickToggles.toString() +
+              ' quick toggles.',
+        );
         return;
       }
       updated.add(id);
@@ -342,6 +378,7 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
     setState(() => selectedIds = updated);
     await save(updated);
   }
+
   Future<void> moveTo(String id, int targetIndex) async {
     if (!selectedIds.contains(id)) return;
     final updated = List<String>.from(selectedIds);
@@ -351,167 +388,474 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
     setState(() => selectedIds = updated);
     await save(updated);
   }
+
   Future<void> restoreDefaults() async {
     final defaults = List<String>.from(SettingsService.defaultQuickToggleIds);
     setState(() => selectedIds = defaults);
     await save(defaults);
   }
-  void showMessage(String message) => context.showNovynAlert(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+
+  void showMessage(String message) => context.showNovynAlert(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+  Widget _availableGroup(
+    BuildContext context,
+    _QuickToggleGroup group,
+    int columns,
+  ) {
+    final options = group.ids
+        .where((id) => !selectedIds.contains(id))
+        .map(optionFor)
+        .toList(growable: false);
+    if (options.isEmpty) return const SizedBox.shrink();
+
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            child: Text(
+              group.title,
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -.15,
+              ),
+            ),
+          ),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: options.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: 7,
+              mainAxisSpacing: 7,
+              childAspectRatio: .78,
+            ),
+            itemBuilder: (context, index) {
+              final option = options[index];
+              return _AvailableToggleTile(
+                option: option,
+                onTap: () => toggleOption(option.id),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final available = catalog.where((e) => !selectedIds.contains(e.id)).toList(growable: false);
-    final height = math.min(MediaQuery.of(context).size.height * .86, 860.0).toDouble();
-    return SafeArea(top: false, child: SizedBox(height: height, child: Column(children: [
-      const _SheetHandle(),
-      Padding(padding: const EdgeInsets.fromLTRB(20, 11, 20, 17), child: Row(children: [
-        Container(width: 42, height: 42,
-          decoration: BoxDecoration(
-            color: const Color(0xFFDEDBFF),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(Icons.grid_view_rounded, color: Theme.of(context).colorScheme.onSurface, size: 22)),
-        const SizedBox(width: 12),
-        Expanded(child: Text(selectedIds.length.toString() + '/' + SettingsService.maxQuickToggles.toString() + ' selected',
-          style: TextStyle(color: NovynTheme.textPrimary(context), fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.3))),
-        TextButton(onPressed: restoreDefaults,
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFFB9654A), textStyle: const TextStyle(fontWeight: FontWeight.w800)),
-          child: const Text('Reset')),
-      ])),
-      Expanded(child: SingleChildScrollView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _sheetSectionLabel(context, 'VISIBLE NOW'),
-          const SizedBox(height: 10),
-          GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-            itemCount: SettingsService.maxQuickToggles,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.46),
-            itemBuilder: (context, index) {
-              if (index >= selectedIds.length) return _EmptyToggleSlot(dark: dark, onAccept: (id) => moveTo(id, index));
-              final option = optionFor(selectedIds[index]);
-              return _SelectedToggleSlot(option: option,
-                onRemove: () => toggleOption(option.id), onAccept: (id) => moveTo(id, index));
-            }),
-          const SizedBox(height: 20),
-          _sheetSectionLabel(context, 'AVAILABLE SHORTCUTS'),
-          const SizedBox(height: 9),
-          if (available.isEmpty)
-            Text('All available shortcuts are selected.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5))
-          else
-            GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: available.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2, crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 2.75),
-              itemBuilder: (context, index) {
-                final option = available[index];
-                return _AvailableTogglePill(option: option, onTap: () => toggleOption(option.id));
-              }),
-        ]))),
-      Padding(padding: const EdgeInsets.fromLTRB(20, 7, 20, 18), child: SizedBox(width: double.infinity, height: 52,
-        child: FilledButton(onPressed: () => Navigator.of(context).pop(),
-          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
-          child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))))),
-    ])));
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final surface = NovynTheme.cardBg(context);
+    final accent = colors.primary;
+    final pinnedPanel = Color.lerp(surface, accent, dark ? .16 : .075)!;
+    final height = math.min(
+      MediaQuery.of(context).size.height * .90,
+      900.0,
+    ).toDouble();
+    final columns = MediaQuery.of(context).size.width < 350 ? 3 : 4;
+
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: height,
+        child: Column(
+          children: [
+            const _SheetHandle(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Quick toggles',
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -.55,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          selectedIds.length.toString() +
+                              ' of ' +
+                              SettingsService.maxQuickToggles.toString() +
+                              ' pinned · hold and drag to reorder',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: restoreDefaults,
+                    style: TextButton.styleFrom(
+                      foregroundColor: accent,
+                      textStyle: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    child: const Text('Reset'),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(7, 9, 7, 7),
+                decoration: BoxDecoration(
+                  color: pinnedPanel,
+                  borderRadius: BorderRadius.circular(25),
+                ),
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: SettingsService.maxQuickToggles,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    crossAxisSpacing: 2,
+                    mainAxisSpacing: 0,
+                    childAspectRatio: .76,
+                  ),
+                  itemBuilder: (context, index) {
+                    if (index >= selectedIds.length) {
+                      return _EmptyToggleSlot(
+                        onAccept: (id) => moveTo(id, index),
+                      );
+                    }
+                    final option = optionFor(selectedIds[index]);
+                    return _SelectedToggleSlot(
+                      option: option,
+                      onRemove: () => toggleOption(option.id),
+                      onAccept: (id) => moveTo(id, index),
+                    );
+                  },
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 1, 20, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final group in groups)
+                      _availableGroup(context, group, columns),
+                    if (groups.every(
+                      (group) =>
+                          group.ids.every((id) => selectedIds.contains(id)),
+                    ))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 22),
+                        child: Center(
+                          child: Text(
+                            'All available shortcuts are pinned.',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: colors.onPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                  ),
+                  child: const Text(
+                    'Done',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
+
+class _QuickToggleGroup {
+  const _QuickToggleGroup(this.title, this.ids);
+
+  final String title;
+  final List<String> ids;
+}
+
 class _QuickToggleOption {
   const _QuickToggleOption(this.id, this.title, this.icon);
-  final String id, title;
+
+  final String id;
+  final String title;
   final IconData icon;
 }
+
 class _SelectedToggleSlot extends StatelessWidget {
-  const _SelectedToggleSlot({required this.option, required this.onRemove, required this.onAccept});
+  const _SelectedToggleSlot({
+    required this.option,
+    required this.onRemove,
+    required this.onAccept,
+  });
+
   final _QuickToggleOption option;
   final VoidCallback onRemove;
   final ValueChanged<String> onAccept;
+
   @override
   Widget build(BuildContext context) {
-    final child = Container(padding: const EdgeInsets.fromLTRB(12, 11, 10, 9),
-      decoration: BoxDecoration(color: _toggleTileColor(option.id), borderRadius: BorderRadius.circular(22)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 35, height: 35, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: Icon(option.icon, color: const Color(0xFF302A37), size: 19)),
-          const Spacer(),
-          _RemoveToggleButton(onTap: onRemove),
-        ]),
-        const Spacer(),
-        Row(children: [
-          Expanded(child: Text(option.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14.5, height: 1.1, fontWeight: FontWeight.w800))),
-          Icon(Icons.drag_handle_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 21),
-        ]),
-      ]));
-    return DragTarget<String>(onWillAccept: (id) => id != null && id != option.id, onAccept: onAccept,
-      builder: (context, candidates, rejected) => LongPressDraggable<String>(data: option.id,
-        feedback: Material(color: Colors.transparent, child: SizedBox(width: (MediaQuery.of(context).size.width - 54) / 2,
-          child: Opacity(opacity: .96, child: child))),
-        childWhenDragging: Opacity(opacity: .35, child: child), child: child));
+    final colors = Theme.of(context).colorScheme;
+    final accent = colors.primary;
+    final tile = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(19),
+              ),
+              alignment: Alignment.center,
+              child: Icon(option.icon, color: colors.onPrimary, size: 26),
+            ),
+            Positioned(
+              top: -5,
+              right: -5,
+              child: _RemoveToggleButton(onTap: onRemove),
+            ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        Text(
+          option.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) => DragTarget<String>(
+        onWillAccept: (id) => id != null && id != option.id,
+        onAccept: onAccept,
+        builder: (context, candidates, rejected) => LongPressDraggable<String>(
+          data: option.id,
+          feedback: Material(
+            color: Colors.transparent,
+            child: SizedBox(
+              width: constraints.maxWidth,
+              child: Opacity(opacity: .94, child: tile),
+            ),
+          ),
+          childWhenDragging: Opacity(opacity: .28, child: tile),
+          child: tile,
+        ),
+      ),
+    );
   }
 }
+
 class _EmptyToggleSlot extends StatelessWidget {
-  const _EmptyToggleSlot({required this.dark, required this.onAccept});
-  final bool dark;
+  const _EmptyToggleSlot({required this.onAccept});
+
   final ValueChanged<String> onAccept;
+
   @override
-  Widget build(BuildContext context) => DragTarget<String>(onWillAccept: (id) => id != null, onAccept: onAccept,
-    builder: (context, candidates, rejected) => CustomPaint(
-      painter: _DashedBorderPainter(color: dark ? const Color(0xFF5B556A) : const Color(0xFFCFC5BB)),
-      child: Container(decoration: BoxDecoration(
-        color: candidates.isNotEmpty ? Theme.of(context).colorScheme.primary.withValues(alpha: .08) : Colors.transparent,
-        borderRadius: BorderRadius.circular(22)),
-        alignment: Alignment.center, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.add_rounded, color: const Color(0xFF817988), size: 19),
-          const SizedBox(width: 5),
-          Text('Empty slot', style: const TextStyle(color: Color(0xFF817988),
-            fontWeight: FontWeight.w700, fontSize: 13)),
-        ]))));
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DragTarget<String>(
+      onWillAccept: (id) => id != null,
+      onAccept: onAccept,
+      builder: (context, candidates, rejected) => CustomPaint(
+        painter: _DashedBorderPainter(
+          color: colors.primary.withValues(alpha: .48),
+        ),
+        child: Container(
+          height: 88,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.primary.withValues(alpha: .045),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Icon(
+            LucideIcons.plus,
+            color: colors.primary.withValues(alpha: .78),
+            size: 23,
+          ),
+        ),
+      ),
+    );
+  }
 }
+
 class _RemoveToggleButton extends StatelessWidget {
   const _RemoveToggleButton({required this.onTap});
+
   final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => InkWell(onTap: onTap, customBorder: const CircleBorder(),
-    child: Container(width: 34, height: 34,
-      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFE2A18B), width: 1.3)),
-      child: const Icon(LucideIcons.x, color: Color(0xFFB9654A), size: 17)));
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.onSurface,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 29,
+          height: 29,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: colors.surface, width: 2.5),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            LucideIcons.minus,
+            color: colors.surface,
+            size: 16,
+          ),
+        ),
+      ),
+    );
+  }
 }
-class _AvailableTogglePill extends StatelessWidget {
-  const _AvailableTogglePill({required this.option, required this.onTap});
+
+class _AvailableToggleTile extends StatelessWidget {
+  const _AvailableToggleTile({
+    required this.option,
+    required this.onTap,
+  });
+
   final _QuickToggleOption option;
   final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => Material(color: Colors.white,
-    borderRadius: BorderRadius.circular(26), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(26),
-      child: Container(padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: const Color(0xFFE8DED5), width: 1.1)),
-        child: Row(children: [
-          Icon(option.icon, color: Theme.of(context).colorScheme.onSurface, size: 17),
-          const SizedBox(width: 8),
-          Expanded(child: Text(option.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12.5, height: 1.1, fontWeight: FontWeight.w700))),
-          const SizedBox(width: 3),
-          const Icon(Icons.add_rounded, color: Color(0xFFB9654A), size: 18),
-        ]))));
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = colors.primary;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? Color.lerp(colors.surface, accent, .20)
+                        : accent.withValues(alpha: .105),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(option.icon, color: accent, size: 27),
+                ),
+                Positioned(
+                  top: -5,
+                  right: -6,
+                  child: Container(
+                    width: 29,
+                    height: 29,
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: accent, width: 1.2),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      LucideIcons.plus,
+                      color: accent,
+                      size: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Text(
+                option.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 11.5,
+                  height: 1.12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
-Color _toggleTileColor(String id) {
-  return switch (id) {
-    'stealth_mode' => const Color(0xFFFFE79C),
-    'dark_mode' => const Color(0xFFDEDBFF),
-    'app_lock' => const Color(0xFFCEDFFF),
-    'do_not_disturb' => const Color(0xFFF7D3DE),
-    'read_receipts' => const Color(0xFFC6EFDE),
-    'in_app_sounds' => const Color(0xFFCEDFFF),
-    'in_app_vibration' => const Color(0xFFDEDBFF),
-    _ => const Color(0xFFFFE79C),
-  };
-}
-Widget _sheetSectionLabel(BuildContext context, String label) => Text(label,
-  style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFFAAA4B7) : const Color(0xFF797382),
-    fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1));
 
 class _DashedBorderPainter extends CustomPainter {
   const _DashedBorderPainter({required this.color});
