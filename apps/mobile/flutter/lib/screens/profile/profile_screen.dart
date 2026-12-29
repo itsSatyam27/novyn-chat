@@ -2776,6 +2776,10 @@ Container(
           onChanged: settings.setDoNotDisturbEnabled,
           showBusyIndicator: false,
           expanded: expanded,
+          iconBuilder: (context, color) => CustomPaint(
+            size: const Size.square(24),
+            painter: _DndBellGlyphPainter(color),
+          ),
         );
       case 'read_receipts':
         return _SettingsQuickToggle(
@@ -5776,6 +5780,7 @@ class _SettingsQuickToggle extends StatefulWidget {
     required this.onChanged,
     this.showBusyIndicator = true,
     this.expanded = false,
+    this.iconBuilder,
   });
 
   final String title;
@@ -5785,6 +5790,7 @@ class _SettingsQuickToggle extends StatefulWidget {
   final Future<void> Function(bool) onChanged;
   final bool showBusyIndicator;
   final bool expanded;
+  final Widget Function(BuildContext context, Color color)? iconBuilder;
 
   @override
   State<_SettingsQuickToggle> createState() => _SettingsQuickToggleState();
@@ -5856,11 +5862,19 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
               child: Center(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 160),
-                  child: Icon(
-                    widget.value ? widget.activeIcon : widget.inactiveIcon,
+                  child: KeyedSubtree(
                     key: ValueKey(widget.value),
-                    size: 23,
-                    color: widget.value ? Colors.white : ink,
+                    child: widget.iconBuilder?.call(
+                          context,
+                          widget.value ? Colors.white : ink,
+                        ) ??
+                        Icon(
+                          widget.value
+                              ? widget.activeIcon
+                              : widget.inactiveIcon,
+                          size: 23,
+                          color: widget.value ? Colors.white : ink,
+                        ),
                   ),
                 ),
               ),
@@ -5895,6 +5909,50 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
       ),
     );
   }
+}
+
+class _DndBellGlyphPainter extends CustomPainter {
+  const _DndBellGlyphPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * .075
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final w = size.width;
+    final h = size.height;
+
+    final bell = Path()
+      ..moveTo(w * .23, h * .69)
+      ..cubicTo(w * .31, h * .60, w * .32, h * .49, w * .34, h * .37)
+      ..cubicTo(w * .36, h * .22, w * .43, h * .16, w * .50, h * .16)
+      ..cubicTo(w * .57, h * .16, w * .64, h * .22, w * .66, h * .37)
+      ..cubicTo(w * .68, h * .49, w * .69, h * .60, w * .77, h * .69);
+    canvas.drawPath(bell, stroke);
+    canvas.drawLine(Offset(w * .23, h * .69), Offset(w * .77, h * .69), stroke);
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(w * .50, h * .77),
+        width: w * .18,
+        height: h * .15,
+      ),
+      0,
+      math.pi,
+      false,
+      stroke,
+    );
+    canvas.drawLine(Offset(w * .50, h * .10), Offset(w * .50, h * .16), stroke);
+    canvas.drawLine(Offset(w * .16, h * .18), Offset(w * .84, h * .82), stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DndBellGlyphPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _SettingsQuickAction extends StatelessWidget {
