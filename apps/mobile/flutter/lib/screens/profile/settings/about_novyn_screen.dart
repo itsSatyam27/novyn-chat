@@ -730,17 +730,17 @@ class _AboutNovynScreenState extends State<AboutNovynScreen> {
                         : _available
                             ? 'A new update is available'
                             : "You're up to date";
+    final hasError = !_checking && _status != null &&
+        !_status!.toLowerCase().contains('up to date');
     final statusSubtitle = _installing
         ? "Please don't close Novyn"
         : _checking
             ? 'Looking for the latest version'
             : hasError
-            ? _status!
-            : (_downloading || _paused)
-                ? (_paused ? 'Your download is saved' : (_releaseName ?? 'Update in progress'))
-                : _lastCheckedLabel();
-    final hasError = !_checking && _status != null &&
-        !_status!.toLowerCase().contains('up to date');
+                ? _status!
+                : (_downloading || _paused)
+                    ? (_paused ? 'Your download is saved' : (_releaseName ?? 'Update in progress'))
+                    : _lastCheckedLabel();
 
     Future<void> Function()? updateAction;
     String updateLabel;
