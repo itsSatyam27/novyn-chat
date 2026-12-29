@@ -2888,6 +2888,7 @@ Container(
         return _SettingsQuickAction(
           title: 'Wi-Fi',
           icon: Icons.wifi,
+          vectorIconType: QuickToggleVectorIconType.wifi,
           onTap: () => Navigator.of(context).push(
             NovynPageRoute<void>(
               child: const DataStorageScreen(),
@@ -2899,6 +2900,7 @@ Container(
         return _SettingsQuickAction(
           title: 'Auto Download',
           icon: Icons.file_download_rounded,
+          vectorIconType: QuickToggleVectorIconType.autoDownload,
           onTap: () => Navigator.of(context).push(
             NovynPageRoute<void>(
               child: const DataStorageScreen(),
@@ -5902,11 +5904,13 @@ class _SettingsQuickAction extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.onTap,
+    this.vectorIconType,
   });
 
   final String title;
   final IconData icon;
   final VoidCallback onTap;
+  final QuickToggleVectorIconType? vectorIconType;
 
   @override
   Widget build(BuildContext context) {
@@ -5934,7 +5938,13 @@ class _SettingsQuickAction extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, color: ink, size: 23),
+              child: vectorIconType == null
+                  ? Icon(icon, color: ink, size: 23)
+                  : QuickToggleVectorIcon(
+                      type: vectorIconType!,
+                      color: ink,
+                      size: 23,
+                    ),
             ),
             const SizedBox(height: 6),
             Text(

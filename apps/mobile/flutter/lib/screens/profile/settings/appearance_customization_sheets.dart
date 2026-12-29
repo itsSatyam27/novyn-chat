@@ -619,6 +619,175 @@ class _QuickToggleSheetState extends State<_QuickToggleSheet> {
   }
 }
 
+enum QuickToggleVectorIconType { wifi, autoDownload }
+
+/// Draws the data shortcuts directly on canvas so they do not depend on an
+/// installed icon font or device fallback glyph.
+class QuickToggleVectorIcon extends StatelessWidget {
+  const QuickToggleVectorIcon({
+    super.key,
+    required this.type,
+    required this.color,
+    this.size = 24,
+  });
+
+  final QuickToggleVectorIconType type;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _QuickToggleVectorIconPainter(type: type, color: color),
+      );
+}
+
+class _QuickToggleVectorIconPainter extends CustomPainter {
+  const _QuickToggleVectorIconPainter({
+    required this.type,
+    required this.color,
+  });
+
+  final QuickToggleVectorIconType type;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (math.max(width, height) * .095).toDouble()
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    if (type == QuickToggleVectorIconType.wifi) {
+      final waves = Path()
+        ..moveTo(width * .12, height * .39)
+        ..cubicTo(
+          width * .32, height * .18,
+          width * .68, height * .18,
+          width * .88, height * .39,
+        )
+        ..moveTo(width * .28, height * .56)
+        ..cubicTo(
+          width * .40, height * .43,
+          width * .60, height * .43,
+          width * .72, height * .56,
+        )
+        ..moveTo(width * .43, height * .72)
+        ..cubicTo(
+          width * .47, height * .68,
+          width * .53, height * .68,
+          width * .57, height * .72,
+        );
+      canvas.drawPath(waves, stroke);
+      canvas.drawCircle(
+        Offset(width * .5, height * .86),
+        width * .055,
+        Paint()..color = color,
+      );
+      return;
+    }
+
+    canvas.drawCircle(
+      Offset(width * .5, height * .5),
+      width * .39,
+      stroke,
+    );
+    final download = Path()
+      ..moveTo(width * .5, height * .25)
+      ..lineTo(width * .5, height * .59)
+      ..moveTo(width * .32, height * .45)
+      ..lineTo(width * .5, height * .63)
+      ..lineTo(width * .68, height * .45)
+      ..moveTo(width * .35, height * .73)
+      ..lineTo(width * .65, height * .73);
+    canvas.drawPath(download, stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuickToggleVectorIconPainter oldDelegate) =>
+      oldDelegate.type != type || oldDelegate.color != color;
+}
+
+class _QuickToggleActionMark extends StatelessWidget {
+  const _QuickToggleActionMark({
+    required this.add,
+    required this.color,
+    this.size = 13,
+  });
+
+  final bool add;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _QuickToggleActionMarkPainter(add: add, color: color),
+      );
+}
+
+class _QuickToggleActionMarkPainter extends CustomPainter {
+  const _QuickToggleActionMarkPainter({
+    required this.add,
+    required this.color,
+  });
+
+  final bool add;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * .19
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(size.width * .18, size.height * .5),
+      Offset(size.width * .82, size.height * .5),
+      paint,
+    );
+    if (add) {
+      canvas.drawLine(
+        Offset(size.width * .5, size.height * .18),
+        Offset(size.width * .5, size.height * .82),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuickToggleActionMarkPainter oldDelegate) =>
+      oldDelegate.add != add || oldDelegate.color != color;
+}
+
+Widget _quickToggleOptionIcon(
+  _QuickToggleOption option, {
+  required Color color,
+  required double size,
+}) {
+  switch (option.id) {
+    case 'wifi_downloads':
+      return QuickToggleVectorIcon(
+        type: QuickToggleVectorIconType.wifi,
+        color: color,
+        size: size,
+      );
+    case 'auto_download':
+      return QuickToggleVectorIcon(
+        type: QuickToggleVectorIconType.autoDownload,
+        color: color,
+        size: size,
+      );
+    default:
+      return Icon(option.icon, color: color, size: size);
+  }
+}
+
 class _QuickToggleGroup {
   const _QuickToggleGroup(this.title, this.ids);
 
@@ -664,7 +833,11 @@ class _SelectedToggleSlot extends StatelessWidget {
                 borderRadius: BorderRadius.circular(19),
               ),
               alignment: Alignment.center,
-              child: Icon(option.icon, color: colors.onPrimary, size: 24),
+              child: _quickToggleOptionIcon(
+                option,
+                color: colors.onPrimary,
+                size: 24,
+              ),
             ),
             Positioned(
               top: -5,
@@ -731,10 +904,10 @@ class _EmptyToggleSlot extends StatelessWidget {
             color: colors.primary.withValues(alpha: .045),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Icon(
-            Icons.add_rounded,
+          child: _QuickToggleActionMark(
+            add: true,
             color: colors.primary.withValues(alpha: .78),
-            size: 23,
+            size: 18,
           ),
         ),
       ),
@@ -764,10 +937,10 @@ class _RemoveToggleButton extends StatelessWidget {
             border: Border.all(color: colors.surface, width: 2.5),
           ),
           alignment: Alignment.center,
-          child: Icon(
-            Icons.remove_rounded,
+          child: _QuickToggleActionMark(
+            add: false,
             color: colors.surface,
-            size: 15,
+            size: 13,
           ),
         ),
       ),
@@ -811,7 +984,11 @@ class _AvailableToggleTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(option.icon, color: accent, size: 24),
+                  child: _quickToggleOptionIcon(
+                    option,
+                    color: accent,
+                    size: 24,
+                  ),
                 ),
                 Positioned(
                   top: -5,
@@ -825,10 +1002,10 @@ class _AvailableToggleTile extends StatelessWidget {
                       border: Border.all(color: accent, width: 1.2),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.add_rounded,
+                    child: _QuickToggleActionMark(
+                      add: true,
                       color: accent,
-                      size: 16,
+                      size: 13,
                     ),
                   ),
                 ),
