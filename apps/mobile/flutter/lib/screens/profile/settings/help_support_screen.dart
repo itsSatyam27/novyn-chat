@@ -32,7 +32,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       'Getting started',
       'Chats, contacts, calls and settings',
       'Start conversations from Chats, find people in Friends, and personalize Novyn from your profile settings.',
-      Icons.rocket_launch_outlined,
+      Icons.menu_book_outlined,
       Color(0xFF7257F4),
       'Help topic',
     ),
@@ -167,10 +167,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         final ink = dark ? Colors.white : const Color(0xFF211728);
         final muted = dark ? Colors.white70 : const Color(0xFF77717B);
         return Container(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
           decoration: BoxDecoration(
             color: dark ? const Color(0xFF19171F) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -186,19 +186,19 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Container(
-                    width: 48,
-                    height: 44,
+                    width: 42,
+                    height: 40,
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF33324A) : const Color(0xFFDCE7FF),
+                      color: Theme.of(sheetContext).colorScheme.primary.withValues(alpha: .10),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Icon(entry.icon, color: dark ? Colors.white : const Color(0xFF211728), size: 23),
+                    child: Icon(entry.icon, color: Theme.of(sheetContext).colorScheme.primary, size: 21),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       entry.kind.toUpperCase(),
@@ -229,12 +229,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               Text(
                 entry.title,
                 style: TextStyle(
                   color: ink,
-                  fontSize: 21,
+                  fontSize: 18.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.5,
                 ),
@@ -242,12 +242,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               const SizedBox(height: 10),
               Text(
                 entry.detail,
-                style: TextStyle(color: muted, fontSize: 15, height: 1.5),
+                style: TextStyle(color: muted, fontSize: 12.5, height: 1.42),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                height: 54,
+                height: 48,
                 child: FilledButton(
                   onPressed: () => Navigator.pop(sheetContext),
                   style: FilledButton.styleFrom(
@@ -255,7 +255,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: const StadiumBorder(),
                   ),
-                  child: const Text('Got it', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  child: const Text('Got it', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                 ),
               ),
             ],
@@ -277,8 +277,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               onTap: () => Navigator.maybePop(context),
               borderRadius: BorderRadius.circular(20),
               child: SizedBox(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 child: Icon(Icons.arrow_back_rounded, color: ink, size: 22),
               ),
             ),
@@ -290,7 +290,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 20.5,
                 fontWeight: FontWeight.w800,
                 color: ink,
                 letterSpacing: -.55,
@@ -304,7 +304,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   Widget _search(Color ink, Color muted, Color surface, Color border) {
     return Container(
-      height: 48,
+      height: 46,
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(30),
@@ -354,12 +354,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(26),
           child: SizedBox(
-            height: 80,
+            height: 68,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: accent, size: 27),
-                const SizedBox(height: 7),
+                Icon(icon, color: accent, size: 23),
+                const SizedBox(height: 5),
                 Text(
                   title,
                   maxLines: 1,
@@ -367,7 +367,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: ink,
-                    fontSize: 12.5,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -.15,
                   ),
@@ -382,12 +382,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   Widget _section(String title, Color ink) {
     return Padding(
-      padding: const EdgeInsets.only(left: 1, top: 20, bottom: 10),
+      padding: const EdgeInsets.only(left: 1, top: 15, bottom: 8),
       child: Text(
         title,
         style: TextStyle(
           color: ink,
-          fontSize: 15.5,
+          fontSize: 14.5,
           fontWeight: FontWeight.w700,
           letterSpacing: -.2,
         ),
@@ -408,22 +408,22 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         onTap: () => _showEntry(entry),
         borderRadius: BorderRadius.circular(25),
         child: SizedBox(
-          height: 57,
+          height: 52,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(entry.icon, color: accent, size: 23),
+                  child: Icon(entry.icon, color: accent, size: 20),
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     entry.title,
@@ -460,12 +460,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
-          width: 44,
-          height: 44,
+          width: 36,
+          height: 36,
           child: Icon(
             icon,
             color: accent,
-            size: 23,
+            size: 19,
           ),
         ),
       ),
@@ -485,14 +485,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: surface,
-        borderRadius: BorderRadius.circular(27),
+        borderRadius: BorderRadius.circular(23),
         child: InkWell(
           onTap: () => setState(
             () => _expandedFaq = expanded ? null : entry.title,
           ),
           borderRadius: BorderRadius.circular(27),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -503,7 +503,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         entry.title,
                         style: TextStyle(
                           color: ink,
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -.2,
                         ),
@@ -513,12 +513,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     Icon(
                       expanded ? Icons.remove_rounded : Icons.add_rounded,
                       color: accent,
-                      size: 25,
+                      size: 21,
                     ),
                   ],
                 ),
                 if (expanded) ...[
-                  const SizedBox(height: 11),
+                  const SizedBox(height: 8),
                   Text(
                     entry.detail,
                     style: TextStyle(
@@ -638,7 +638,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         child: ListView(
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
           children: [
             _header(ink, surface),
             _search(ink, muted, surface, theme.colorScheme.outlineVariant),
@@ -682,8 +682,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  mainAxisExtent: 57,
+                  mainAxisSpacing: 7,
+                  mainAxisExtent: 52,
                 ),
                 itemBuilder: (context, index) => _topicCard(
                   _topics[index],
