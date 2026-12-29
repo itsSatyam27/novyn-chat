@@ -5,6 +5,131 @@ import 'package:novyn/widgets/novyn_alert.dart';
 import '../../../services/api_service.dart';
 import '../../../theme/novyn_theme.dart';
 
+class _FeedbackCategoryGlyph extends StatelessWidget {
+  const _FeedbackCategoryGlyph({
+    required this.kind,
+    required this.color,
+    this.size = 20,
+  });
+
+  final _FeedbackGlyphKind kind;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _FeedbackCategoryGlyphPainter(kind, color),
+      );
+}
+
+class _FeedbackCategoryGlyphPainter extends CustomPainter {
+  const _FeedbackCategoryGlyphPainter(this.kind, this.color);
+
+  final _FeedbackGlyphKind kind;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    switch (kind) {
+      case _FeedbackGlyphKind.general:
+        final bubble = RRect.fromRectAndRadius(
+          const Rect.fromLTRB(3.5, 4.5, 20.5, 17),
+          const Radius.circular(2),
+        );
+        canvas.drawRRect(bubble, line);
+        canvas.drawPath(
+          Path()
+            ..moveTo(7, 17)
+            ..lineTo(6, 20)
+            ..lineTo(10, 17),
+          line,
+        );
+        break;
+
+      case _FeedbackGlyphKind.bug:
+        canvas.drawCircle(const Offset(12, 6.2), 2.2, line);
+        canvas.drawOval(
+          Rect.fromCenter(center: const Offset(12, 13), width: 6.2, height: 8.2),
+          line,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(10.3, 4.4)
+            ..lineTo(8.6, 2.8)
+            ..moveTo(13.7, 4.4)
+            ..lineTo(15.4, 2.8)
+            ..moveTo(8.9, 9)
+            ..lineTo(5.7, 7.2)
+            ..moveTo(8.1, 13)
+            ..lineTo(4.8, 13)
+            ..moveTo(9, 16.5)
+            ..lineTo(6.1, 19)
+            ..moveTo(15.1, 9)
+            ..lineTo(18.3, 7.2)
+            ..moveTo(15.9, 13)
+            ..lineTo(19.2, 13)
+            ..moveTo(15, 16.5)
+            ..lineTo(17.9, 19)
+            ..moveTo(12, 9)
+            ..lineTo(12, 17),
+          line,
+        );
+        break;
+
+      case _FeedbackGlyphKind.idea:
+        canvas.drawPath(
+          Path()
+            ..moveTo(8.1, 10.1)
+            ..cubicTo(8.1, 5.9, 10.1, 3.6, 12, 3.6)
+            ..cubicTo(15.3, 3.6, 17.9, 6.1, 17.9, 9.5)
+            ..cubicTo(17.9, 12.1, 16.5, 13.2, 15.1, 14.4)
+            ..cubicTo(14.3, 15.1, 14, 16, 14, 17)
+            ..lineTo(10, 17)
+            ..cubicTo(10, 15.9, 9.7, 15.1, 8.9, 14.3)
+            ..cubicTo(7.8, 13.1, 8.1, 11.8, 8.1, 10.1)
+            ..close(),
+          line,
+        );
+        canvas.drawLine(const Offset(10, 19), const Offset(14, 19), line);
+        canvas.drawLine(const Offset(10.8, 21), const Offset(13.2, 21), line);
+        canvas.drawLine(const Offset(12, 1.2), const Offset(12, 2.1), line);
+        canvas.drawLine(const Offset(4.4, 5), const Offset(5.7, 6.1), line);
+        canvas.drawLine(const Offset(19.6, 5), const Offset(18.3, 6.1), line);
+        break;
+
+      case _FeedbackGlyphKind.praise:
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 20.1)
+            ..cubicTo(10.6, 18.8, 4, 13.5, 4, 8.9)
+            ..cubicTo(4, 4.4, 9.1, 2.3, 12, 7)
+            ..cubicTo(14.9, 2.3, 20, 4.4, 20, 8.9)
+            ..cubicTo(20, 13.5, 13.4, 18.8, 12, 20.1)
+            ..close(),
+          line,
+        );
+        break;
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _FeedbackCategoryGlyphPainter oldDelegate) =>
+      oldDelegate.kind != kind || oldDelegate.color != color;
+}
+
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key});
 
@@ -12,12 +137,14 @@ class FeedbackScreen extends StatefulWidget {
   State<FeedbackScreen> createState() => _FeedbackScreenState();
 }
 
+enum _FeedbackGlyphKind { general, bug, idea, praise }
+
 class _FeedbackScreenState extends State<FeedbackScreen> {
-  static const _types = <(String, String, IconData)>[
-    ('general', 'General', Icons.chat_bubble_outline_rounded),
-    ('bug', 'Bug', Icons.bug_report_outlined),
-    ('feature', 'Idea', Icons.lightbulb_outline_rounded),
-    ('praise', 'Praise', Icons.favorite_border_rounded),
+  static const _types = <(String, String, _FeedbackGlyphKind)>[
+    ('general', 'General', _FeedbackGlyphKind.general),
+    ('bug', 'Bug', _FeedbackGlyphKind.bug),
+    ('feature', 'Idea', _FeedbackGlyphKind.idea),
+    ('praise', 'Praise', _FeedbackGlyphKind.praise),
   ];
 
   final _messageController = TextEditingController();
@@ -210,7 +337,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   }
 
   Widget _categoryCard(
-    (String, String, IconData) item, {
+    (String, String, _FeedbackGlyphKind) item, {
     required Color accent,
     required Color onAccent,
     required Color surface,
@@ -244,7 +371,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(item.$3, color: selected ? onAccent : accent, size: 19),
+                  _FeedbackCategoryGlyph(
+                    kind: item.$3,
+                    color: selected ? onAccent : accent,
+                    size: 20,
+                  ),
                   const SizedBox(height: 4),
                   Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -399,6 +530,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                               focusedBorder: InputBorder.none,
                               disabledBorder: InputBorder.none,
                               counterText: '',
+                              filled: false,
+                              fillColor: Colors.transparent,
                               contentPadding: EdgeInsets.zero,
                             ),
                           ),
@@ -447,6 +580,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               disabledBorder: InputBorder.none,
+                              filled: false,
+                              fillColor: Colors.transparent,
                               contentPadding: EdgeInsets.zero,
                             ),
                           ),
