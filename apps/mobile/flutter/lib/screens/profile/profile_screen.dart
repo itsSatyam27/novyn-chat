@@ -1394,9 +1394,6 @@ Container(
         ? profile!.displayName.trim()
         : username;
     final photoUrl = profile?.photoUrl.trim() ?? '';
-    final initial = displayName.isNotEmpty
-        ? displayName.substring(0, 1).toUpperCase()
-        : 'N';
     final level = snapshot.level;
     final levelProgress = snapshot.levelProgress.clamp(0.0, 1.0).toDouble();
 
