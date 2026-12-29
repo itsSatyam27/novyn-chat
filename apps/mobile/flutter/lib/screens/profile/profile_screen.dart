@@ -2771,7 +2771,7 @@ Container(
         return _SettingsQuickToggle(
           title: 'DND',
           activeIcon: Icons.notifications_off_rounded,
-          inactiveIcon: Icons.notifications_active_rounded,
+          inactiveIcon: Icons.notifications_off_rounded,
           value: settings.doNotDisturbEnabled,
           onChanged: settings.setDoNotDisturbEnabled,
           showBusyIndicator: false,
@@ -2887,7 +2887,7 @@ Container(
       case 'wifi_downloads':
         return _SettingsQuickAction(
           title: 'Wi-Fi',
-          icon: LucideIcons.wifi,
+          icon: Icons.wifi,
           onTap: () => Navigator.of(context).push(
             NovynPageRoute<void>(
               child: const DataStorageScreen(),
@@ -2898,7 +2898,7 @@ Container(
       case 'auto_download':
         return _SettingsQuickAction(
           title: 'Auto Download',
-          icon: Icons.download_for_offline_outlined,
+          icon: Icons.file_download_rounded,
           onTap: () => Navigator.of(context).push(
             NovynPageRoute<void>(
               child: const DataStorageScreen(),
