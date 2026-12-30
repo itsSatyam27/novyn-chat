@@ -1730,26 +1730,69 @@ class NotificationService {
   /// Reads the current operating-system notification permission.
   /// This does not display a prompt; the settings UI calls the request method
   /// only after the user explicitly turns Push notifications on.
-  static Future<PermissionStatus> deviceNotificationPermissionStatus() {
-    return Permission.notification.status;
+  static Future<PermissionStatus> deviceNotificationPermissionStatus() async {
+    final nativeStatus = await Permission.notification.status;
+    if (nativeStatus.isGranted) return nativeStatus;
+
+    // Firebase Messaging also reports the platform's effective authorization
+    // state. Use it as a fallback for devices where permission_handler's
+    // Android/iOS status mapping differs from the Firebase SDK result.
+    final messagingSettings = await _fcm.getNotificationSettings();
+    final authorization = messagingSettings.authorizationStatus;
+    if (authorization == AuthorizationStatus.authorized ||
+        authorization == AuthorizationStatus.provisional) {
+      return PermissionStatus.granted;
+    }
+    return nativeStatus;
   }
 
-  /// Requests the native notification permission after an explicit user action.
-  /// FCM token registration is attempted only after the OS grants permission.
+  /// Requests the real OS permission only after the user explicitly enables
+  /// Push notifications. Firebase Messaging handles Android 13+/iOS; the
+  /// local-notifications and permission_handler requests act as native
+  /// fallbacks so the prompt is not silently skipped on supported Androids.
   static Future<PermissionStatus> requestDeviceNotificationPermission() async {
-    final current = await Permission.notification.status;
-    final requested = current.isGranted
-        ? current
-        : await Permission.notification.request();
-    if (requested.isGranted) {
-      await _fcm.setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      await _syncDeviceToken();
+    var status = await deviceNotificationPermissionStatus();
+    if (status.isGranted) {
+      await _enableForegroundPresentationAndSyncToken();
+      return status;
     }
-    return requested;
+
+    final messagingSettings = await _fcm.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+      provisional: false,
+    );
+
+    status = await Permission.notification.status;
+    if (!status.isGranted && Platform.isAndroid) {
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+      status = await Permission.notification.status;
+    } else if (!status.isGranted && Platform.isIOS) {
+      status = await Permission.notification.request();
+    }
+
+    final authorization = messagingSettings.authorizationStatus;
+    final firebaseGranted =
+        authorization == AuthorizationStatus.authorized ||
+        authorization == AuthorizationStatus.provisional;
+    if (status.isGranted || firebaseGranted) {
+      await _enableForegroundPresentationAndSyncToken();
+      return PermissionStatus.granted;
+    }
+    return status;
+  }
+
+  static Future<void> _enableForegroundPresentationAndSyncToken() async {
+    await _fcm.setForegroundNotificationPresentationOptions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    await _syncDeviceToken();
   }
 
   static Future<void> _initializeLocalNotifications(
@@ -2047,7 +2090,7 @@ class NotificationService {
     }
     _syncingDeviceToken = true;
     try {
-      final permission = await Permission.notification.status;
+      final permission = await deviceNotificationPermissionStatus();
       if (!permission.isGranted) {
         debugPrint('[NovynNotifications] Skipped token registration; device permission is not granted.');
         return;
