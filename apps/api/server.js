@@ -3226,12 +3226,18 @@ async function persistMongoNow() {
     .filter((entry) => normalizeName(entry?.key || entry?.username))
     .map((entry) => {
       const key = normalizeName(entry.key || entry.username);
+      const userId = toDisplayName(entry.userId);
+      if (!STABLE_USER_ID_PATTERN.test(userId)) {
+        throw new Error('A persisted user is missing its immutable account ID.');
+      }
       return {
         updateOne: {
-          filter: { _id: key },
+          // Mongo's primary key is immutable; usernameKey remains the mutable public handle.
+          filter: { _id: userId },
           update: {
             $set: {
-              userId: toDisplayName(entry.userId),
+              userId,
+              usernameKey: key,
               usernameHistory: Array.isArray(entry.usernameHistory) ? entry.usernameHistory : [],
               username: toDisplayName(entry.username),
               email: normalizeEmail(entry.email),
@@ -4260,11 +4266,11 @@ async function loadAuthState() {
 }
 
 function toSerializedUserEntry(doc) {
-  const key = normalizeName(doc?._id || doc?.key || doc?.username);
+  const key = normalizeName(doc?.usernameKey || doc?.key || doc?.username || doc?._id);
   if (!key) return null;
   return {
     key,
-    userId: toDisplayName(doc?.userId),
+    userId: toDisplayName(doc?.userId || doc?._id),
     usernameHistory: Array.isArray(doc?.usernameHistory) ? doc.usernameHistory : [],
     username: toDisplayName(doc?.username || key),
     email: normalizeEmail(doc?.email),
@@ -4626,12 +4632,12 @@ async function loadState() {
     if (mongoUsersCollection?.createIndex) {
       try {
         await mongoUsersCollection.createIndex(
-          { userId: 1 },
-          { unique: true, sparse: true, name: "users_user_id_unique" },
+          { usernameKey: 1 },
+          { unique: true, sparse: true, name: "users_username_key_unique" },
         );
       } catch (error) {
         console.warn(
-          "[NovynAuth] Stable account ID index setup deferred:",
+          "[NovynAuth] Public username index setup deferred:",
           error?.message || error,
         );
       }
