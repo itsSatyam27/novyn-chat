@@ -586,7 +586,7 @@ class _PrivacyControlsScreenState extends State<PrivacyControlsScreen> {
                 const SizedBox(width: 12),
                 _modeCard(
                   context: context,
-                  selected: false,
+                  selected: settings.doNotDisturbEnabled,
                   icon: Icons.notifications_off_outlined,
                   title: 'Do not disturb',
                   subtitle: 'Mute notifications',
