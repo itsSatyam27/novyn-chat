@@ -944,11 +944,11 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // 3. No authenticated snapshot yet: keep the last account-scoped cache
-    // visible while Socket.IO resumes and delivers friend_list.
-    if (!silent && _chats.isEmpty && mounted) {
-      setState(() => _loading = false);
-    }
+    // 3. No authenticated snapshot yet: keep the loading state while
+    // Socket.IO resumes and delivers friend_list. An empty local cache is not
+    // proof that this account has no conversations; only a completed,
+    // authenticated server snapshot can confirm a genuine empty state.
+
   }
 
   @override
