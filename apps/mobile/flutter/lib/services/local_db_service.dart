@@ -43,18 +43,34 @@ class LocalDbService {
   // HiveObject instances are attached to the box they were read from. A
   // username migration must create detached model copies before writing them
   // into the destination account's boxes.
-  static Message _copyMessage(Message message) => Message(
+  static Message _copyMessage(
+    Message message, {
+    String? oldUsername,
+    String? newUsername,
+  }) {
+    final oldOwner = oldUsername?.trim().toLowerCase();
+    final newOwner = newUsername?.trim() ?? '';
+    String migrateOwner(String value) =>
+        oldOwner != null &&
+                newOwner.isNotEmpty &&
+                value.trim().toLowerCase() == oldOwner
+            ? newOwner
+            : value;
+
+    return Message(
         id: message.id,
         text: message.text,
         time: message.time,
         isFromMe: message.isFromMe,
         chatId: message.chatId,
-        senderId: message.senderId,
+        senderId: migrateOwner(message.senderId),
         createdAt: message.createdAt,
         reactions: Map<String, String>.from(message.reactions),
         replyToId: message.replyToId,
         replyToText: message.replyToText,
-        replyToSender: message.replyToSender,
+        replyToSender: message.replyToSender == null
+            ? null
+            : migrateOwner(message.replyToSender!),
         edited: message.edited,
         isEncrypted: message.isEncrypted,
         ciphertext: message.ciphertext,
@@ -68,7 +84,9 @@ class LocalDbService {
             : Map<String, dynamic>.from(
                 _cloneHiveValue(message.poll) as Map),
         pinnedAt: message.pinnedAt,
-        pinnedBy: message.pinnedBy,
+        pinnedBy: message.pinnedBy == null
+            ? null
+            : migrateOwner(message.pinnedBy!),
         riddle: message.riddle == null
             ? null
             : Map<String, dynamic>.from(
@@ -80,6 +98,7 @@ class LocalDbService {
         senderPublicKey: message.senderPublicKey,
         expiresAt: message.expiresAt,
       );
+  }
 
   static UserModel _copyUser(UserModel user) => UserModel(
         uid: user.uid,
@@ -540,8 +559,13 @@ class LocalDbService {
       return;
     }
 
-    final oldMessages =
-        (_messagesBox?.values ?? <Message>[]).map(_copyMessage).toList();
+    final oldMessages = (_messagesBox?.values ?? <Message>[])
+        .map((message) => _copyMessage(
+              message,
+              oldUsername: oldOwner,
+              newUsername: newOwner,
+            ))
+        .toList();
     final oldChats = Map<dynamic, dynamic>.from(
       _cloneHiveValue(_chatsBox?.toMap() ?? <dynamic, dynamic>{}) as Map,
     );
@@ -614,9 +638,10 @@ class LocalDbService {
     );
 
     final previousSuffix = _accountSuffix;
-    await close();
-    _accountSuffix = base64Url.encode(utf8.encode(newOwner)).replaceAll('=', '');
     try {
+      await close();
+      _accountSuffix =
+          base64Url.encode(utf8.encode(newOwner)).replaceAll('=', '');
       await init();
       if (!_isInitialized) {
         throw StateError('Could not open the new local account database.');
@@ -747,7 +772,13 @@ class LocalDbService {
             ? Hive.box<UserModel>(oldUsersName)
             : await Hive.openBox<UserModel>(oldUsersName);
 
-        final messages = sourceMessages.values.map(_copyMessage).toList();
+        final messages = sourceMessages.values
+            .map((message) => _copyMessage(
+                  message,
+                  oldUsername: oldOwner,
+                  newUsername: newOwner,
+                ))
+            .toList();
         final chats = Map<dynamic, dynamic>.from(
           _cloneHiveValue(sourceChats.toMap()) as Map,
         );
