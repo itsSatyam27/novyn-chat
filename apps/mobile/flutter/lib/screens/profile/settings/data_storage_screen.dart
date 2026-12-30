@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui';
 import 'package:novyn/services/haptic_service.dart';
 
@@ -101,7 +100,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'Media auto-delete',
+                    'Auto-delete',
                     style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 5),
@@ -177,11 +176,11 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
     final border = colors.outlineVariant;
 
     return Scaffold(
-      backgroundColor: NovynTheme.pageBg(context),
+      backgroundColor: const Color(0xFFF3F1FC),
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
           children: [
             _ScreenHeader(
               title: 'Data & storage',
@@ -191,21 +190,20 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 setState(() => _usageRefreshKey++);
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             _DeviceStorageCard(
               usageKey: _usageRefreshKey,
               clearingCache: _clearingCache,
               onClearCache: _confirmClearCache,
             ),
-            const SizedBox(height: 25),
-
-            _sectionHeader('AUTOMATIC DOWNLOADS'),
+            const SizedBox(height: 18),
+            _sectionHeader('Auto-download'),
             _settingsGroup(
               surface: surface,
               border: border,
               children: [
                 _storageSettingRow(
-                  title: 'Wi-Fi networks',
+                  title: 'Wi-Fi',
                   icon: Icons.wifi_rounded,
                   tint: const Color(0xFFCDF1E5),
                   trailing: _whiteValuePill(
@@ -226,23 +224,22 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 25),
-
-            _sectionHeader('MEDIA'),
+            const SizedBox(height: 18),
+            _sectionHeader('Media'),
             _settingsGroup(
               surface: surface,
               border: border,
               children: [
                 _storageSettingRow(
-                  title: 'Media quality',
+                  title: 'Quality',
                   icon: LucideIcons.image,
                   tint: const Color(0xFFD7E4FF),
                   trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
                   onTap: () => _showQualityChoice(settings),
                 ),
                 _storageSettingRow(
-                  title: 'Media auto-delete',
-                  icon: Icons.auto_delete_outlined,
+                  title: 'Auto-delete',
+                  icon: Icons.delete_outline_rounded,
                   tint: const Color(0xFFFFE1CE),
                   trailing: _whiteValuePill(
                     _savingMediaExpiry ? 'Updating…' : _mediaExpiryLabel(_mediaExpiryDays),
@@ -252,16 +249,14 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 25),
-
-            _sectionHeader('DOWNLOADS'),
+            const SizedBox(height: 18),
             _settingsGroup(
               surface: surface,
               border: border,
               children: [
                 _storageSettingRow(
                   title: 'Your downloads',
-                  icon: Icons.download_rounded,
+                  icon: Icons.download_outlined,
                   tint: const Color(0xFFE6DCFF),
                   trailing: Icon(
                     Icons.chevron_right_rounded,
@@ -292,19 +287,15 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
     required List<Widget> children,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: border.withValues(alpha: .72)),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const SizedBox(height: 5),
-            children[i],
-          ],
+          for (var i = 0; i < children.length; i++) children[i],
         ],
       ),
     );
@@ -318,7 +309,6 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
     required VoidCallback onTap,
   }) {
     final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -327,24 +317,15 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
           HapticService.vibrate(NovynHapticType.light);
           onTap();
         },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+        child: SizedBox(
+          height: 70,
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: dark ? Color.lerp(tint, colors.surface, .72) : tint,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  icon,
-                  color: dark ? colors.onSurface : const Color(0xFF27213D),
-                  size: 19,
-                ),
+              SizedBox(
+                width: 32,
+                child: Icon(icon, color: const Color(0xFF5B4BD8), size: 23),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   title,
@@ -353,8 +334,8 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                   style: TextStyle(
                     color: colors.onSurface,
                     fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -.2,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.25,
                   ),
                 ),
               ),
@@ -368,45 +349,39 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
   }
 
   Widget _whiteValuePill(String value, BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 154),
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: .08),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: colors.primary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Color(0xFF5B4BD8),
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.25,
           ),
-          const SizedBox(width: 3),
-          Icon(Icons.keyboard_arrow_down_rounded, color: colors.primary, size: 18),
-        ],
-      ),
+        ),
+        const SizedBox(width: 3),
+        const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: Color(0xFF5B4BD8),
+          size: 19,
+        ),
+      ],
     );
   }
 
   Widget _sectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      padding: const EdgeInsets.only(left: 6, bottom: 11),
       child: Text(
         title,
         style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.05,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -.15,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
@@ -429,7 +404,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
   String _qualityLabel(String value) {
     switch (value) {
       case 'high':
-        return 'Ultra quality';
+        return 'Ultra';
       case 'medium':
         return 'Balanced';
       case 'low':
@@ -510,7 +485,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 RadioListTile<String>(
                   value: option,
                   groupValue: settings.photoQuality,
-                  title: Text(option == 'high' ? 'High quality' : option == 'medium' ? 'Balanced' : 'Data saver'),
+                  title: Text(option == 'high' ? 'Ultra' : option == 'medium' ? 'Balanced' : 'Data saver'),
                   subtitle: Text(option == 'high' ? 'Best detail, larger files' : option == 'medium' ? 'Balanced size and clarity' : 'Smaller files, saves data'),
                   activeColor: Theme.of(context).colorScheme.primary,
                   onChanged: (value) => Navigator.pop(sheetContext, value),
@@ -905,15 +880,12 @@ class _DeviceStorageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-    final ink = colors.onSurface;
-    const categoryColors = <Color>[
-      Color(0xFFF15A0A),
-      Color(0xFF7049E7),
-      Color(0xFF0D9F8D),
-      Color(0xFFE02F70),
+    const purple = Color(0xFF5B4BD8);
+    const segmentColors = [
+      Colors.white,
+      Color(0xFFFFC94D),
+      Color(0xFF91EBCB),
+      Color(0xFFF28BAE),
     ];
 
     return FutureBuilder<Map<String, int>>(
@@ -922,258 +894,150 @@ class _DeviceStorageCard extends StatelessWidget {
       builder: (context, snapshot) {
         final values = snapshot.data ?? const <String, int>{};
         final installedBytes = values['installed'] ?? 0;
-        final temporaryBytes = values['temporary'] ?? 0;
+        final appBytes = values['app'] ?? 0;
         final chatBytes = values['chats'] ?? 0;
         final mediaCacheBytes = values['mediaCache'] ?? 0;
-        final mediaBreakdownBytes = (values['photos'] ?? 0) +
-            (values['videos'] ?? 0) +
-            (values['audio'] ?? 0) +
-            (values['documents'] ?? 0) +
-            (values['backups'] ?? 0) +
-            mediaCacheBytes;
-        final appBytes = (values['chats'] ?? 0) +
-            (values['photos'] ?? 0) +
-            (values['videos'] ?? 0) +
-            (values['audio'] ?? 0) +
-            (values['documents'] ?? 0) +
-            (values['backups'] ?? 0) +
-            mediaCacheBytes +
-            (values['other'] ?? 0);
-        final otherBytes = (appBytes - chatBytes).clamp(0, appBytes).toInt();
+        final temporaryBytes = values['temporary'] ?? 0;
+        final appDataBytes =
+            (appBytes - chatBytes - mediaCacheBytes).clamp(0, appBytes).toInt();
         final cacheBytes = temporaryBytes + mediaCacheBytes;
-        final chartValues = <int>[
+        final parts = <int>[
           installedBytes,
-          otherBytes,
+          appDataBytes,
           chatBytes,
-          temporaryBytes,
+          cacheBytes,
         ];
-        final total = chartValues.fold<int>(0, (sum, value) => sum + value);
-        final isReady = snapshot.connectionState == ConnectionState.done && snapshot.hasData;
-        final totalLabel = isReady ? _formatBytes(total).split(' ') : <String>['…', ''];
-        final totalNumber = totalLabel.first;
-        final totalUnit = totalLabel.length > 1 ? totalLabel.last : '';
+        final total = parts.fold<int>(0, (sum, value) => sum + value);
+        final ready =
+            snapshot.connectionState == ConnectionState.done && snapshot.hasData;
+        final totalParts = _formatBytes(total).split(' ');
+        final totalNumber = ready ? totalParts.first : '…';
+        final totalUnit = ready && totalParts.length > 1 ? totalParts.last : '';
+        final labels = ['App', 'App data', 'Chats', 'Cache'];
 
-        final labels = <String>[
-          'Installed app (APK)',
-          'Other app data',
-          'Chats & local database',
-          'Temporary files & cache',
-        ];
-
-        return Column(
-          children: [
-            SizedBox(
-              width: 194,
-              height: 194,
-              child: Stack(
-                alignment: Alignment.center,
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+          decoration: BoxDecoration(
+            color: purple,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
-                  CustomPaint(
-                    size: const Size.square(194),
-                    painter: _StorageDonutPainter(
-                      values: chartValues,
-                      colors: categoryColors,
-                      trackColor: colors.outlineVariant.withValues(alpha: .45),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            isReady ? totalNumber : '…',
-                            style: TextStyle(
-                              color: ink,
-                              fontSize: 37,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -1.4,
-                            ),
-                          ),
-                          if (totalUnit.isNotEmpty) ...[
-                            const SizedBox(width: 4),
-                            Text(
-                              totalUnit,
-                              style: TextStyle(
-                                color: colors.onSurfaceVariant,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        'on this device',
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (!isReady && snapshot.connectionState == ConnectionState.waiting)
-                    const Positioned(
-                      bottom: 10,
-                      child: SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 1.6),
+                  Flexible(
+                    child: Text(
+                      totalNumber,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 40,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.2,
                       ),
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 22),
-            for (var i = 0; i < labels.length; i++) ...[
-              _storageLegendRow(
-                color: categoryColors[i],
-                label: labels[i],
-                value: isReady ? _formatBytes(chartValues[i]) : '—',
-                ink: ink,
-              ),
-              if (i != labels.length - 1) const SizedBox(height: 13),
-            ],
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: dark ? .14 : .055),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: isReady ? _formatBytes(mediaBreakdownBytes) : '—',
-                      style: TextStyle(
-                        color: ink,
-                        fontSize: 12.5,
+                  ),
+                  if (totalUnit.isNotEmpty) ...[
+                    const SizedBox(width: 5),
+                    Text(
+                      totalUnit,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    TextSpan(
-                      text: ' · Photos, Videos, Audio, Documents, Backups, Attachment cache',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 12.5,
-                        height: 1.45,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
                   ],
+                ],
+              ),
+              const SizedBox(height: 1),
+              const Text(
+                'used on this phone',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: Material(
-                color: dark ? colors.primary : const Color(0xFF211A2E),
-                borderRadius: BorderRadius.circular(28),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(28),
-                  onTap: clearingCache ? null : onClearCache,
-                  child: Center(
-                    child: clearingCache
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.cleaning_services_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                cacheBytes > 0
-                                    ? 'Clear ${_formatBytes(cacheBytes)} cache'
-                                    : 'Clear cache',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
+              const SizedBox(height: 17),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox(
+                  height: 11,
+                  child: total <= 0
+                      ? Container(color: Colors.white.withValues(alpha: .35))
+                      : Row(
+                          children: [
+                            for (var i = 0; i < parts.length; i++)
+                              if (parts[i] > 0) ...[
+                                if (parts.take(i).any((value) => value > 0))
+                                  const SizedBox(width: 3),
+                                Expanded(
+                                  flex: ((parts[i] / total) * 1000)
+                                      .round()
+                                      .clamp(1, 1000),
+                                  child: ColoredBox(color: segmentColors[i]),
                                 ),
+                              ],
+                          ],
+                        ),
+                ),
+              ),
+              const SizedBox(height: 15),
+              for (var i = 0; i < labels.length; i++) ...[
+                _storageLegendRow(
+                  color: segmentColors[i],
+                  label: labels[i],
+                  value: ready ? _formatBytes(parts[i]) : '—',
+                  ink: Colors.white,
+                ),
+                if (i != labels.length - 1) const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 15),
+              SizedBox(
+                width: double.infinity,
+                height: 49,
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(28),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(28),
+                    onTap: clearingCache ? null : onClearCache,
+                    child: Center(
+                      child: clearingCache
+                          ? const SizedBox(
+                              width: 19,
+                              height: 19,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: purple,
                               ),
-                            ],
-                          ),
+                            )
+                          : Text(
+                              cacheBytes > 0
+                                  ? 'Clear ${_formatBytes(cacheBytes)} cache'
+                                  : 'Clear cache',
+                              style: const TextStyle(
+                                color: purple,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
-
-}
-
-class _StorageDonutPainter extends CustomPainter {
-  const _StorageDonutPainter({
-    required this.values,
-    required this.colors,
-    required this.trackColor,
-  });
-
-  final List<int> values;
-  final List<Color> colors;
-  final Color trackColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const strokeWidth = 21.0;
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    final trackPaint = Paint()
-      ..color = trackColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-    canvas.drawCircle(center, radius, trackPaint);
-
-    final total = values.fold<int>(0, (sum, value) => sum + value);
-    if (total <= 0) return;
-
-    var startAngle = -math.pi / 2;
-    for (var index = 0; index < values.length; index++) {
-      final value = values[index];
-      if (value <= 0) continue;
-      final sweep = (value / total) * math.pi * 2;
-      final gap = math.min(.035, sweep * .18);
-      final paint = Paint()
-        ..color = colors[index]
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.butt;
-      if (sweep > gap) {
-        canvas.drawArc(rect, startAngle + gap / 2, sweep - gap, false, paint);
-      }
-      startAngle += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _StorageDonutPainter oldDelegate) =>
-      oldDelegate.values != values ||
-      oldDelegate.colors != colors ||
-      oldDelegate.trackColor != trackColor;
-}
 
 class YourDownloadsScreen extends StatefulWidget {
   const YourDownloadsScreen({super.key});
