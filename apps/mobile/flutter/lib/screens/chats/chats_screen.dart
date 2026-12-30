@@ -92,6 +92,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   String? _observedUsername;
   int _loadGeneration = 0;
   List<ChatPreview> _lastSocketConversations = const [];
+  String? _lastSocketSnapshotOwner;
   bool _topChatsPreloadStarted = false;
   bool _hiddenChatSyncInFlight = false;
   Future<void>? _hiddenPreferencesLoadFuture;
@@ -188,6 +189,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     }
     _loadGeneration++;
     _lastSocketConversations = const [];
+    _lastSocketSnapshotOwner = null;
     _topChatsPreloadStarted = false;
 
     if (username == null || username.isEmpty) {
@@ -793,7 +795,8 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       _unhideChatsWithNewMessages(conversations)
           .then((_) => _syncHiddenChatChangesWithServer(owner)),
     );
-    if (_sameConversationReferences(_lastSocketConversations, conversations)) {
+    if (_lastSocketSnapshotOwner == owner &&
+        _sameConversationReferences(_lastSocketConversations, conversations)) {
       return;
     }
     // A completed server snapshot supersedes any in-flight cache hydration.
@@ -967,6 +970,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       List<ChatPreview>.from(conversations),
     );
     _lastSocketConversations = List<ChatPreview>.from(conversations);
+    _lastSocketSnapshotOwner = owner;
     ChatsScreen.cachedChats = previews;
     ChatsScreen.cachedChatsOwner = owner;
     ChatsScreen.totalUnread =
