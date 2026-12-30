@@ -29,40 +29,9 @@ void main() {
     }
   });
 
-  test('username changes keep the immutable local account namespace',
-      () async {
+  test('username changes keep chats under the immutable account ID', () async {
     const accountId = '123e4567-e89b-42d3-a456-426614174000';
 
-    await LocalDbService.saveMessage(
-      Message(
-        id: 'stable-message-1',
-        text: 'Still here after a handle change',
-        isFromMe: true,
-        chatId: 'friend_username',
-        senderId: 'zingotchi',
-      ),
-    );
-
-    // Migrate the old handle-owned cache into the new permanent account ID.
-    await LocalDbService.activateAccount(
-      accountId,
-      previousUsernames: const <String>['zingotchi'],
-    );
-    await LocalDbService.setAccountUsername('zingotchi');
-    await LocalDbService.setAccountUsername('harsh');
-
-    expect(await LocalDbService.getAccountScope(), accountId);
-    final messages = await LocalDbService.getMessages('friend_username');
-    expect(messages, hasLength(1));
-    expect(messages.single.text, 'Still here after a handle change');
-
-    final backup = await LocalDbService.exportChatBackupData();
-    expect(backup['username'], 'harsh');
-    expect(backup['accountId'], accountId);
-  });
-
-  test('renaming a username keeps local messages in the new account cache',
-      () async {
     await LocalDbService.saveMessage(
       Message(
         id: 'message-1',
@@ -73,16 +42,26 @@ void main() {
       ),
     );
 
-    await LocalDbService.renameAccountScope('zingotchi', 'harsh');
+    // Migrate the old handle-owned local cache into the permanent account ID.
+    await LocalDbService.activateAccount(
+      accountId,
+      previousUsernames: const <String>['zingotchi'],
+    );
+    await LocalDbService.setAccountUsername('zingotchi');
+    await LocalDbService.setAccountUsername('harsh');
 
-    expect(await LocalDbService.getAccountScope(), 'harsh');
+    expect(await LocalDbService.getAccountScope(), accountId);
     final messages = await LocalDbService.getMessages('friend_username');
     expect(messages, hasLength(1));
     expect(messages.single.text, 'Keep this chat');
-    expect(messages.single.senderId, 'harsh');
+    expect(messages.single.senderId, 'zingotchi');
 
-    // The original namespace is intentionally retained as a recovery copy.
-    final oldMessages = await Hive.openBox<Message>('messages');
-    expect(oldMessages.get('message-1')?.text, 'Keep this chat');
+    final backup = await LocalDbService.exportChatBackupData();
+    expect(backup['username'], 'harsh');
+    expect(backup['accountId'], accountId);
+
+    // The old cache is retained as a non-destructive recovery copy.
+    final originalMessages = await Hive.openBox<Message>('messages');
+    expect(originalMessages.get('message-1')?.text, 'Keep this chat');
   });
 }
