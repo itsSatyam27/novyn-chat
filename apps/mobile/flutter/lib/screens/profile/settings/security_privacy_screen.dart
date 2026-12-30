@@ -1162,7 +1162,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
     return Transform.scale(
       scale: .82,
       alignment: Alignment.topRight,
-      child: SecurityPrivacyScreen._purpleSwitch(
+      child: _SecurityPrivacyScreenState._purpleSwitch(
         value: value,
         onChanged: onChanged,
         context: context,
@@ -1179,24 +1179,24 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
     final messages = _values['messagePrivacy'] ?? 'friends';
     final groups = _values['groupInvitePrivacy'] ?? 'friends';
     final friendRequests = _values['friendRequestPrivacy'] ?? 'mutuals';
-    Widget group(List<Widget> children) => SecurityPrivacyScreen._groupedCard(context, children: children);
+    Widget group(List<Widget> children) => _SecurityPrivacyScreenState._groupedCard(context, children: children);
     Widget row(String title, IconData icon, Color tint, Widget trailing) => _PrivacyPreferenceRow(title: title, icon: icon, tint: tint, trailing: trailing);
-    Widget dropdown(String value, VoidCallback onTap) => SecurityPrivacyScreen._pillDropdown(text: _label(value), onTap: onTap, context: context);
+    Widget dropdown(String value, VoidCallback onTap) => _SecurityPrivacyScreenState._pillDropdown(text: _label(value), onTap: onTap, context: context);
     Widget toggle(bool value, ValueChanged<bool> onChanged) => _privacySwitch(value, (next) { if (!disabled) onChanged(next); });
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SecurityPrivacyScreen._sectionHeader('CHAT PROTECTION'), group([row('Stealth mode', LucideIcons.hatGlasses, const Color(0xFFFFE49A), toggle(widget.settings.stealthModeEnabled, widget.onStealthModeChanged))]),
-      const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('NOTIFICATION PRIVACY'), group([row('Do not disturb', Icons.do_not_disturb_on_outlined, const Color(0xFFE2D9FF), toggle(widget.settings.doNotDisturbEnabled, widget.onDndChanged))]),
-      const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('PROFILE VISIBILITY'), group([
+      _SecurityPrivacyScreenState._sectionHeader('CHAT PROTECTION'), group([row('Stealth mode', LucideIcons.hatGlasses, const Color(0xFFFFE49A), toggle(widget.settings.stealthModeEnabled, widget.onStealthModeChanged))]),
+      const SizedBox(height: 22), _SecurityPrivacyScreenState._sectionHeader('NOTIFICATION PRIVACY'), group([row('Do not disturb', Icons.do_not_disturb_on_outlined, const Color(0xFFE2D9FF), toggle(widget.settings.doNotDisturbEnabled, widget.onDndChanged))]),
+      const SizedBox(height: 22), _SecurityPrivacyScreenState._sectionHeader('PROFILE VISIBILITY'), group([
         row('Profile photo', Icons.account_circle_outlined, const Color(0xFFF9C9DD), dropdown(profilePhoto, () => _choose('profilePhotoPrivacy', profilePhoto, const ['everyone', 'friends', 'nobody']))),
         row('Online & last seen', Icons.visibility_outlined, const Color(0xFFBDEEDC), dropdown(presence, () => _choose('presencePrivacy', presence, const ['everyone', 'friends', 'nobody']))),
       ]),
-      const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('WHO CAN REACH YOU'), group([
+      const SizedBox(height: 22), _SecurityPrivacyScreenState._sectionHeader('WHO CAN REACH YOU'), group([
         row('Who can call me', Icons.call_outlined, const Color(0xFFBDEEDC), dropdown(calls, () => _choose('callPrivacy', calls, const ['everyone', 'friends', 'nobody']))),
         row('Who can message me', Icons.chat_bubble_outline_rounded, const Color(0xFFC9DEFF), dropdown(messages, () => _choose('messagePrivacy', messages, const ['everyone', 'friends', 'nobody']))),
         row('Who can add me to groups', Icons.group_outlined, const Color(0xFFFFE49A), dropdown(groups, () => _choose('groupInvitePrivacy', groups, const ['everyone', 'friends', 'nobody']))),
         row('Friend requests', Icons.person_add_alt_1_rounded, const Color(0xFFE2D9FF), dropdown(friendRequests, () => _choose('friendRequestPrivacy', friendRequests, const ['everyone', 'mutuals', 'nobody']))),
       ]),
-      const SizedBox(height: 22), SecurityPrivacyScreen._sectionHeader('ACTIVITY & READ STATUS'), group([
+      const SizedBox(height: 22), _SecurityPrivacyScreenState._sectionHeader('ACTIVITY & READ STATUS'), group([
         row('Read receipts', Icons.done_all_rounded, const Color(0xFFE2D9FF), toggle(widget.readReceipts, (value) => _saveToggle('readReceiptsEnabled', value))),
         row('Typing status', Icons.keyboard_outlined, const Color(0xFFC9DEFF), toggle(_typing, (value) => _saveToggle('typingIndicatorsEnabled', value))),
       ]),
