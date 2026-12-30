@@ -1862,6 +1862,7 @@ if (!emailMailer.configured && !PASSWORD_RESET_LOG_CODES) {
 
 const {
   users,
+  userIds,
   onlineUsers,
   conversations,
   groups,
@@ -1879,6 +1880,24 @@ const {
   authUserAliases,
   httpRateLimits,
 } = runtimeState;
+
+let stableUserIdentityMigrationPending = false;
+const STABLE_USER_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function registerUserIdentity(userKey, user, requestedUserId = "") {
+  const key = normalizeName(userKey);
+  if (!key || !user || typeof user !== "object") return "";
+  let userId = toDisplayName(requestedUserId || user.userId).toLowerCase();
+  if (!STABLE_USER_ID_PATTERN.test(userId) ||
+      (userIds.has(userId) && userIds.get(userId) !== key)) {
+    userId = crypto.randomUUID();
+    stableUserIdentityMigrationPending = true;
+  }
+  user.userId = userId;
+  userIds.set(userId, key);
+  return userId;
+}
 
 const pendingRandomMatchmakingLookups = new Map();
 
@@ -2465,7 +2484,9 @@ function decryptTotpSecret(value) {
 }
 
 function resolveCurrentUserKey(rawKey) {
-  let key = normalizeName(rawKey);
+  const raw = toDisplayName(rawKey);
+  const stableOwner = userIds.get(raw.toLowerCase());
+  let key = normalizeName(stableOwner || raw);
   const seen = new Set();
   while (key && !seen.has(key)) {
     seen.add(key);
@@ -2483,7 +2504,11 @@ function resolveCurrentUserKey(rawKey) {
 
 function getPreviousUsernamesForUser(userKey) {
   const currentKey = normalizeName(userKey);
-  const previousUsernames = [];
+  const user = users.get(currentKey);
+  const previousUsernames = Array.from(new Set([
+    ...(Array.isArray(user?.usernameHistory) ? user.usernameHistory : []),
+    user?.username,
+  ].map(normalizeName).filter(Boolean)));
   const now = Date.now();
 
   for (const [oldKey, alias] of authUserAliases.entries()) {
@@ -2502,7 +2527,7 @@ function getPreviousUsernamesForUser(userKey) {
     }
   }
 
-  return previousUsernames;
+  return Array.from(new Set(previousUsernames.map(normalizeName).filter(Boolean)));
 }
 
 function getAuthCookiesFromHeader(rawCookieHeader) {
@@ -2581,12 +2606,15 @@ function describeAuthDevice(req) {
 
 async function issueAuthTokensForUser(userKey, remember, req, options = {}) {
   const key = normalizeName(userKey);
-  if (!key || users.get(key)?.isSuspended === true) return null;
+  const user = users.get(key);
+  if (!key || !user || user.isSuspended === true) return null;
+  const userId = registerUserIdentity(key, user);
   const persistent = Boolean(remember);
   const refreshTtl = persistent ? AUTH_REFRESH_REMEMBER_TTL_MS : AUTH_REFRESH_SESSION_TTL_MS;
   const refreshTokenId = crypto.randomBytes(16).toString("hex");
-  const accessToken = createAuthToken("access", key, AUTH_ACCESS_TTL_MS, { sid: refreshTokenId });
-  const refreshToken = createAuthToken("refresh", key, refreshTtl, {
+  // New JWTs are bound to the immutable account ID, not the changeable handle.
+  const accessToken = createAuthToken("access", userId, AUTH_ACCESS_TTL_MS, { sid: refreshTokenId });
+  const refreshToken = createAuthToken("refresh", userId, refreshTtl, {
     jti: refreshTokenId,
     remember: persistent ? 1 : 0,
   });
@@ -2850,6 +2878,8 @@ registerDiscoverRoutes({
 
 function createUserRecord(username) {
   return {
+    userId: crypto.randomUUID(),
+    usernameHistory: [],
     username: toDisplayName(username),
     email: "",
     googleUid: "",
@@ -2932,6 +2962,8 @@ function serializeState() {
     wallpapers: Array.from(conversationWallpapers.entries()),
     users: Array.from(users.entries()).map(([key, user]) => ({
       key,
+      userId: toDisplayName(user.userId),
+      usernameHistory: Array.isArray(user.usernameHistory) ? user.usernameHistory : [],
       username: user.username,
       email: toDisplayName(user.email),
       googleUid: toDisplayName(user.googleUid),
@@ -3197,6 +3229,8 @@ async function persistMongoNow() {
           filter: { _id: key },
           update: {
             $set: {
+              userId: toDisplayName(entry.userId),
+              usernameHistory: Array.isArray(entry.usernameHistory) ? entry.usernameHistory : [],
               username: toDisplayName(entry.username),
               email: normalizeEmail(entry.email),
               googleUid: toDisplayName(entry.googleUid),
@@ -3925,6 +3959,8 @@ function applyLoadedState(parsed) {
     }
   }
   users.clear();
+  userIds.clear();
+  stableUserIdentityMigrationPending = false;
   conversations.clear();
   groups.clear();
   scheduledMessages.clear();
@@ -3938,6 +3974,12 @@ function applyLoadedState(parsed) {
     if (!key) continue;
 
     const user = createUserRecord(entry.username || key);
+    registerUserIdentity(key, user, entry.userId);
+    user.usernameHistory = Array.from(new Set(
+      (Array.isArray(entry.usernameHistory) ? entry.usernameHistory : [])
+        .map(normalizeName)
+        .filter((value) => /^[a-z0-9_]{3,24}$/.test(value) && value !== key),
+    )).slice(-100);
     user.friends = new Set((entry.friends || []).map(normalizeName).filter(Boolean));
     user.groups = new Set((entry.groups || []).map(normalizeGroupId).filter(Boolean));
     user.requests = new Set((entry.requests || []).map(normalizeName).filter(Boolean));
@@ -4220,6 +4262,8 @@ function toSerializedUserEntry(doc) {
   if (!key) return null;
   return {
     key,
+    userId: toDisplayName(doc?.userId),
+    usernameHistory: Array.isArray(doc?.usernameHistory) ? doc.usernameHistory : [],
     username: toDisplayName(doc?.username || key),
     email: normalizeEmail(doc?.email),
     googleUid: toDisplayName(doc?.googleUid),
@@ -4570,6 +4614,11 @@ async function loadState() {
   }
 
   if (loaded) {
+    if (stableUserIdentityMigrationPending) {
+      await persistNow();
+      stableUserIdentityMigrationPending = false;
+      console.log("Backfilled immutable account IDs for existing Novyn users.");
+    }
     const scrubbed = scrubEncryptedMessagePlaintext();
     if (scrubbed) {
       await persistNow();
@@ -4583,8 +4632,12 @@ async function loadState() {
 function getOrCreateUser(username) {
   const key = normalizeName(username);
   if (!users.has(key)) {
-    users.set(key, createUserRecord(username));
+    const user = createUserRecord(username);
+    users.set(key, user);
+    registerUserIdentity(key, user);
     schedulePersist();
+  } else {
+    registerUserIdentity(key, users.get(key));
   }
   return users.get(key);
 }
@@ -5423,6 +5476,7 @@ function applyUsernameChange(userKey, newUsername) {
   // indexes. A failure must never leave only part of the account renamed.
   const snapshot = {
     users: structuredClone(Array.from(users.entries())),
+    userIds: structuredClone(Array.from(userIds.entries())),
     conversations: structuredClone(Array.from(conversations.entries())),
     groups: structuredClone(Array.from(groups.entries())),
     scheduledMessages: structuredClone(Array.from(scheduledMessages.entries())),
@@ -5438,6 +5492,7 @@ function applyUsernameChange(userKey, newUsername) {
   };
   const rollback = () => {
     restoreMap(users, snapshot.users);
+    restoreMap(userIds, snapshot.userIds);
     restoreMap(conversations, snapshot.conversations);
     restoreMap(groups, snapshot.groups);
     restoreMap(scheduledMessages, snapshot.scheduledMessages);
@@ -5452,6 +5507,11 @@ function applyUsernameChange(userKey, newUsername) {
   if (!sameKey) {
     users.delete(oldKey);
     users.set(newKey, user);
+    if (user.userId) userIds.set(user.userId, newKey);
+    user.usernameHistory = Array.from(new Set([
+      ...(Array.isArray(user.usernameHistory) ? user.usernameHistory : []),
+      oldKey,
+    ])).filter((value) => /^[a-z0-9_]{3,24}$/.test(value)).slice(-100);
   }
 
   user.username = desired;
@@ -7474,8 +7534,10 @@ app.post(
     }
     applyAuthCookies(res, tokens);
     res.json({
+      userId: result.user.userId,
       username: result.user.username,
       email: result.user.email || "",
+      previousUsernames: getPreviousUsernamesForUser(userKey),
     });
   }
 );
@@ -7651,6 +7713,7 @@ app.post(
     }
     applyAuthCookies(res, tokens);
     res.json({
+      userId: user.userId,
       username: user.username,
       email: user.email || "",
       linkedExisting: Boolean(linkedExisting),
@@ -7715,6 +7778,7 @@ app.post(
     }
     applyAuthCookies(res, tokens);
     res.json({
+      userId: user.userId,
       username: user.username,
       email: user.email || "",
       twoFactorVerified: true,
@@ -7866,6 +7930,7 @@ app.get("/api/auth/session", async (req, res) => {
 
   res.json({
     authenticated: true,
+    userId: registerUserIdentity(auth.userKey, user),
     previousUsernames,
     username: user.username,
     displayName: user.displayName || user.username,
