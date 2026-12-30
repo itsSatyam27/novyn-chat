@@ -19,6 +19,7 @@ import 'notification_delivery_policy.dart';
 import '../models/chat_models.dart';
 import '../models/user_model.dart';
 import 'package:provider/provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'auth_service.dart';
 import 'settings_service.dart';
 import 'haptic_service.dart';
@@ -568,7 +569,6 @@ class NotificationService {
   static String? _lastRegisteredToken;
   static String? _lastSyncedPreferences;
   static String? _preferencesLoadedForUser;
-  static String? _permissionRequestedForUser;
   static bool _syncingPreferences = false;
   static bool _syncingDeviceToken = false;
   static int _preferenceRetryCount = 0;
@@ -1685,18 +1685,10 @@ class NotificationService {
   }
 
   static void _onSettingsChanged() {
-    final enabled = _settings?.notificationsOn ?? false;
-    final username = _activeUsername;
-    if (_lastAlertsEnabled == false &&
-        enabled &&
-        username != null &&
-        _permissionRequestedForUser != username) {
-      _permissionRequestedForUser = username;
-      unawaited(_requestPermission());
-    }
     _syncPresentation();
     unawaited(_syncBackgroundPreviewPreferences());
     unawaited(_syncUserPreferences());
+    unawaited(_syncDeviceToken());
   }
 
   static Future<void> _syncBackgroundPreviewPreferences() async {
@@ -1735,16 +1727,29 @@ class NotificationService {
     }
   }
 
-  static Future<void> _requestPermission() async {
-    try {
-      await _fcm.requestPermission(alert: true, badge: true, sound: true);
-      await _localNotifications
-          .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
-    } catch (_) {
-      // Permission can also be managed from the operating system settings.
+  /// Reads the current operating-system notification permission.
+  /// This does not display a prompt; the settings UI calls the request method
+  /// only after the user explicitly turns Push notifications on.
+  static Future<PermissionStatus> deviceNotificationPermissionStatus() {
+    return Permission.notification.status;
+  }
+
+  /// Requests the native notification permission after an explicit user action.
+  /// FCM token registration is attempted only after the OS grants permission.
+  static Future<PermissionStatus> requestDeviceNotificationPermission() async {
+    final current = await Permission.notification.status;
+    final requested = current.isGranted
+        ? current
+        : await Permission.notification.request();
+    if (requested.isGranted) {
+      await _fcm.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      await _syncDeviceToken();
     }
+    return requested;
   }
 
   static Future<void> _initializeLocalNotifications(
@@ -2034,11 +2039,17 @@ class NotificationService {
         !socket.isConnected ||
         !socket.isAuthenticated ||
         _activeUsername == null ||
+        !(_settings?.notificationsOn ?? false) ||
         _syncingDeviceToken) {
       return;
     }
     _syncingDeviceToken = true;
     try {
+      final permission = await Permission.notification.status;
+      if (!permission.isGranted) {
+        debugPrint('[NovynNotifications] Skipped token registration; device permission is not granted.');
+        return;
+      }
       final token = await _fcm.getToken();
       if (token == null) {
         debugPrint('[NovynNotifications] FCM token is not available yet.');
@@ -2123,11 +2134,6 @@ class NotificationService {
         }
         _preferencesLoadedForUser = username;
         await _syncBackgroundPreviewPreferences();
-        if (settings.notificationsOn &&
-            _permissionRequestedForUser != username) {
-          _permissionRequestedForUser = username;
-          await _requestPermission();
-        }
       }
 
       final payload = <String, dynamic>{
@@ -2391,7 +2397,6 @@ class NotificationService {
     if (_activeUsername != uid) {
       _lastSyncedPreferences = null;
       _preferencesLoadedForUser = null;
-      _permissionRequestedForUser = null;
       _lastRegisteredToken = null;
     }
     _activeUsername = uid;
@@ -2411,12 +2416,6 @@ class NotificationService {
     await prefs.setBool('hide_notification_content',
         _settings?.hideNotificationContent ?? false);
     await _syncUserPreferences();
-    if (_preferencesLoadedForUser == uid &&
-        (_settings?.notificationsOn ?? false) &&
-        _permissionRequestedForUser != uid) {
-      _permissionRequestedForUser = uid;
-      await _requestPermission();
-    }
     await _tokenRefreshSubscription?.cancel();
     _tokenRefreshSubscription = _fcm.onTokenRefresh.listen((_) {
       _lastRegisteredToken = null;
@@ -2456,7 +2455,6 @@ class NotificationService {
     _lastRegisteredToken = null;
     _lastSyncedPreferences = null;
     _preferencesLoadedForUser = null;
-    _permissionRequestedForUser = null;
     _tokenRetryCount = 0;
     _preferenceRetryCount = 0;
     _syncingDeviceToken = false;
