@@ -5850,7 +5850,9 @@ class SocketService extends ChangeNotifier {
           // Username changes do not create a new cryptographic identity.
           // Keep the existing private E2EE identity and conversation keys.
           await encryption.renameAccount(previousUsername, normalizedUsername);
-          await HybridDbService.renameAccount(previousUsername, normalizedUsername);
+          // Hive and Drift are scoped by immutable account ID now, so a public
+          // username change only updates display metadata; chat databases stay put.
+          await HybridDbService.updateAccountUsername(normalizedUsername);
           _myUsername = normalizedUsername;
           _outboxActivation = _activatePendingMessageOutbox(normalizedUsername);
           await _outboxActivation;
