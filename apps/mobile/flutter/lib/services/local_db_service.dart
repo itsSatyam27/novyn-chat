@@ -768,13 +768,9 @@ class LocalDbService {
             ? Hive.box<UserModel>(oldUsersName)
             : await Hive.openBox<UserModel>(oldUsersName);
 
-        final messages = sourceMessages.values
-            .map((message) => _copyMessage(
-                  message,
-                  oldUsername: oldOwner,
-                  newUsername: newOwner,
-                ))
-            .toList();
+        // senderId / reply sender remain public handles for the existing
+        // message UI and protocol. Only the database namespace changes here.
+        final messages = sourceMessages.values.map(_copyMessage).toList();
         final chats = Map<dynamic, dynamic>.from(
           _cloneHiveValue(sourceChats.toMap()) as Map,
         );
