@@ -35,19 +35,22 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
       required String tooltip,
       required VoidCallback onTap,
     }) {
-      return Material(
-        color: dark ? const Color(0xFF302B46) : const Color(0xFFF3F1FC),
-        borderRadius: BorderRadius.circular(17),
-        child: InkWell(
-          onTap: onTap,
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: dark ? const Color(0xFF302B46) : const Color(0xFFF3F1FC),
           borderRadius: BorderRadius.circular(17),
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(
-              Icons.edit_outlined,
-              color: accent,
-              size: 22,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(17),
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(
+                Icons.edit_outlined,
+                color: accent,
+                size: 22,
+              ),
             ),
           ),
         ),
