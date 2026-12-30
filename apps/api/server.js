@@ -1889,8 +1889,7 @@ function registerUserIdentity(userKey, user, requestedUserId = "") {
   const key = normalizeName(userKey);
   if (!key || !user || typeof user !== "object") return "";
   let userId = toDisplayName(requestedUserId || user.userId).toLowerCase();
-  if (!requestedUserId ||
-      !STABLE_USER_ID_PATTERN.test(userId) ||
+  if (!STABLE_USER_ID_PATTERN.test(userId) ||
       (userIds.has(userId) && userIds.get(userId) !== key)) {
     userId = crypto.randomUUID();
     stableUserIdentityMigrationPending = true;
@@ -2879,7 +2878,9 @@ registerDiscoverRoutes({
 
 function createUserRecord(username) {
   return {
-    userId: crypto.randomUUID(),
+    // Assigned exactly once by registerUserIdentity when the record is added
+    // to users; an empty value also lets legacy records be detected on load.
+    userId: "",
     usernameHistory: [],
     username: toDisplayName(username),
     email: "",
