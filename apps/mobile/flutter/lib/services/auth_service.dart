@@ -1147,6 +1147,7 @@ class AuthService extends ChangeNotifier {
         return 'Novyn could not save the secure session. Check your connection and try signing in again.';
       }
       final signedInUser = NovynUser(
+        userId: result['userId']?.toString() ?? '',
         username: result['username'].toString(),
         displayName: result['displayName']?.toString() ??
             result['username'].toString(),
@@ -1205,6 +1206,7 @@ class AuthService extends ChangeNotifier {
         return 'Novyn could not save the secure session. Check your connection and try signing in again.';
       }
       final signedInUser = NovynUser(
+        userId: result['userId']?.toString() ?? '',
         username: result['username'].toString(),
         displayName:
             result['displayName']?.toString() ?? result['username'].toString(),
@@ -1252,6 +1254,7 @@ class AuthService extends ChangeNotifier {
         return 'Novyn could not save the secure session. Check your connection and verify again.';
       }
       final signedInUser = NovynUser(
+        userId: result['userId']?.toString() ?? '',
         username: result['username'].toString(),
         displayName: result['username'].toString(),
         email: result['email']?.toString() ?? '',
@@ -1308,6 +1311,7 @@ class AuthService extends ChangeNotifier {
         return 'Your account was created, but Novyn could not save the secure session. Please sign in again when the connection is stable.';
       }
       final signedInUser = NovynUser(
+        userId: result['userId']?.toString() ?? '',
         username: result['username'].toString(),
         displayName: name,
         email: email,
