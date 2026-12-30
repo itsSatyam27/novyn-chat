@@ -17,7 +17,7 @@ class AppLockScreen extends StatefulWidget {
   static Color backgroundColorForBrightness(Brightness brightness) =>
       brightness == Brightness.dark
           ? const Color(0xFF15131C)
-          : const Color(0xFFF7F5FF);
+          : const Color(0xFFF3F1FC);
 
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
@@ -25,7 +25,7 @@ class AppLockScreen extends StatefulWidget {
 
 class _AppLockScreenState extends State<AppLockScreen> {
   static const int _pinLength = 4;
-  static const double _keyGap = 11;
+  static const double _keyGap = 20;
 
   String _inputPin = '';
   String? _errorMessage;
@@ -289,7 +289,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    // The Material theme already resolves custom and preset accent colours.
     final accent = theme.colorScheme.primary;
     final settings = context.watch<SettingsService>();
     final coolingDown = settings.isAppLockCoolingDown;
@@ -301,11 +300,10 @@ class _AppLockScreenState extends State<AppLockScreen> {
         _isAuthenticating ||
         _recovering;
 
-    final ink = isDark ? const Color(0xFFF5F1FA) : const Color(0xFF211B2B);
-    final keySurface = isDark ? const Color(0xFF252231) : Colors.white;
-    final keyBorder = isDark ? const Color(0xFF40394A) : const Color(0xFFE9E1DA);
-    final backspaceSurface =
-        isDark ? const Color(0xFF342D36) : Colors.transparent;
+    final ink = isDark ? const Color(0xFFF5F1FA) : const Color(0xFF211D3A);
+    final keySurface = isDark ? const Color(0xFF292638) : Colors.white;
+    const keyBorder = Colors.transparent;
+    const backspaceSurface = Colors.transparent;
     final error = theme.colorScheme.error;
 
     final message = pinUnavailable
@@ -315,8 +313,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
             : _errorMessage;
 
     return Scaffold(
-      // Keep App Lock on its own opaque surface so the screen is never
-      // see-through over the underlying app route.
       backgroundColor: AppLockScreen.backgroundColorForBrightness(
         theme.brightness,
       ),
@@ -326,11 +322,19 @@ class _AppLockScreenState extends State<AppLockScreen> {
           children: [
             LayoutBuilder(
               builder: (context, constraints) {
-                final contentWidth = (constraints.maxWidth - 40)
-                    .clamp(280.0, 440.0)
+                final diameter = ((constraints.maxWidth - 104 - (_keyGap * 2)) / 3)
+                    .clamp(64.0, 88.0)
                     .toDouble();
-                final keyDiameter = ((contentWidth - (_keyGap * 2)) / 3)
-                    .clamp(62.0, 68.0)
+                final contentWidth = diameter * 3 + _keyGap * 2;
+                final topGap = (constraints.maxHeight * .045)
+                    .clamp(18.0, 36.0)
+                    .toDouble();
+                final estimatedContent = topGap +
+                    112 + 18 + 39 + 8 + 18 + 18 + 28 +
+                    (message == null ? 0 : 52) +
+                    (diameter * 4) + (_keyGap * 3) + 46;
+                final bottomGap = (constraints.maxHeight - estimatedContent)
+                    .clamp(12.0, 110.0)
                     .toDouble();
 
                 return SingleChildScrollView(
@@ -338,121 +342,101 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: constraints.maxHeight),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                       child: SizedBox(
                         width: double.infinity,
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Column(
-                              children: [
-                                Container(
-                                  width: 60,
-                                  height: 60,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        accent,
-                                        Color.lerp(
-                                          accent,
-                                          Colors.black,
-                                          isDark ? .06 : .12,
-                                        )!,
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(19),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: accent.withValues(alpha: 0.18),
-                                        blurRadius: 20,
-                                        offset: const Offset(0, 6),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Icon(
-                                    Icons.lock_outline_rounded,
-                                    color: Colors.white,
-                                    size: 28,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Enter secure PIN',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                    color: ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                _buildPinSlots(
-                                  accent: accent,
-                                  error: error,
-                                  neutralBorder: keyBorder,
-                                  ink: ink,
-                                  isDark: isDark,
-                                ),
-                                if (message != null) ...[
-                                  const SizedBox(height: 12),
-                                  _buildMessagePill(
-                                    message,
-                                    color: pinUnavailable || coolingDown || _showFailedPin
-                                        ? error
-                                        : accent,
-                                    isDark: isDark,
-                                  ),
-                                ],
-                              ],
+                            SizedBox(height: topGap),
+                            const CustomPaint(
+                              size: Size(112, 112),
+                              painter: _WelcomeLockPainter(),
                             ),
-                            SizedBox(height: constraints.maxHeight < 680 ? 20 : 40),
-                            Column(
-                              children: [
-                                SizedBox(
-                                  width: contentWidth,
-                                  child: _buildNumPad(
-                                    keyWidth: keyDiameter,
-                                    keyHeight: keyDiameter,
-                                    disabled: disabled,
-                                    accent: accent,
-                                    keySurface: keySurface,
-                                    keyBorder: keyBorder,
-                                    backspaceSurface: backspaceSurface,
-                                    ink: ink,
-                                  ),
+                            const SizedBox(height: 18),
+                            Text(
+                              'Welcome back',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.9,
+                                color: ink,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Enter your PIN',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 17,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: -.2,
+                                color: isDark
+                                    ? const Color(0xFFBDB8D5)
+                                    : const Color(0xFF696482),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            _buildPinSlots(
+                              accent: accent,
+                              error: error,
+                              neutralBorder: keyBorder,
+                              ink: ink,
+                              isDark: isDark,
+                            ),
+                            if (message != null) ...[
+                              const SizedBox(height: 12),
+                              _buildMessagePill(
+                                message,
+                                color: pinUnavailable || coolingDown || _showFailedPin
+                                    ? error
+                                    : accent,
+                                isDark: isDark,
+                              ),
+                            ],
+                            const SizedBox(height: 28),
+                            SizedBox(
+                              width: contentWidth,
+                              child: _buildNumPad(
+                                keyWidth: diameter,
+                                keyHeight: diameter,
+                                disabled: disabled,
+                                accent: accent,
+                                keySurface: keySurface,
+                                keyBorder: keyBorder,
+                                backspaceSurface: backspaceSurface,
+                                ink: ink,
+                              ),
+                            ),
+                            SizedBox(height: bottomGap),
+                            TextButton(
+                              onPressed: _recovering ? null : _forgotPin,
+                              style: TextButton.styleFrom(
+                                foregroundColor: accent,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 8,
                                 ),
-                                const SizedBox(height: 4),
-                                TextButton(
-                                  onPressed: _recovering ? null : _forgotPin,
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: accent,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 6,
-                                    ),
-                                    textStyle: const TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  child: _recovering
-                                      ? SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: accent,
-                                          ),
-                                        )
-                                      : const Text('Forgot PIN?'),
+                                textStyle: const TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
                                 ),
-                              ],
+                              ),
+                              child: _recovering
+                                  ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: accent,
+                                      ),
+                                    )
+                                  : const Text('Forgot PIN?'),
                             ),
                           ],
                         ),
@@ -481,38 +465,25 @@ class _AppLockScreenState extends State<AppLockScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(_pinLength, (index) {
-        final filled = failed || index < _inputPin.length;
+        final filled = index < _inputPin.length;
         return Padding(
           padding: EdgeInsets.only(
-            right: index == _pinLength - 1 ? 0 : 16,
+            right: index == _pinLength - 1 ? 0 : 18,
           ),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
-            width: 13,
-            height: 13,
+            width: 20,
+            height: 20,
             decoration: BoxDecoration(
               color: filled
-                  ? (failed ? error : ink)
+                  ? (failed ? error : accent)
                   : Colors.transparent,
               shape: BoxShape.circle,
               border: Border.all(
-                color: failed
-                    ? error
-                    : filled
-                        ? (isDark ? ink : const Color(0xFF211829))
-                        : neutralBorder,
-                width: filled ? 1 : 1.8,
+                color: failed ? error : accent,
+                width: 2,
               ),
-              boxShadow: filled && !failed
-                  ? [
-                      BoxShadow(
-                        color: ink.withValues(alpha: .08),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
-                  : null,
             ),
           ),
         );
@@ -627,7 +598,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
         ? !_biometricAvailable || _isAuthenticating || _recovering
         : disabled;
     final background = isBiometric
-        ? accent.withValues(alpha: isDarkBackground(context) ? .22 : .16)
+        ? accent
         : isBackspace
             ? backspaceSurface
             : keySurface;
@@ -671,15 +642,15 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   : null,
             ),
             child: isBiometric
-                ? Icon(Icons.fingerprint_rounded, color: accent, size: 27)
+                ? const Icon(Icons.fingerprint_rounded, color: Colors.white, size: 30)
                 : isBackspace
-                    ? Icon(Icons.backspace_outlined, color: ink, size: 19)
+                    ? Icon(Icons.delete_sweep_outlined, color: ink, size: 26)
                     : Text(
                         value,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 27,
+                          fontWeight: FontWeight.w700,
                           color: ink,
                         ),
                       ),
@@ -688,4 +659,80 @@ class _AppLockScreenState extends State<AppLockScreen> {
       ),
     );
   }
+}
+
+
+class _WelcomeLockPainter extends CustomPainter {
+  const _WelcomeLockPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 112;
+    canvas.save();
+    canvas.scale(scale);
+
+    const ink = Color(0xFF211D3A);
+    const lavender = Color(0xFFE6E1FB);
+    const yellow = Color(0xFFFFC94D);
+
+    canvas.drawCircle(const Offset(48, 56), 46, Paint()..color = lavender);
+
+    final stroke = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final shackle = Path()
+      ..moveTo(31, 55)
+      ..lineTo(31, 31)
+      ..cubicTo(31, 8, 66, 8, 66, 31)
+      ..lineTo(66, 55);
+    canvas.drawPath(shackle, stroke);
+
+    final body = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(20, 42, 77, 89),
+      const Radius.circular(17),
+    );
+    canvas.drawRRect(body, Paint()..color = yellow);
+    canvas.drawRRect(body, stroke);
+
+    final eyePaint = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    final leftEye = Path()
+      ..moveTo(35, 61)
+      ..quadraticBezierTo(41, 53, 47, 61);
+    final rightEye = Path()
+      ..moveTo(54, 61)
+      ..quadraticBezierTo(60, 53, 66, 61);
+    canvas.drawPath(leftEye, eyePaint);
+    canvas.drawPath(rightEye, eyePaint);
+
+    final smile = Path()
+      ..moveTo(43, 72)
+      ..quadraticBezierTo(51, 83, 59, 72);
+    canvas.drawPath(smile, eyePaint);
+
+    final star = Path()
+      ..moveTo(90, 7)
+      ..lineTo(94, 18)
+      ..lineTo(105, 22)
+      ..lineTo(94, 26)
+      ..lineTo(90, 37)
+      ..lineTo(86, 26)
+      ..lineTo(75, 22)
+      ..lineTo(86, 18)
+      ..close();
+    canvas.drawPath(star, Paint()..color = yellow);
+    canvas.drawPath(star, stroke);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _WelcomeLockPainter oldDelegate) => false;
 }
