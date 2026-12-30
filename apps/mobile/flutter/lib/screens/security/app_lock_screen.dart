@@ -384,9 +384,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
                             _buildPinSlots(
                               accent: accent,
                               error: error,
-                              neutralBorder: keyBorder,
-                              ink: ink,
-                              isDark: isDark,
                             ),
                             if (message != null) ...[
                               const SizedBox(height: 12),
@@ -457,9 +454,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Widget _buildPinSlots({
     required Color accent,
     required Color error,
-    required Color neutralBorder,
-    required Color ink,
-    required bool isDark,
   }) {
     final failed = _showFailedPin;
     return Row(
@@ -577,9 +571,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
       ],
     );
   }
-
-  bool isDarkBackground(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark;
 
   Widget _buildNumButton(
     String value, {
