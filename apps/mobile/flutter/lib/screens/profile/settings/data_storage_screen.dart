@@ -173,10 +173,10 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
     final settings = context.watch<SettingsService>();
     final colors = Theme.of(context).colorScheme;
     final surface = colors.surface;
-    final border = colors.outlineVariant;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F1FC),
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? NovynTheme.pageBg(context)
+          : const Color(0xFFF3F1FC),
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
@@ -200,25 +200,20 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             _sectionHeader('Auto-download'),
             _settingsGroup(
               surface: surface,
-              border: border,
               children: [
                 _storageSettingRow(
                   title: 'Wi-Fi',
                   icon: Icons.wifi_rounded,
-                  tint: const Color(0xFFCDF1E5),
                   trailing: _whiteValuePill(
                     _downloadLabel(settings.autoDownloadWifi, photosLabel: 'Photos only'),
-                    context,
                   ),
                   onTap: () => _showDownloadChoice(settings, isWifi: true),
                 ),
                 _storageSettingRow(
                   title: 'Mobile data',
                   icon: Icons.smartphone_rounded,
-                  tint: const Color(0xFFFFDDCF),
                   trailing: _whiteValuePill(
                     _downloadLabel(settings.autoDownloadMobile, photosLabel: 'Photos only'),
-                    context,
                   ),
                   onTap: () => _showDownloadChoice(settings, isWifi: false),
                 ),
@@ -228,22 +223,18 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             _sectionHeader('Media'),
             _settingsGroup(
               surface: surface,
-              border: border,
               children: [
                 _storageSettingRow(
                   title: 'Quality',
                   icon: LucideIcons.image,
-                  tint: const Color(0xFFD7E4FF),
-                  trailing: _whiteValuePill(_qualityLabel(settings.photoQuality), context),
+                  trailing: _whiteValuePill(_qualityLabel(settings.photoQuality)),
                   onTap: () => _showQualityChoice(settings),
                 ),
                 _storageSettingRow(
                   title: 'Auto-delete',
                   icon: Icons.delete_outline_rounded,
-                  tint: const Color(0xFFFFE1CE),
                   trailing: _whiteValuePill(
                     _savingMediaExpiry ? 'Updating…' : _mediaExpiryLabel(_mediaExpiryDays),
-                    context,
                   ),
                   onTap: _showMediaExpiryChoice,
                 ),
@@ -252,12 +243,10 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             const SizedBox(height: 18),
             _settingsGroup(
               surface: surface,
-              border: border,
               children: [
                 _storageSettingRow(
                   title: 'Your downloads',
                   icon: Icons.download_outlined,
-                  tint: const Color(0xFFE6DCFF),
                   trailing: Icon(
                     Icons.chevron_right_rounded,
                     color: colors.onSurfaceVariant,
@@ -283,7 +272,6 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
 
   Widget _settingsGroup({
     required Color surface,
-    required Color border,
     required List<Widget> children,
   }) {
     return Container(
@@ -304,7 +292,6 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
   Widget _storageSettingRow({
     required String title,
     required IconData icon,
-    required Color tint,
     required Widget trailing,
     required VoidCallback onTap,
   }) {
@@ -348,7 +335,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
     );
   }
 
-  Widget _whiteValuePill(String value, BuildContext context) {
+  Widget _whiteValuePill(String value) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -980,7 +967,8 @@ class _DeviceStorageCard extends StatelessWidget {
                                 Expanded(
                                   flex: ((parts[i] / total) * 1000)
                                       .round()
-                                      .clamp(1, 1000),
+                                      .clamp(1, 1000)
+                                      .toInt(),
                                   child: ColoredBox(color: segmentColors[i]),
                                 ),
                               ],
