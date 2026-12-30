@@ -13,6 +13,7 @@ import 'firebase_configuration.dart';
 import 'hybrid_db_service.dart';
 import 'local_db_service.dart';
 import 'media_storage_service.dart';
+import 'message_encryption_service.dart';
 import 'session_restore_coordinator.dart';
 
 /// Novyn Auth Service — bridges Firebase Auth with novyn-chat's backend.
@@ -128,6 +129,8 @@ class AuthService extends ChangeNotifier {
   );
 
   NovynUser? _user;
+  final MessageEncryptionService _messageEncryptionService =
+      MessageEncryptionService();
   bool _authReady = false;
   String? _pendingTwoFactorChallenge;
   String? _pendingTwoFactorUsername;
@@ -342,6 +345,29 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  Future<void> _activateAccountData(
+    String username, {
+    List<String> previousUsernames = const <String>[],
+  }) async {
+    for (final previousUsername in previousUsernames.toSet()) {
+      try {
+        await _messageEncryptionService.renameAccount(
+          previousUsername,
+          username,
+        );
+      } catch (error) {
+        // Keep sign-in and local chat recovery available even if secure
+        // storage is temporarily unavailable. The alias remains available
+        // for another authenticated recovery attempt.
+        debugPrint('[NovynAuth] E2EE identity migration deferred: $error');
+      }
+    }
+    await HybridDbService.activateAccount(
+      username,
+      previousUsernames: previousUsernames,
+    ).timeout(const Duration(seconds: 8));
+  }
+
   Future<void> _prepareAccount(
     String username, {
     List<String> previousUsernames = const <String>[],
@@ -358,10 +384,10 @@ class AuthService extends ChangeNotifier {
     } catch (error) {
       debugPrint('[NovynAuth] Could not set media-retention account: $error');
     }
-    await HybridDbService.activateAccount(
+    await _activateAccountData(
       username,
       previousUsernames: previousUsernames,
-    ).timeout(const Duration(seconds: 8));
+    );
   }
 
   // ── Restore session from novyn-chat JWT cookie on app start ───────────────
@@ -382,10 +408,10 @@ class AuthService extends ChangeNotifier {
       } catch (error) {
         debugPrint('[NovynAuth] Could not restore media-retention account: $error');
       }
-      await HybridDbService.activateAccount(
+      await _activateAccountData(
         cachedIdentity.username,
         previousUsernames: cachedIdentity.previousUsernames,
-      ).timeout(const Duration(seconds: 8));
+      );
     } catch (error) {
       debugPrint('[NovynAuth] Local account cache is not ready yet: $error');
     }
@@ -432,10 +458,10 @@ class AuthService extends ChangeNotifier {
     if (restoredUser.username.trim().isEmpty) return;
 
     final previous = _user;
-    await HybridDbService.activateAccount(
+    await _activateAccountData(
       restoredUser.username,
       previousUsernames: restoredUser.previousUsernames,
-    ).timeout(const Duration(seconds: 8));
+    );
     if (expectedGeneration != _sessionMutationGeneration ||
         await _hasSignedOutMarker()) {
       return;
@@ -687,10 +713,10 @@ class AuthService extends ChangeNotifier {
             .timeout(const Duration(seconds: 7), onTimeout: () => null);
         if (session?['authenticated'] == true) {
           final restoredUser = NovynUser.fromMap(session!);
-          await HybridDbService.activateAccount(
+          await _activateAccountData(
             restoredUser.username,
             previousUsernames: restoredUser.previousUsernames,
-          ).timeout(const Duration(seconds: 8));
+          );
           _user = restoredUser;
           await _persistIdentity(restoredUser);
           _authReady = true;
