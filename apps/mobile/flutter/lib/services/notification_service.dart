@@ -1757,23 +1757,26 @@ class NotificationService {
       return status;
     }
 
-    final messagingSettings = await _fcm.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
-    );
-
-    status = await Permission.notification.status;
-    if (!status.isGranted && Platform.isAndroid) {
+    NotificationSettings messagingSettings;
+    if (Platform.isAndroid) {
+      // Use one Android runtime permission request. The plugin invokes
+      // ActivityCompat.requestPermissions for POST_NOTIFICATIONS on API 33+.
       await _localNotifications
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
-      status = await Permission.notification.status;
-    } else if (!status.isGranted && Platform.isIOS) {
-      status = await Permission.notification.request();
+      messagingSettings = await _fcm.getNotificationSettings();
+    } else {
+      // Firebase Messaging owns the iOS notification authorization prompt.
+      messagingSettings = await _fcm.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
     }
+
+    status = await Permission.notification.status;
 
     final authorization = messagingSettings.authorizationStatus;
     final firebaseGranted =
