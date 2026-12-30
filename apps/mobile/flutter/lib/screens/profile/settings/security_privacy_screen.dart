@@ -15,6 +15,7 @@ import 'blocked_users_screen.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_page_route.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'privacy_controls_screen.dart';
 
 class SecurityPrivacyScreen extends StatefulWidget {
   const SecurityPrivacyScreen({super.key, this.category});
@@ -76,32 +77,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
     final outline = dark ? const Color(0xFF403A50) : const Color(0xFFE9E5F4);
 
     if (widget.category == 'privacy') {
-      return Scaffold(
-        backgroundColor: page,
-        body: SafeArea(
-          child: ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
-            children: [
-              _ScreenHeader(
-                title: 'Privacy controls',
-                onBack: () => Navigator.maybePop(context),
-              ),
-              const SizedBox(height: 10),
-              _PrivacyDashboard(
-                lastSeen: settings.lastSeenVisibility,
-                profilePhoto: settings.profilePhotoVisibility,
-                readReceipts: settings.readReceipts,
-                socket: socket,
-                settings: settings,
-                onStealthModeChanged: (enabled) =>
-                    _setStealthMode(context, settings, enabled),
-                onDndChanged: settings.setDoNotDisturbEnabled,
-              ),
-            ],
-          ),
-        ),
-      );
+      return const PrivacyControlsScreen();
     }
 
     Widget safetySwitch({
