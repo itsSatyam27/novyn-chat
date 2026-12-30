@@ -925,8 +925,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     String username,
   ) async {
     try {
+      final cacheKey = _chatPreviewSnapshotKey(username);
       final prefs = await SharedPreferences.getInstance();
-      final encoded = prefs.getString(_chatPreviewSnapshotKey(username));
+      final encoded = prefs.getString(cacheKey);
       if (encoded == null) return null;
       return _decodeChatPreviewSnapshot(jsonDecode(encoded));
     } catch (error) {
@@ -946,11 +947,12 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           authUser.username.trim().toLowerCase() != owner) {
         return;
       }
+      final cacheKey = _chatPreviewSnapshotKey(username);
       final snapshot = jsonEncode(
         chats.map(_encodeChatPreviewSnapshot).toList(growable: false),
       );
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_chatPreviewSnapshotKey(username), snapshot);
+      await prefs.setString(cacheKey, snapshot);
     } catch (error) {
       debugPrint('Could not save chat preview snapshot: $error');
     }
