@@ -161,7 +161,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         child: SizedBox(width: 44, height: 44,
           child: Icon(Icons.arrow_back_rounded, color: ink, size: 22)))),
     const SizedBox(width: 13),
-    Text('Help', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800,
+    Text('Help & Support', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800,
       color: ink, letterSpacing: -.5)),
   ]);
 
@@ -355,7 +355,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     final muted = dark ? const Color(0xFFBDB8D5) : const Color(0xFF77738E);
 
     final shortcuts = <({String title, IconData icon, VoidCallback onTap})>[
-      (title: 'Start', icon: Icons.auto_awesome_outlined,
+      (title: 'Start', icon: Icons.play_circle_filled_rounded,
         onTap: () => _showEntry(_topics[0])),
       (title: 'Privacy', icon: Icons.lock_outline_rounded,
         onTap: () => _showEntry(_topics[1])),
