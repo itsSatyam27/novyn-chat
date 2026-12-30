@@ -382,8 +382,10 @@ class AuthService extends ChangeNotifier {
       } catch (error) {
         debugPrint('[NovynAuth] Could not restore media-retention account: $error');
       }
-      await HybridDbService.activateAccount(cachedIdentity.username)
-          .timeout(const Duration(seconds: 8));
+      await HybridDbService.activateAccount(
+        cachedIdentity.username,
+        previousUsernames: cachedIdentity.previousUsernames,
+      ).timeout(const Duration(seconds: 8));
     } catch (error) {
       debugPrint('[NovynAuth] Local account cache is not ready yet: $error');
     }
