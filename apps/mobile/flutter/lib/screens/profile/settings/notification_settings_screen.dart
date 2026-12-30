@@ -424,7 +424,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     final yellow = pastel(const Color(0xFFFFE9B8));
 
     Widget sectionLabel(String title) => Padding(
-      padding: const EdgeInsets.fromLTRB(6, 18, 6, 11),
+      padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
       child: Text(
         title,
         style: TextStyle(
@@ -436,13 +436,13 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       ),
     );
 
-    Widget groupedCard(List<Widget> children, {EdgeInsets padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 6)}) {
+    Widget groupedCard(List<Widget> children, {EdgeInsets padding = const EdgeInsets.symmetric(horizontal: 15, vertical: 4)}) {
       return Container(
         width: double.infinity,
         padding: padding,
         decoration: BoxDecoration(
           color: card,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(22),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -459,17 +459,17 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       required ValueChanged<bool> onChanged,
       bool busy = false,
       bool enabled = true,
-      double height = 66,
+      double height = 58,
     }) {
       return SizedBox(
         height: height,
         child: Row(
           children: [
             SizedBox(
-              width: 38,
-              child: Icon(icon, color: accent, size: 25),
+              width: 34,
+              child: Icon(icon, color: accent, size: 22),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -479,7 +479,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     title,
                     style: TextStyle(
                       color: ink,
-                      fontSize: 16,
+                      fontSize: 14.8,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -.3,
                     ),
@@ -490,7 +490,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       subtitle,
                       style: TextStyle(
                         color: muted,
-                        fontSize: 13.5,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -510,7 +510,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               )
             else
               Transform.scale(
-                scale: .98,
+                scale: .94,
                 child: Switch.adaptive(
                   value: value,
                   onChanged: enabled ? (next) {
@@ -554,12 +554,12 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       return Expanded(
         child: Material(
           color: page,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(15),
           child: InkWell(
             onTap: enabled && quietHours ? onTap : null,
             borderRadius: BorderRadius.circular(22),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+              padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
               child: Row(
                 children: [
                   Expanded(
@@ -570,7 +570,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                           title,
                           style: TextStyle(
                             color: muted,
-                            fontSize: 12.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -581,7 +581,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: accent,
-                            fontSize: 18,
+                            fontSize: 15.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -.3,
                           ),
@@ -589,7 +589,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       ],
                     ),
                   ),
-                  Icon(Icons.access_time_rounded, color: ink, size: 22),
+                  Icon(Icons.access_time_rounded, color: ink, size: 19),
                 ],
               ),
             ),
@@ -605,13 +605,13 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+          padding: const EdgeInsets.fromLTRB(16, 9, 16, 22),
           children: [
             _ScreenHeader(
               title: 'Notifications',
               onBack: () => Navigator.maybePop(context),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _MasterNotificationCard(
               value: enabled,
               saving: masterBusy,
@@ -622,7 +622,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       : 'Turn on to receive all Novyn alerts',
               onChanged: _saveMasterToggle,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             groupedCard([
               toggleRow(
                 icon: LucideIcons.eye,
@@ -640,26 +640,27 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 enabled: enabled,
                 onChanged: _saveQuietHoursToggle,
               ),
-              Padding(
-                padding: const EdgeInsets.only(left: 0, right: 0, bottom: 8),
-                child: Row(
-                  children: [
-                    timeCard(
-                      'Start',
-                      settings.quietHoursStart,
-                      () => _pickQuietHours(true),
-                    ),
-                    const SizedBox(width: 12),
-                    timeCard(
-                      'End',
-                      settings.quietHoursEnd,
-                      () => _pickQuietHours(false),
-                    ),
-                  ],
+              if (quietHours)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Row(
+                    children: [
+                      timeCard(
+                        'Start',
+                        settings.quietHoursStart,
+                        () => _pickQuietHours(true),
+                      ),
+                      const SizedBox(width: 10),
+                      timeCard(
+                        'End',
+                        settings.quietHoursEnd,
+                        () => _pickQuietHours(false),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               toggleRow(
-                icon: LucideIcons.smartphone,
+                icon: Icons.vibration,
                 title: 'Vibration',
                 value: vibration,
                 busy: _savingKeys.contains('notificationVibrationEnabled'),
@@ -780,7 +781,7 @@ class _ScreenHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = Theme.of(context).colorScheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.only(top: 3, bottom: 8),
+      padding: const EdgeInsets.only(top: 2, bottom: 6),
       child: Row(
         children: [
           Material(
@@ -793,19 +794,19 @@ class _ScreenHeader extends StatelessWidget {
               },
               borderRadius: BorderRadius.circular(17),
               child: SizedBox(
-                width: 56,
-                height: 56,
+                width: 48,
+                height: 48,
                 child: Icon(Icons.arrow_back_rounded, color: ink, size: 23),
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               title,
               style: TextStyle(
                 color: ink,
-                fontSize: 25,
+                fontSize: 22,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -.65,
               ),
@@ -941,22 +942,22 @@ class _MasterNotificationCard extends StatelessWidget {
         NovynTheme.settingsCardSurface(context, lightColor: Colors.white);
     final accent = Theme.of(context).colorScheme.primary;
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 17, 20),
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(23),
       ),
       child: Row(
         children: [
           SizedBox(
-            width: 44,
+            width: 36,
             child: Icon(
               Icons.notifications_none_rounded,
               color: ink,
-              size: 34,
+              size: 29,
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -965,7 +966,7 @@ class _MasterNotificationCard extends StatelessWidget {
                   'Push notifications',
                   style: TextStyle(
                     color: ink,
-                    fontSize: 17.5,
+                    fontSize: 15.8,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -.3,
                   ),
@@ -975,7 +976,7 @@ class _MasterNotificationCard extends StatelessWidget {
                   subtitle,
                   style: TextStyle(
                     color: muted,
-                    fontSize: 13.5,
+                    fontSize: 12.3,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1044,18 +1045,18 @@ class _NavigationRow extends StatelessWidget {
           onTap();
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
           child: Row(
             children: [
               SizedBox(
-                width: 38,
+                width: 34,
                 child: Icon(
                   icon,
                   color: Color.lerp(colors.primary, iconBgColor, .10)!,
-                  size: 25,
+                  size: 22,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1063,7 +1064,7 @@ class _NavigationRow extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 16.5,
+                        fontSize: 15.2,
                         fontWeight: FontWeight.w700,
                         color: colors.onSurface,
                         letterSpacing: -.3,
@@ -1075,7 +1076,7 @@ class _NavigationRow extends StatelessWidget {
                         subtitle!,
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
-                          fontSize: 14,
+                          fontSize: 12.8,
                           fontWeight: FontWeight.w500,
                           height: 1.25,
                         ),
@@ -1088,7 +1089,7 @@ class _NavigationRow extends StatelessWidget {
               trailing ?? Icon(
                 Icons.chevron_right_rounded,
                 color: colors.onSurfaceVariant,
-                size: 23,
+                size: 21,
               ),
             ],
           ),
