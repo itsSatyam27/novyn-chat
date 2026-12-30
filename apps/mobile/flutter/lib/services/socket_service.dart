@@ -166,7 +166,9 @@ class SocketService extends ChangeNotifier {
   Timer? _socketAuthRetryTimer;
   int _socketAuthRetryAttempt = 0;
   bool _appForeground = true;
-  String? _myUsername; // novyn-chat username (not Firebase UID)
+  String? _myUsername; // public Novyn handle used by the socket protocol
+  String? _myAccountId; // immutable local account / outbox owner
+  String? get myAccountId => _myAccountId;
   bool _usernameMigrationInProgress = false;
   final AudioPlayer _audioPlayer = AudioPlayer();
   final Map<String, String> _messageStatuses = {};
@@ -599,16 +601,26 @@ class SocketService extends ChangeNotifier {
     }
   }
 
-  void connect(String serverUrl, String username) {
+  void connect(
+    String serverUrl,
+    String username, {
+    String accountId = '',
+  }) {
     _manualDisconnect = false;
+    final nextAccountId = accountId.trim().isNotEmpty
+        ? accountId.trim().toLowerCase()
+        : username.trim().toLowerCase();
     if (_socket != null &&
-        _myUsername != null &&
-        _myUsername!.toLowerCase() != username.toLowerCase()) {
+        ((_myAccountId != null && _myAccountId != nextAccountId) ||
+            (_myAccountId == null &&
+                _myUsername != null &&
+                _myUsername!.toLowerCase() != username.toLowerCase()))) {
       disconnect();
     }
     _serverUrl = serverUrl;
     _myUsername = username;
-    _outboxActivation = _activatePendingMessageOutbox(username);
+    _myAccountId = nextAccountId;
+    _outboxActivation = _activatePendingMessageOutbox(nextAccountId);
     unawaited(_outboxActivation!.catchError((error) {
       debugPrint('[NovynOutbox] Could not restore pending messages: $error');
     }));
@@ -617,9 +629,10 @@ class SocketService extends ChangeNotifier {
     _doConnect();
   }
 
-  Future<void> _activatePendingMessageOutbox(String username) async {
-    await SyncService().activateAccount(username);
-    if (_myUsername?.toLowerCase() != username.trim().toLowerCase()) return;
+  Future<void> _activatePendingMessageOutbox(String accountId) async {
+    final normalizedAccountId = accountId.trim().toLowerCase();
+    await SyncService().activateAccount(normalizedAccountId);
+    if (_myAccountId?.toLowerCase() != normalizedAccountId) return;
     for (final pending in SyncService().pendingMessages) {
       _messageStatuses[pending.tempId] =
           pending.isFailed ? 'failed' : 'sending';
@@ -655,10 +668,15 @@ class SocketService extends ChangeNotifier {
 
   Future<void> _flushPendingMessageOutbox() async {
     final account = _myUsername;
-    if (account == null || !_isConnected || !_isAuthenticated) return;
+    final accountId = _myAccountId ?? account;
+    if (account == null || accountId == null ||
+        !_isConnected || !_isAuthenticated) return;
     try {
-      await (_outboxActivation ?? SyncService().activateAccount(account));
-      if (_myUsername != account || !_isConnected || !_isAuthenticated) return;
+      await (_outboxActivation ?? SyncService().activateAccount(accountId));
+      if (_myUsername != account ||
+          _myAccountId != accountId ||
+          !_isConnected ||
+          !_isAuthenticated) return;
       await SyncService().flushPendingMessages(
         _sendPendingMessage,
         onRejected: (pending, reason) {
@@ -3820,15 +3838,16 @@ class SocketService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await (_outboxActivation ?? SyncService().activateAccount(account));
-      if (_myUsername != account) {
+      final accountId = _myAccountId ?? account.trim().toLowerCase();
+      await (_outboxActivation ?? SyncService().activateAccount(accountId));
+      if (_myUsername != account || _myAccountId != accountId) {
         throw StateError(
             'Your account changed before this message was queued.');
       }
       // Persist the retry record before mirroring the optimistic bubble. If the
       // process stops immediately after queueing, openChat rebuilds the bubble.
       await SyncService().addPendingMessage(PendingMessage(
-        accountId: account.trim().toLowerCase(),
+        accountId: accountId,
         tempId: clientTempId,
         text: rawText,
         receiverId: toPeerUsername,
@@ -3874,21 +3893,22 @@ class SocketService extends ChangeNotifier {
     }
     if (message == null) throw StateError('This message is no longer available.');
 
-    await (_outboxActivation ?? SyncService().activateAccount(account));
-    if (_myUsername != account) {
+    final accountId = _myAccountId ?? account.trim().toLowerCase();
+    await (_outboxActivation ?? SyncService().activateAccount(accountId));
+    if (_myUsername != account || _myAccountId != accountId) {
       throw StateError('Your account changed before retrying this message.');
     }
 
     PendingMessage? pending;
     for (final queued in SyncService().pendingMessages) {
       if (queued.tempId == tempId &&
-          queued.accountId == account.trim().toLowerCase()) {
+          queued.accountId == accountId) {
         pending = queued.copyWith(isFailed: false, lastError: '');
         break;
       }
     }
     pending ??= PendingMessage(
-      accountId: account.trim().toLowerCase(),
+      accountId: accountId,
       tempId: tempId,
       text: message.text,
       receiverId: message.chatId,
@@ -5854,7 +5874,10 @@ class SocketService extends ChangeNotifier {
           // username change only updates display metadata; chat databases stay put.
           await HybridDbService.updateAccountUsername(normalizedUsername);
           _myUsername = normalizedUsername;
-          _outboxActivation = _activatePendingMessageOutbox(normalizedUsername);
+          final stableAccountId =
+              _myAccountId ?? normalizedUsername;
+          _outboxActivation =
+              _activatePendingMessageOutbox(stableAccountId);
           await _outboxActivation;
         } finally {
           _usernameMigrationInProgress = false;
@@ -6488,6 +6511,7 @@ class SocketService extends ChangeNotifier {
     _latestLivePresenceByUsername.clear();
     _presenceEventRevision = 0;
     _myUsername = null;
+    _myAccountId = null;
     _outboxActivation = null;
     _isAuthenticated = false;
     _hasLoadedConversations = false;
