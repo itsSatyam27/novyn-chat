@@ -7831,8 +7831,30 @@ app.get("/api/auth/session", async (req, res) => {
     }
     applyAuthCookies(res, tokens);
   }
+  // Return only prior usernames that resolve to this authenticated account.
+  // The mobile client uses these verified aliases to recover an interrupted
+  // local database migration after a username change.
+  const previousUsernames = [];
+  const now = Date.now();
+  for (const [oldKey, alias] of runtimeState.authUserAliases.entries()) {
+    if (!alias || Number(alias.expiresAt) <= now) continue;
+    let targetKey = normalizeName(alias.newKey);
+    const visited = new Set();
+    while (targetKey && !visited.has(targetKey)) {
+      if (targetKey === auth.userKey) {
+        previousUsernames.push(oldKey);
+        break;
+      }
+      visited.add(targetKey);
+      const nextAlias = runtimeState.authUserAliases.get(targetKey);
+      if (!nextAlias || Number(nextAlias.expiresAt) <= now) break;
+      targetKey = normalizeName(nextAlias.newKey);
+    }
+  }
+
   res.json({
     authenticated: true,
+    previousUsernames,
     username: user.username,
     displayName: user.displayName || user.username,
     email: user.email || "",
