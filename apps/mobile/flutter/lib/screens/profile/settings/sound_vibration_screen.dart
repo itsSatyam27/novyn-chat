@@ -833,40 +833,38 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final border = dark ? const Color(0xFF3C374F) : const Color(0xFFE8E2F2);
     final ink = Theme.of(context).colorScheme.onSurface;
-    const blue = Color(0xFFD7E4FF);
-    const mint = Color(0xFFD4F1E7);
-    const yellow = Color(0xFFFFEAA8);
-    const pink = Color(0xFFF8DDE9);
-    const lavender = Color(0xFFE4DFFF);
 
-    Widget valuePill(String value) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF302D40) : const Color(0xFFF4F0FC),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 128),
-            child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 12, fontWeight: FontWeight.w700)),
+    Widget valuePill(String value) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 126),
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.primary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(width: 5),
-          Icon(Icons.chevron_right_rounded,
-            color: Theme.of(context).colorScheme.primary,
-            size: 18),
-        ],
-      ),
+        ),
+        const SizedBox(width: 2),
+        Icon(
+          Icons.chevron_right_rounded,
+          color: Theme.of(context).colorScheme.primary,
+          size: 19,
+        ),
+      ],
     );
 
     Widget volumeRow(double value, ValueChanged<double> onChanged) => Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 11),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 9),
       child: Row(
         children: [
           Icon(Icons.volume_down_rounded,
-            color: dark ? Colors.white70 : const Color(0xFF77718F), size: 20),
+            color: Theme.of(context).colorScheme.primary, size: 22),
           const SizedBox(width: 4),
           Expanded(child: _NvSlider(value: value * 100, onChanged: onChanged)),
           const SizedBox(width: 8),
@@ -878,7 +876,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     );
 
     Widget previewStrip({required String kind}) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 9),
       child: Row(
         children: [
           _PlayCircle(
@@ -943,19 +941,18 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
       backgroundColor: NovynTheme.pageBg(context),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
           physics: const BouncingScrollPhysics(),
           children: [
             _ScreenHeader(
               title: 'Sound & vibration',
               onBack: () => Navigator.maybePop(context),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             _sectionHeader('MESSAGES'),
             group([
               _SettingsRow(
-                leading: _iconBox(context, Icons.notifications_none_rounded,
-                  const Color(0xFF211D35), blue),
+                leading: _iconBox(context, Icons.notifications_none_rounded),
                 title: 'Message sounds',
                 trailing: _purpleSwitch(
                   value: settings.inAppSounds,
@@ -975,12 +972,11 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                 if (_playing == 'message') _player.setVolume(value / 100);
               }),
             ]),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
             _sectionHeader('CALLS'),
             group([
               _SettingsRow(
-                leading: _iconBox(context, Icons.phone_outlined,
-                  const Color(0xFF211D35), mint),
+                leading: _iconBox(context, Icons.phone_outlined),
                 title: 'Call sounds',
                 trailing: _purpleSwitch(
                   value: settings.callRingtone != 'None',
@@ -989,8 +985,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                 ),
               ),
               _SettingsRow(
-                leading: _iconBox(context, Icons.phone_in_talk_rounded,
-                  const Color(0xFF211D35), yellow),
+                leading: _iconBox(context, Icons.phone_in_talk_rounded),
                 title: 'Ringback',
                 trailing: valuePill(_selectedRingtoneLabel(settings)),
                 onTap: () => _showRingtonePicker(settings),
@@ -1000,19 +995,17 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                 if (_playing == 'call') _player.setVolume(value / 100);
               }),
             ]),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
             _sectionHeader('VIBRATION'),
             group([
               _SettingsRow(
-                leading: _iconBox(context, Icons.vibration_rounded,
-                  const Color(0xFF211D35), yellow),
+                leading: _iconBox(context, Icons.vibration_rounded),
                 title: 'Vibration rhythm',
                 trailing: valuePill(_rhythmLabel(settings.vibrationPattern)),
                 onTap: () => _chooseRhythm(settings),
               ),
               _SettingsRow(
-                leading: _iconBox(context, Icons.touch_app_outlined,
-                  const Color(0xFF211D35), pink),
+                leading: _iconBox(context, Icons.touch_app_outlined),
                 title: 'Haptic feedback',
                 trailing: _purpleSwitch(
                   value: settings.inAppVibration,
@@ -1021,8 +1014,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                 ),
               ),
               _SettingsRow(
-                leading: _iconBox(context, Icons.tune_rounded,
-                  const Color(0xFF211D35), lavender),
+                leading: _iconBox(context, Icons.tune_rounded),
                 title: 'Customize haptics',
                 trailing: valuePill('${_configuredHaptics(settings)} of 5'),
                 onTap: () => _showCustomizeHaptics(settings),
@@ -1035,31 +1027,33 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
   }
 
   Widget _sectionHeader(String title) {
+    final label = title.isEmpty
+        ? title
+        : title.substring(0, 1).toUpperCase() +
+            title.substring(1).toLowerCase();
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 9),
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
-        title.toUpperCase(),
+        label,
         style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.2,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
   }
 
-  static Widget _iconBox(BuildContext context, IconData icon, Color color, Color bg) {
-    final iconColor = color;
-    final iconBackground = bg;
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: iconBackground,
-        borderRadius: BorderRadius.circular(14),
+  static Widget _iconBox(BuildContext context, IconData icon) {
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: Icon(
+        icon,
+        color: Theme.of(context).colorScheme.primary,
+        size: 23,
       ),
-      child: Icon(icon, color: iconColor, size: 21),
     );
   }
 
@@ -1120,7 +1114,7 @@ class _ScreenHeader extends StatelessWidget {
     const ink = Color(0xFF211829);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 18),
+      padding: const EdgeInsets.only(top: 6, bottom: 14),
       child: Row(
         children: [
           InkWell(
@@ -1135,7 +1129,7 @@ class _ScreenHeader extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: NovynTheme.cardBg(context),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               ),
               child: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 18),
@@ -1186,18 +1180,18 @@ class _SettingsRow extends StatelessWidget {
               }
             : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             children: [
               if (leading != null) ...[
                 leading!,
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
               ],
               Expanded(
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: 15.5,
                     fontWeight: FontWeight.w600,
                     color: ink,
                     letterSpacing: -0.2,
@@ -1323,7 +1317,7 @@ class _SegmentedTones extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? .72 : .84),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
         children: [
@@ -1340,7 +1334,7 @@ class _SegmentedTones extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: tone == selectedTone ? Theme.of(context).colorScheme.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(18),
                     boxShadow: tone == selectedTone && !isDark
                         ? [
                             BoxShadow(

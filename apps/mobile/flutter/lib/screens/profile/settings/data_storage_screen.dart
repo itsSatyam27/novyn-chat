@@ -955,7 +955,6 @@ class _DeviceStorageCard extends StatelessWidget {
               _StorageUsageBar(
                 values: parts,
                 colors: segmentColors,
-                trackColor: Colors.white.withValues(alpha: .24),
               ),
               const SizedBox(height: 12),
               for (var i = 0; i < labels.length; i++) ...[
@@ -1015,12 +1014,10 @@ class _StorageUsageBar extends StatelessWidget {
   const _StorageUsageBar({
     required this.values,
     required this.colors,
-    required this.trackColor,
   });
 
   final List<int> values;
   final List<Color> colors;
-  final Color trackColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1033,7 +1030,6 @@ class _StorageUsageBar extends StatelessWidget {
           painter: _StorageUsageBarPainter(
             values: values,
             colors: colors,
-            trackColor: trackColor,
           ),
         ),
       ),
@@ -1045,22 +1041,14 @@ class _StorageUsageBarPainter extends CustomPainter {
   const _StorageUsageBarPainter({
     required this.values,
     required this.colors,
-    required this.trackColor,
   });
 
   final List<int> values;
   final List<Color> colors;
-  final Color trackColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final radius = Radius.circular(size.height / 2);
-    final track = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      radius,
-    );
-    canvas.drawRRect(track, Paint()..color = trackColor);
-
     final positive = <int>[];
     for (var i = 0; i < values.length && i < colors.length; i++) {
       if (values[i] > 0) positive.add(i);
@@ -1094,8 +1082,7 @@ class _StorageUsageBarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _StorageUsageBarPainter oldDelegate) {
-    if (oldDelegate.trackColor != trackColor ||
-        oldDelegate.values.length != values.length ||
+    if (oldDelegate.values.length != values.length ||
         oldDelegate.colors.length != colors.length) {
       return true;
     }
