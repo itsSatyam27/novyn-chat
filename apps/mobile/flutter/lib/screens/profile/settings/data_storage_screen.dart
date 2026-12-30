@@ -1070,7 +1070,8 @@ class _StorageUsageBarPainter extends CustomPainter {
 
     const gap = 4.0;
     final available = (size.width - gap * (positive.length - 1))
-        .clamp(0.0, size.width);
+        .clamp(0.0, size.width)
+        .toDouble();
     var left = 0.0;
     var remaining = available;
 
