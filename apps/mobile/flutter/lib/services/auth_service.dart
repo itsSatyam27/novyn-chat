@@ -948,7 +948,10 @@ class AuthService extends ChangeNotifier {
             ? sessionUser.copyWith(avatarId: currentAvatar)
             : sessionUser;
         if (_user?.username.toLowerCase() != refreshedUser.username.toLowerCase()) {
-          await _prepareAccount(refreshedUser.username);
+          await _prepareAccount(
+            refreshedUser.username,
+            previousUsernames: refreshedUser.previousUsernames,
+          );
         }
         _user = refreshedUser;
         await _persistIdentity(refreshedUser);
@@ -1091,7 +1094,10 @@ class AuthService extends ChangeNotifier {
             result['username'].toString(),
         email: result['email']?.toString() ?? fallbackEmail,
       );
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
       await _persistIdentity(signedInUser);
     }
@@ -1128,7 +1134,10 @@ class AuthService extends ChangeNotifier {
     final session = await ApiService.getSession();
     if (session != null && session['authenticated'] == true) {
       final signedInUser = NovynUser.fromMap(session);
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     } else {
@@ -1141,7 +1150,10 @@ class AuthService extends ChangeNotifier {
             result['displayName']?.toString() ?? result['username'].toString(),
         email: result['email']?.toString() ?? '',
       );
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     }
@@ -1167,7 +1179,10 @@ class AuthService extends ChangeNotifier {
     final session = await ApiService.getSession();
     if (session != null && session['authenticated'] == true) {
       final signedInUser = NovynUser.fromMap(session);
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     } else {
@@ -1179,7 +1194,10 @@ class AuthService extends ChangeNotifier {
         displayName: result['username'].toString(),
         email: result['email']?.toString() ?? '',
       );
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     }
@@ -1215,7 +1233,10 @@ class AuthService extends ChangeNotifier {
     final session = await ApiService.getSession();
     if (session != null && session['authenticated'] == true) {
       final signedInUser = NovynUser.fromMap(session);
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     } else {
@@ -1227,7 +1248,10 @@ class AuthService extends ChangeNotifier {
         displayName: name,
         email: email,
       );
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     }
