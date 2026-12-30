@@ -13,29 +13,318 @@ class AccountInfoScreen extends StatefulWidget {
 }
 
 class _AccountInfoScreenState extends State<AccountInfoScreen> {
+
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthService>(); final socket = context.read<SocketService>(); final user = auth.user;
-    final colors = Theme.of(context).colorScheme; final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = colors.onSurface; final muted = colors.onSurfaceVariant; final email = user?.email ?? ''; final verified = user?.emailVerified == true;
-    final card = dark ? NovynTheme.cardBg(context) : Colors.white; final border = dark ? const Color(0xFF39345F) : const Color(0xFFE8E1F6);
-    Widget iconBox(IconData icon, Color tint) => Container(width: 44, height: 44, decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(15)), child: Icon(icon, size: 22, color: dark ? colors.onSurfaceVariant : const Color(0xFF29243F)));
-    Widget action(String label, VoidCallback onTap) => OutlinedButton.icon(onPressed: onTap, icon: const Icon(Icons.edit_outlined, size: 19), label: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)), style: OutlinedButton.styleFrom(foregroundColor: colors.primary, side: BorderSide(color: dark ? const Color(0xFF51468A) : const Color(0xFFD8D0F1), width: 1.4), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact, shape: const StadiumBorder()));
-    Widget panel(Widget child) => Container(width: double.infinity, padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(27), border: Border.all(color: border)), child: child);
-    Widget rowTile(String title, IconData icon, Color tint, VoidCallback onTap) => Material(color: Colors.transparent, child: InkWell(onTap: onTap, child: SizedBox(height: 60, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15), child: Row(children: [iconBox(icon, tint), const SizedBox(width: 14), Expanded(child: Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: ink))), Icon(Icons.chevron_right_rounded, size: 25, color: muted)])))));
-    return Scaffold(backgroundColor: NovynTheme.pageBg(context),
-      appBar: AppBar(toolbarHeight: 68, backgroundColor: NovynTheme.pageBg(context), surfaceTintColor: Colors.transparent, elevation: 0, leadingWidth: 68,
-        leading: Padding(padding: const EdgeInsets.only(left: 10, top: 7, bottom: 7), child: Material(color: card, shape: const CircleBorder(), child: InkWell(customBorder: const CircleBorder(), onTap: () => Navigator.maybePop(context), child: Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)), child: Icon(Icons.arrow_back_rounded, color: ink, size: 24))))),
-        titleSpacing: 8, title: Text('Account info', style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -.5))),
-      body: SafeArea(top: false, child: ListView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 18, 20, 36), children: [
-        _sectionHeader('ACCOUNT DETAILS'),
-        panel(Row(children: [iconBox(Icons.alternate_email_rounded, const Color(0xFFC9DEFF)), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('USERNAME', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1, color: muted)), const SizedBox(height: 3), Text('@${user?.username ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink))])), action('Edit', () => _changeUsername(auth))])),
-        const SizedBox(height: 12),
-        panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [iconBox(Icons.mail_outline_rounded, const Color(0xFFBDEEDC)), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('ACCOUNT EMAIL', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1, color: muted)), const SizedBox(height: 3), Text(email.isEmpty ? 'No email linked' : email, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink))]))]), const SizedBox(height: 16), Row(children: [Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9), decoration: BoxDecoration(color: verified ? const Color(0xFFDDF4EA) : const Color(0xFFFFF0CC), borderRadius: BorderRadius.circular(24)), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(verified ? Icons.check_rounded : Icons.schedule_rounded, size: 17, color: verified ? const Color(0xFF08784F) : const Color(0xFFAD7700)), const SizedBox(width: 7), Text(verified ? 'Verified' : 'Not verified', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: verified ? const Color(0xFF08784F) : const Color(0xFFAD7700)))])), const Spacer(), action('Change email', () => _changeEmail(socket, auth))])])),
-        const SizedBox(height: 26), _sectionHeader('PASSWORD & SIGN-IN'),
-        Container(decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(27), border: Border.all(color: border)), child: ClipRRect(borderRadius: BorderRadius.circular(27), child: Column(children: [rowTile(user?.hasPassword == false ? 'Add password' : 'Change password', Icons.lock_outline_rounded, const Color(0xFFE2D9FF), () => _changePassword(auth)), rowTile('Forgot password?', Icons.lock_reset_rounded, const Color(0xFFFFE49A), () => _forgotPassword(auth, email))]))),
-        if (user?.isGoogleUser == true) ...[const SizedBox(height: 18), Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: dark ? card : const Color(0xFFECE5FF), borderRadius: BorderRadius.circular(26), border: dark ? Border.all(color: border) : null), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.info_outline_rounded, size: 22, color: dark ? const Color(0xFFC9BEFF) : const Color(0xFF5143CF)), const SizedBox(width: 13), Expanded(child: Text('Google sign-in is also linked to this account. Changing your Novyn password doesn’t change your Google password.', style: TextStyle(fontSize: 13.5, height: 1.45, color: dark ? ink : const Color(0xFF40329A))))]))],
-      ])));
+    final auth = context.watch<AuthService>();
+    final socket = context.read<SocketService>();
+    final user = auth.user;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final email = user?.email ?? '';
+    final username = user?.username ?? '';
+    final verified = user?.emailVerified == true;
+    final page = dark ? NovynTheme.pageBg(context) : const Color(0xFFF3F1FC);
+    final surface = dark ? const Color(0xFF252233) : Colors.white;
+    final ink = dark ? const Color(0xFFF1EEFF) : const Color(0xFF211D3A);
+    final muted = dark ? const Color(0xFFBDB8D5) : const Color(0xFF696482);
+    final accent = theme.colorScheme.primary;
+    final border = dark ? const Color(0xFF403A50) : const Color(0xFFE9E5F4);
+
+    Widget editButton({
+      required String tooltip,
+      required VoidCallback onTap,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: dark ? const Color(0xFF302B46) : const Color(0xFFF3F1FC),
+          borderRadius: BorderRadius.circular(17),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(17),
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(
+                Icons.edit_outlined,
+                color: accent,
+                size: 22,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget accountRow({
+      required IconData icon,
+      required String label,
+      required String value,
+      required String editTooltip,
+      required VoidCallback onEdit,
+      bool showVerified = false,
+    }) {
+      return SizedBox(
+        height: showVerified ? 88 : 76,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 34,
+              child: Icon(icon, color: muted, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.25,
+                    ),
+                  ),
+                  if (showVerified) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      verified ? 'Verified' : 'Not verified',
+                      style: TextStyle(
+                        color: verified
+                            ? const Color(0xFF16845C)
+                            : const Color(0xFFC18420),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            editButton(tooltip: editTooltip, onTap: onEdit),
+          ],
+        ),
+      );
+    }
+
+    Widget navigationRow(String title, VoidCallback onTap) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 56,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.2,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: muted,
+                    size: 24,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget sectionTitle(String title) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 5, bottom: 9),
+        child: Text(
+          title,
+          style: TextStyle(
+            color: muted,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.2,
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: page,
+      body: SafeArea(
+        child: ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+          children: [
+            Row(
+              children: [
+                Material(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(17),
+                  child: InkWell(
+                    onTap: () => Navigator.maybePop(context),
+                    borderRadius: BorderRadius.circular(17),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(17),
+                        border: Border.all(
+                          color: border.withValues(alpha: .55),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.arrow_back_rounded,
+                        color: ink,
+                        size: 23,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Text(
+                    'Account info',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.55,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 174,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _AccountInfoDoodlePainter(
+                  dark: dark,
+                  accent: accent,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            sectionTitle('Account details'),
+            Container(
+              padding: const EdgeInsets.fromLTRB(15, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(27),
+                border: Border.all(color: border.withValues(alpha: .4)),
+              ),
+              child: Column(
+                children: [
+                  accountRow(
+                    icon: Icons.alternate_email_rounded,
+                    label: 'Username',
+                    value: username.isEmpty ? 'Not set' : '@$username',
+                    editTooltip: 'Edit username',
+                    onEdit: () => _changeUsername(auth),
+                  ),
+                  const SizedBox(height: 3),
+                  accountRow(
+                    icon: Icons.mail_outline_rounded,
+                    label: 'Email',
+                    value: email.isEmpty ? 'No email linked' : email,
+                    editTooltip: 'Change email',
+                    onEdit: () => _changeEmail(socket, auth),
+                    showVerified: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 17),
+            sectionTitle('Password & sign-in'),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(27),
+                border: Border.all(color: border.withValues(alpha: .4)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  navigationRow(
+                    user?.hasPassword == false
+                        ? 'Add password'
+                        : 'Change password',
+                    () => _changePassword(auth),
+                  ),
+                  navigationRow(
+                    'Forgot password?',
+                    () => _forgotPassword(auth, email),
+                  ),
+                ],
+              ),
+            ),
+            if (user?.isGoogleUser == true) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: dark
+                      ? const Color(0xFF252233)
+                      : const Color(0xFFECE8FC),
+                  borderRadius: BorderRadius.circular(23),
+                  border: dark ? Border.all(color: border) : null,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 20,
+                      color: accent,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Google sign-in is also linked to this account. Changing your Novyn password does not change your Google password.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.45,
+                          color: dark ? ink : const Color(0xFF40329A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _sectionHeader(String title) {
@@ -337,3 +626,234 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
     if (result == true && mounted) NovynAlert.show(context, 'Password reset successfully. Please sign in again.');
   }
 }
+
+class _AccountInfoDoodlePainter extends CustomPainter {
+  const _AccountInfoDoodlePainter({
+    required this.dark,
+    required this.accent,
+  });
+
+  final bool dark;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const design = Size(600, 300);
+    canvas.save();
+    canvas.scale(size.width / design.width, size.height / design.height);
+
+    final ink = dark ? const Color(0xFFE8E2FF) : const Color(0xFF211D3A);
+    final lavender = dark
+        ? const Color(0xFF302A4B)
+        : const Color(0xFFE6E1FC);
+    final purple = dark
+        ? const Color(0xFF9D8CFF)
+        : const Color(0xFF8B7AF0);
+    final yellow = dark
+        ? const Color(0xFFFFC95C)
+        : const Color(0xFFFFC94F);
+
+    final fill = Paint()..style = PaintingStyle.fill;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = ink
+      ..strokeWidth = 5.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Soft organic backdrop.
+    final blob = Path()
+      ..moveTo(70, 145)
+      ..cubicTo(35, 78, 93, 27, 178, 34)
+      ..cubicTo(251, 42, 268, 25, 339, 23)
+      ..cubicTo(416, 19, 460, 42, 512, 80)
+      ..cubicTo(559, 115, 562, 194, 512, 226)
+      ..cubicTo(458, 260, 394, 242, 326, 254)
+      ..cubicTo(242, 270, 191, 248, 126, 250)
+      ..cubicTo(57, 251, 29, 202, 70, 145)
+      ..close();
+    fill.color = lavender;
+    canvas.drawPath(blob, fill);
+
+    // Tiny left sparkle.
+    _drawSparkle(
+      canvas,
+      const Offset(48, 82),
+      19,
+      ink,
+      fill,
+      stroke,
+      inner: null,
+    );
+
+    // Top-right sparkle, with warm centre.
+    _drawSparkle(
+      canvas,
+      const Offset(524, 77),
+      27,
+      ink,
+      fill,
+      stroke,
+      inner: yellow,
+    );
+
+    // Hand-drawn profile card, slightly rotated.
+    canvas.save();
+    canvas.translate(290, 149);
+    canvas.rotate(-.075);
+    canvas.translate(-290, -149);
+
+    final cardRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(105, 48, 320, 184),
+      const Radius.circular(37),
+    );
+    fill.color = dark ? const Color(0xFF211F31) : Colors.white;
+    canvas.drawRRect(cardRect, fill);
+    canvas.drawRRect(cardRect, stroke);
+
+    // Avatar portrait.
+    fill.color = purple;
+    canvas.drawCircle(const Offset(184, 118), 31, fill);
+    canvas.drawCircle(const Offset(184, 118), 31, stroke);
+
+    final shoulders = Path()
+      ..moveTo(147, 201)
+      ..cubicTo(149, 173, 166, 159, 186, 159)
+      ..cubicTo(209, 159, 225, 176, 229, 201);
+    canvas.drawPath(shoulders, stroke);
+
+    final linePaint = Paint()
+      ..color = purple
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 12
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      const Offset(255, 105),
+      const Offset(373, 105),
+      linePaint,
+    );
+    canvas.drawLine(
+      const Offset(255, 145),
+      const Offset(344, 145),
+      linePaint,
+    );
+    canvas.drawLine(
+      const Offset(255, 185),
+      const Offset(373, 185),
+      linePaint,
+    );
+    canvas.restore();
+
+    // Loose wavy line behind the lock.
+    final wavePaint = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.round;
+    final wave = Path()
+      ..moveTo(20, 230)
+      ..cubicTo(42, 205, 53, 254, 79, 229)
+      ..cubicTo(96, 212, 103, 231, 119, 224);
+    canvas.drawPath(wave, wavePaint);
+
+    // Lock shackle.
+    final shackle = Path()
+      ..moveTo(405, 170)
+      ..lineTo(405, 135)
+      ..cubicTo(405, 99, 431, 81, 455, 81)
+      ..cubicTo(480, 81, 505, 101, 505, 135)
+      ..lineTo(505, 170);
+    canvas.drawPath(shackle, stroke);
+
+    // Lock body with soft golden fill.
+    final lockBody = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(382, 151, 145, 102),
+      const Radius.circular(34),
+    );
+    fill.color = yellow;
+    canvas.drawRRect(lockBody, fill);
+    canvas.drawRRect(lockBody, stroke);
+
+    // Friendly closed eyes and smile.
+    final face = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.8
+      ..strokeCap = StrokeCap.round;
+    final leftEye = Path()
+      ..moveTo(427, 194)
+      ..quadraticBezierTo(434, 184, 441, 194);
+    final rightEye = Path()
+      ..moveTo(466, 194)
+      ..quadraticBezierTo(473, 184, 480, 194);
+    final smile = Path()
+      ..moveTo(432, 218)
+      ..quadraticBezierTo(453, 240, 475, 218);
+    canvas.drawPath(leftEye, face);
+    canvas.drawPath(rightEye, face);
+    canvas.drawPath(smile, face);
+
+    // Two small motion marks near the lower-right edge.
+    canvas.drawLine(
+      const Offset(549, 201),
+      const Offset(575, 211),
+      wavePaint,
+    );
+    canvas.drawLine(
+      const Offset(541, 236),
+      const Offset(559, 258),
+      wavePaint,
+    );
+
+    canvas.restore();
+  }
+
+  void _drawSparkle(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Color ink,
+    Paint fill,
+    Paint stroke, {
+    Color? inner,
+  }) {
+    final path = Path()
+      ..moveTo(center.dx, center.dy - radius)
+      ..quadraticBezierTo(
+        center.dx + radius * .16,
+        center.dy - radius * .2,
+        center.dx + radius,
+        center.dy,
+      )
+      ..quadraticBezierTo(
+        center.dx + radius * .16,
+        center.dy + radius * .2,
+        center.dx,
+        center.dy + radius,
+      )
+      ..quadraticBezierTo(
+        center.dx - radius * .16,
+        center.dy + radius * .2,
+        center.dx - radius,
+        center.dy,
+      )
+      ..quadraticBezierTo(
+        center.dx - radius * .16,
+        center.dy - radius * .2,
+        center.dx,
+        center.dy - radius,
+      )
+      ..close();
+
+    if (inner != null) {
+      fill.color = inner;
+      canvas.drawPath(path, fill);
+    }
+    canvas.drawPath(path, stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AccountInfoDoodlePainter oldDelegate) =>
+      oldDelegate.dark != dark || oldDelegate.accent != accent;
+}
+
