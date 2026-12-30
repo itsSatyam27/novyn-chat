@@ -26,7 +26,7 @@ import 'sync_service.dart';
 ///   3. novyn-chat's server verifies the idToken with Firebase Admin SDK,
 ///      creates or matches a username-based account, and issues a JWT cookie.
 ///   4. All subsequent requests use that cookie via ApiService._sessionCookie.
-///   5. The local identity is the `username` string (not a Firebase UID).
+///   5. The local account identity is an immutable backend UUID; username is a changeable public handle.
 ///
 /// For email/password, Firebase is NOT used for the actual credential check —
 /// we send directly to novyn-chat's /api/auth/signin and /api/auth/signup so
@@ -429,15 +429,14 @@ class AuthService extends ChangeNotifier {
     if (cachedIdentity == null) return;
     try {
       try {
-        await MediaStorageService.setActiveAccount(cachedIdentity.username);
+        await MediaStorageService.setActiveAccount(
+          cachedIdentity.userId.trim().isNotEmpty
+              ? cachedIdentity.userId.trim().toLowerCase()
+              : cachedIdentity.username.toLowerCase(),
+        );
       } catch (error) {
         debugPrint('[NovynAuth] Could not restore media-retention account: $error');
       }
-      await MediaStorageService.setActiveAccount(
-        cachedIdentity.userId.trim().isNotEmpty
-            ? cachedIdentity.userId.trim().toLowerCase()
-            : cachedIdentity.username.toLowerCase(),
-      );
       await _activateAccountData(
         cachedIdentity.username,
         userId: cachedIdentity.userId,
