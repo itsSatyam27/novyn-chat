@@ -315,7 +315,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     final results = _results;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(padding: const EdgeInsets.fromLTRB(2, 14, 2, 9),
-        child: Text('\${results.length} results',
+        child: Text('${results.length} results',
           style: TextStyle(color: ink, fontSize: 14.5,
             fontWeight: FontWeight.w800))),
       if (results.isEmpty)
