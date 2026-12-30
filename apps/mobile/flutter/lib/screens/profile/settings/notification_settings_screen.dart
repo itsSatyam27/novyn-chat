@@ -660,7 +660,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   ),
                 ),
               toggleRow(
-                icon: LucideIcons.smartphone,
+                icon: Icons.vibration,
                 title: 'Vibration',
                 value: vibration,
                 busy: _savingKeys.contains('notificationVibrationEnabled'),
