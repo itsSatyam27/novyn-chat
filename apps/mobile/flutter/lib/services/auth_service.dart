@@ -381,6 +381,7 @@ class AuthService extends ChangeNotifier {
 
     await HybridDbService.activateAccount(
       accountId,
+      publicUsername: currentHandle,
       previousUsernames: legacyHandles.toList(growable: false),
     ).timeout(const Duration(seconds: 8));
   }
