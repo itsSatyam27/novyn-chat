@@ -2033,6 +2033,8 @@ class NotificationService {
     unawaited(_syncDeviceToken());
   }
 
+  static Future<void> syncDeviceTokenIfPermitted() => _syncDeviceToken();
+
   static Future<void> _syncDeviceToken() async {
     final socket = _socket;
     if (socket == null ||
