@@ -2505,10 +2505,7 @@ function resolveCurrentUserKey(rawKey) {
 function getPreviousUsernamesForUser(userKey) {
   const currentKey = normalizeName(userKey);
   const user = users.get(currentKey);
-  const previousUsernames = Array.from(new Set([
-    ...(Array.isArray(user?.usernameHistory) ? user.usernameHistory : []),
-    user?.username,
-  ].map(normalizeName).filter(Boolean)));
+  const discoveredAliases = [];
   const now = Date.now();
 
   for (const [oldKey, alias] of authUserAliases.entries()) {
@@ -2517,7 +2514,7 @@ function getPreviousUsernamesForUser(userKey) {
     const visited = new Set();
     while (targetKey && !visited.has(targetKey)) {
       if (targetKey === currentKey) {
-        previousUsernames.push(oldKey);
+        discoveredAliases.push(normalizeName(oldKey));
         break;
       }
       visited.add(targetKey);
@@ -2527,7 +2524,26 @@ function getPreviousUsernamesForUser(userKey) {
     }
   }
 
-  return Array.from(new Set(previousUsernames.map(normalizeName).filter(Boolean)));
+  // Promote any still-valid legacy runtime aliases into permanent account
+  // history so recovery no longer depends on the temporary alias TTL.
+  if (user) {
+    const history = Array.from(new Set([
+      ...(Array.isArray(user.usernameHistory) ? user.usernameHistory : []),
+      ...discoveredAliases,
+    ].map(normalizeName).filter((value) =>
+      value && value !== currentKey && /^[a-z0-9_]{3,24}$/.test(value),
+    ))).slice(-100);
+    const previousHistory = Array.isArray(user.usernameHistory)
+      ? user.usernameHistory.map(normalizeName).filter(Boolean)
+      : [];
+    if (JSON.stringify(history) !== JSON.stringify(previousHistory)) {
+      user.usernameHistory = history;
+      schedulePersist();
+    }
+    return [...history, currentKey];
+  }
+
+  return discoveredAliases;
 }
 
 function getAuthCookiesFromHeader(rawCookieHeader) {
