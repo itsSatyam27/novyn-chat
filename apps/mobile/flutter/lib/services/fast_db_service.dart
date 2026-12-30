@@ -307,7 +307,11 @@ class FastDbService {
 
   /// Select a per-account SQLite file. The old shared file is copied once,
   /// and only when the legacy Hive metadata confirms its account owner.
-  static Future<void> activateAccount(String username, {bool migrateLegacy = false}) async {
+  static Future<void> activateAccount(
+    String username, {
+    bool migrateLegacy = false,
+    List<String> previousUsernames = const <String>[],
+  }) async {
     final normalized = username.trim().toLowerCase();
     if (normalized.isEmpty) return;
     final suffix = base64Url.encode(utf8.encode(normalized)).replaceAll('=', '');
@@ -318,10 +322,37 @@ class FastDbService {
     final folder = await getApplicationDocumentsDirectory();
     final legacyFile = File(p.join(folder.path, 'novyn_fast.db'));
     final accountFile = File(p.join(folder.path, nextName));
-    if (migrateLegacy &&
-        !await accountFile.exists() &&
-        await legacyFile.exists()) {
-      await legacyFile.copy(accountFile.path);
+    if (!await accountFile.exists()) {
+      var copiedPreviousAccount = false;
+      // Prefer the prior username-scoped database when it exists. A leftover
+      // legacy shared file must not shadow the authenticated account's cache.
+      for (final previousUsername in previousUsernames) {
+        final oldOwner = previousUsername.trim().toLowerCase();
+        final invalidCharacter = oldOwner.codeUnits.any((unit) =>
+            !((unit >= 97 && unit <= 122) ||
+                (unit >= 48 && unit <= 57) ||
+                unit == 95));
+        if (oldOwner == normalized ||
+            oldOwner.length < 3 ||
+            oldOwner.length > 24 ||
+            invalidCharacter) {
+          continue;
+        }
+        final oldSuffix =
+            base64Url.encode(utf8.encode(oldOwner)).replaceAll('=', '');
+        final oldFile =
+            File(p.join(folder.path, 'novyn_fast_$oldSuffix.db'));
+        if (await oldFile.exists()) {
+          await oldFile.copy(accountFile.path);
+          copiedPreviousAccount = true;
+          break;
+        }
+      }
+      if (!copiedPreviousAccount &&
+          migrateLegacy &&
+          await legacyFile.exists()) {
+        await legacyFile.copy(accountFile.path);
+      }
     }
     _databaseFileName = nextName;
   }

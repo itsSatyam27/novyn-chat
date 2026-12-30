@@ -450,24 +450,47 @@ class HybridDbService {
 
   /// Switch to isolated local databases for the active Novyn account.
   /// Existing shared data is migrated only when its stored owner matches.
-  static Future<void> activateAccount(String username) async {
-    final normalized = username.trim().toLowerCase();
+  static Future<void> activateAccount(
+    String accountId, {
+    String publicUsername = '',
+    List<String> previousUsernames = const <String>[],
+  }) async {
+    final normalized = accountId.trim().toLowerCase();
     if (normalized.isEmpty) return;
 
     // Finish queued mirrors before switching account-scoped database files.
     await _driftWriteQueue;
     await LocalDbService.init();
     final legacyOwner = await LocalDbService.getAccountScope();
-    await LocalDbService.activateAccount(normalized);
+    await LocalDbService.activateAccount(
+      normalized,
+      previousUsernames: previousUsernames,
+    );
+    await LocalDbService.setAccountUsername(
+      publicUsername.trim().isNotEmpty ? publicUsername : normalized,
+    );
     await FastDbService.activateAccount(
       normalized,
       migrateLegacy: legacyOwner != null &&
-          legacyOwner.trim().toLowerCase() == normalized,
+          <String>{
+            normalized,
+            ...previousUsernames.map((value) => value.trim().toLowerCase()),
+          }.contains(legacyOwner.trim().toLowerCase()),
+      previousUsernames: previousUsernames,
     );
 
     _fastDb = await FastDbService.database;
     _isInitialized = true;
     ChatsScreen.resetAccountCache();
+  }
+
+  /// Update the display handle attached to the currently active stable
+  /// account namespace. This does not move or recreate any local chat data.
+  static Future<void> updateAccountUsername(String username) async {
+    final handle = username.trim().toLowerCase();
+    if (handle.isEmpty) return;
+    await _driftWriteQueue;
+    await LocalDbService.setAccountUsername(handle);
   }
 
   /// Preserve both local stores when a user changes their public username.

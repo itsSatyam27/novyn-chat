@@ -13,7 +13,9 @@ import 'firebase_configuration.dart';
 import 'hybrid_db_service.dart';
 import 'local_db_service.dart';
 import 'media_storage_service.dart';
+import 'message_encryption_service.dart';
 import 'session_restore_coordinator.dart';
+import 'sync_service.dart';
 
 /// Novyn Auth Service — bridges Firebase Auth with novyn-chat's backend.
 ///
@@ -24,7 +26,7 @@ import 'session_restore_coordinator.dart';
 ///   3. novyn-chat's server verifies the idToken with Firebase Admin SDK,
 ///      creates or matches a username-based account, and issues a JWT cookie.
 ///   4. All subsequent requests use that cookie via ApiService._sessionCookie.
-///   5. The local identity is the `username` string (not a Firebase UID).
+///   5. The local account identity is an immutable backend UUID; username is a changeable public handle.
 ///
 /// For email/password, Firebase is NOT used for the actual credential check —
 /// we send directly to novyn-chat's /api/auth/signin and /api/auth/signup so
@@ -32,6 +34,7 @@ import 'session_restore_coordinator.dart';
 /// identity broker for Google SSO.
 
 class NovynUser {
+  final String userId;
   final String username;
   final String displayName;
   final String email;
@@ -41,8 +44,10 @@ class NovynUser {
   final bool emailVerified;
   final bool hasPassword;
   final bool isGoogleUser;
+  final List<String> previousUsernames;
 
   const NovynUser({
+    this.userId = '',
     required this.username,
     required this.displayName,
     required this.email,
@@ -52,9 +57,11 @@ class NovynUser {
     this.emailVerified = false,
     this.hasPassword = true,
     this.isGoogleUser = false,
+    this.previousUsernames = const <String>[],
   });
 
   NovynUser copyWith({
+    String? userId,
     String? username,
     String? displayName,
     String? email,
@@ -64,8 +71,10 @@ class NovynUser {
     bool? emailVerified,
     bool? hasPassword,
     bool? isGoogleUser,
+    List<String>? previousUsernames,
   }) {
     return NovynUser(
+      userId: userId ?? this.userId,
       username: username ?? this.username,
       displayName: displayName ?? this.displayName,
       email: email ?? this.email,
@@ -75,10 +84,13 @@ class NovynUser {
       emailVerified: emailVerified ?? this.emailVerified,
       hasPassword: hasPassword ?? this.hasPassword,
       isGoogleUser: isGoogleUser ?? this.isGoogleUser,
+      previousUsernames:
+          previousUsernames ?? this.previousUsernames,
     );
   }
 
   factory NovynUser.fromMap(Map<String, dynamic> m) => NovynUser(
+        userId: m['userId']?.toString() ?? '',
         username: m['username']?.toString() ?? '',
         displayName:
             m['displayName']?.toString() ?? m['username']?.toString() ?? '',
@@ -89,6 +101,13 @@ class NovynUser {
         emailVerified: m['emailVerified'] == true,
         hasPassword: m['hasPassword'] != false,
         isGoogleUser: m['isGoogleUser'] == true,
+        previousUsernames: m['previousUsernames'] is List
+            ? (m['previousUsernames'] as List)
+                .map((value) => value.toString().trim().toLowerCase())
+                .where((value) => value.isNotEmpty)
+                .toSet()
+                .toList()
+            : const <String>[],
       );
 }
 
@@ -116,6 +135,8 @@ class AuthService extends ChangeNotifier {
   );
 
   NovynUser? _user;
+  final MessageEncryptionService _messageEncryptionService =
+      MessageEncryptionService();
   bool _authReady = false;
   String? _pendingTwoFactorChallenge;
   String? _pendingTwoFactorUsername;
@@ -181,6 +202,7 @@ class AuthService extends ChangeNotifier {
   }
 
   Map<String, dynamic> _identityToMap(NovynUser user) => {
+        'userId': user.userId,
         'username': user.username,
         'displayName': user.displayName,
         'email': user.email,
@@ -190,6 +212,7 @@ class AuthService extends ChangeNotifier {
         'emailVerified': user.emailVerified,
         'hasPassword': user.hasPassword,
         'isGoogleUser': user.isGoogleUser,
+        'previousUsernames': user.previousUsernames,
       };
 
   static const String _cachedIdentityMirrorKey =
@@ -329,8 +352,56 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<void> _prepareAccount(String username) async {
-    if (_user?.username.toLowerCase() != username.toLowerCase()) {
+  Future<void> _activateAccountData(
+    String username, {
+    String userId = '',
+    List<String> previousUsernames = const <String>[],
+  }) async {
+    final currentHandle = username.trim().toLowerCase();
+    final accountId = userId.trim().isNotEmpty
+        ? userId.trim().toLowerCase()
+        : currentHandle;
+    final legacyHandles = <String>{
+      currentHandle,
+      ...previousUsernames.map((value) => value.trim().toLowerCase()),
+    }..removeWhere((value) => value.isEmpty || value == accountId);
+
+    // Keep E2EE material available to the existing username-based crypto
+    // APIs, while the durable local databases use the immutable account ID.
+    for (final previousUsername in legacyHandles) {
+      if (previousUsername == currentHandle) continue;
+      try {
+        await _messageEncryptionService.renameAccount(
+          previousUsername,
+          currentHandle,
+        );
+      } catch (error) {
+        debugPrint('[NovynAuth] E2EE identity migration deferred: $error');
+      }
+    }
+
+    await HybridDbService.activateAccount(
+      accountId,
+      publicUsername: currentHandle,
+      previousUsernames: legacyHandles.toList(growable: false),
+    ).timeout(const Duration(seconds: 8));
+    await SyncService().activateAccount(accountId);
+  }
+
+  Future<void> _prepareAccount(
+    String username, {
+    String userId = '',
+    List<String> previousUsernames = const <String>[],
+  }) async {
+    final currentUser = _user;
+    final currentUserId = currentUser?.userId.trim().toLowerCase() ?? '';
+    final nextUserId = userId.trim().toLowerCase();
+    final sameAccount = currentUser != null &&
+        currentUser.username.toLowerCase() == username.toLowerCase() &&
+        (currentUserId.isEmpty ||
+            nextUserId.isEmpty ||
+            currentUserId == nextUserId);
+    if (!sameAccount) {
       try {
         await onAccountReset?.call().timeout(const Duration(seconds: 4));
       } catch (error) {
@@ -338,12 +409,20 @@ class AuthService extends ChangeNotifier {
       }
     }
     try {
+      // Download-retention paths are still keyed by the public handle; chat
+      // databases and the offline outbox use the immutable account UUID.
       await MediaStorageService.setActiveAccount(username);
     } catch (error) {
       debugPrint('[NovynAuth] Could not set media-retention account: $error');
     }
-    await HybridDbService.activateAccount(username)
-        .timeout(const Duration(seconds: 8));
+    final stableAccountId = userId.trim().isNotEmpty
+        ? userId.trim().toLowerCase()
+        : username.trim().toLowerCase();
+    await _activateAccountData(
+      username,
+      userId: stableAccountId,
+      previousUsernames: previousUsernames,
+    );
   }
 
   // ── Restore session from novyn-chat JWT cookie on app start ───────────────
@@ -364,8 +443,11 @@ class AuthService extends ChangeNotifier {
       } catch (error) {
         debugPrint('[NovynAuth] Could not restore media-retention account: $error');
       }
-      await HybridDbService.activateAccount(cachedIdentity.username)
-          .timeout(const Duration(seconds: 8));
+      await _activateAccountData(
+        cachedIdentity.username,
+        userId: cachedIdentity.userId,
+        previousUsernames: cachedIdentity.previousUsernames,
+      );
     } catch (error) {
       debugPrint('[NovynAuth] Local account cache is not ready yet: $error');
     }
@@ -412,11 +494,11 @@ class AuthService extends ChangeNotifier {
     if (restoredUser.username.trim().isEmpty) return;
 
     final previous = _user;
-    if (previous?.username.toLowerCase() !=
-        restoredUser.username.toLowerCase()) {
-      await HybridDbService.activateAccount(restoredUser.username)
-          .timeout(const Duration(seconds: 8));
-    }
+    await _activateAccountData(
+      restoredUser.username,
+      userId: restoredUser.userId,
+        previousUsernames: restoredUser.previousUsernames,
+    );
     if (expectedGeneration != _sessionMutationGeneration ||
         await _hasSignedOutMarker()) {
       return;
@@ -668,8 +750,11 @@ class AuthService extends ChangeNotifier {
             .timeout(const Duration(seconds: 7), onTimeout: () => null);
         if (session?['authenticated'] == true) {
           final restoredUser = NovynUser.fromMap(session!);
-          await HybridDbService.activateAccount(restoredUser.username)
-              .timeout(const Duration(seconds: 8));
+          await _activateAccountData(
+            restoredUser.username,
+            userId: restoredUser.userId,
+        previousUsernames: restoredUser.previousUsernames,
+          );
           _user = restoredUser;
           await _persistIdentity(restoredUser);
           _authReady = true;
@@ -852,7 +937,11 @@ class AuthService extends ChangeNotifier {
         final refreshedUser = NovynUser.fromMap(session);
         if (_user?.username.toLowerCase() !=
             refreshedUser.username.toLowerCase()) {
-          await _prepareAccount(refreshedUser.username);
+          await _prepareAccount(
+            refreshedUser.username,
+            userId: refreshedUser.userId,
+            previousUsernames: refreshedUser.previousUsernames,
+          );
           if (!isCurrentSession()) return;
         }
         final previousUser = _user;
@@ -926,7 +1015,11 @@ class AuthService extends ChangeNotifier {
             ? sessionUser.copyWith(avatarId: currentAvatar)
             : sessionUser;
         if (_user?.username.toLowerCase() != refreshedUser.username.toLowerCase()) {
-          await _prepareAccount(refreshedUser.username);
+          await _prepareAccount(
+            refreshedUser.username,
+            userId: refreshedUser.userId,
+            previousUsernames: refreshedUser.previousUsernames,
+          );
         }
         _user = refreshedUser;
         await _persistIdentity(refreshedUser);
@@ -1053,7 +1146,11 @@ class AuthService extends ChangeNotifier {
     final session = await ApiService.getSession();
     if (session != null && session['authenticated'] == true) {
       final signedInUser = NovynUser.fromMap(session);
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        userId: signedInUser.userId,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
       await _persistIdentity(signedInUser);
     } else {
@@ -1061,12 +1158,17 @@ class AuthService extends ChangeNotifier {
         return 'Novyn could not save the secure session. Check your connection and try signing in again.';
       }
       final signedInUser = NovynUser(
+        userId: result['userId']?.toString() ?? '',
         username: result['username'].toString(),
         displayName: result['displayName']?.toString() ??
             result['username'].toString(),
         email: result['email']?.toString() ?? fallbackEmail,
       );
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        userId: signedInUser.userId,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
       await _persistIdentity(signedInUser);
     }
@@ -1103,7 +1205,11 @@ class AuthService extends ChangeNotifier {
     final session = await ApiService.getSession();
     if (session != null && session['authenticated'] == true) {
       final signedInUser = NovynUser.fromMap(session);
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        userId: signedInUser.userId,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     } else {
@@ -1111,12 +1217,17 @@ class AuthService extends ChangeNotifier {
         return 'Novyn could not save the secure session. Check your connection and try signing in again.';
       }
       final signedInUser = NovynUser(
+        userId: result['userId']?.toString() ?? '',
         username: result['username'].toString(),
         displayName:
             result['displayName']?.toString() ?? result['username'].toString(),
         email: result['email']?.toString() ?? '',
       );
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        userId: signedInUser.userId,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     }
@@ -1142,7 +1253,11 @@ class AuthService extends ChangeNotifier {
     final session = await ApiService.getSession();
     if (session != null && session['authenticated'] == true) {
       final signedInUser = NovynUser.fromMap(session);
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        userId: signedInUser.userId,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     } else {
@@ -1150,11 +1265,16 @@ class AuthService extends ChangeNotifier {
         return 'Novyn could not save the secure session. Check your connection and verify again.';
       }
       final signedInUser = NovynUser(
+        userId: result['userId']?.toString() ?? '',
         username: result['username'].toString(),
         displayName: result['username'].toString(),
         email: result['email']?.toString() ?? '',
       );
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        userId: signedInUser.userId,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     }
@@ -1190,7 +1310,11 @@ class AuthService extends ChangeNotifier {
     final session = await ApiService.getSession();
     if (session != null && session['authenticated'] == true) {
       final signedInUser = NovynUser.fromMap(session);
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        userId: signedInUser.userId,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     } else {
@@ -1198,11 +1322,16 @@ class AuthService extends ChangeNotifier {
         return 'Your account was created, but Novyn could not save the secure session. Please sign in again when the connection is stable.';
       }
       final signedInUser = NovynUser(
+        userId: result['userId']?.toString() ?? '',
         username: result['username'].toString(),
         displayName: name,
         email: email,
       );
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        userId: signedInUser.userId,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
           await _persistIdentity(signedInUser);
     }

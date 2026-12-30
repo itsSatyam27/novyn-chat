@@ -489,6 +489,66 @@ class MessageEncryptionService {
     return imported.length;
   }
 
+  /// Preserve the account's E2EE identity and legacy conversation keys when
+  /// its public username changes. The old secure-storage entries remain as a
+  /// recovery copy; only the destination namespace is updated.
+  Future<void> renameAccount(String oldUsername, String newUsername) async {
+    final oldAccount = _account(oldUsername);
+    final newAccount = _account(newUsername);
+    if (oldAccount.isEmpty ||
+        newAccount.isEmpty ||
+        oldAccount == newAccount) {
+      return;
+    }
+
+    final oldIdentityKey = 'novyn_e2ee_identity_$oldAccount';
+    final newIdentityKey = 'novyn_e2ee_identity_$newAccount';
+    final oldIdentityRaw = await _read(oldIdentityKey);
+    if (oldIdentityRaw != null && oldIdentityRaw.isNotEmpty) {
+      final newIdentityRaw = await _read(newIdentityKey);
+      if (newIdentityRaw != null &&
+          newIdentityRaw.isNotEmpty &&
+          newIdentityRaw != oldIdentityRaw) {
+        // Keep any identity accidentally generated under the new username.
+        await _write(
+          'novyn_e2ee_identity_backup_${newAccount}_from_$oldAccount',
+          newIdentityRaw,
+        );
+      }
+      await _write(newIdentityKey, oldIdentityRaw);
+      final loadedIdentity = _identities[oldAccount];
+      if (loadedIdentity != null) {
+        _identities[newAccount] = loadedIdentity;
+      }
+      _identityLoads.remove(newAccount);
+    }
+
+    final oldKeys = await _readLegacyKeys(oldAccount);
+    if (oldKeys.isEmpty) return;
+    final merged = await _readLegacyKeys(newAccount);
+    for (final entry in oldKeys.entries) {
+      final oldVersions = entry.value is List
+          ? List<dynamic>.from(entry.value as List)
+          : <dynamic>[];
+      final versions = List<dynamic>.from(
+        merged[entry.key] is List ? merged[entry.key] as List : const [],
+      );
+      for (final rawVersion in oldVersions) {
+        if (rawVersion is! Map) continue;
+        final candidate = Map<String, dynamic>.from(rawVersion);
+        final key = candidate['key']?.toString() ?? '';
+        final publicKey = candidate['publicKey']?.toString() ?? '';
+        final exists = versions.any((existing) =>
+            existing is Map &&
+            existing['key']?.toString() == key &&
+            existing['publicKey']?.toString() == publicKey);
+        if (!exists) versions.add(candidate);
+      }
+      if (versions.isNotEmpty) merged[entry.key] = versions;
+    }
+    await _write('novyn_message_keys_$newAccount', jsonEncode(merged));
+  }
+
   Future<Map<String, dynamic>> _readLegacyKeys(String username) async {
     final account = _account(username);
     final raw = await _read('novyn_message_keys_$account');

@@ -3,6 +3,8 @@
 // snapshots. This implementation supports one backend process/replica only.
 module.exports = {
   users: new Map(),
+  // Immutable account UUID -> current public username key.
+  userIds: new Map(),
   onlineUsers: new Map(),
   conversations: new Map(),
   groups: new Map(),

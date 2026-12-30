@@ -871,6 +871,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     String username,
     MessageEncryptionService encryption,
   ) async {
+    final previousUsernames =
+        context.read<AuthService>().user?.previousUsernames ??
+            const <String>[];
     final remembered = await BackupPasswordService.read(username);
     Map<String, int>? restoredCounts;
     if (remembered != null) {
@@ -880,6 +883,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           username: username,
           password: remembered,
           encryption: encryption,
+          previousUsernames: previousUsernames,
         );
       } on FormatException catch (error) {
         if (!error.message.toLowerCase().contains('incorrect backup password')) {
@@ -896,6 +900,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         username: username,
         password: entered,
         encryption: encryption,
+        previousUsernames: previousUsernames,
       );
       await BackupPasswordService.save(username, entered);
     }

@@ -1862,6 +1862,7 @@ if (!emailMailer.configured && !PASSWORD_RESET_LOG_CODES) {
 
 const {
   users,
+  userIds,
   onlineUsers,
   conversations,
   groups,
@@ -1879,6 +1880,24 @@ const {
   authUserAliases,
   httpRateLimits,
 } = runtimeState;
+
+let stableUserIdentityMigrationPending = false;
+const STABLE_USER_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function registerUserIdentity(userKey, user, requestedUserId = "") {
+  const key = normalizeName(userKey);
+  if (!key || !user || typeof user !== "object") return "";
+  let userId = toDisplayName(requestedUserId || user.userId).toLowerCase();
+  if (!STABLE_USER_ID_PATTERN.test(userId) ||
+      (userIds.has(userId) && userIds.get(userId) !== key)) {
+    userId = crypto.randomUUID();
+    stableUserIdentityMigrationPending = true;
+  }
+  user.userId = userId;
+  userIds.set(userId, key);
+  return userId;
+}
 
 const pendingRandomMatchmakingLookups = new Map();
 
@@ -2465,7 +2484,9 @@ function decryptTotpSecret(value) {
 }
 
 function resolveCurrentUserKey(rawKey) {
-  let key = normalizeName(rawKey);
+  const raw = toDisplayName(rawKey);
+  const stableOwner = userIds.get(raw.toLowerCase());
+  let key = normalizeName(stableOwner || raw);
   const seen = new Set();
   while (key && !seen.has(key)) {
     seen.add(key);
@@ -2479,6 +2500,50 @@ function resolveCurrentUserKey(rawKey) {
     key = normalizeName(alias.newKey);
   }
   return "";
+}
+
+function getPreviousUsernamesForUser(userKey) {
+  const currentKey = normalizeName(userKey);
+  const user = users.get(currentKey);
+  const discoveredAliases = [];
+  const now = Date.now();
+
+  for (const [oldKey, alias] of authUserAliases.entries()) {
+    if (!alias || Number(alias.expiresAt) <= now) continue;
+    let targetKey = normalizeName(alias.newKey);
+    const visited = new Set();
+    while (targetKey && !visited.has(targetKey)) {
+      if (targetKey === currentKey) {
+        discoveredAliases.push(normalizeName(oldKey));
+        break;
+      }
+      visited.add(targetKey);
+      const nextAlias = authUserAliases.get(targetKey);
+      if (!nextAlias || Number(nextAlias.expiresAt) <= now) break;
+      targetKey = normalizeName(nextAlias.newKey);
+    }
+  }
+
+  // Promote any still-valid legacy runtime aliases into permanent account
+  // history so recovery no longer depends on the temporary alias TTL.
+  if (user) {
+    const history = Array.from(new Set([
+      ...(Array.isArray(user.usernameHistory) ? user.usernameHistory : []),
+      ...discoveredAliases,
+    ].map(normalizeName).filter((value) =>
+      value && value !== currentKey && /^[a-z0-9_]{3,24}$/.test(value),
+    ))).slice(-100);
+    const previousHistory = Array.isArray(user.usernameHistory)
+      ? user.usernameHistory.map(normalizeName).filter(Boolean)
+      : [];
+    if (JSON.stringify(history) !== JSON.stringify(previousHistory)) {
+      user.usernameHistory = history;
+      schedulePersist();
+    }
+    return [...history, currentKey];
+  }
+
+  return discoveredAliases;
 }
 
 function getAuthCookiesFromHeader(rawCookieHeader) {
@@ -2557,12 +2622,15 @@ function describeAuthDevice(req) {
 
 async function issueAuthTokensForUser(userKey, remember, req, options = {}) {
   const key = normalizeName(userKey);
-  if (!key || users.get(key)?.isSuspended === true) return null;
+  const user = users.get(key);
+  if (!key || !user || user.isSuspended === true) return null;
+  const userId = registerUserIdentity(key, user);
   const persistent = Boolean(remember);
   const refreshTtl = persistent ? AUTH_REFRESH_REMEMBER_TTL_MS : AUTH_REFRESH_SESSION_TTL_MS;
   const refreshTokenId = crypto.randomBytes(16).toString("hex");
-  const accessToken = createAuthToken("access", key, AUTH_ACCESS_TTL_MS, { sid: refreshTokenId });
-  const refreshToken = createAuthToken("refresh", key, refreshTtl, {
+  // New JWTs are bound to the immutable account ID, not the changeable handle.
+  const accessToken = createAuthToken("access", userId, AUTH_ACCESS_TTL_MS, { sid: refreshTokenId });
+  const refreshToken = createAuthToken("refresh", userId, refreshTtl, {
     jti: refreshTokenId,
     remember: persistent ? 1 : 0,
   });
@@ -2826,6 +2894,10 @@ registerDiscoverRoutes({
 
 function createUserRecord(username) {
   return {
+    // Assigned exactly once by registerUserIdentity when the record is added
+    // to users; an empty value also lets legacy records be detected on load.
+    userId: "",
+    usernameHistory: [],
     username: toDisplayName(username),
     email: "",
     googleUid: "",
@@ -2908,6 +2980,8 @@ function serializeState() {
     wallpapers: Array.from(conversationWallpapers.entries()),
     users: Array.from(users.entries()).map(([key, user]) => ({
       key,
+      userId: toDisplayName(user.userId),
+      usernameHistory: Array.isArray(user.usernameHistory) ? user.usernameHistory : [],
       username: user.username,
       email: toDisplayName(user.email),
       googleUid: toDisplayName(user.googleUid),
@@ -3168,11 +3242,19 @@ async function persistMongoNow() {
     .filter((entry) => normalizeName(entry?.key || entry?.username))
     .map((entry) => {
       const key = normalizeName(entry.key || entry.username);
+      const userId = toDisplayName(entry.userId);
+      if (!STABLE_USER_ID_PATTERN.test(userId)) {
+        throw new Error('A persisted user is missing its immutable account ID.');
+      }
       return {
         updateOne: {
-          filter: { _id: key },
+          // Mongo's primary key is immutable; usernameKey remains the mutable public handle.
+          filter: { _id: userId },
           update: {
             $set: {
+              userId,
+              usernameKey: key,
+              usernameHistory: Array.isArray(entry.usernameHistory) ? entry.usernameHistory : [],
               username: toDisplayName(entry.username),
               email: normalizeEmail(entry.email),
               googleUid: toDisplayName(entry.googleUid),
@@ -3901,6 +3983,8 @@ function applyLoadedState(parsed) {
     }
   }
   users.clear();
+  userIds.clear();
+  stableUserIdentityMigrationPending = false;
   conversations.clear();
   groups.clear();
   scheduledMessages.clear();
@@ -3914,6 +3998,12 @@ function applyLoadedState(parsed) {
     if (!key) continue;
 
     const user = createUserRecord(entry.username || key);
+    registerUserIdentity(key, user, entry.userId);
+    user.usernameHistory = Array.from(new Set(
+      (Array.isArray(entry.usernameHistory) ? entry.usernameHistory : [])
+        .map(normalizeName)
+        .filter((value) => /^[a-z0-9_]{3,24}$/.test(value) && value !== key),
+    )).slice(-100);
     user.friends = new Set((entry.friends || []).map(normalizeName).filter(Boolean));
     user.groups = new Set((entry.groups || []).map(normalizeGroupId).filter(Boolean));
     user.requests = new Set((entry.requests || []).map(normalizeName).filter(Boolean));
@@ -4192,10 +4282,12 @@ async function loadAuthState() {
 }
 
 function toSerializedUserEntry(doc) {
-  const key = normalizeName(doc?._id || doc?.key || doc?.username);
+  const key = normalizeName(doc?.usernameKey || doc?.key || doc?.username || doc?._id);
   if (!key) return null;
   return {
     key,
+    userId: toDisplayName(doc?.userId || doc?._id),
+    usernameHistory: Array.isArray(doc?.usernameHistory) ? doc.usernameHistory : [],
     username: toDisplayName(doc?.username || key),
     email: normalizeEmail(doc?.email),
     googleUid: toDisplayName(doc?.googleUid),
@@ -4435,6 +4527,8 @@ async function initializeMongo() {
 
     mongoLegacyCollection = mongoStorage.getCollection("legacy");
     mongoUsersCollection = mongoStorage.getCollection("users");
+    // IDs are assigned during state loading/backfill below; create the unique
+    // index after that migration has persisted all existing account records.
     mongoConversationsCollection = mongoStorage.getCollection("conversations");
     mongoMessagesCollection = mongoStorage.getCollection("messages");
     mongoPendingMessagesCollection = mongoStorage.getCollection("pending_messages");
@@ -4546,6 +4640,11 @@ async function loadState() {
   }
 
   if (loaded) {
+    if (stableUserIdentityMigrationPending) {
+      await persistNow();
+      stableUserIdentityMigrationPending = false;
+      console.log("Backfilled immutable account IDs for existing Novyn users.");
+    }
     const scrubbed = scrubEncryptedMessagePlaintext();
     if (scrubbed) {
       await persistNow();
@@ -4554,13 +4653,34 @@ async function loadState() {
   }
 
   await loadAuthState();
+
+  // Create the unique public-handle index even on a brand-new empty Mongo
+  // database. Existing legacy rows are sparse until the account backfill above
+  // rewrites them with usernameKey.
+  if (mongoUsersCollection?.createIndex) {
+    try {
+      await mongoUsersCollection.createIndex(
+        { usernameKey: 1 },
+        { unique: true, sparse: true, name: "users_username_key_unique" },
+      );
+    } catch (error) {
+      console.warn(
+        "[NovynAuth] Public username index setup deferred:",
+        error?.message || error,
+      );
+    }
+  }
 }
 
 function getOrCreateUser(username) {
   const key = normalizeName(username);
   if (!users.has(key)) {
-    users.set(key, createUserRecord(username));
+    const user = createUserRecord(username);
+    users.set(key, user);
+    registerUserIdentity(key, user);
     schedulePersist();
+  } else {
+    registerUserIdentity(key, users.get(key));
   }
   return users.get(key);
 }
@@ -5399,6 +5519,7 @@ function applyUsernameChange(userKey, newUsername) {
   // indexes. A failure must never leave only part of the account renamed.
   const snapshot = {
     users: structuredClone(Array.from(users.entries())),
+    userIds: structuredClone(Array.from(userIds.entries())),
     conversations: structuredClone(Array.from(conversations.entries())),
     groups: structuredClone(Array.from(groups.entries())),
     scheduledMessages: structuredClone(Array.from(scheduledMessages.entries())),
@@ -5414,6 +5535,7 @@ function applyUsernameChange(userKey, newUsername) {
   };
   const rollback = () => {
     restoreMap(users, snapshot.users);
+    restoreMap(userIds, snapshot.userIds);
     restoreMap(conversations, snapshot.conversations);
     restoreMap(groups, snapshot.groups);
     restoreMap(scheduledMessages, snapshot.scheduledMessages);
@@ -5428,6 +5550,11 @@ function applyUsernameChange(userKey, newUsername) {
   if (!sameKey) {
     users.delete(oldKey);
     users.set(newKey, user);
+    if (user.userId) userIds.set(user.userId, newKey);
+    user.usernameHistory = Array.from(new Set([
+      ...(Array.isArray(user.usernameHistory) ? user.usernameHistory : []),
+      oldKey,
+    ])).filter((value) => /^[a-z0-9_]{3,24}$/.test(value)).slice(-100);
   }
 
   user.username = desired;
@@ -6687,6 +6814,8 @@ async function removeUserAccount(rawUserKey, { disconnectSockets = true } = {}) 
   passwordResetByUser.delete(userKey);
   emailChangeByUser.delete(userKey);
   onlineUsers.delete(userKey);
+  const deletedUser = users.get(userKey);
+  if (deletedUser?.userId) userIds.delete(deletedUser.userId);
   users.delete(userKey);
 
   try {
@@ -7392,13 +7521,15 @@ app.post("/api/auth/signin", createIpRateLimiter({ getStore: () => httpRateLimit
     const remember = readRememberFlag(req.body?.remember);
     const userKey = normalizeName(result.user.username);
     if (result.user.twoFactorEnabled) {
-      const challengeToken = createAuthToken("2fa_challenge", userKey, 5 * 60 * 1000, {
+      const userId = registerUserIdentity(userKey, result.user);
+      const challengeToken = createAuthToken("2fa_challenge", userId, 5 * 60 * 1000, {
         remember: remember ? 1 : 0,
         nonce: crypto.randomBytes(16).toString("hex"),
       });
       res.json({
         requiresTwoFactor: true,
         challengeToken,
+        userId,
         username: result.user.username,
         message: "Enter the 6-digit code from your authenticator app.",
       });
@@ -7414,8 +7545,10 @@ app.post("/api/auth/signin", createIpRateLimiter({ getStore: () => httpRateLimit
     }
     applyAuthCookies(res, tokens);
     res.json({
+      userId: registerUserIdentity(userKey, result.user),
       username: result.user.username,
       email: result.user.email || "",
+      previousUsernames: getPreviousUsernamesForUser(userKey),
     });
   } catch (error) {
     console.error("[NovynAuth] Sign-in request failed:", error?.message || error);
@@ -7449,8 +7582,10 @@ app.post(
     }
     applyAuthCookies(res, tokens);
     res.json({
+      userId: result.user.userId,
       username: result.user.username,
       email: result.user.email || "",
+      previousUsernames: getPreviousUsernamesForUser(userKey),
     });
   }
 );
@@ -7603,13 +7738,15 @@ app.post(
     }
 
     if (user.twoFactorEnabled) {
-      const challengeToken = createAuthToken("2fa_challenge", user.username, 5 * 60 * 1000, {
+      const userId = registerUserIdentity(normalizeName(user.username), user);
+      const challengeToken = createAuthToken("2fa_challenge", userId, 5 * 60 * 1000, {
         remember: remember ? 1 : 0,
         nonce: crypto.randomBytes(16).toString("hex"),
       });
       res.json({
         requiresTwoFactor: true,
         challengeToken,
+        userId,
         username: user.username,
         email: user.email || "",
         message: "Enter the 6-digit code from your authenticator app.",
@@ -7626,10 +7763,14 @@ app.post(
     }
     applyAuthCookies(res, tokens);
     res.json({
+      userId: user.userId,
       username: user.username,
       email: user.email || "",
       linkedExisting: Boolean(linkedExisting),
       createdAccount: Boolean(createdAccount),
+      previousUsernames: getPreviousUsernamesForUser(
+        normalizeName(user.username),
+      ),
     });
   }
 );
@@ -7687,9 +7828,11 @@ app.post(
     }
     applyAuthCookies(res, tokens);
     res.json({
+      userId: user.userId,
       username: user.username,
       email: user.email || "",
       twoFactorVerified: true,
+      previousUsernames: getPreviousUsernamesForUser(userKey),
     });
   }
 );
@@ -7831,8 +7974,14 @@ app.get("/api/auth/session", async (req, res) => {
     }
     applyAuthCookies(res, tokens);
   }
+  // Only aliases resolving to this authenticated account are exposed to
+  // the mobile client for safe recovery of an interrupted local migration.
+  const previousUsernames = getPreviousUsernamesForUser(auth.userKey);
+
   res.json({
     authenticated: true,
+    userId: registerUserIdentity(auth.userKey, user),
+    previousUsernames,
     username: user.username,
     displayName: user.displayName || user.username,
     email: user.email || "",
