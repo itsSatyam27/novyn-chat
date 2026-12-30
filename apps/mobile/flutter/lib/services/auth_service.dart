@@ -400,11 +400,10 @@ class AuthService extends ChangeNotifier {
         debugPrint('[NovynAuth] Previous account cleanup was incomplete: $error');
       }
     }
-    final accountId = userId.trim().isNotEmpty
-        ? userId.trim().toLowerCase()
-        : username.trim().toLowerCase();
     try {
-      await MediaStorageService.setActiveAccount(accountId);
+      // Download-retention paths are still keyed by the public handle; chat
+      // databases and the offline outbox use the immutable account UUID.
+      await MediaStorageService.setActiveAccount(username);
     } catch (error) {
       debugPrint('[NovynAuth] Could not set media-retention account: $error');
     }
@@ -429,11 +428,7 @@ class AuthService extends ChangeNotifier {
     if (cachedIdentity == null) return;
     try {
       try {
-        await MediaStorageService.setActiveAccount(
-          cachedIdentity.userId.trim().isNotEmpty
-              ? cachedIdentity.userId.trim().toLowerCase()
-              : cachedIdentity.username.toLowerCase(),
-        );
+        await MediaStorageService.setActiveAccount(cachedIdentity.username);
       } catch (error) {
         debugPrint('[NovynAuth] Could not restore media-retention account: $error');
       }
