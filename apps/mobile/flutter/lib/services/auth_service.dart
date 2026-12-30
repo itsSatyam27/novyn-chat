@@ -33,6 +33,7 @@ import 'session_restore_coordinator.dart';
 /// identity broker for Google SSO.
 
 class NovynUser {
+  final String userId;
   final String username;
   final String displayName;
   final String email;
@@ -45,6 +46,7 @@ class NovynUser {
   final List<String> previousUsernames;
 
   const NovynUser({
+    this.userId = '',
     required this.username,
     required this.displayName,
     required this.email,
@@ -58,6 +60,7 @@ class NovynUser {
   });
 
   NovynUser copyWith({
+    String? userId,
     String? username,
     String? displayName,
     String? email,
@@ -70,6 +73,7 @@ class NovynUser {
     List<String>? previousUsernames,
   }) {
     return NovynUser(
+      userId: userId ?? this.userId,
       username: username ?? this.username,
       displayName: displayName ?? this.displayName,
       email: email ?? this.email,
@@ -85,6 +89,7 @@ class NovynUser {
   }
 
   factory NovynUser.fromMap(Map<String, dynamic> m) => NovynUser(
+        userId: m['userId']?.toString() ?? '',
         username: m['username']?.toString() ?? '',
         displayName:
             m['displayName']?.toString() ?? m['username']?.toString() ?? '',
@@ -196,6 +201,7 @@ class AuthService extends ChangeNotifier {
   }
 
   Map<String, dynamic> _identityToMap(NovynUser user) => {
+        'userId': user.userId,
         'username': user.username,
         'displayName': user.displayName,
         'email': user.email,
@@ -347,29 +353,41 @@ class AuthService extends ChangeNotifier {
 
   Future<void> _activateAccountData(
     String username, {
+    String userId = '',
     List<String> previousUsernames = const <String>[],
   }) async {
-    for (final previousUsername in previousUsernames.toSet()) {
+    final currentHandle = username.trim().toLowerCase();
+    final accountId = userId.trim().isNotEmpty
+        ? userId.trim().toLowerCase()
+        : currentHandle;
+    final legacyHandles = <String>{
+      currentHandle,
+      ...previousUsernames.map((value) => value.trim().toLowerCase()),
+    }..removeWhere((value) => value.isEmpty || value == accountId);
+
+    // Keep E2EE material available to the existing username-based crypto
+    // APIs, while the durable local databases use the immutable account ID.
+    for (final previousUsername in legacyHandles) {
+      if (previousUsername == currentHandle) continue;
       try {
         await _messageEncryptionService.renameAccount(
           previousUsername,
-          username,
+          currentHandle,
         );
       } catch (error) {
-        // Keep sign-in and local chat recovery available even if secure
-        // storage is temporarily unavailable. The alias remains available
-        // for another authenticated recovery attempt.
         debugPrint('[NovynAuth] E2EE identity migration deferred: $error');
       }
     }
+
     await HybridDbService.activateAccount(
-      username,
-      previousUsernames: previousUsernames,
+      accountId,
+      previousUsernames: legacyHandles.toList(growable: false),
     ).timeout(const Duration(seconds: 8));
   }
 
   Future<void> _prepareAccount(
     String username, {
+    String userId = '',
     List<String> previousUsernames = const <String>[],
   }) async {
     if (_user?.username.toLowerCase() != username.toLowerCase()) {
@@ -379,13 +397,17 @@ class AuthService extends ChangeNotifier {
         debugPrint('[NovynAuth] Previous account cleanup was incomplete: $error');
       }
     }
+    final accountId = userId.trim().isNotEmpty
+        ? userId.trim().toLowerCase()
+        : username.trim().toLowerCase();
     try {
-      await MediaStorageService.setActiveAccount(username);
+      await MediaStorageService.setActiveAccount(accountId);
     } catch (error) {
       debugPrint('[NovynAuth] Could not set media-retention account: $error');
     }
     await _activateAccountData(
       username,
+      userId: accountId,
       previousUsernames: previousUsernames,
     );
   }
@@ -408,8 +430,14 @@ class AuthService extends ChangeNotifier {
       } catch (error) {
         debugPrint('[NovynAuth] Could not restore media-retention account: $error');
       }
+      await MediaStorageService.setActiveAccount(
+        cachedIdentity.userId.trim().isNotEmpty
+            ? cachedIdentity.userId.trim().toLowerCase()
+            : cachedIdentity.username.toLowerCase(),
+      );
       await _activateAccountData(
         cachedIdentity.username,
+        userId: cachedIdentity.userId,
         previousUsernames: cachedIdentity.previousUsernames,
       );
     } catch (error) {
@@ -460,7 +488,8 @@ class AuthService extends ChangeNotifier {
     final previous = _user;
     await _activateAccountData(
       restoredUser.username,
-      previousUsernames: restoredUser.previousUsernames,
+      userId: restoredUser.userId,
+        previousUsernames: restoredUser.previousUsernames,
     );
     if (expectedGeneration != _sessionMutationGeneration ||
         await _hasSignedOutMarker()) {
@@ -715,7 +744,8 @@ class AuthService extends ChangeNotifier {
           final restoredUser = NovynUser.fromMap(session!);
           await _activateAccountData(
             restoredUser.username,
-            previousUsernames: restoredUser.previousUsernames,
+            userId: restoredUser.userId,
+        previousUsernames: restoredUser.previousUsernames,
           );
           _user = restoredUser;
           await _persistIdentity(restoredUser);
@@ -901,6 +931,7 @@ class AuthService extends ChangeNotifier {
             refreshedUser.username.toLowerCase()) {
           await _prepareAccount(
             refreshedUser.username,
+            userId: refreshedUser.userId,
             previousUsernames: refreshedUser.previousUsernames,
           );
           if (!isCurrentSession()) return;
@@ -978,6 +1009,7 @@ class AuthService extends ChangeNotifier {
         if (_user?.username.toLowerCase() != refreshedUser.username.toLowerCase()) {
           await _prepareAccount(
             refreshedUser.username,
+            userId: refreshedUser.userId,
             previousUsernames: refreshedUser.previousUsernames,
           );
         }
@@ -1108,6 +1140,7 @@ class AuthService extends ChangeNotifier {
       final signedInUser = NovynUser.fromMap(session);
       await _prepareAccount(
         signedInUser.username,
+        userId: signedInUser.userId,
         previousUsernames: signedInUser.previousUsernames,
       );
       _user = signedInUser;
@@ -1124,6 +1157,7 @@ class AuthService extends ChangeNotifier {
       );
       await _prepareAccount(
         signedInUser.username,
+        userId: signedInUser.userId,
         previousUsernames: signedInUser.previousUsernames,
       );
       _user = signedInUser;
@@ -1164,6 +1198,7 @@ class AuthService extends ChangeNotifier {
       final signedInUser = NovynUser.fromMap(session);
       await _prepareAccount(
         signedInUser.username,
+        userId: signedInUser.userId,
         previousUsernames: signedInUser.previousUsernames,
       );
       _user = signedInUser;
@@ -1180,6 +1215,7 @@ class AuthService extends ChangeNotifier {
       );
       await _prepareAccount(
         signedInUser.username,
+        userId: signedInUser.userId,
         previousUsernames: signedInUser.previousUsernames,
       );
       _user = signedInUser;
@@ -1209,6 +1245,7 @@ class AuthService extends ChangeNotifier {
       final signedInUser = NovynUser.fromMap(session);
       await _prepareAccount(
         signedInUser.username,
+        userId: signedInUser.userId,
         previousUsernames: signedInUser.previousUsernames,
       );
       _user = signedInUser;
@@ -1224,6 +1261,7 @@ class AuthService extends ChangeNotifier {
       );
       await _prepareAccount(
         signedInUser.username,
+        userId: signedInUser.userId,
         previousUsernames: signedInUser.previousUsernames,
       );
       _user = signedInUser;
@@ -1263,6 +1301,7 @@ class AuthService extends ChangeNotifier {
       final signedInUser = NovynUser.fromMap(session);
       await _prepareAccount(
         signedInUser.username,
+        userId: signedInUser.userId,
         previousUsernames: signedInUser.previousUsernames,
       );
       _user = signedInUser;
@@ -1278,6 +1317,7 @@ class AuthService extends ChangeNotifier {
       );
       await _prepareAccount(
         signedInUser.username,
+        userId: signedInUser.userId,
         previousUsernames: signedInUser.previousUsernames,
       );
       _user = signedInUser;
