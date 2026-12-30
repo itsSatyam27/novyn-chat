@@ -709,18 +709,33 @@ class LocalDbService {
       final recoveredKey = 'username_migration_recovered_from_$oldOwner';
       if (_metaBox?.get(recoveredKey) == true) continue;
 
-      final oldMessagesName = _scopedBoxName('messages', oldOwner);
-      final oldChatsName = _scopedBoxName('chats', oldOwner);
-      final oldUsersName = _scopedBoxName('users', oldOwner);
-      final oldMetaName = _scopedBoxName('metadata', oldOwner);
-
       try {
-        final sourceMeta = Hive.isBoxOpen(oldMetaName)
+        final oldMetaName = _scopedBoxName('metadata', oldOwner);
+        final scopedMeta = Hive.isBoxOpen(oldMetaName)
             ? Hive.box(oldMetaName)
             : await Hive.openBox(oldMetaName);
-        final sourceOwner =
+        var sourceMeta = scopedMeta;
+        var oldMessagesName = _scopedBoxName('messages', oldOwner);
+        var oldChatsName = _scopedBoxName('chats', oldOwner);
+        var oldUsersName = _scopedBoxName('users', oldOwner);
+        var sourceOwner =
             sourceMeta.get('account_scope')?.toString().trim().toLowerCase();
-        if (sourceOwner != oldOwner) continue;
+
+        // Older installations may still have the pre-isolation shared boxes.
+        // Use them only when their persisted owner exactly matches the
+        // authenticated alias returned by the server.
+        if (sourceOwner != oldOwner) {
+          final legacyMeta = Hive.isBoxOpen('metadata')
+              ? Hive.box('metadata')
+              : await Hive.openBox('metadata');
+          sourceOwner =
+              legacyMeta.get('account_scope')?.toString().trim().toLowerCase();
+          if (sourceOwner != oldOwner) continue;
+          sourceMeta = legacyMeta;
+          oldMessagesName = 'messages';
+          oldChatsName = 'chats';
+          oldUsersName = 'users';
+        }
 
         final sourceMessages = Hive.isBoxOpen(oldMessagesName)
             ? Hive.box<Message>(oldMessagesName)
