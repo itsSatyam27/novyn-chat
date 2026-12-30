@@ -4629,19 +4629,6 @@ async function loadState() {
       stableUserIdentityMigrationPending = false;
       console.log("Backfilled immutable account IDs for existing Novyn users.");
     }
-    if (mongoUsersCollection?.createIndex) {
-      try {
-        await mongoUsersCollection.createIndex(
-          { usernameKey: 1 },
-          { unique: true, sparse: true, name: "users_username_key_unique" },
-        );
-      } catch (error) {
-        console.warn(
-          "[NovynAuth] Public username index setup deferred:",
-          error?.message || error,
-        );
-      }
-    }
     const scrubbed = scrubEncryptedMessagePlaintext();
     if (scrubbed) {
       await persistNow();
@@ -4650,6 +4637,23 @@ async function loadState() {
   }
 
   await loadAuthState();
+
+  // Create the unique public-handle index even on a brand-new empty Mongo
+  // database. Existing legacy rows are sparse until the account backfill above
+  // rewrites them with usernameKey.
+  if (mongoUsersCollection?.createIndex) {
+    try {
+      await mongoUsersCollection.createIndex(
+        { usernameKey: 1 },
+        { unique: true, sparse: true, name: "users_username_key_unique" },
+      );
+    } catch (error) {
+      console.warn(
+        "[NovynAuth] Public username index setup deferred:",
+        error?.message || error,
+      );
+    }
+  }
 }
 
 function getOrCreateUser(username) {
