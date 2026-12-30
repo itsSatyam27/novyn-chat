@@ -450,7 +450,10 @@ class HybridDbService {
 
   /// Switch to isolated local databases for the active Novyn account.
   /// Existing shared data is migrated only when its stored owner matches.
-  static Future<void> activateAccount(String username) async {
+  static Future<void> activateAccount(
+    String username, {
+    List<String> previousUsernames = const <String>[],
+  }) async {
     final normalized = username.trim().toLowerCase();
     if (normalized.isEmpty) return;
 
@@ -458,11 +461,15 @@ class HybridDbService {
     await _driftWriteQueue;
     await LocalDbService.init();
     final legacyOwner = await LocalDbService.getAccountScope();
-    await LocalDbService.activateAccount(normalized);
+    await LocalDbService.activateAccount(
+      normalized,
+      previousUsernames: previousUsernames,
+    );
     await FastDbService.activateAccount(
       normalized,
       migrateLegacy: legacyOwner != null &&
           legacyOwner.trim().toLowerCase() == normalized,
+      previousUsernames: previousUsernames,
     );
 
     _fastDb = await FastDbService.database;
