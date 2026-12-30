@@ -342,94 +342,368 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
     );
   }
 
+  Widget _accountSheet({
+    required BuildContext sheet,
+    required String title,
+    required IconData icon,
+    required String description,
+    required List<Widget> fields,
+    required Widget action,
+  }) {
+    final theme = Theme.of(sheet);
+    final dark = theme.brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFF1EEFF) : const Color(0xFF211D3A);
+    final muted = dark ? const Color(0xFFBDB8D5) : const Color(0xFF77718F);
+    final panel = dark ? const Color(0xFF252233) : Colors.white;
+    final soft = dark ? const Color(0xFF302B46) : const Color(0xFFF4F1FC);
+    final accent = theme.colorScheme.primary;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(sheet).viewInsets.bottom),
+      child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(sheet).size.height * .92,
+        ),
+        decoration: BoxDecoration(
+          color: panel,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 9, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: dark
+                          ? const Color(0xFF514A69)
+                          : const Color(0xFFD9D3F1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: soft,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, color: accent, size: 26),
+                    ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 21,
+                          height: 1.12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.45,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Material(
+                      color: soft,
+                      borderRadius: BorderRadius.circular(17),
+                      child: InkWell(
+                        onTap: () => Navigator.of(sheet).maybePop(),
+                        borderRadius: BorderRadius.circular(17),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.close_rounded,
+                            color: muted,
+                            size: 23,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 23),
+                Text(
+                  description,
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 14.5,
+                    height: 1.48,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (fields.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  for (var i = 0; i < fields.length; i++) ...[
+                    fields[i],
+                    if (i != fields.length - 1) const SizedBox(height: 15),
+                  ],
+                ],
+                const SizedBox(height: 23),
+                action,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _accountField({
+    required BuildContext context,
+    required String label,
+    required TextEditingController controller,
+    required String hint,
+    TextInputType keyboardType = TextInputType.text,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    String? prefixText,
+    bool obscureText = false,
+    IconData? suffixIcon,
+    VoidCallback? onSuffixTap,
+    List<String>? autofillHints,
+  }) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFF1EEFF) : const Color(0xFF211D3A);
+    final muted = dark ? const Color(0xFFBDB8D5) : const Color(0xFF77718F);
+    final fill = dark ? const Color(0xFF302B46) : const Color(0xFFF4F1FC);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: ink,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 9),
+        SizedBox(
+          height: 58,
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            textCapitalization: textCapitalization,
+            obscureText: obscureText,
+            autofillHints: autofillHints,
+            style: TextStyle(
+              color: ink,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: TextStyle(
+                color: muted.withValues(alpha: .88),
+                fontSize: 15.5,
+                fontWeight: FontWeight.w400,
+              ),
+              prefixText: prefixText,
+              prefixStyle: TextStyle(
+                color: muted,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
+              ),
+              filled: true,
+              fillColor: fill,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 17,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(19),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(19),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(19),
+                borderSide: BorderSide(
+                  color: theme.colorScheme.primary.withValues(alpha: .45),
+                  width: 1.3,
+                ),
+              ),
+              suffixIcon: suffixIcon == null
+                  ? null
+                  : IconButton(
+                      onPressed: onSuffixTap,
+                      icon: Icon(suffixIcon, color: muted, size: 22),
+                      splashRadius: 20,
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _accountSheetAction({
+    required BuildContext context,
+    required String label,
+    required VoidCallback? onPressed,
+    bool loading = false,
+  }) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [accent, const Color(0xFF5A4AD8)],
+          ),
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: loading ? null : onPressed,
+            borderRadius: BorderRadius.circular(30),
+            child: Center(
+              child: loading
+                  ? const SizedBox(
+                      width: 21,
+                      height: 21,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : Text(
+                      label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _changeUsername(AuthService auth) async {
     final username = TextEditingController(text: auth.user?.username ?? '');
     final password = TextEditingController();
     final hasPassword = auth.user?.hasPassword != false;
-    final candidate = await showDialog<String>(
+    bool showPassword = false;
+    final result = await showModalBottomSheet<Map<String, String>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Change username'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => _accountSheet(
+          sheet: sheet,
+          title: 'Change username',
+          icon: Icons.alternate_email_rounded,
+          description: 'Friends will find you with this name.',
+          fields: [
+            _accountField(
+              context: sheet,
+              label: 'New username',
               controller: username,
-              autofocus: true,
+              hint: 'Choose a username',
+              prefixText: '@',
               textCapitalization: TextCapitalization.none,
-              decoration: const InputDecoration(
-                labelText: 'New username',
-                prefixText: '@',
-                helperText: '3–24 lowercase letters, numbers or underscores',
-              ),
             ),
-            if (hasPassword) ...[
-              const SizedBox(height: 12),
-              TextField(
+            if (hasPassword)
+              _accountField(
+                context: sheet,
+                label: 'Current password',
                 controller: password,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Current password'),
-              ),
-            ] else
-              const Padding(
-                padding: EdgeInsets.only(top: 10),
-                child: Text('Your signed-in session will be used to verify this change.'),
+                hint: 'Enter password',
+                obscureText: !showPassword,
+                suffixIcon: showPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                onSuffixTap: () => setSheet(() => showPassword = !showPassword),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Text(
+                  'Your signed-in session will be used to verify this change.',
+                  style: TextStyle(
+                    color: Theme.of(sheet).colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
               ),
           ],
+          action: _accountSheetAction(
+            context: sheet,
+            label: 'Save username',
+            onPressed: () {
+              final candidate = username.text.trim().toLowerCase();
+              if (!RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(candidate)) {
+                NovynAlert.show(
+                  sheet,
+                  'Username must be 3–24 characters and use only lowercase letters, numbers or underscores.',
+                  isError: true,
+                );
+                return;
+              }
+              if (hasPassword && password.text.isEmpty) {
+                NovynAlert.show(
+                  sheet,
+                  'Enter your current password to continue.',
+                  isError: true,
+                );
+                return;
+              }
+              Navigator.pop(sheet, {
+                'username': candidate,
+                'password': password.text,
+              });
+            },
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              username.text.trim().toLowerCase(),
-            ),
-            child: const Text('Continue'),
-          ),
-        ],
       ),
     );
 
-    if (candidate == null) {
-      username.dispose();
+    username.dispose();
+    if (result == null) {
       password.dispose();
       return;
     }
 
-    final valid = RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(candidate);
-    if (!valid) {
-      username.dispose();
-      password.dispose();
-      if (mounted) {
-        NovynAlert.show(
-          context,
-          'Username must be 3–24 characters and use only lowercase letters, numbers or underscores.',
-          isError: true,
-        );
-      }
-      return;
-    }
-
+    final candidate = result['username'] ?? '';
     if (candidate == (auth.user?.username ?? '').toLowerCase()) {
-      username.dispose();
       password.dispose();
       return;
     }
 
     try {
-      if (hasPassword && password.text.isEmpty) {
-        throw Exception('Enter your current password to continue.');
-      }
       final available = await auth.isUsernameAvailable(candidate);
       if (!available) {
         throw Exception('That username is unavailable.');
       }
       await context.read<SocketService>().changeUsername(
         newUsername: candidate,
-        currentPassword: password.text,
+        currentPassword: result['password'] ?? '',
       );
       await auth.refreshProfile();
       if (mounted) {
@@ -439,12 +713,13 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
       if (mounted) {
         NovynAlert.show(
           context,
-          error.toString().replaceFirst('Exception: ', '').replaceFirst('Bad state: ', ''),
+          error.toString()
+              .replaceFirst('Exception: ', '')
+              .replaceFirst('Bad state: ', ''),
           isError: true,
         );
       }
     } finally {
-      username.dispose();
       password.dispose();
     }
   }
@@ -452,67 +727,112 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
   Future<void> _changeEmail(SocketService socket, AuthService auth) async {
     final email = TextEditingController();
     final code = TextEditingController();
-    var codeSent = false;
+    bool codeSent = false;
+    bool busy = false;
+
     final result = await showModalBottomSheet<bool>(
-      context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
-      builder: (sheet) => StatefulBuilder(builder: (sheet, setSheet) {
-        final colors = Theme.of(sheet).colorScheme;
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(sheet).viewInsets.bottom),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
-            decoration: BoxDecoration(color: colors.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
-            child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Center(child: Container(width: 38, height: 4,
-                  decoration: BoxDecoration(color: colors.outlineVariant, borderRadius: BorderRadius.circular(8)))),
-                const SizedBox(height: 18),
-                Text(codeSent ? 'Verify new email' : 'Change email',
-                  style: Theme.of(sheet).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 7),
-                Text(codeSent ? 'Enter the verification code sent to ${email.text.trim()}.' :
-                  'We will send a one-time verification code to your new email address.',
-                  style: Theme.of(sheet).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                const SizedBox(height: 16),
-                if (!codeSent) TextField(controller: email, keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email], decoration: const InputDecoration(
-                    labelText: 'New email address', prefixIcon: Icon(Icons.mail_outline_rounded))),
-                if (codeSent) TextField(controller: code, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: '6-digit verification code',
-                    prefixIcon: Icon(Icons.verified_user_outlined))),
-                const SizedBox(height: 14),
-                SizedBox(width: double.infinity, child: FilledButton(
-                  onPressed: () async {
-                    setSheet(() {});
-                    if (!codeSent) {
-                      final response = await socket.requestEmailChangeCode(email.text);
-                      if (response['ok'] == true) {
-                        setSheet(() => codeSent = true);
-                      } else if (sheet.mounted) {
-                        NovynAlert.show(sheet, response['message']?.toString() ?? 'Could not send code.', isError: true);
-                      }
-                    } else {
-                      final response = await socket.verifyEmailChangeCode(email: email.text, code: code.text);
-                      if (response['ok'] == true) {
-                        if (sheet.mounted) Navigator.pop(sheet, true);
-                      } else if (sheet.mounted) {
-                        NovynAlert.show(sheet, response['message']?.toString() ?? 'Verification failed.', isError: true);
-                      }
-                    }
-                  },
-                  child: Text(codeSent ? 'Verify & update email' : 'Send verification code'),
-                )),
-              ])),
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => _accountSheet(
+          sheet: sheet,
+          title: 'Change email',
+          icon: Icons.mail_outline_rounded,
+          description: codeSent
+              ? 'Enter the one-time code sent to your new email.'
+              : 'We’ll send a one-time code to your new email.',
+          fields: codeSent
+              ? [
+                  _accountField(
+                    context: sheet,
+                    label: 'Verification code',
+                    controller: code,
+                    hint: 'Enter 6-digit code',
+                    keyboardType: TextInputType.number,
+                  ),
+                ]
+              : [
+                  _accountField(
+                    context: sheet,
+                    label: 'New email',
+                    controller: email,
+                    hint: 'name@example.com',
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                  ),
+                ],
+          action: _accountSheetAction(
+            context: sheet,
+            label: codeSent ? 'Verify & update email' : 'Send code',
+            loading: busy,
+            onPressed: () async {
+              if (!codeSent && email.text.trim().isEmpty) {
+                NovynAlert.show(sheet, 'Enter your new email address.', isError: true);
+                return;
+              }
+              if (codeSent && code.text.trim().isEmpty) {
+                NovynAlert.show(sheet, 'Enter the verification code.', isError: true);
+                return;
+              }
+              setSheet(() => busy = true);
+              try {
+                if (!codeSent) {
+                  final response = await socket.requestEmailChangeCode(email.text.trim());
+                  if (!sheet.mounted) return;
+                  if (response['ok'] == true) {
+                    setSheet(() {
+                      codeSent = true;
+                      busy = false;
+                    });
+                  } else {
+                    setSheet(() => busy = false);
+                    NovynAlert.show(
+                      sheet,
+                      response['message']?.toString() ?? 'Could not send code.',
+                      isError: true,
+                    );
+                  }
+                } else {
+                  final response = await socket.verifyEmailChangeCode(
+                    email: email.text.trim(),
+                    code: code.text.trim(),
+                  );
+                  if (!sheet.mounted) return;
+                  if (response['ok'] == true) {
+                    Navigator.pop(sheet, true);
+                  } else {
+                    setSheet(() => busy = false);
+                    NovynAlert.show(
+                      sheet,
+                      response['message']?.toString() ?? 'Verification failed.',
+                      isError: true,
+                    );
+                  }
+                }
+              } catch (error) {
+                if (sheet.mounted) {
+                  setSheet(() => busy = false);
+                  NovynAlert.show(
+                    sheet,
+                    error.toString().replaceFirst('Exception: ', ''),
+                    isError: true,
+                  );
+                }
+              }
+            },
           ),
-        );
-      }),
+        ),
+      ),
     );
+
     email.dispose();
     code.dispose();
     if (result == true) {
       await auth.refreshProfile();
-      if (mounted) NovynAlert.show(context, 'Email address updated successfully.');
+      if (mounted) {
+        NovynAlert.show(context, 'Email address updated successfully.');
+      }
     }
   }
 
@@ -520,110 +840,235 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
     final current = TextEditingController();
     final next = TextEditingController();
     final confirm = TextEditingController();
+    bool showCurrent = false;
+    bool showNext = false;
+    bool showConfirm = false;
+    bool busy = false;
+    final hasPassword = auth.user?.hasPassword != false;
+    final isGoogleUser = auth.user?.isGoogleUser == true;
+
     final result = await showModalBottomSheet<bool>(
-      context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
-      builder: (sheet) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(sheet).viewInsets.bottom),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
-          decoration: BoxDecoration(color: Theme.of(sheet).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
-          child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Change password', style: Theme.of(sheet).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 15),
-              if (auth.user?.hasPassword != false) ...[
-                TextField(controller: current, obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Current password')),
-                const SizedBox(height: 10),
-              ],
-              TextField(controller: next, obscureText: true,
-                decoration: const InputDecoration(labelText: 'New password')),
-              const SizedBox(height: 10),
-              TextField(controller: confirm, obscureText: true,
-                decoration: const InputDecoration(labelText: 'Confirm new password')),
-              const SizedBox(height: 16),
-              SizedBox(width: double.infinity, child: FilledButton(
-                onPressed: () async {
-                  if (next.text.length < 12 || next.text != confirm.text) {
-                    NovynAlert.show(sheet, next.text.length < 12
-                      ? 'Use at least 12 characters.' : 'Passwords do not match.', isError: true);
-                    return;
-                  }
-                  final error = await auth.changePassword(current.text, next.text);
-                  if (error == null && sheet.mounted) Navigator.pop(sheet, true);
-                  else if (sheet.mounted) NovynAlert.show(sheet, error ?? 'Could not update password.', isError: true);
-                },
-                child: const Text('Update password'),
-              )),
-            ])),
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => _accountSheet(
+          sheet: sheet,
+          title: 'Change password',
+          icon: Icons.lock_outline_rounded,
+          description: isGoogleUser
+              ? 'This changes only your Novyn password, not your Google one.'
+              : 'Choose a strong password for your Novyn account.',
+          fields: [
+            if (hasPassword)
+              _accountField(
+                context: sheet,
+                label: 'Current password',
+                controller: current,
+                hint: 'Enter password',
+                obscureText: !showCurrent,
+                suffixIcon: showCurrent
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                onSuffixTap: () => setSheet(() => showCurrent = !showCurrent),
+              ),
+            _accountField(
+              context: sheet,
+              label: 'New password',
+              controller: next,
+              hint: 'Enter new password',
+              obscureText: !showNext,
+              suffixIcon: showNext
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              onSuffixTap: () => setSheet(() => showNext = !showNext),
+            ),
+            _accountField(
+              context: sheet,
+              label: 'Confirm password',
+              controller: confirm,
+              hint: 'Type it again',
+              obscureText: !showConfirm,
+              suffixIcon: showConfirm
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              onSuffixTap: () => setSheet(() => showConfirm = !showConfirm),
+            ),
+          ],
+          action: _accountSheetAction(
+            context: sheet,
+            label: 'Update password',
+            loading: busy,
+            onPressed: () async {
+              if (next.text.length < 12 || next.text != confirm.text) {
+                NovynAlert.show(
+                  sheet,
+                  next.text.length < 12
+                      ? 'Use at least 12 characters.'
+                      : 'Passwords do not match.',
+                  isError: true,
+                );
+                return;
+              }
+              if (hasPassword && current.text.isEmpty) {
+                NovynAlert.show(sheet, 'Enter your current password.', isError: true);
+                return;
+              }
+              setSheet(() => busy = true);
+              final error = await auth.changePassword(current.text, next.text);
+              if (!sheet.mounted) return;
+              if (error == null) {
+                Navigator.pop(sheet, true);
+              } else {
+                setSheet(() => busy = false);
+                NovynAlert.show(
+                  sheet,
+                  error,
+                  isError: true,
+                );
+              }
+            },
+          ),
         ),
       ),
     );
-    current.dispose(); next.dispose(); confirm.dispose();
-    if (result == true && mounted) NovynAlert.show(context, 'Password updated successfully.');
+
+    current.dispose();
+    next.dispose();
+    confirm.dispose();
+    if (result == true && mounted) {
+      NovynAlert.show(context, 'Password updated successfully.');
+    }
   }
 
   Future<void> _forgotPassword(AuthService auth, String email) async {
     final code = TextEditingController();
     final password = TextEditingController();
-    var sent = false;
+    bool sent = false;
+    bool showPassword = false;
+    bool busy = false;
+
     final result = await showModalBottomSheet<bool>(
-      context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
-      builder: (sheet) => StatefulBuilder(builder: (sheet, setSheet) {
-        final colors = Theme.of(sheet).colorScheme;
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(sheet).viewInsets.bottom),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
-            decoration: BoxDecoration(color: colors.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
-            child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(sent ? 'Reset password' : 'Forgot password?',
-                  style: Theme.of(sheet).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                Text(sent
-                    ? 'Enter the code sent to your account email and choose a new password.'
-                    : 'We will send a one-time reset code to ${email.trim().isNotEmpty ? email.trim() : 'your account email'}.',
-                  style: Theme.of(sheet).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                const SizedBox(height: 14),
-                if (sent) ...[
-                  TextField(controller: code, keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Reset code')),
-                  const SizedBox(height: 10),
-                  TextField(controller: password, obscureText: true,
-                    decoration: const InputDecoration(labelText: 'New password (12+ characters)')),
-                ],
-                const SizedBox(height: 15),
-                SizedBox(width: double.infinity, child: FilledButton(
-                  onPressed: () async {
-                    if (!sent) {
-                      final response = await auth.requestAccountPasswordReset();
-                      if (response['ok'] == true && sheet.mounted) setSheet(() => sent = true);
-                      else if (sheet.mounted) NovynAlert.show(sheet,
-                        response['message']?.toString() ?? 'Could not request a reset code.', isError: true);
-                    } else {
-                      if (password.text.length < 12) {
-                        NovynAlert.show(sheet, 'Use at least 12 characters.', isError: true);
-                        return;
-                      }
-                      final response = await auth.confirmPasswordReset(
-                        identifier: email.trim(), code: code.text, newPassword: password.text);
-                      if (response['ok'] == true && sheet.mounted) Navigator.pop(sheet, true);
-                      else if (sheet.mounted) NovynAlert.show(sheet,
-                        response['message']?.toString() ?? 'Password reset failed.', isError: true);
-                    }
-                  },
-                  child: Text(sent ? 'Reset password' : 'Send reset code'),
-                )),
-              ])),
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => _accountSheet(
+          sheet: sheet,
+          title: 'Forgot password?',
+          icon: Icons.lock_reset_rounded,
+          description: sent
+              ? 'Enter the reset code and choose a new password.'
+              : 'We’ll send a one-time reset code to your account email.',
+          fields: sent
+              ? [
+                  _accountField(
+                    context: sheet,
+                    label: 'Reset code',
+                    controller: code,
+                    hint: 'Enter reset code',
+                    keyboardType: TextInputType.number,
+                  ),
+                  _accountField(
+                    context: sheet,
+                    label: 'New password',
+                    controller: password,
+                    hint: 'Enter new password',
+                    obscureText: !showPassword,
+                    suffixIcon: showPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    onSuffixTap: () => setSheet(() => showPassword = !showPassword),
+                  ),
+                ]
+              : const [],
+          action: _accountSheetAction(
+            context: sheet,
+            label: sent ? 'Reset password' : 'Send reset code',
+            loading: busy,
+            onPressed: () async {
+              if (!sent) {
+                setSheet(() => busy = true);
+                try {
+                  final response = await auth.requestAccountPasswordReset();
+                  if (!sheet.mounted) return;
+                  if (response['ok'] == true) {
+                    setSheet(() {
+                      sent = true;
+                      busy = false;
+                    });
+                  } else {
+                    setSheet(() => busy = false);
+                    NovynAlert.show(
+                      sheet,
+                      response['message']?.toString() ?? 'Could not request a reset code.',
+                      isError: true,
+                    );
+                  }
+                } catch (error) {
+                  if (sheet.mounted) {
+                    setSheet(() => busy = false);
+                    NovynAlert.show(
+                      sheet,
+                      error.toString().replaceFirst('Exception: ', ''),
+                      isError: true,
+                    );
+                  }
+                }
+              } else {
+                if (code.text.trim().isEmpty || password.text.length < 12) {
+                  NovynAlert.show(
+                    sheet,
+                    code.text.trim().isEmpty
+                        ? 'Enter the reset code.'
+                        : 'Use at least 12 characters for the new password.',
+                    isError: true,
+                  );
+                  return;
+                }
+                setSheet(() => busy = true);
+                try {
+                  final response = await auth.confirmPasswordReset(
+                    identifier: email.trim(),
+                    code: code.text.trim(),
+                    newPassword: password.text,
+                  );
+                  if (!sheet.mounted) return;
+                  if (response['ok'] == true) {
+                    Navigator.pop(sheet, true);
+                  } else {
+                    setSheet(() => busy = false);
+                    NovynAlert.show(
+                      sheet,
+                      response['message']?.toString() ?? 'Password reset failed.',
+                      isError: true,
+                    );
+                  }
+                } catch (error) {
+                  if (sheet.mounted) {
+                    setSheet(() => busy = false);
+                    NovynAlert.show(
+                      sheet,
+                      error.toString().replaceFirst('Exception: ', ''),
+                      isError: true,
+                    );
+                  }
+                }
+              }
+            },
           ),
-        );
-      }),
+        ),
+      ),
     );
-    code.dispose(); password.dispose();
-    if (result == true && mounted) NovynAlert.show(context, 'Password reset successfully. Please sign in again.');
+
+    code.dispose();
+    password.dispose();
+    if (result == true && mounted) {
+      NovynAlert.show(
+        context,
+        'Password reset successfully. Please sign in again.',
+      );
+    }
   }
 }
 
