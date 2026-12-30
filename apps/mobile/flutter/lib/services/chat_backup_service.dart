@@ -202,7 +202,12 @@ class ChatBackupService {
     onProgress?.call('Reading your chats', 5);
     final data = await LocalDbService.exportChatBackupData();
     checkCancelled?.call();
-    if (data['username']?.toString().toLowerCase() != username.trim().toLowerCase()) {
+    final activeAccountId = await LocalDbService.getAccountScope();
+    if (data['username']?.toString().toLowerCase() != username.trim().toLowerCase() ||
+        activeAccountId == null ||
+        activeAccountId.isEmpty ||
+        data['accountId']?.toString().trim().toLowerCase() !=
+            activeAccountId.trim().toLowerCase()) {
       throw const FormatException('The active local chat account does not match the signed-in account.');
     }
     final selected = selection ?? await loadSelection(username);
@@ -241,6 +246,7 @@ class ChatBackupService {
       'version': 1,
       'iterations': _iterations,
       'username': username.trim().toLowerCase(),
+      'accountId': activeAccountId.trim().toLowerCase(),
       'salt': base64Encode(salt),
       'iv': base64Encode(nonce),
       'ciphertext': base64Encode([...box.cipherText, ...box.mac.bytes]),
@@ -423,12 +429,27 @@ class ChatBackupService {
       throw const FormatException('This is not a supported Novyn chat backup.');
     }
     final activeOwner = username.trim().toLowerCase();
+    final activeAccountId = (await LocalDbService.getAccountScope())
+            ?.trim()
+            .toLowerCase() ??
+        '';
+    if (activeAccountId.isEmpty) {
+      throw const FormatException('No active Novyn account is associated with this device.');
+    }
     final backupOwner = envelope['username']?.toString().trim().toLowerCase() ?? '';
+    final backupAccountId =
+        envelope['accountId']?.toString().trim().toLowerCase() ?? '';
     final allowedOwners = <String>{
       activeOwner,
       ...previousUsernames.map((value) => value.trim().toLowerCase()),
     }..removeWhere((value) => value.isEmpty);
-    if (!allowedOwners.contains(backupOwner)) {
+    if (backupAccountId.isNotEmpty) {
+      if (backupAccountId != activeAccountId) {
+        throw const FormatException('This backup belongs to a different Novyn account.');
+      }
+    } else if (!allowedOwners.contains(backupOwner)) {
+      // Legacy backups predate immutable account IDs; only accept their former
+      // public handles when the authenticated server verifies the alias.
       throw const FormatException('This backup belongs to a different Novyn account.');
     }
     final salt = base64Decode(envelope['salt'] as String);
@@ -456,18 +477,21 @@ class ChatBackupService {
     if (decoded is! Map) {
       throw const FormatException('The backup contents are invalid.');
     }
-    if (await LocalDbService.getAccountScope() != username.trim().toLowerCase()) {
-      throw const FormatException('Sign in to the same Novyn account before restoring this backup.');
-    }
     final data = Map<String, dynamic>.from(decoded);
-    if (data['username']?.toString().trim().toLowerCase() !=
-        backupOwner) {
+    if (data['username']?.toString().trim().toLowerCase() != backupOwner) {
       throw const FormatException('The backup contents belong to a different Novyn account.');
     }
-    // A backup created before a verified username change remains owned by the
-    // same account. Rebind its local namespace to the current public username
-    // only after both the envelope and decrypted payload agree on the alias.
-    data['username'] = activeOwner;
+    final dataAccountId =
+        data['accountId']?.toString().trim().toLowerCase() ?? '';
+    if (backupAccountId.isNotEmpty &&
+        dataAccountId.isNotEmpty &&
+        dataAccountId != backupAccountId) {
+      throw const FormatException('The backup contents belong to a different Novyn account.');
+    }
+    // New backups are bound to the stable account ID. Legacy username-only
+    // backups are rebound only after the authenticated alias check above.
+    data['username'] = activeAccountId;
+    data['accountId'] = activeAccountId;
     final rawMessages = data['messages'];
     final rawChats = data['chats'];
     final rawUsers = data['users'];
@@ -504,7 +528,8 @@ class ChatBackupService {
       );
     }
     final restoredMedia = await _restoreMedia(data, username);
-    final counts = await LocalDbService.restoreChatBackupData(data, username);
+    final counts =
+        await LocalDbService.restoreChatBackupData(data, activeAccountId);
     counts['encryptionKeys'] = restoredKeys;
     counts['mediaFiles'] = restoredMedia;
     return counts;
