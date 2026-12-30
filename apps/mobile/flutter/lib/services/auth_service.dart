@@ -415,9 +415,12 @@ class AuthService extends ChangeNotifier {
     } catch (error) {
       debugPrint('[NovynAuth] Could not set media-retention account: $error');
     }
+    final stableAccountId = userId.trim().isNotEmpty
+        ? userId.trim().toLowerCase()
+        : username.trim().toLowerCase();
     await _activateAccountData(
       username,
-      userId: accountId,
+      userId: stableAccountId,
       previousUsernames: previousUsernames,
     );
   }
