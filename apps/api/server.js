@@ -7505,13 +7505,15 @@ app.post("/api/auth/signin", createIpRateLimiter({ getStore: () => httpRateLimit
     const remember = readRememberFlag(req.body?.remember);
     const userKey = normalizeName(result.user.username);
     if (result.user.twoFactorEnabled) {
-      const challengeToken = createAuthToken("2fa_challenge", userKey, 5 * 60 * 1000, {
+      const userId = registerUserIdentity(userKey, result.user);
+      const challengeToken = createAuthToken("2fa_challenge", userId, 5 * 60 * 1000, {
         remember: remember ? 1 : 0,
         nonce: crypto.randomBytes(16).toString("hex"),
       });
       res.json({
         requiresTwoFactor: true,
         challengeToken,
+        userId,
         username: result.user.username,
         message: "Enter the 6-digit code from your authenticator app.",
       });
@@ -7527,6 +7529,7 @@ app.post("/api/auth/signin", createIpRateLimiter({ getStore: () => httpRateLimit
     }
     applyAuthCookies(res, tokens);
     res.json({
+      userId: registerUserIdentity(userKey, result.user),
       username: result.user.username,
       email: result.user.email || "",
       previousUsernames: getPreviousUsernamesForUser(userKey),
@@ -7719,13 +7722,15 @@ app.post(
     }
 
     if (user.twoFactorEnabled) {
-      const challengeToken = createAuthToken("2fa_challenge", user.username, 5 * 60 * 1000, {
+      const userId = registerUserIdentity(normalizeName(user.username), user);
+      const challengeToken = createAuthToken("2fa_challenge", userId, 5 * 60 * 1000, {
         remember: remember ? 1 : 0,
         nonce: crypto.randomBytes(16).toString("hex"),
       });
       res.json({
         requiresTwoFactor: true,
         challengeToken,
+        userId,
         username: user.username,
         email: user.email || "",
         message: "Enter the 6-digit code from your authenticator app.",
