@@ -35,6 +35,102 @@ class LocalDbService {
   static String _boxName(String base) =>
       _accountSuffix.isEmpty ? base : '${base}_$_accountSuffix';
 
+  static String _scopedBoxName(String base, String owner) {
+    final suffix = base64Url.encode(utf8.encode(owner)).replaceAll('=', '');
+    return '${base}_$suffix';
+  }
+
+  // HiveObject instances are attached to the box they were read from. A
+  // username migration must create detached model copies before writing them
+  // into the destination account's boxes.
+  static Message _copyMessage(Message message) => Message(
+        id: message.id,
+        text: message.text,
+        time: message.time,
+        isFromMe: message.isFromMe,
+        chatId: message.chatId,
+        senderId: message.senderId,
+        createdAt: message.createdAt,
+        reactions: Map<String, String>.from(message.reactions),
+        replyToId: message.replyToId,
+        replyToText: message.replyToText,
+        replyToSender: message.replyToSender,
+        edited: message.edited,
+        isEncrypted: message.isEncrypted,
+        ciphertext: message.ciphertext,
+        iv: message.iv,
+        attachment: message.attachment == null
+            ? null
+            : Map<String, dynamic>.from(
+                _cloneHiveValue(message.attachment) as Map),
+        poll: message.poll == null
+            ? null
+            : Map<String, dynamic>.from(
+                _cloneHiveValue(message.poll) as Map),
+        pinnedAt: message.pinnedAt,
+        pinnedBy: message.pinnedBy,
+        riddle: message.riddle == null
+            ? null
+            : Map<String, dynamic>.from(
+                _cloneHiveValue(message.riddle) as Map),
+        game: message.game == null
+            ? null
+            : Map<String, dynamic>.from(
+                _cloneHiveValue(message.game) as Map),
+        senderPublicKey: message.senderPublicKey,
+        expiresAt: message.expiresAt,
+      );
+
+  static UserModel _copyUser(UserModel user) => UserModel(
+        uid: user.uid,
+        name: user.name,
+        username: user.username,
+        email: user.email,
+        bio: user.bio,
+        age: user.age,
+        gender: user.gender,
+        createdAt: user.createdAt,
+        isOnline: user.isOnline,
+        lastSeen: user.lastSeen,
+        status: user.status,
+        photoUrl: user.photoUrl,
+        lastSeenVisibility: user.lastSeenVisibility,
+        profilePhotoVisibility: user.profilePhotoVisibility,
+        readReceipts: user.readReceipts,
+        canMessage: user.canMessage,
+        messageUnavailableReason: user.messageUnavailableReason,
+      );
+
+  static Chat _copyChat(Chat chat) => Chat(
+        id: chat.id,
+        name: chat.name,
+        lastMessage: chat.lastMessage,
+        time: chat.time,
+        unreadCount: chat.unreadCount,
+        avatarUrl: chat.avatarUrl,
+        isOnline: chat.isOnline,
+        isGroup: chat.isGroup,
+        memberIds: List<String>.from(chat.memberIds),
+      );
+
+  static dynamic _cloneHiveValue(dynamic value) {
+    if (value is Message) return _copyMessage(value);
+    if (value is UserModel) return _copyUser(value);
+    if (value is Chat) return _copyChat(value);
+    if (value is Map) {
+      return value.map(
+        (key, entryValue) => MapEntry(key, _cloneHiveValue(entryValue)),
+      );
+    }
+    if (value is List) {
+      return value.map(_cloneHiveValue).toList(growable: true);
+    }
+    if (value is Set) {
+      return value.map(_cloneHiveValue).toSet();
+    }
+    return value;
+  }
+
   /// Initialize all Hive boxes once, including a one-time per-chat message index.
   static Future<void> init() {
     if (_isInitialized) return Future<void>.value();
@@ -429,7 +525,10 @@ class LocalDbService {
 
   /// Switch Hive storage to an isolated namespace for one Novyn account.
   /// The legacy shared boxes are copied only when their recorded owner matches.
-  static Future<void> activateAccount(String username) async {
+  static Future<void> activateAccount(
+    String username, {
+    List<String> previousUsernames = const <String>[],
+  }) async {
     final normalized = username.trim().toLowerCase();
     if (normalized.isEmpty) return;
     await init();
@@ -437,17 +536,30 @@ class LocalDbService {
     final suffix = base64Url.encode(utf8.encode(normalized)).replaceAll('=', '');
     if (_accountSuffix == suffix) {
       await _metaBox?.put('account_scope', normalized);
+      await recoverRenamedAccountScopes(normalized, previousUsernames);
       return;
     }
 
-    final oldMessages = _messagesBox?.values.toList() ?? <Message>[];
-    final oldChats = _chatsBox?.toMap() ?? <dynamic, dynamic>{};
-    final oldUsers = _usersBox?.toMap() ?? <dynamic, dynamic>{};
-    final oldMeta = _metaBox?.toMap() ?? <dynamic, dynamic>{};
+    final oldMessages =
+        (_messagesBox?.values ?? <Message>[]).map(_copyMessage).toList();
+    final oldChats = Map<dynamic, dynamic>.from(
+      _cloneHiveValue(_chatsBox?.toMap() ?? <dynamic, dynamic>{}) as Map,
+    );
+    final oldUsers = <dynamic, UserModel>{
+      for (final entry in (_usersBox?.toMap() ?? <dynamic, dynamic>{}).entries)
+        if (entry.value is UserModel)
+          entry.key: _copyUser(entry.value as UserModel),
+    };
+    final oldMeta = Map<dynamic, dynamic>.from(
+      _cloneHiveValue(_metaBox?.toMap() ?? <dynamic, dynamic>{}) as Map,
+    );
 
     await close();
     _accountSuffix = suffix;
     await init();
+    if (!_isInitialized) {
+      throw StateError('Could not open the local database for this account.');
+    }
 
     // Preserve the existing cache only for the account that owned it.
     // Never guess the owner of an unscoped legacy cache.
@@ -462,7 +574,7 @@ class LocalDbService {
         await _chatsBox?.putAll(oldChats);
       }
       if ((_usersBox?.isEmpty ?? true) && oldUsers.isNotEmpty) {
-        await _usersBox?.putAll(oldUsers.cast<dynamic, UserModel>());
+        await _usersBox?.putAll(oldUsers);
       }
       if ((_metaBox?.isEmpty ?? true) && oldMeta.isNotEmpty) {
         await _metaBox?.putAll(oldMeta);
@@ -470,6 +582,7 @@ class LocalDbService {
     }
     _rebuildMessageIndex();
     await _metaBox?.put('account_scope', normalized);
+    await recoverRenamedAccountScopes(normalized, previousUsernames);
   }
 
   /// Move the active account cache to a renamed Novyn username without
@@ -484,56 +597,214 @@ class LocalDbService {
       throw StateError('The active local cache does not belong to the old username.');
     }
 
-    final oldMessages = _messagesBox?.toMap() ?? <dynamic, dynamic>{};
-    final oldChats = _chatsBox?.toMap() ?? <dynamic, dynamic>{};
-    final oldUsers = _usersBox?.toMap() ?? <dynamic, dynamic>{};
-    final oldMeta = _metaBox?.toMap() ?? <dynamic, dynamic>{};
+    // Snapshot detached values while the old boxes are still open. The
+    // original account boxes are deliberately retained as a recovery copy.
+    final oldMessages =
+        (_messagesBox?.values ?? <Message>[]).map(_copyMessage).toList();
+    final oldChats = Map<dynamic, dynamic>.from(
+      _cloneHiveValue(_chatsBox?.toMap() ?? <dynamic, dynamic>{}) as Map,
+    );
+    final oldUsers = <dynamic, UserModel>{
+      for (final entry in (_usersBox?.toMap() ?? <dynamic, dynamic>{}).entries)
+        if (entry.value is UserModel)
+          entry.key: _copyUser(entry.value as UserModel),
+    };
+    final oldMeta = Map<dynamic, dynamic>.from(
+      _cloneHiveValue(_metaBox?.toMap() ?? <dynamic, dynamic>{}) as Map,
+    );
+
+    final previousSuffix = _accountSuffix;
     await close();
     _accountSuffix = base64Url.encode(utf8.encode(newOwner)).replaceAll('=', '');
-    await init();
-
-    final missingMessages = <dynamic, Message>{};
-    for (final entry in oldMessages.entries) {
-      if (!(_messagesBox?.containsKey(entry.key) ?? false) && entry.value is Message) {
-        missingMessages[entry.key] = entry.value as Message;
+    try {
+      await init();
+      if (!_isInitialized) {
+        throw StateError('Could not open the new local account database.');
       }
-    }
-    if (missingMessages.isNotEmpty) await _messagesBox?.putAll(missingMessages);
 
-    final missingChats = <dynamic, dynamic>{};
-    for (final entry in oldChats.entries) {
-      if (!(_chatsBox?.containsKey(entry.key) ?? false)) missingChats[entry.key] = entry.value;
-    }
-    if (missingChats.isNotEmpty) await _chatsBox?.putAll(missingChats);
-
-    final missingUsers = <dynamic, UserModel>{};
-    for (final entry in oldUsers.entries) {
-      if (!(_usersBox?.containsKey(entry.key) ?? false) && entry.value is UserModel) {
-        missingUsers[entry.key] = entry.value as UserModel;
-      }
-    }
-    if (missingUsers.isNotEmpty) await _usersBox?.putAll(missingUsers);
-
-    final missingMeta = <dynamic, dynamic>{};
-    for (final entry in oldMeta.entries) {
-      if (entry.key == 'account_scope') continue;
-      if (!(_metaBox?.containsKey(entry.key) ?? false)) missingMeta[entry.key] = entry.value;
-    }
-    if (missingMeta.isNotEmpty) await _metaBox?.putAll(missingMeta);
-    final pending = _metaBox?.get(_pendingMessagesKey);
-    if (pending is List) {
-      final migrated = pending.map((entry) {
-        if (entry is! Map) return entry;
-        final value = Map<String, dynamic>.from(entry);
-        if (value['accountId']?.toString().trim().toLowerCase() == oldOwner) {
-          value['accountId'] = newOwner;
+      final missingMessages = <dynamic, Message>{};
+      for (final message in oldMessages) {
+        if (!(_messagesBox?.containsKey(message.id) ?? false)) {
+          missingMessages[message.id] = _copyMessage(message);
         }
-        return value;
-      }).toList(growable: false);
-      await _metaBox?.put(_pendingMessagesKey, migrated);
+      }
+      if (missingMessages.isNotEmpty) {
+        await _messagesBox?.putAll(missingMessages);
+      }
+
+      final missingChats = <dynamic, dynamic>{};
+      for (final entry in oldChats.entries) {
+        if (!(_chatsBox?.containsKey(entry.key) ?? false)) {
+          missingChats[entry.key] = _cloneHiveValue(entry.value);
+        }
+      }
+      if (missingChats.isNotEmpty) await _chatsBox?.putAll(missingChats);
+
+      final missingUsers = <dynamic, UserModel>{};
+      for (final entry in oldUsers.entries) {
+        if (!(_usersBox?.containsKey(entry.key) ?? false)) {
+          missingUsers[entry.key] = _copyUser(entry.value);
+        }
+      }
+      if (missingUsers.isNotEmpty) await _usersBox?.putAll(missingUsers);
+
+      final missingMeta = <dynamic, dynamic>{};
+      for (final entry in oldMeta.entries) {
+        if (entry.key == 'account_scope') continue;
+        if (!(_metaBox?.containsKey(entry.key) ?? false)) {
+          missingMeta[entry.key] = _cloneHiveValue(entry.value);
+        }
+      }
+      if (missingMeta.isNotEmpty) await _metaBox?.putAll(missingMeta);
+
+      final pending = _metaBox?.get(_pendingMessagesKey);
+      if (pending is List) {
+        final migrated = pending.map((entry) {
+          if (entry is! Map) return entry;
+          final value = Map<String, dynamic>.from(entry);
+          if (value['accountId']?.toString().trim().toLowerCase() == oldOwner) {
+            value['accountId'] = newOwner;
+          }
+          return value;
+        }).toList(growable: false);
+        await _metaBox?.put(_pendingMessagesKey, migrated);
+      }
+      await _metaBox?.put('account_scope', newOwner);
+      await _metaBox?.put('username_migration_completed_from_$oldOwner', true);
+      _rebuildMessageIndex();
+    } catch (error) {
+      // Do not strand the running app on an empty destination namespace. Any
+      // partially copied destination is safe to retry because the source boxes
+      // have not been changed or deleted.
+      try {
+        await close();
+        _accountSuffix = previousSuffix;
+        await init();
+      } catch (restoreError) {
+        print('Could not reopen the original local database: $restoreError');
+      }
+      rethrow;
     }
-    await _metaBox?.put('account_scope', newOwner);
-    _rebuildMessageIndex();
+  }
+
+  /// Rehydrate old local caches after an interrupted username migration.
+  /// The backend supplies only aliases that belong to the authenticated user.
+  static Future<void> recoverRenamedAccountScopes(
+    String username,
+    List<String> previousUsernames,
+  ) async {
+    final newOwner = username.trim().toLowerCase();
+    if (newOwner.isEmpty || previousUsernames.isEmpty) return;
+    await _ensureInit();
+
+    final oldOwners = previousUsernames
+        .map((value) => value.trim().toLowerCase())
+        .where((value) =>
+            value.isNotEmpty &&
+            value != newOwner &&
+            RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(value))
+        .toSet();
+
+    for (final oldOwner in oldOwners) {
+      final recoveredKey = 'username_migration_recovered_from_$oldOwner';
+      if (_metaBox?.get(recoveredKey) == true) continue;
+
+      final oldMessagesName = _scopedBoxName('messages', oldOwner);
+      final oldChatsName = _scopedBoxName('chats', oldOwner);
+      final oldUsersName = _scopedBoxName('users', oldOwner);
+      final oldMetaName = _scopedBoxName('metadata', oldOwner);
+
+      try {
+        final sourceMeta = Hive.isBoxOpen(oldMetaName)
+            ? Hive.box(oldMetaName)
+            : await Hive.openBox(oldMetaName);
+        final sourceOwner =
+            sourceMeta.get('account_scope')?.toString().trim().toLowerCase();
+        if (sourceOwner != oldOwner) continue;
+
+        final sourceMessages = Hive.isBoxOpen(oldMessagesName)
+            ? Hive.box<Message>(oldMessagesName)
+            : await Hive.openBox<Message>(oldMessagesName);
+        final sourceChats = Hive.isBoxOpen(oldChatsName)
+            ? Hive.box(oldChatsName)
+            : await Hive.openBox(oldChatsName);
+        final sourceUsers = Hive.isBoxOpen(oldUsersName)
+            ? Hive.box<UserModel>(oldUsersName)
+            : await Hive.openBox<UserModel>(oldUsersName);
+
+        final messages = sourceMessages.values.map(_copyMessage).toList();
+        final chats = Map<dynamic, dynamic>.from(
+          _cloneHiveValue(sourceChats.toMap()) as Map,
+        );
+        final users = <dynamic, UserModel>{
+          for (final entry in sourceUsers.toMap().entries)
+            entry.key: _copyUser(entry.value),
+        };
+        final metadata = Map<dynamic, dynamic>.from(
+          _cloneHiveValue(sourceMeta.toMap()) as Map,
+        );
+
+        final missingMessages = <dynamic, Message>{};
+        for (final message in messages) {
+          if (!(_messagesBox?.containsKey(message.id) ?? false)) {
+            missingMessages[message.id] = _copyMessage(message);
+          }
+        }
+        if (missingMessages.isNotEmpty) {
+          await _messagesBox?.putAll(missingMessages);
+        }
+
+        final missingChats = <dynamic, dynamic>{};
+        for (final entry in chats.entries) {
+          if (!(_chatsBox?.containsKey(entry.key) ?? false)) {
+            missingChats[entry.key] = _cloneHiveValue(entry.value);
+          }
+        }
+        if (missingChats.isNotEmpty) await _chatsBox?.putAll(missingChats);
+
+        final missingUsers = <dynamic, UserModel>{};
+        for (final entry in users.entries) {
+          if (!(_usersBox?.containsKey(entry.key) ?? false)) {
+            missingUsers[entry.key] = _copyUser(entry.value);
+          }
+        }
+        if (missingUsers.isNotEmpty) await _usersBox?.putAll(missingUsers);
+
+        final missingMeta = <dynamic, dynamic>{};
+        for (final entry in metadata.entries) {
+          if (entry.key == 'account_scope') continue;
+          if (!(_metaBox?.containsKey(entry.key) ?? false)) {
+            missingMeta[entry.key] = _cloneHiveValue(entry.value);
+          }
+        }
+        if (missingMeta.isNotEmpty) await _metaBox?.putAll(missingMeta);
+
+        final pending = _metaBox?.get(_pendingMessagesKey);
+        if (pending is List) {
+          final migrated = pending.map((entry) {
+            if (entry is! Map) return entry;
+            final value = Map<String, dynamic>.from(entry);
+            if (value['accountId']?.toString().trim().toLowerCase() ==
+                oldOwner) {
+              value['accountId'] = newOwner;
+            }
+            return value;
+          }).toList(growable: false);
+          await _metaBox?.put(_pendingMessagesKey, migrated);
+        }
+
+        await _metaBox?.put('account_scope', newOwner);
+        await _metaBox?.put(recoveredKey, true);
+        _rebuildMessageIndex();
+        print(
+          'Recovered ${messages.length} local message(s) from the previous username namespace.',
+        );
+      } catch (error) {
+        // Keep the source intact and allow the next authenticated session to
+        // retry. Recovery is intentionally non-destructive.
+        print('Local cache recovery from $oldOwner failed: $error');
+      }
+    }
   }
 
   /// Account owner for the active isolated local cache.
