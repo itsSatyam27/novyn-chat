@@ -514,7 +514,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                         minHeight: constraints.maxHeight,
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 7, 20, 8),
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -523,7 +523,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                               size: Size(94, 94),
                               painter: _WelcomeLockPainter(),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 16),
                             Text(
                               'Welcome back',
                               textAlign: TextAlign.center,
@@ -535,7 +535,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                 color: ink,
                               ),
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 8),
                             Text(
                               'Enter your PIN',
                               textAlign: TextAlign.center,
@@ -549,7 +549,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                     : const Color(0xFF696482),
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 20),
                             _buildPinSlots(
                               accent: accent,
                               error: error,
@@ -564,7 +564,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                 isDark: isDark,
                               ),
                             ],
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 24),
                             SizedBox(
                               width: keypadWidth,
                               child: _buildNumPad(
