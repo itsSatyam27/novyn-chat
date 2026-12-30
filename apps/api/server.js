@@ -2481,6 +2481,30 @@ function resolveCurrentUserKey(rawKey) {
   return "";
 }
 
+function getPreviousUsernamesForUser(userKey) {
+  const currentKey = normalizeName(userKey);
+  const previousUsernames = [];
+  const now = Date.now();
+
+  for (const [oldKey, alias] of authUserAliases.entries()) {
+    if (!alias || Number(alias.expiresAt) <= now) continue;
+    let targetKey = normalizeName(alias.newKey);
+    const visited = new Set();
+    while (targetKey && !visited.has(targetKey)) {
+      if (targetKey === currentKey) {
+        previousUsernames.push(oldKey);
+        break;
+      }
+      visited.add(targetKey);
+      const nextAlias = authUserAliases.get(targetKey);
+      if (!nextAlias || Number(nextAlias.expiresAt) <= now) break;
+      targetKey = normalizeName(nextAlias.newKey);
+    }
+  }
+
+  return previousUsernames;
+}
+
 function getAuthCookiesFromHeader(rawCookieHeader) {
   const cookies = parseCookies(rawCookieHeader);
   return {
@@ -7416,6 +7440,7 @@ app.post("/api/auth/signin", createIpRateLimiter({ getStore: () => httpRateLimit
     res.json({
       username: result.user.username,
       email: result.user.email || "",
+      previousUsernames: getPreviousUsernamesForUser(userKey),
     });
   } catch (error) {
     console.error("[NovynAuth] Sign-in request failed:", error?.message || error);
@@ -7690,6 +7715,7 @@ app.post(
       username: user.username,
       email: user.email || "",
       twoFactorVerified: true,
+      previousUsernames: getPreviousUsernamesForUser(userKey),
     });
   }
 );
@@ -7831,26 +7857,9 @@ app.get("/api/auth/session", async (req, res) => {
     }
     applyAuthCookies(res, tokens);
   }
-  // Return only prior usernames that resolve to this authenticated account.
-  // The mobile client uses these verified aliases to recover an interrupted
-  // local database migration after a username change.
-  const previousUsernames = [];
-  const now = Date.now();
-  for (const [oldKey, alias] of runtimeState.authUserAliases.entries()) {
-    if (!alias || Number(alias.expiresAt) <= now) continue;
-    let targetKey = normalizeName(alias.newKey);
-    const visited = new Set();
-    while (targetKey && !visited.has(targetKey)) {
-      if (targetKey === auth.userKey) {
-        previousUsernames.push(oldKey);
-        break;
-      }
-      visited.add(targetKey);
-      const nextAlias = runtimeState.authUserAliases.get(targetKey);
-      if (!nextAlias || Number(nextAlias.expiresAt) <= now) break;
-      targetKey = normalizeName(nextAlias.newKey);
-    }
-  }
+  // Only aliases resolving to this authenticated account are exposed to
+  // the mobile client for safe recovery of an interrupted local migration.
+  const previousUsernames = getPreviousUsernamesForUser(auth.userKey);
 
   res.json({
     authenticated: true,
