@@ -61,6 +61,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         _devicePermissionGranted = status.isGranted;
         _permissionStatusLoaded = true;
       });
+      if (status.isGranted &&
+          context.read<SettingsService>().notificationsOn) {
+        await NotificationService.syncDeviceTokenIfPermitted();
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -462,11 +466,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
   Future<void> _toggleQuickPreference(String key, bool value) async {
     if (key == 'quietHoursEnabled') {
-      if (value) {
-        await _saveQuietHoursToggle(true);
-      } else {
-        await _showQuietHoursSheet();
-      }
+      await _saveQuietHoursToggle(value);
     } else {
       final settings = context.read<SettingsService>();
       await _saveServerToggle(
@@ -621,7 +621,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       required VoidCallback onTap,
     }) => _NavigationRow(
       icon: icon,
-      iconColor: accent,
+      iconColor: Color.lerp(accent, color, .10)!,
       iconBgColor: color,
       title: title,
       subtitle: subtitle,
@@ -697,9 +697,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
             _MasterNotificationCard(
               value: enabled,
               saving: masterBusy,
-              subtitle: _devicePermissionGranted
-                  ? 'All Novyn alerts'
-                  : 'Allow device permission to receive alerts',
+              subtitle: !_devicePermissionGranted
+                  ? 'Allow device permission to receive alerts'
+                  : settings.notificationsOn
+                      ? 'All Novyn alerts'
+                      : 'Turn on to receive all Novyn alerts',
               onChanged: _saveMasterToggle,
             ),
             const SizedBox(height: 16),
@@ -803,7 +805,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   categoryRow(
                     title: 'Discover',
                     subtitle: 'Posts, comments, mentions',
-                    icon: LucideIcons.draftingCompass,
+                    icon: LucideIcons.compass,
                     color: lavender,
                     onTap: () => _showCategorySheet('Discover', [
                       {'key':'discoverPostsEnabled','title':'Posts','subtitle':'New posts in your feed','icon':LucideIcons.fileText,'color':blue},
@@ -858,7 +860,6 @@ class _ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.only(top: 3, bottom: 8),
@@ -1277,7 +1278,7 @@ class _NavigationRow extends StatelessWidget {
                 width: 38,
                 child: Icon(
                   icon,
-                  color: colors.primary,
+                  color: Color.lerp(colors.primary, iconBgColor, .10)!,
                   size: 25,
                 ),
               ),
