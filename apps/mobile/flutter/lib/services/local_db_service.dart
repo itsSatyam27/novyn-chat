@@ -560,11 +560,7 @@ class LocalDbService {
     }
 
     final oldMessages = (_messagesBox?.values ?? <Message>[])
-        .map((message) => _copyMessage(
-              message,
-              oldUsername: oldOwner,
-              newUsername: newOwner,
-            ))
+        .map((message) => _copyMessage(message))
         .toList();
     final oldChats = Map<dynamic, dynamic>.from(
       _cloneHiveValue(_chatsBox?.toMap() ?? <dynamic, dynamic>{}) as Map,
