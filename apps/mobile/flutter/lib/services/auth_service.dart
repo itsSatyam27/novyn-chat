@@ -393,7 +393,15 @@ class AuthService extends ChangeNotifier {
     String userId = '',
     List<String> previousUsernames = const <String>[],
   }) async {
-    if (_user?.username.toLowerCase() != username.toLowerCase()) {
+    final currentUser = _user;
+    final currentUserId = currentUser?.userId.trim().toLowerCase() ?? '';
+    final nextUserId = userId.trim().toLowerCase();
+    final sameAccount = currentUser != null &&
+        currentUser.username.toLowerCase() == username.toLowerCase() &&
+        (currentUserId.isEmpty ||
+            nextUserId.isEmpty ||
+            currentUserId == nextUserId);
+    if (!sameAccount) {
       try {
         await onAccountReset?.call().timeout(const Duration(seconds: 4));
       } catch (error) {
