@@ -810,6 +810,152 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         socket.myUsername?.trim().toLowerCase() == owner;
   }
 
+
+  String _chatPreviewSnapshotKey(String username) {
+    final accountId = context.read<AuthService>().user?.userId.trim() ?? '';
+    final owner = accountId.isNotEmpty
+        ? accountId
+        : username.trim().toLowerCase();
+    return 'novyn_chat_preview_snapshot_v1_$owner';
+  }
+
+  Map<String, dynamic> _encodeChatPreviewSnapshot(ChatPreview chat) {
+    final peer = chat.peer;
+    return {
+      'chatId': chat.chatId,
+      'peerUid': chat.peerUid,
+      'peer': {
+        'uid': peer.uid,
+        'name': peer.name,
+        'username': peer.username,
+        'email': peer.email,
+        'bio': peer.bio,
+        'age': peer.age,
+        'gender': peer.gender,
+        'createdAt': peer.createdAt.toIso8601String(),
+        'isOnline': false,
+        'lastSeen': peer.lastSeen?.toIso8601String(),
+        'status': peer.status,
+        'photoUrl': peer.photoUrl,
+        'lastSeenVisibility': peer.lastSeenVisibility,
+        'profilePhotoVisibility': peer.profilePhotoVisibility,
+        'readReceipts': peer.readReceipts,
+      },
+      'lastMessage': chat.lastMessage,
+      'lastTime': chat.lastTime.toIso8601String(),
+      'unreadCount': chat.unreadCount,
+      'isPinned': chat.isPinned,
+      'isArchived': chat.isArchived,
+      'isGroup': chat.isGroup,
+      'lastMessageId': chat.lastMessageId,
+      'lastMessageFrom': chat.lastMessageFrom,
+      'lastMessageDeliveredAt':
+          chat.lastMessageDeliveredAt?.toIso8601String(),
+      'lastMessageSeenAt': chat.lastMessageSeenAt?.toIso8601String(),
+    };
+  }
+
+  List<ChatPreview> _decodeChatPreviewSnapshot(Object? decoded) {
+    if (decoded is! List) {
+      throw const FormatException('Invalid chat preview snapshot');
+    }
+
+    DateTime? parseDate(Object? value) {
+      final raw = value?.toString() ?? '';
+      return raw.isEmpty ? null : DateTime.tryParse(raw);
+    }
+
+    final previews = <ChatPreview>[];
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      final row = Map<String, dynamic>.from(item);
+      final peerData = row['peer'] is Map
+          ? Map<String, dynamic>.from(row['peer'] as Map)
+          : <String, dynamic>{};
+      final peerUid = (row['peerUid'] ?? peerData['uid'] ?? '')
+          .toString()
+          .trim();
+      if (peerUid.isEmpty) continue;
+
+      final lastTime = parseDate(row['lastTime']) ?? DateTime(2000);
+      final peer = UserModel(
+        uid: (peerData['uid'] ?? peerUid).toString(),
+        name: (peerData['name'] ?? peerData['username'] ?? peerUid).toString(),
+        username: (peerData['username'] ?? peerUid).toString(),
+        email: (peerData['email'] ?? '').toString(),
+        bio: (peerData['bio'] ?? '').toString(),
+        age: peerData['age'] is num ? (peerData['age'] as num).toInt() : null,
+        gender: (peerData['gender'] ?? '').toString(),
+        createdAt: parseDate(peerData['createdAt']) ?? lastTime,
+        // Presence is live-session data; never replay a stale online state.
+        isOnline: false,
+        lastSeen: parseDate(peerData['lastSeen']),
+        status: (peerData['status'] ?? 'Offline').toString(),
+        photoUrl: (peerData['photoUrl'] ?? '').toString(),
+        lastSeenVisibility:
+            (peerData['lastSeenVisibility'] ?? 'everyone').toString(),
+        profilePhotoVisibility:
+            (peerData['profilePhotoVisibility'] ?? 'everyone').toString(),
+        readReceipts: peerData['readReceipts'] is bool
+            ? peerData['readReceipts'] as bool
+            : true,
+      );
+
+      previews.add(ChatPreview(
+        chatId: (row['chatId'] ?? '').toString(),
+        peerUid: peerUid,
+        peer: peer,
+        lastMessage: (row['lastMessage'] ?? '').toString(),
+        lastTime: lastTime,
+        unreadCount:
+            row['unreadCount'] is num ? (row['unreadCount'] as num).toInt() : 0,
+        isPinned: row['isPinned'] == true,
+        isArchived: row['isArchived'] == true,
+        isGroup: row['isGroup'] == true,
+        lastMessageId: (row['lastMessageId'] ?? '').toString(),
+        lastMessageFrom: (row['lastMessageFrom'] ?? '').toString(),
+        lastMessageDeliveredAt: parseDate(row['lastMessageDeliveredAt']),
+        lastMessageSeenAt: parseDate(row['lastMessageSeenAt']),
+      ));
+    }
+    return previews;
+  }
+
+  Future<List<ChatPreview>?> _loadPersistedChatPreviewSnapshot(
+    String username,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = prefs.getString(_chatPreviewSnapshotKey(username));
+      if (encoded == null) return null;
+      return _decodeChatPreviewSnapshot(jsonDecode(encoded));
+    } catch (error) {
+      debugPrint('Could not restore chat preview snapshot: $error');
+      return null;
+    }
+  }
+
+  Future<void> _persistChatPreviewSnapshot(
+    String username,
+    List<ChatPreview> chats,
+  ) async {
+    try {
+      final authUser = context.read<AuthService>().user;
+      final owner = username.trim().toLowerCase();
+      if (authUser == null ||
+          authUser.username.trim().toLowerCase() != owner) {
+        return;
+      }
+      final snapshot = jsonEncode(
+        chats.map(_encodeChatPreviewSnapshot).toList(growable: false),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_chatPreviewSnapshotKey(username), snapshot);
+    } catch (error) {
+      debugPrint('Could not save chat preview snapshot: $error');
+    }
+  }
+
   void _applyServerConversations(
     String username,
     List<ChatPreview> conversations,
@@ -823,6 +969,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     ChatsScreen.cachedChatsOwner = owner;
     ChatsScreen.totalUnread =
         previews.fold(0, (total, chat) => total + chat.unreadCount);
+    // Persist even an empty completed snapshot. That lets the next app launch
+    // render the real empty state immediately instead of waiting on the socket.
+    unawaited(_persistChatPreviewSnapshot(username, previews));
 
     if (!mounted) return;
     setState(() {
@@ -860,7 +1009,33 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // 1. Load from local cache first (instant)
+    // Restore the last confirmed account snapshot before touching the heavier
+    // Hive/Drift stores. A stored empty list is valid and means the account was
+    // already confirmed to have no chats; null means this account has never
+    // completed its first snapshot on this device.
+    final persistedSnapshot =
+        await _loadPersistedChatPreviewSnapshot(myUsername);
+    if (!mounted || generation != _loadGeneration ||
+        context.read<AuthService>().user?.username != myUsername) {
+      return;
+    }
+    if (persistedSnapshot != null) {
+      final previews = _withPinnedPreferences(persistedSnapshot);
+      setState(() {
+        _chats = previews;
+        _loading = false;
+      });
+      ChatsScreen.cachedChats = List<ChatPreview>.from(previews);
+      ChatsScreen.cachedChatsOwner = myUsername.toLowerCase();
+      ChatsScreen.totalUnread =
+          previews.fold(0, (total, chat) => total + chat.unreadCount);
+      _applyFilters();
+      // SocketService continues refreshing in the background. Its next
+      // authenticated friend_list snapshot will replace this cached preview.
+      return;
+    }
+
+    // 1. Legacy local DB fallback; seed the fast snapshot for future launches.
     if (!silent) {
       final cachedChats = await HybridDbService.getChats();
       if (!mounted || generation != _loadGeneration ||
@@ -930,6 +1105,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           ChatsScreen.cachedChatsOwner = myUsername.toLowerCase();
           ChatsScreen.totalUnread =
               orderedPreviews.fold(0, (s, c) => s + c.unreadCount);
+          unawaited(_persistChatPreviewSnapshot(myUsername, orderedPreviews));
         }
       }
     }
