@@ -5847,6 +5847,9 @@ class SocketService extends ChangeNotifier {
         _usernameMigrationInProgress = true;
         try {
           await SyncService().deactivateAccount();
+          // Username changes do not create a new cryptographic identity.
+          // Keep the existing private E2EE identity and conversation keys.
+          await encryption.renameAccount(previousUsername, normalizedUsername);
           await HybridDbService.renameAccount(previousUsername, normalizedUsername);
           _myUsername = normalizedUsername;
           _outboxActivation = _activatePendingMessageOutbox(normalizedUsername);
