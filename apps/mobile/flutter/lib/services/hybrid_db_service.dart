@@ -468,7 +468,10 @@ class HybridDbService {
     await FastDbService.activateAccount(
       normalized,
       migrateLegacy: legacyOwner != null &&
-          legacyOwner.trim().toLowerCase() == normalized,
+          <String>{
+            normalized,
+            ...previousUsernames.map((value) => value.trim().toLowerCase()),
+          }.contains(legacyOwner.trim().toLowerCase()),
       previousUsernames: previousUsernames,
     );
 
