@@ -857,7 +857,19 @@ class LocalDbService {
 
   static Future<void> setAccountScope(String username) async {
     await _ensureInit();
-    await _metaBox?.put('account_scope', username.trim().toLowerCase());
+    final owner = username.trim().toLowerCase();
+    await _metaBox?.put('account_scope', owner);
+    await _metaBox?.put('account_username', owner);
+  }
+
+  /// Public handle is metadata only. The actual local database namespace is
+  /// the immutable account ID, so changing a username never changes ownership.
+  static Future<void> setAccountUsername(String username) async {
+    await _ensureInit();
+    final handle = username.trim().toLowerCase();
+    if (handle.isNotEmpty) {
+      await _metaBox?.put('account_username', handle);
+    }
   }
 
   static const String _pendingMessagesKey = 'pending_messages_v1';
@@ -1160,8 +1172,11 @@ class LocalDbService {
     if (owner == null || owner.isEmpty) {
       throw StateError('No active account is associated with this local chat data.');
     }
+    final publicUsername =
+        _metaBox?.get('account_username')?.toString().trim().toLowerCase();
     return {
-      'username': owner,
+      'username': publicUsername?.isNotEmpty == true ? publicUsername : owner,
+      'accountId': owner,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'messages': (_messagesBox?.values ?? <Message>[]).map((m) => {
         'id': m.id, 'text': m.text, 'time': m.time, 'isFromMe': m.isFromMe,
@@ -1192,11 +1207,16 @@ class LocalDbService {
   }
 
   /// Merge a validated backup into the active account without deleting newer local data.
-  static Future<Map<String, int>> restoreChatBackupData(Map<String, dynamic> data, String activeUsername) async {
+  static Future<Map<String, int>> restoreChatBackupData(Map<String, dynamic> data, String activeAccountId) async {
     await _ensureInit();
     final backupOwner = data['username']?.toString().trim().toLowerCase();
-    final activeOwner = activeUsername.trim().toLowerCase();
-    if (backupOwner == null || backupOwner.isEmpty || backupOwner != activeOwner ||
+    final backupAccountId = data['accountId']?.toString().trim().toLowerCase();
+    final activeOwner = activeAccountId.trim().toLowerCase();
+    if (backupOwner == null ||
+        backupOwner.isEmpty ||
+        (backupAccountId != null &&
+            backupAccountId.isNotEmpty &&
+            backupAccountId != activeOwner) ||
         await getAccountScope() != activeOwner) {
       throw const FormatException('This backup belongs to a different Novyn account.');
     }
