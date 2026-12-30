@@ -134,7 +134,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         ChatsScreen.cachedChatsOwner == owner) {
       _restoreCachedChatsAfterHiddenPreferences(owner);
     } else {
-      _loadChats();
+      _loadChats(restorePersistedSnapshot: true);
     }
 
     // Listen for authenticated server snapshots and real-time changes.
@@ -231,9 +231,9 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     });
     _loadPinnedChatPreferences(username);
     _loadArchiveAndLockPreferences(username);
-    // Non-silent load first restores this account's username-scoped local DB.
-    // The authenticated friend_list event will replace it with server state.
-    _loadChats();
+    // Restore this account's persisted snapshot immediately; the authenticated
+    // friend_list event will replace it with fresh server state.
+    _loadChats(restorePersistedSnapshot: true);
   }
 
   String _pinnedPreferenceKey(String username) =>
@@ -987,7 +987,10 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     _applyFilters();
   }
 
-  Future<void> _loadChats({bool silent = false}) async {
+  Future<void> _loadChats({
+    bool silent = false,
+    bool restorePersistedSnapshot = false,
+  }) async {
     final generation = silent ? _loadGeneration : ++_loadGeneration;
     final auth = context.read<AuthService>();
     final myUsername = auth.user?.username;
@@ -1015,30 +1018,31 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // Restore the last confirmed account snapshot before touching the heavier
-    // Hive/Drift stores. A stored empty list is valid and means the account was
-    // already confirmed to have no chats; null means this account has never
-    // completed its first snapshot on this device.
-    final persistedSnapshot =
-        await _loadPersistedChatPreviewSnapshot(myUsername);
-    if (!mounted || generation != _loadGeneration ||
-        context.read<AuthService>().user?.username != myUsername) {
-      return;
-    }
-    if (persistedSnapshot != null) {
-      final previews = _withPinnedPreferences(persistedSnapshot);
-      setState(() {
-        _chats = previews;
-        _loading = false;
-      });
-      ChatsScreen.cachedChats = List<ChatPreview>.from(previews);
-      ChatsScreen.cachedChatsOwner = myUsername.toLowerCase();
-      ChatsScreen.totalUnread =
-          previews.fold(0, (total, chat) => total + chat.unreadCount);
-      _applyFilters();
-      // SocketService continues refreshing in the background. Its next
-      // authenticated friend_list snapshot will replace this cached preview.
-      return;
+    // Restore the last confirmed snapshot only on a cold start/account
+    // switch. A returning tab or pull-to-refresh must not replace newer
+    // in-memory previews with an older disk snapshot.
+    if (restorePersistedSnapshot && !silent) {
+      final persistedSnapshot =
+          await _loadPersistedChatPreviewSnapshot(myUsername);
+      if (!mounted || generation != _loadGeneration ||
+          context.read<AuthService>().user?.username != myUsername) {
+        return;
+      }
+      if (persistedSnapshot != null) {
+        final previews = _withPinnedPreferences(persistedSnapshot);
+        setState(() {
+          _chats = previews;
+          _loading = false;
+        });
+        ChatsScreen.cachedChats = List<ChatPreview>.from(previews);
+        ChatsScreen.cachedChatsOwner = myUsername.toLowerCase();
+        ChatsScreen.totalUnread =
+            previews.fold(0, (total, chat) => total + chat.unreadCount);
+        _applyFilters();
+        // SocketService continues refreshing in the background. Its next
+        // authenticated friend_list snapshot will replace this cached preview.
+        return;
+      }
     }
 
     // 1. Legacy local DB fallback; seed the fast snapshot for future launches.
