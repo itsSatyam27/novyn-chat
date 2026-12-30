@@ -199,83 +199,261 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   Widget _buildRecoveryConfirmation(BuildContext context, Color accent) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetColor =
+        isDark ? const Color(0xFF211E2A) : Colors.white;
+    final ink =
+        isDark ? const Color(0xFFF5F1FA) : const Color(0xFF211D3A);
+    final muted =
+        isDark ? const Color(0xFFBDB8D5) : const Color(0xFF696482);
+    final softSurface =
+        isDark ? const Color(0xFF302B40) : const Color(0xFFF3F1FC);
+
+    Widget recoveryStep(String number, String label) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: isDark ? .20 : .055),
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                number,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w500,
+                  height: 1.3,
+                  letterSpacing: -.15,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Positioned.fill(
       child: Stack(
         children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _dismissRecoveryConfirmation,
-            child: ColoredBox(
-              color: Colors.black.withValues(alpha: isDark ? .58 : .38),
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _dismissRecoveryConfirmation,
+              child: ColoredBox(
+                color: const Color(0xFF2F2A63)
+                    .withValues(alpha: isDark ? .90 : .97),
+              ),
             ),
           ),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 390),
-                child: AlertDialog(
-                  backgroundColor: isDark
-                      ? const Color(0xFF211E2A)
-                      : const Color(0xFFFFFCF9),
-                  surfaceTintColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(26),
-                    side: BorderSide(
-                      color: accent.withValues(alpha: .22),
-                    ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 600,
+                maxHeight: MediaQuery.sizeOf(context).height * .86,
+              ),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: sheetColor,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(52),
                   ),
-                  title: Text(
-                    'Forgot App Lock PIN?',
-                    style: TextStyle(
-                      color: NovynTheme.textPrimary(context),
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.3,
-                    ),
-                  ),
-                  content: Text(
-                    'To protect your chats, Novyn will sign you out and remove '
-                    'this local App Lock PIN. Sign in again with your Novyn '
-                    'account, then set a new PIN from Settings → Security & '
-                    'Privacy → App Lock. If you also forgot your account '
-                    'password, use Forgot Password on the login screen.',
-                    style: TextStyle(
-                      color: NovynTheme.textSecondary(context),
-                      height: 1.42,
-                      fontSize: 13.5,
-                    ),
-                  ),
-                  actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-                  actions: [
-                    TextButton(
-                      onPressed: _recovering
-                          ? null
-                          : _dismissRecoveryConfirmation,
-                      child: const Text('Cancel'),
-                    ),
-                    FilledButton(
-                      onPressed: _recovering ? null : _confirmPinRecovery,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 80,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF51496C)
+                                  : const Color(0xFFDCD7F0),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
                         ),
-                      ),
-                      child: _recovering
-                          ? const SizedBox(
-                              width: 17,
-                              height: 17,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                        const SizedBox(height: 28),
+                        Row(
+                          children: [
+                            Container(
+                              width: 76,
+                              height: 76,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(
+                                  alpha: isDark ? .20 : .10,
+                                ),
+                                shape: BoxShape.circle,
                               ),
-                            )
-                          : const Text('Sign out & recover'),
+                              child: Icon(
+                                Icons.lock_reset_rounded,
+                                color: accent,
+                                size: 38,
+                              ),
+                            ),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              child: Text(
+                                'Forgot your PIN?',
+                                maxLines: 2,
+                                style: TextStyle(
+                                  color: ink,
+                                  fontFamily: 'PlusJakartaSans',
+                                  fontSize: 23,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.65,
+                                  height: 1.12,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Material(
+                              color: softSurface,
+                              borderRadius: BorderRadius.circular(22),
+                              child: InkWell(
+                                onTap: _recovering
+                                    ? null
+                                    : _dismissRecoveryConfirmation,
+                                borderRadius: BorderRadius.circular(22),
+                                child: SizedBox(
+                                  width: 64,
+                                  height: 64,
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    color: muted,
+                                    size: 25,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 30),
+                        Text(
+                          'To keep your chats safe, here’s what happens:',
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w500,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+                          decoration: BoxDecoration(
+                            color: softSurface,
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                          child: Column(
+                            children: [
+                              recoveryStep(
+                                '1',
+                                'Sign out and remove the old PIN',
+                              ),
+                              recoveryStep(
+                                '2',
+                                'Sign in to your Novyn account again',
+                              ),
+                              recoveryStep(
+                                '3',
+                                'Set a new PIN in Security & privacy',
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        Text(
+                          'Forgot your password too? Use “Forgot password” on the login screen.',
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w500,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: FilledButton(
+                            onPressed:
+                                _recovering ? null : _confirmPinRecovery,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: accent,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor:
+                                  accent.withValues(alpha: .65),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(32),
+                              ),
+                              textStyle: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.25,
+                              ),
+                            ),
+                            child: _recovering
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text('Sign out & recover'),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Center(
+                          child: TextButton(
+                            onPressed: _recovering
+                                ? null
+                                : _dismissRecoveryConfirmation,
+                            style: TextButton.styleFrom(
+                              foregroundColor: accent,
+                              textStyle: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
