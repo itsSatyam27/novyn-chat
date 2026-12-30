@@ -41,6 +41,7 @@ class NovynUser {
   final bool emailVerified;
   final bool hasPassword;
   final bool isGoogleUser;
+  final List<String> previousUsernames;
 
   const NovynUser({
     required this.username,
@@ -52,6 +53,7 @@ class NovynUser {
     this.emailVerified = false,
     this.hasPassword = true,
     this.isGoogleUser = false,
+    this.previousUsernames = const <String>[],
   });
 
   NovynUser copyWith({
@@ -64,6 +66,7 @@ class NovynUser {
     bool? emailVerified,
     bool? hasPassword,
     bool? isGoogleUser,
+    List<String>? previousUsernames,
   }) {
     return NovynUser(
       username: username ?? this.username,
@@ -75,6 +78,8 @@ class NovynUser {
       emailVerified: emailVerified ?? this.emailVerified,
       hasPassword: hasPassword ?? this.hasPassword,
       isGoogleUser: isGoogleUser ?? this.isGoogleUser,
+      previousUsernames:
+          previousUsernames ?? this.previousUsernames,
     );
   }
 
@@ -89,6 +94,13 @@ class NovynUser {
         emailVerified: m['emailVerified'] == true,
         hasPassword: m['hasPassword'] != false,
         isGoogleUser: m['isGoogleUser'] == true,
+        previousUsernames: m['previousUsernames'] is List
+            ? (m['previousUsernames'] as List)
+                .map((value) => value.toString().trim().toLowerCase())
+                .where((value) => value.isNotEmpty)
+                .toSet()
+                .toList()
+            : const <String>[],
       );
 }
 
@@ -190,6 +202,7 @@ class AuthService extends ChangeNotifier {
         'emailVerified': user.emailVerified,
         'hasPassword': user.hasPassword,
         'isGoogleUser': user.isGoogleUser,
+        'previousUsernames': user.previousUsernames,
       };
 
   static const String _cachedIdentityMirrorKey =
@@ -329,7 +342,10 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<void> _prepareAccount(String username) async {
+  Future<void> _prepareAccount(
+    String username, {
+    List<String> previousUsernames = const <String>[],
+  }) async {
     if (_user?.username.toLowerCase() != username.toLowerCase()) {
       try {
         await onAccountReset?.call().timeout(const Duration(seconds: 4));
@@ -342,8 +358,10 @@ class AuthService extends ChangeNotifier {
     } catch (error) {
       debugPrint('[NovynAuth] Could not set media-retention account: $error');
     }
-    await HybridDbService.activateAccount(username)
-        .timeout(const Duration(seconds: 8));
+    await HybridDbService.activateAccount(
+      username,
+      previousUsernames: previousUsernames,
+    ).timeout(const Duration(seconds: 8));
   }
 
   // ── Restore session from novyn-chat JWT cookie on app start ───────────────
@@ -412,11 +430,10 @@ class AuthService extends ChangeNotifier {
     if (restoredUser.username.trim().isEmpty) return;
 
     final previous = _user;
-    if (previous?.username.toLowerCase() !=
-        restoredUser.username.toLowerCase()) {
-      await HybridDbService.activateAccount(restoredUser.username)
-          .timeout(const Duration(seconds: 8));
-    }
+    await HybridDbService.activateAccount(
+      restoredUser.username,
+      previousUsernames: restoredUser.previousUsernames,
+    ).timeout(const Duration(seconds: 8));
     if (expectedGeneration != _sessionMutationGeneration ||
         await _hasSignedOutMarker()) {
       return;
@@ -668,8 +685,10 @@ class AuthService extends ChangeNotifier {
             .timeout(const Duration(seconds: 7), onTimeout: () => null);
         if (session?['authenticated'] == true) {
           final restoredUser = NovynUser.fromMap(session!);
-          await HybridDbService.activateAccount(restoredUser.username)
-              .timeout(const Duration(seconds: 8));
+          await HybridDbService.activateAccount(
+            restoredUser.username,
+            previousUsernames: restoredUser.previousUsernames,
+          ).timeout(const Duration(seconds: 8));
           _user = restoredUser;
           await _persistIdentity(restoredUser);
           _authReady = true;
@@ -852,7 +871,10 @@ class AuthService extends ChangeNotifier {
         final refreshedUser = NovynUser.fromMap(session);
         if (_user?.username.toLowerCase() !=
             refreshedUser.username.toLowerCase()) {
-          await _prepareAccount(refreshedUser.username);
+          await _prepareAccount(
+            refreshedUser.username,
+            previousUsernames: refreshedUser.previousUsernames,
+          );
           if (!isCurrentSession()) return;
         }
         final previousUser = _user;
@@ -1053,7 +1075,10 @@ class AuthService extends ChangeNotifier {
     final session = await ApiService.getSession();
     if (session != null && session['authenticated'] == true) {
       final signedInUser = NovynUser.fromMap(session);
-      await _prepareAccount(signedInUser.username);
+      await _prepareAccount(
+        signedInUser.username,
+        previousUsernames: signedInUser.previousUsernames,
+      );
       _user = signedInUser;
       await _persistIdentity(signedInUser);
     } else {
