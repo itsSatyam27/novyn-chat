@@ -25,7 +25,7 @@ class AppLockScreen extends StatefulWidget {
 
 class _AppLockScreenState extends State<AppLockScreen> {
   static const int _pinLength = 4;
-  static const double _keyGap = 20;
+  static const double _keyGap = 12;
 
   String _inputPin = '';
   String? _errorMessage;
@@ -495,76 +495,67 @@ class _AppLockScreenState extends State<AppLockScreen> {
         theme.brightness,
       ),
       body: SafeArea(
-        child: Stack(
-          fit: StackFit.expand,
+        child: Column(
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final diameter = ((constraints.maxWidth - 104 - (_keyGap * 2)) / 3)
-                    .clamp(64.0, 88.0)
-                    .toDouble();
-                final contentWidth = diameter * 3 + _keyGap * 2;
-                final topGap = (constraints.maxHeight * .045)
-                    .clamp(18.0, 36.0)
-                    .toDouble();
-                final estimatedContent = topGap +
-                    112 + 18 + 39 + 8 + 18 + 18 + 28 +
-                    (message == null ? 0 : 52) +
-                    (diameter * 4) + (_keyGap * 3) + 46;
-                final bottomGap = (constraints.maxHeight - estimatedContent)
-                    .clamp(12.0, 110.0)
-                    .toDouble();
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final availableWidth = (constraints.maxWidth - 40)
+                      .clamp(0.0, double.infinity);
+                  final diameter = ((availableWidth - (_keyGap * 2)) / 3)
+                      .clamp(58.0, 72.0)
+                      .toDouble();
+                  final keypadWidth = diameter * 3 + _keyGap * 2;
 
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                      child: SizedBox(
-                        width: double.infinity,
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 7, 20, 8),
                         child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            SizedBox(height: topGap),
                             const CustomPaint(
-                              size: Size(112, 112),
+                              size: Size(94, 94),
                               painter: _WelcomeLockPainter(),
                             ),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 12),
                             Text(
                               'Welcome back',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
-                                fontSize: 30,
+                                fontSize: 26,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: -.9,
+                                letterSpacing: -.75,
                                 color: ink,
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 5),
                             Text(
                               'Enter your PIN',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
-                                fontSize: 17,
+                                fontSize: 15.5,
                                 fontWeight: FontWeight.w500,
-                                letterSpacing: -.2,
+                                letterSpacing: -.15,
                                 color: isDark
                                     ? const Color(0xFFBDB8D5)
                                     : const Color(0xFF696482),
                               ),
                             ),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 16),
                             _buildPinSlots(
                               accent: accent,
                               error: error,
                             ),
                             if (message != null) ...[
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 10),
                               _buildMessagePill(
                                 message,
                                 color: pinUnavailable || coolingDown || _showFailedPin
@@ -573,9 +564,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                 isDark: isDark,
                               ),
                             ],
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 20),
                             SizedBox(
-                              width: contentWidth,
+                              width: keypadWidth,
                               child: _buildNumPad(
                                 keyWidth: diameter,
                                 keyHeight: diameter,
@@ -587,42 +578,42 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                 ink: ink,
                               ),
                             ),
-                            SizedBox(height: bottomGap),
-                            TextButton(
-                              onPressed: _recovering ? null : _forgotPin,
-                              style: TextButton.styleFrom(
-                                foregroundColor: accent,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                  vertical: 8,
-                                ),
-                                textStyle: const TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              child: _recovering
-                                  ? SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: accent,
-                                      ),
-                                    )
-                                  : const Text('Forgot PIN?'),
-                            ),
                           ],
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-            if (_showRecoveryConfirmation)
-              _buildRecoveryConfirmation(context, accent),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+              child: TextButton(
+                onPressed: _recovering ? null : _forgotPin,
+                style: TextButton.styleFrom(
+                  foregroundColor: accent,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  textStyle: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                child: _recovering
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: accent,
+                        ),
+                      )
+                    : const Text('Forgot PIN?'),
+              ),
+            ),
           ],
         ),
       ),
@@ -640,13 +631,13 @@ class _AppLockScreenState extends State<AppLockScreen> {
         final filled = index < _inputPin.length;
         return Padding(
           padding: EdgeInsets.only(
-            right: index == _pinLength - 1 ? 0 : 18,
+            right: index == _pinLength - 1 ? 0 : 16,
           ),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
-            width: 20,
-            height: 20,
+            width: 17,
+            height: 17,
             decoration: BoxDecoration(
               color: filled
                   ? (failed ? error : accent)
@@ -811,14 +802,14 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   : null,
             ),
             child: isBiometric
-                ? const Icon(Icons.fingerprint_rounded, color: Colors.white, size: 30)
+                ? const Icon(Icons.fingerprint_rounded, color: Colors.white, size: 26)
                 : isBackspace
-                    ? Icon(Icons.delete_sweep_outlined, color: ink, size: 26)
+                    ? Icon(Icons.backspace_outlined, color: ink, size: 24)
                     : Text(
                         value,
                         style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
-                          fontSize: 27,
+                          fontSize: 24,
                           fontWeight: FontWeight.w700,
                           color: ink,
                         ),

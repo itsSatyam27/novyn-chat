@@ -180,7 +180,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
           children: [
             _ScreenHeader(
               title: 'Data & storage',
@@ -190,13 +190,13 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 setState(() => _usageRefreshKey++);
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             _DeviceStorageCard(
               usageKey: _usageRefreshKey,
               clearingCache: _clearingCache,
               onClearCache: _confirmClearCache,
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 13),
             _sectionHeader('Auto-download'),
             _settingsGroup(
               surface: surface,
@@ -219,7 +219,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 13),
             _sectionHeader('Media'),
             _settingsGroup(
               surface: surface,
@@ -240,13 +240,13 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 13),
             _settingsGroup(
               surface: surface,
               children: [
                 _storageSettingRow(
                   title: 'Your downloads',
-                  icon: Icons.download_outlined,
+                  icon: Icons.file_download_rounded,
                   trailing: Icon(
                     Icons.chevron_right_rounded,
                     color: colors.onSurfaceVariant,
@@ -275,10 +275,10 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
     required List<Widget> children,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -305,14 +305,14 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
           onTap();
         },
         child: SizedBox(
-          height: 70,
+          height: 59,
           child: Row(
             children: [
               SizedBox(
                 width: 32,
-                child: Icon(icon, color: const Color(0xFF5B4BD8), size: 23),
+                child: Icon(icon, color: const Color(0xFF5B4BD8), size: 22),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   title,
@@ -320,7 +320,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: colors.onSurface,
-                    fontSize: 15.5,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -.25,
                   ),
@@ -362,7 +362,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
 
   Widget _sectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 6, bottom: 11),
+      padding: const EdgeInsets.only(left: 6, bottom: 9),
       child: Text(
         title,
         style: TextStyle(
@@ -842,13 +842,13 @@ class _DeviceStorageCard extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: ink),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: ink),
           ),
         ),
         const SizedBox(width: 8),
         Text(
           value,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ink),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ink),
         ),
       ],
     );
@@ -904,10 +904,10 @@ class _DeviceStorageCard extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+          padding: const EdgeInsets.fromLTRB(17, 16, 17, 16),
           decoration: BoxDecoration(
             color: purple,
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -923,7 +923,7 @@ class _DeviceStorageCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 40,
+                        fontSize: 34,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -1.2,
                       ),
@@ -947,36 +947,17 @@ class _DeviceStorageCard extends StatelessWidget {
                 'used on this phone',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 17),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: SizedBox(
-                  height: 11,
-                  child: total <= 0
-                      ? Container(color: Colors.white.withValues(alpha: .35))
-                      : Row(
-                          children: [
-                            for (var i = 0; i < parts.length; i++)
-                              if (parts[i] > 0) ...[
-                                if (parts.take(i).any((value) => value > 0))
-                                  const SizedBox(width: 3),
-                                Expanded(
-                                  flex: ((parts[i] / total) * 1000)
-                                      .round()
-                                      .clamp(1, 1000)
-                                      .toInt(),
-                                  child: ColoredBox(color: segmentColors[i]),
-                                ),
-                              ],
-                          ],
-                        ),
-                ),
+              const SizedBox(height: 13),
+              _StorageUsageBar(
+                values: parts,
+                colors: segmentColors,
+                trackColor: Colors.white.withValues(alpha: .24),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
               for (var i = 0; i < labels.length; i++) ...[
                 _storageLegendRow(
                   color: segmentColors[i],
@@ -984,12 +965,12 @@ class _DeviceStorageCard extends StatelessWidget {
                   value: ready ? _formatBytes(parts[i]) : '—',
                   ink: Colors.white,
                 ),
-                if (i != labels.length - 1) const SizedBox(height: 8),
+                if (i != labels.length - 1) const SizedBox(height: 6),
               ],
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                height: 49,
+                height: 44,
                 child: Material(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(28),
@@ -1012,7 +993,7 @@ class _DeviceStorageCard extends StatelessWidget {
                                   : 'Clear cache',
                               style: const TextStyle(
                                 color: purple,
-                                fontSize: 14.5,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -1027,6 +1008,105 @@ class _DeviceStorageCard extends StatelessWidget {
     );
   }
 
+}
+
+
+class _StorageUsageBar extends StatelessWidget {
+  const _StorageUsageBar({
+    required this.values,
+    required this.colors,
+    required this.trackColor,
+  });
+
+  final List<int> values;
+  final List<Color> colors;
+  final Color trackColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 10,
+      child: LayoutBuilder(
+        builder: (context, constraints) => CustomPaint(
+          size: Size(constraints.maxWidth, 10),
+          painter: _StorageUsageBarPainter(
+            values: values,
+            colors: colors,
+            trackColor: trackColor,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StorageUsageBarPainter extends CustomPainter {
+  const _StorageUsageBarPainter({
+    required this.values,
+    required this.colors,
+    required this.trackColor,
+  });
+
+  final List<int> values;
+  final List<Color> colors;
+  final Color trackColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = Radius.circular(size.height / 2);
+    final track = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      radius,
+    );
+    canvas.drawRRect(track, Paint()..color = trackColor);
+
+    final positive = <int>[];
+    for (var i = 0; i < values.length && i < colors.length; i++) {
+      if (values[i] > 0) positive.add(i);
+    }
+    final total = positive.fold<int>(0, (sum, index) => sum + values[index]);
+    if (total <= 0 || positive.isEmpty) return;
+
+    const gap = 4.0;
+    final available = (size.width - gap * (positive.length - 1))
+        .clamp(0.0, size.width)
+        .toDouble();
+    var left = 0.0;
+    var remaining = available;
+
+    for (var position = 0; position < positive.length; position++) {
+      final index = positive[position];
+      final width = position == positive.length - 1
+          ? remaining
+          : available * values[index] / total;
+      if (width <= 0) continue;
+
+      final segment = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, 0, width, size.height),
+        radius,
+      );
+      canvas.drawRRect(segment, Paint()..color = colors[index]);
+      left += width + gap;
+      remaining -= width;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StorageUsageBarPainter oldDelegate) {
+    if (oldDelegate.trackColor != trackColor ||
+        oldDelegate.values.length != values.length ||
+        oldDelegate.colors.length != colors.length) {
+      return true;
+    }
+    for (var i = 0; i < values.length; i++) {
+      if (oldDelegate.values[i] != values[i] ||
+          oldDelegate.colors[i] != colors[i]) {
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 class YourDownloadsScreen extends StatefulWidget {
@@ -1137,10 +1217,10 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
               children: [
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -1148,22 +1228,22 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                         colors.primary.withValues(alpha: .06),
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: colors.outlineVariant),
                   ),
                   child: Row(
                     children: [
                       Container(
-                        width: 54,
-                        height: 54,
+                        width: 46,
+                        height: 46,
                         decoration: BoxDecoration(
                           color: colors.primary.withValues(alpha: .13),
-                          borderRadius: BorderRadius.circular(17),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Icon(Icons.folder_rounded,
-                            color: colors.primary, size: 28),
+                            color: colors.primary, size: 24),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 11),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1192,7 +1272,7 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 14),
                 if (snapshot.connectionState == ConnectionState.waiting)
                   const Padding(
                     padding: EdgeInsets.all(36),
@@ -1212,12 +1292,12 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                   _CardShell(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 34),
+                          horizontal: 20, vertical: 26),
                       child: Column(
                         children: [
                           Icon(Icons.download_for_offline_outlined,
-                              size: 48, color: colors.onSurfaceVariant),
-                          const SizedBox(height: 14),
+                              size: 40, color: colors.onSurfaceVariant),
+                          const SizedBox(height: 10),
                           Text('No downloads yet',
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w900,
@@ -1242,13 +1322,13 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                         for (var i = 0; i < files.length; i++) ...[
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 5),
+                                horizontal: 12, vertical: 3),
                             leading: Container(
-                              width: 44,
-                              height: 44,
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
                                 color: colors.primary.withValues(alpha: .10),
-                                borderRadius: BorderRadius.circular(13),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(Icons.insert_drive_file_outlined,
                                   color: colors.primary),
