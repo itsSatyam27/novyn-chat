@@ -349,10 +349,18 @@ class _MainScreenState extends State<MainScreen>
     if (!ApiService.hasAccessSessionCookie) return;
 
     final socket = context.read<SocketService>();
+    final accountId = auth.user?.userId.trim().isNotEmpty == true
+        ? auth.user!.userId.trim().toLowerCase()
+        : username.toLowerCase();
     final sameAccount =
+        socket.myAccountId?.toLowerCase() == accountId &&
         socket.myUsername?.toLowerCase() == username.toLowerCase();
     if (!sameAccount) {
-      socket.connect(ApiService.baseUrl, username);
+      socket.connect(
+        ApiService.baseUrl,
+        username,
+        accountId: accountId,
+      );
       return;
     }
 
@@ -363,7 +371,11 @@ class _MainScreenState extends State<MainScreen>
     if (forceReconnect) {
       unawaited(socket.reconnectWithCurrentSession());
     } else if (!socket.isConnected && !socket.isConnecting) {
-      socket.connect(ApiService.baseUrl, username);
+      socket.connect(
+        ApiService.baseUrl,
+        username,
+        accountId: accountId,
+      );
     }
   }
 
