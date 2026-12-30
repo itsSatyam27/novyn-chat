@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/mobile/flutter/**"
+      - ".github/workflows/shorebird-auto-patch.yml"
 
 permissions:
   contents: read
