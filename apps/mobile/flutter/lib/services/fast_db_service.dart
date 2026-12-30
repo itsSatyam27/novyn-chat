@@ -331,44 +331,14 @@ class FastDbService {
         // alias to locate the intact source database. Never overwrite a target.
         for (final previousUsername in previousUsernames) {
           final oldOwner = previousUsername.trim().toLowerCase();
-          if (oldOwner.isEmpty || oldOwner == normalized ||
-              !RegExp(r'^[a-z0-9_]{3,24}
-
-  /// Copy the active account's indexed database when its username changes.
-  /// The source file is retained as a recovery copy; an existing destination is
-  /// never overwritten.
-  static Future<void> renameAccount(String oldUsername, String newUsername) async {
-    final oldOwner = oldUsername.trim().toLowerCase();
-    final newOwner = newUsername.trim().toLowerCase();
-    if (oldOwner.isEmpty || newOwner.isEmpty || oldOwner == newOwner) return;
-    final oldSuffix = base64Url.encode(utf8.encode(oldOwner)).replaceAll('=', '');
-    final newSuffix = base64Url.encode(utf8.encode(newOwner)).replaceAll('=', '');
-    final oldName = 'novyn_fast_$oldSuffix.db';
-    final newName = 'novyn_fast_$newSuffix.db';
-    if (_databaseFileName != oldName && _databaseFileName != newName) {
-      throw StateError('The active indexed database does not match the old username.');
-    }
-    await close();
-    final folder = await getApplicationDocumentsDirectory();
-    final oldFile = File(p.join(folder.path, oldName));
-    final newFile = File(p.join(folder.path, newName));
-    if (!await newFile.exists() && await oldFile.exists()) {
-      await oldFile.copy(newFile.path);
-    }
-    _databaseFileName = newName;
-  }
-
-  static Future<FastDatabase> get database async {
-    _db ??= FastDatabase();
-    return _db!;
-  }
-
-  static Future<void> close() async {
-    await _db?.close();
-    _db = null;
-  }
-}
-).hasMatch(oldOwner)) {
+          final invalidCharacter = oldOwner.codeUnits.any((unit) =>
+              !((unit >= 97 && unit <= 122) ||
+                  (unit >= 48 && unit <= 57) ||
+                  unit == 95));
+          if (oldOwner == normalized ||
+              oldOwner.length < 3 ||
+              oldOwner.length > 24 ||
+              invalidCharacter) {
             continue;
           }
           final oldSuffix =
