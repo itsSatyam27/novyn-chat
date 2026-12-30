@@ -15,6 +15,7 @@ import 'local_db_service.dart';
 import 'media_storage_service.dart';
 import 'message_encryption_service.dart';
 import 'session_restore_coordinator.dart';
+import 'sync_service.dart';
 
 /// Novyn Auth Service — bridges Firebase Auth with novyn-chat's backend.
 ///
@@ -384,6 +385,7 @@ class AuthService extends ChangeNotifier {
       publicUsername: currentHandle,
       previousUsernames: legacyHandles.toList(growable: false),
     ).timeout(const Duration(seconds: 8));
+    await SyncService().activateAccount(accountId);
   }
 
   Future<void> _prepareAccount(
