@@ -1889,7 +1889,8 @@ function registerUserIdentity(userKey, user, requestedUserId = "") {
   const key = normalizeName(userKey);
   if (!key || !user || typeof user !== "object") return "";
   let userId = toDisplayName(requestedUserId || user.userId).toLowerCase();
-  if (!STABLE_USER_ID_PATTERN.test(userId) ||
+  if (!requestedUserId ||
+      !STABLE_USER_ID_PATTERN.test(userId) ||
       (userIds.has(userId) && userIds.get(userId) !== key)) {
     userId = crypto.randomUUID();
     stableUserIdentityMigrationPending = true;
@@ -4503,6 +4504,8 @@ async function initializeMongo() {
 
     mongoLegacyCollection = mongoStorage.getCollection("legacy");
     mongoUsersCollection = mongoStorage.getCollection("users");
+    // IDs are assigned during state loading/backfill below; create the unique
+    // index after that migration has persisted all existing account records.
     mongoConversationsCollection = mongoStorage.getCollection("conversations");
     mongoMessagesCollection = mongoStorage.getCollection("messages");
     mongoPendingMessagesCollection = mongoStorage.getCollection("pending_messages");
@@ -4618,6 +4621,19 @@ async function loadState() {
       await persistNow();
       stableUserIdentityMigrationPending = false;
       console.log("Backfilled immutable account IDs for existing Novyn users.");
+    }
+    if (mongoUsersCollection?.createIndex) {
+      try {
+        await mongoUsersCollection.createIndex(
+          { userId: 1 },
+          { unique: true, sparse: true, name: "users_user_id_unique" },
+        );
+      } catch (error) {
+        console.warn(
+          "[NovynAuth] Stable account ID index setup deferred:",
+          error?.message || error,
+        );
+      }
     }
     const scrubbed = scrubEncryptedMessagePlaintext();
     if (scrubbed) {
@@ -6771,6 +6787,8 @@ async function removeUserAccount(rawUserKey, { disconnectSockets = true } = {}) 
   passwordResetByUser.delete(userKey);
   emailChangeByUser.delete(userKey);
   onlineUsers.delete(userKey);
+  const deletedUser = users.get(userKey);
+  if (deletedUser?.userId) userIds.delete(deletedUser.userId);
   users.delete(userKey);
 
   try {
