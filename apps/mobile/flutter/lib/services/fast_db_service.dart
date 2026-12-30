@@ -323,33 +323,35 @@ class FastDbService {
     final legacyFile = File(p.join(folder.path, 'novyn_fast.db'));
     final accountFile = File(p.join(folder.path, nextName));
     if (!await accountFile.exists()) {
-      if (migrateLegacy && await legacyFile.exists()) {
-        await legacyFile.copy(accountFile.path);
-      } else {
-        // If a prior app version created an empty destination before local
-        // chat migration failed, use the authenticated account's old username
-        // alias to locate the intact source database. Never overwrite a target.
-        for (final previousUsername in previousUsernames) {
-          final oldOwner = previousUsername.trim().toLowerCase();
-          final invalidCharacter = oldOwner.codeUnits.any((unit) =>
-              !((unit >= 97 && unit <= 122) ||
-                  (unit >= 48 && unit <= 57) ||
-                  unit == 95));
-          if (oldOwner == normalized ||
-              oldOwner.length < 3 ||
-              oldOwner.length > 24 ||
-              invalidCharacter) {
-            continue;
-          }
-          final oldSuffix =
-              base64Url.encode(utf8.encode(oldOwner)).replaceAll('=', '');
-          final oldFile =
-              File(p.join(folder.path, 'novyn_fast_$oldSuffix.db'));
-          if (await oldFile.exists()) {
-            await oldFile.copy(accountFile.path);
-            break;
-          }
+      var copiedPreviousAccount = false;
+      // Prefer the prior username-scoped database when it exists. A leftover
+      // legacy shared file must not shadow the authenticated account's cache.
+      for (final previousUsername in previousUsernames) {
+        final oldOwner = previousUsername.trim().toLowerCase();
+        final invalidCharacter = oldOwner.codeUnits.any((unit) =>
+            !((unit >= 97 && unit <= 122) ||
+                (unit >= 48 && unit <= 57) ||
+                unit == 95));
+        if (oldOwner == normalized ||
+            oldOwner.length < 3 ||
+            oldOwner.length > 24 ||
+            invalidCharacter) {
+          continue;
         }
+        final oldSuffix =
+            base64Url.encode(utf8.encode(oldOwner)).replaceAll('=', '');
+        final oldFile =
+            File(p.join(folder.path, 'novyn_fast_$oldSuffix.db'));
+        if (await oldFile.exists()) {
+          await oldFile.copy(accountFile.path);
+          copiedPreviousAccount = true;
+          break;
+        }
+      }
+      if (!copiedPreviousAccount &&
+          migrateLegacy &&
+          await legacyFile.exists()) {
+        await legacyFile.copy(accountFile.path);
       }
     }
     _databaseFileName = nextName;
