@@ -392,6 +392,7 @@ class ChatBackupService {
     required String username,
     required String password,
     required MessageEncryptionService encryption,
+    List<String> previousUsernames = const <String>[],
   }) async {
     final bytes = await pickBackupFileBytes();
     if (bytes == null) return null;
@@ -400,6 +401,7 @@ class ChatBackupService {
       username: username,
       password: password,
       encryption: encryption,
+      previousUsernames: previousUsernames,
     );
   }
 
@@ -408,6 +410,7 @@ class ChatBackupService {
     required String username,
     required String password,
     required MessageEncryptionService encryption,
+    List<String> previousUsernames = const <String>[],
   }) async {
     if (bytes.length > 100 * 1024 * 1024) {
       throw const FormatException('Backup file is larger than 100 MB.');
@@ -419,7 +422,13 @@ class ChatBackupService {
         envelope['iterations'] != _iterations) {
       throw const FormatException('This is not a supported Novyn chat backup.');
     }
-    if (envelope['username']?.toString().toLowerCase() != username.trim().toLowerCase()) {
+    final activeOwner = username.trim().toLowerCase();
+    final backupOwner = envelope['username']?.toString().trim().toLowerCase() ?? '';
+    final allowedOwners = <String>{
+      activeOwner,
+      ...previousUsernames.map((value) => value.trim().toLowerCase()),
+    }..removeWhere((value) => value.isEmpty);
+    if (!allowedOwners.contains(backupOwner)) {
       throw const FormatException('This backup belongs to a different Novyn account.');
     }
     final salt = base64Decode(envelope['salt'] as String);
@@ -452,9 +461,13 @@ class ChatBackupService {
     }
     final data = Map<String, dynamic>.from(decoded);
     if (data['username']?.toString().trim().toLowerCase() !=
-        username.trim().toLowerCase()) {
+        backupOwner) {
       throw const FormatException('The backup contents belong to a different Novyn account.');
     }
+    // A backup created before a verified username change remains owned by the
+    // same account. Rebind its local namespace to the current public username
+    // only after both the envelope and decrypted payload agree on the alias.
+    data['username'] = activeOwner;
     final rawMessages = data['messages'];
     final rawChats = data['chats'];
     final rawUsers = data['users'];
@@ -474,8 +487,20 @@ class ChatBackupService {
     }
     var restoredKeys = 0;
     if (keyBackup is Map) {
+      final normalizedKeyBackup =
+          Map<String, dynamic>.from(keyBackup);
+      final keyBackupOwner =
+          normalizedKeyBackup['username']?.toString().trim().toLowerCase();
+      if (keyBackupOwner != backupOwner &&
+          keyBackupOwner != activeOwner) {
+        throw const FormatException(
+          'Backup encryption keys belong to a different Novyn account.',
+        );
+      }
+      normalizedKeyBackup['username'] = activeOwner;
       restoredKeys = await encryption.importBackupKeys(
-        Map<String, dynamic>.from(keyBackup), username,
+        normalizedKeyBackup,
+        activeOwner,
       );
     }
     final restoredMedia = await _restoreMedia(data, username);
