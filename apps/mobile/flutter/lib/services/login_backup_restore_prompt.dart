@@ -271,6 +271,8 @@ class LoginBackupRestorePrompt {
     }
 
     final encryption = socket.encryption;
+    final previousUsernames =
+        auth.user?.previousUsernames ?? const <String>[];
     String? password = await BackupPasswordService.read(username);
     Map<String, int>? restoredCounts;
 
@@ -284,6 +286,7 @@ class LoginBackupRestorePrompt {
             username: username,
             password: password!,
             encryption: encryption,
+            previousUsernames: previousUsernames,
           ),
         );
       } on FormatException catch (error) {
@@ -308,6 +311,7 @@ class LoginBackupRestorePrompt {
           username: username,
           password: password!,
           encryption: encryption,
+          previousUsernames: previousUsernames,
         ),
       );
       await BackupPasswordService.save(username, password);
