@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: novyn-shorebird-stable-${{ github.ref }}
@@ -45,13 +46,11 @@ jobs:
           fi
           NON_DART_RUNTIME_FILES="$(printf '%s\n' "${CHANGED_FILES}" | grep '^apps/mobile/flutter/' | grep -Ev '^apps/mobile/flutter/lib/.+\.dart$|^apps/mobile/flutter/test/|^apps/mobile/flutter/README\.md$' || true)"
           if [ -n "${NON_DART_RUNTIME_FILES}" ]; then
-            echo "Skipping OTA patch because this push includes Flutter platform, asset, or dependency changes:"
+            echo "This push includes Flutter platform, asset, or dependency changes; a full Android release is required:"
             printf '%s\n' "${NON_DART_RUNTIME_FILES}"
-            echo "::error::OTA is unsafe for this change set. The optimized ARM64 APK fallback will be triggered."
-            echo "dart_only=false" >> "${GITHUB_OUTPUT}"
             exit 1
           fi
-          echo "dart_only=true" >> "${GITHUB_OUTPUT}"
+          echo "Dart-only change set; attempting Shorebird patch."
 
       - name: Read current Shorebird release baseline
         id: baseline
@@ -59,34 +58,30 @@ jobs:
           set -euo pipefail
           VERSION="$(tr -d '[:space:]' < .github/shorebird-release-version.txt)"
           if [ -z "$VERSION" ] || [ "$VERSION" = "UNSET" ]; then
-            echo "::error::No installed Shorebird baseline is recorded. Install the latest baseline ARM64 APK first."
+            echo "::error::No installed Shorebird baseline is recorded. A full Android release is required."
             exit 1
           fi
           echo "release_version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Using installed Shorebird baseline: $VERSION"
 
       - name: Verify Shorebird configuration
-        if: steps.change-scope.outputs.dart_only == 'true'
         run: |
           set -euo pipefail
           test -f apps/mobile/flutter/shorebird.yaml || (echo "::error::Missing apps/mobile/flutter/shorebird.yaml" && exit 1)
           test -n "${SHOREBIRD_TOKEN}" || (echo "::error::Missing SHOREBIRD_TOKEN repository secret" && exit 1)
 
       - name: Set up Java
-        if: steps.change-scope.outputs.dart_only == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Shorebird
-        if: steps.change-scope.outputs.dart_only == 'true'
         uses: shorebirdtech/setup-shorebird@v1
         with:
           cache: true
 
       - name: Restore Firebase configuration
-        if: steps.change-scope.outputs.dart_only == 'true'
         working-directory: apps/mobile/flutter
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -97,7 +92,6 @@ jobs:
           python3 -m json.tool android/app/google-services.json > /dev/null
 
       - name: Restore Android release signing key
-        if: steps.change-scope.outputs.dart_only == 'true'
         working-directory: apps/mobile/flutter/android
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -122,7 +116,6 @@ jobs:
 
       - name: Publish stable ARM64 patch
         id: shorebird-patch
-        if: steps.change-scope.outputs.dart_only == 'true'
         uses: shorebirdtech/shorebird-patch@v1
         with:
           platform: android
@@ -132,7 +125,7 @@ jobs:
           args: --allow-asset-diffs
 
       - name: Summarize patch
-        if: steps.change-scope.outputs.dart_only == 'true'
+        if: success()
         run: |
           {
             echo "## Shorebird stable patch published"
@@ -141,4 +134,19 @@ jobs:
             echo "- Patch: ${{ steps.shorebird-patch.outputs.patch-number }}"
             echo "- Track: stable"
             echo "- Trigger commit: ${GITHUB_SHA}"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Dispatch full Android release when OTA is unavailable
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "Shorebird patch was not safe or could not be published. Dispatching a signed full Android APK build."
+          gh workflow run android-release.yml --ref main
+          {
+            echo "## Full Android release queued"
+            echo ""
+            echo "Shorebird OTA was unavailable for this change set. A signed APK build has been dispatched."
+            echo "The APK must be installed as an update; do not uninstall the existing app or clear its data."
           } >> "${GITHUB_STEP_SUMMARY}"
