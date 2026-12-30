@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:novyn/models/chat_models.dart';
 import 'package:novyn/models/user_model.dart';
 import 'package:novyn/services/local_db_service.dart';
+import 'package:novyn/services/sync_service.dart';
 
 void main() {
   late Directory testDirectory;
@@ -17,11 +18,13 @@ void main() {
     Hive.registerAdapter(ChatAdapter());
     Hive.registerAdapter(MessageAdapter());
     Hive.registerAdapter(UserModelAdapter());
+    await SyncService().deactivateAccount();
     await LocalDbService.init();
     await LocalDbService.setAccountScope('zingotchi');
   });
 
   tearDown(() async {
+    await SyncService().deactivateAccount();
     await LocalDbService.close();
     await Hive.close();
     if (await testDirectory.exists()) {
@@ -41,12 +44,27 @@ void main() {
         senderId: 'zingotchi',
       ),
     );
+    await SyncService().activateAccount('zingotchi');
+    await SyncService().addPendingMessage(PendingMessage(
+      accountId: 'zingotchi',
+      tempId: 'pending-1',
+      text: 'Offline message should stay queued',
+      receiverId: 'friend_username',
+      chatId: 'friend_username',
+      createdAt: DateTime.utc(2026, 12, 30),
+    ));
 
-    // Migrate the old handle-owned local cache into the permanent account ID.
+    // Mirror the username-change flow: pause the queue, then migrate the
+    // previous handle-owned cache into the permanent account ID.
+    await SyncService().deactivateAccount();
     await LocalDbService.activateAccount(
       accountId,
       previousUsernames: const <String>['zingotchi'],
     );
+    await SyncService().activateAccount(accountId);
+    expect(SyncService().pendingMessages, hasLength(1));
+    expect(SyncService().pendingMessages.single.accountId, accountId);
+
     await LocalDbService.setAccountUsername('zingotchi');
     await LocalDbService.setAccountUsername('harsh');
 
