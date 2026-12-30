@@ -7655,6 +7655,9 @@ app.post(
       email: user.email || "",
       linkedExisting: Boolean(linkedExisting),
       createdAccount: Boolean(createdAccount),
+      previousUsernames: getPreviousUsernamesForUser(
+        normalizeName(user.username),
+      ),
     });
   }
 );
