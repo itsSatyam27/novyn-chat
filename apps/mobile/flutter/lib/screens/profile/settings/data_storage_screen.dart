@@ -1027,6 +1027,8 @@ class _DeviceStorageCard extends StatelessWidget {
     );
   }
 
+}
+
 class YourDownloadsScreen extends StatefulWidget {
   const YourDownloadsScreen({super.key});
 
