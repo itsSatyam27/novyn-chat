@@ -71,8 +71,8 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
         child: Row(
           children: [
             SizedBox(
-              width: 34,
-              child: NovynIcon(icon, color: muted, size: 22),
+              width: 30,
+              child: NovynIcon(icon, color: muted, size: 19),
             ),
             const SizedBox(width: 10),
             Expanded(
