@@ -133,14 +133,14 @@ void main() {
   testWidgets('compact devices scale the shared header without clipping',
       (tester) async {
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(
-          size: Size(400, 600),
-          padding: EdgeInsets.only(top: 24),
-          disableAnimations: true,
-        ),
-        child: const MaterialApp(
-          home: Scaffold(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(400, 600),
+            padding: EdgeInsets.only(top: 24),
+            disableAnimations: true,
+          ),
+          child: const Scaffold(
             body: NovynMorphHeader(
               key: ValueKey('compact-morph-header'),
               page: NovynMorphPage.chats,
@@ -161,13 +161,13 @@ void main() {
   testWidgets('reduced-motion mode renders without animation work',
       (tester) async {
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(
-          size: Size(400, 800),
-          disableAnimations: true,
-        ),
-        child: const MaterialApp(
-          home: Scaffold(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(400, 800),
+            disableAnimations: true,
+          ),
+          child: const Scaffold(
             body: NovynMorphHeader(
               page: NovynMorphPage.settings,
               topInset: 24,
