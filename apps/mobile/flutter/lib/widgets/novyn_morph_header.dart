@@ -528,7 +528,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final surfaceWidth = _lerp(morphRect.width, isProfile ? 46 * widget.verticalScale : morphRect.width - 24, collapse);
     final height = _lerp(morphRect.height, isProfile ? 46 * widget.verticalScale : 0, collapse);
     final borderRadius = _lerp(
-      (isProfile ? 58 : spec.surfaceRadius) * widget.verticalScale,
+      spec.surfaceRadius * widget.verticalScale,
       (isProfile ? 23 : 20) * widget.verticalScale,
       collapse,
     );
@@ -550,6 +550,22 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
             child: child,
           )
         : child;
+    Widget morphContent(NovynMorphPage page, Widget content) {
+      if (page != NovynMorphPage.profile) return content;
+      final avatarSize = 116 * widget.verticalScale;
+      return ClipOval(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: avatarSize,
+            height: avatarSize,
+            child: content,
+          ),
+        ),
+      );
+    }
+    final currentSurfaceContent = morphContent(widget.page, visibleChild);
+    final previousSurfaceContent = morphContent(_previousPage, oldChild);
     final surfaceChanging = widget.page != _previousPage;
     final oldContentOpacity = surfaceChanging
         ? (1 - (morphT / .38)).clamp(0.0, 1.0).toDouble()
@@ -573,8 +589,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
             child: Container(
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
-                shape: isProfile ? BoxShape.circle : BoxShape.rectangle,
-                borderRadius: isProfile ? null : BorderRadius.circular(borderRadius),
+                borderRadius: BorderRadius.circular(borderRadius),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: dark ? .10 : .045),
@@ -584,18 +599,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: isProfile
-                  ? ClipOval(
-                      child: FittedBox(
-                        fit: BoxFit.cover,
-                        child: SizedBox(
-                          width: 116 * widget.verticalScale,
-                          height: 116 * widget.verticalScale,
-                          child: visibleChild,
-                        ),
-                      ),
-                    )
-                  : Stack(
+              child: Stack(
                 fit: StackFit.expand,
                 children: [
                   if (surfaceChanging)
@@ -604,7 +608,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                         opacity: oldContentOpacity,
                         child: Transform.scale(
                           scale: .85 + .15 * oldContentOpacity,
-                          child: oldChild,
+                          child: previousSurfaceContent,
                         ),
                       ),
                     ),
@@ -614,7 +618,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                       opacity: newContentOpacity,
                       child: Transform.scale(
                         scale: .85 + .15 * newContentOpacity,
-                        child: child,
+                        child: currentSurfaceContent,
                       ),
                     ),
                   ),
