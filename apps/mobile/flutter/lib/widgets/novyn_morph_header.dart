@@ -268,7 +268,9 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                     scale: actionScale,
                   ),
                 )
-              else if (widget.page == NovynMorphPage.chats) ...[
+              else if (widget.page == NovynMorphPage.chats ||
+                  widget.page == NovynMorphPage.games ||
+                  widget.page == NovynMorphPage.calls) ...[
                 Positioned(
                   left: 18,
                   top: widget.topInset + 40 * widget.verticalScale,
@@ -297,59 +299,59 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                   ),
                 ),
               ]
-              else if (widget.page == NovynMorphPage.profile)
-                Positioned(
-                  right: 18,
-                  top: widget.topInset + 8 * widget.verticalScale,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _headerButton(
-                        context,
-                        icon: progress >= .5 ? Icons.qr_code_2_rounded : Icons.edit_outlined,
-                        tooltip: progress >= .5 ? 'My QR code' : 'Edit profile',
-                        onTap: progress >= .5 ? widget.onProfileQr : widget.onProfileEdit,
-                        scale: actionScale,
-                      ),
-                      const SizedBox(width: 8),
-                      _headerButton(
-                        context,
-                        icon: Icons.settings_outlined,
-                        tooltip: 'Settings',
-                        onTap: widget.onProfileSettings,
-                        scale: actionScale,
-                      ),
-                    ],
+              else if (widget.page == NovynMorphPage.profile) ...[
+                if (progress < .5)
+                  Positioned(
+                    left: 18,
+                    top: widget.topInset + 8 * widget.verticalScale,
+                    child: _headerButton(
+                      context,
+                      icon: Icons.edit_outlined,
+                      tooltip: 'Edit profile',
+                      onTap: widget.onProfileEdit,
+                      scale: actionScale,
+                      verticalPill: true,
+                    ),
                   ),
-                )
-              else
-                Positioned(
-                  right: 18,
-                  top: widget.topInset + 8 * widget.verticalScale,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _headerButton(
-                        context,
-                        icon: Icons.search_rounded,
-                        tooltip: 'Search',
-                        onTap: widget.onSearch,
-                        scale: actionScale,
-                      ),
-                      const SizedBox(width: 8),
-                      KeyedSubtree(
-                        key: widget.moreButtonKey,
-                        child: _headerButton(
+                if (progress < .5)
+                  Positioned(
+                    right: 18,
+                    top: widget.topInset + 8 * widget.verticalScale,
+                    child: _headerButton(
+                      context,
+                      icon: Icons.settings_outlined,
+                      tooltip: 'Settings',
+                      onTap: widget.onProfileSettings,
+                      scale: actionScale,
+                      verticalPill: true,
+                    ),
+                  ),
+                if (progress >= .5)
+                  Positioned(
+                    right: 18,
+                    top: widget.topInset + 8 * widget.verticalScale,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _headerButton(
                           context,
-                          icon: Icons.more_horiz_rounded,
-                          tooltip: 'More options',
-                          onTap: widget.onMore,
+                          icon: Icons.qr_code_2_rounded,
+                          tooltip: 'My QR code',
+                          onTap: widget.onProfileQr,
                           scale: actionScale,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        _headerButton(
+                          context,
+                          icon: Icons.settings_outlined,
+                          tooltip: 'Settings',
+                          onTap: widget.onProfileSettings,
+                          scale: actionScale,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+              ],
               _buildMorphSurface(context, spec, progress, dark, morphT: morphT),
               Positioned(
                 top: 0,
@@ -385,7 +387,9 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final compactLeft = switch (widget.page) {
       NovynMorphPage.settings => 54.0,
       NovynMorphPage.profile => 74.0,
-      _ => 20.0,
+      NovynMorphPage.chats ||
+      NovynMorphPage.games ||
+      NovynMorphPage.calls => 74.0,
     };
     final previousCompactTitle = Text(
       previousPage == NovynMorphPage.profile ? widget.profileName : _titleFor(previousPage),
@@ -410,12 +414,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       ),
     );
     return Positioned(
-      left: widget.page == NovynMorphPage.chats ? 0 : 20,
-      right: widget.page == NovynMorphPage.chats
-          ? 0
-          : widget.page == NovynMorphPage.settings
-              ? 20
-              : 104,
+      left: widget.page == NovynMorphPage.settings ? 20 : 0,
+      right: widget.page == NovynMorphPage.settings ? 20 : 0,
       top: widget.topInset +
           _lerp(
             widget.page == NovynMorphPage.chats ? 50 : 8,
@@ -782,114 +782,119 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
 
   Widget _buildQuickCall(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final cardBackground = Color.alphaBlend(
-      Colors.black.withValues(alpha: dark ? .15 : .18),
-      colors.primary,
-    );
-    return Container(
-      margin: EdgeInsets.all(6 * widget.verticalScale),
-      padding: EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 4 * widget.verticalScale,
-      ),
-      decoration: BoxDecoration(
-        color: cardBackground,
-        borderRadius: BorderRadius.circular(18 * widget.verticalScale),
-        border: Border.all(color: colors.onPrimary.withValues(alpha: .16)),
-      ),
+    final scale = widget.verticalScale;
+
+    Widget addSlot() => Tooltip(
+          message: 'Add quick call contact',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
+            child: Container(
+              width: 30 * scale,
+              height: 30 * scale,
+              decoration: BoxDecoration(
+                color: colors.primary,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: NovynIcon(
+                Icons.add_rounded,
+                size: 18 * scale,
+                color: colors.onPrimary,
+              ),
+            ),
+          ),
+        );
+
+    Widget emptySlot() => CustomPaint(
+          size: Size(30 * scale, 30 * scale),
+          painter: _MorphDashedCirclePainter(
+            colors.primary.withValues(alpha: .55),
+          ),
+          child: Center(
+            child: NovynIcon(
+              Icons.person_outline_rounded,
+              size: 17 * scale,
+              color: colors.primary.withValues(alpha: .72),
+            ),
+          ),
+        );
+
+    final slots = widget.quickCallItems.take(5).toList();
+    if (slots.isEmpty) {
+      slots.add(addSlot());
+      for (var index = 1; index < 5; index++) {
+        slots.add(emptySlot());
+      }
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2 * scale),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 28 * widget.verticalScale,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final compact = constraints.maxWidth < 170;
-                final showCount = constraints.maxWidth >= 210;
-                return Row(
-                  children: [
-                    NovynIcon(Icons.star_rounded, color: colors.onPrimary, size: 15),
-                    if (!compact) ...[
-                      const SizedBox(width: 6),
-                      const Expanded(
-                        child: Text(
-                          'Quick call',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ] else
-                      const Spacer(),
-                    if (showCount) ...[
-                      Text(
-                        '${widget.quickCallCount}/5',
-                        style: TextStyle(
-                          color: colors.onPrimary.withValues(alpha: .86),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                    ],
-                    Tooltip(
-                      message: 'Edit quick call contacts',
-                      child: Material(
-                        color: colors.onPrimary.withValues(alpha: .14),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
-                          customBorder: const CircleBorder(),
-                          child: SizedBox(
-                            width: 28 * widget.verticalScale,
-                            height: 28 * widget.verticalScale,
-                            child: Center(
-                              child: NovynIcon(
-                                Icons.edit_outlined,
-                                size: 16,
-                                color: colors.onPrimary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-          SizedBox(height: 1 * widget.verticalScale),
-          SizedBox(
-            height: 34 * widget.verticalScale,
+            height: 28 * scale,
             child: Row(
               children: [
-                for (final item in widget.quickCallItems.take(5))
-                  Expanded(child: item),
-                if (widget.quickCallItems.isEmpty)
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
+                NovynIcon(
+                  Icons.star_rounded,
+                  color: colors.primary,
+                  size: 15 * scale,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Quick call',
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '· ${widget.quickCallCount}/5',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                Tooltip(
+                  message: 'Edit quick call contacts',
+                  child: Material(
+                    color: Colors.transparent,
+                    shape: const CircleBorder(),
+                    child: InkWell(
                       onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
-                      child: Center(
-                        child: Text(
-                          'Add a favourite contact',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colors.onPrimary.withValues(alpha: .86),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
+                      customBorder: const CircleBorder(),
+                      child: SizedBox(
+                        width: 28 * scale,
+                        height: 28 * scale,
+                        child: Center(
+                          child: NovynIcon(
+                            Icons.edit_outlined,
+                            size: 16 * scale,
+                            color: colors.primary,
                           ),
                         ),
                       ),
                     ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 1 * scale),
+          SizedBox(
+            height: 34 * scale,
+            child: Row(
+              children: [
+                for (final slot in slots)
+                  Expanded(
+                    child: Center(child: slot),
                   ),
               ],
             ),
@@ -1027,6 +1032,38 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       };
 
   static double _lerp(double a, double b, double t) => a + (b - a) * t;
+}
+
+
+class _MorphDashedCirclePainter extends CustomPainter {
+  const _MorphDashedCirclePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final diameter = math.min(size.width, size.height) - 2;
+    final rect = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: diameter,
+      height: diameter,
+    );
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    const dashSweep = math.pi / 12;
+    const gapSweep = math.pi / 24;
+    var start = -math.pi / 2;
+    while (start < math.pi * 1.5) {
+      canvas.drawArc(rect, start, dashSweep, false, paint);
+      start += dashSweep + gapSweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MorphDashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _HeaderSpec {
