@@ -1784,11 +1784,11 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                             },
                             child: SizedBox(
                               key: _headerMoreButtonKey,
-                              width: 48,
-                              height: 46,
+                              width: 44,
+                              height: 42,
                               child: NovynIcon(
                                 Icons.more_horiz_rounded,
-                                size: 25,
+                                size: 19,
                                 color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
