@@ -687,7 +687,9 @@ class _MainScreenState extends State<MainScreen>
         winRate: _gamesScreenKey.currentState?.morphWinRate ?? '—',
         bestStreak: _gamesScreenKey.currentState?.morphBestStreak ?? '—',
         quickCallCount: _callsScreenKey.currentState?.morphQuickCallCount ?? 0,
+        quickCallItems: _callsScreenKey.currentState?.buildMorphQuickCallItems() ?? const <Widget>[],
         onQuickCall: () => _callsScreenKey.currentState?.openMorphQuickCall(),
+        onQuickCallEdit: () => _callsScreenKey.currentState?.openMorphQuickCallPicker(),
         profileAvatar: UserAvatar(
           name: profileName,
           photoUrl: user?.photoUrl ?? '',
