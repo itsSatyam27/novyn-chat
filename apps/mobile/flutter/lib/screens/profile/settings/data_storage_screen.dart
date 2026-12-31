@@ -646,7 +646,7 @@ class _HeaderCircleButton extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: colors.outlineVariant.withValues(alpha: .75)),
           ),
-          child: NovynIcon(icon, color: foreground ?? colors.onSurface, size: 22),
+          child: NovynIcon(icon, color: foreground ?? colors.onSurface, size: 18),
         ),
       ),
     );
