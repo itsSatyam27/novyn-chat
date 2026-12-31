@@ -20,7 +20,7 @@ void main() {
       ),
     );
 
-    expect(find.text('CHATS'), findsOneWidget);
+    expect(find.text('NOVYN'), findsOneWidget);
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Unread'), findsOneWidget);
     expect(find.text('Groups'), findsOneWidget);
