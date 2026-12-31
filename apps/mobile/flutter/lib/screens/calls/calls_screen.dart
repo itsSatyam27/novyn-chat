@@ -29,10 +29,16 @@ import '../people/people_screen.dart';
 import 'package:novyn/widgets/novyn_icon.dart';
 
 class CallsScreen extends StatefulWidget {
-  const CallsScreen({super.key, this.onOpenSettings, this.useSharedHeader = false});
+  const CallsScreen({
+    super.key,
+    this.onOpenSettings,
+    this.useSharedHeader = false,
+    this.onMorphMetricsChanged,
+  });
 
   final VoidCallback? onOpenSettings;
   final bool useSharedHeader;
+  final VoidCallback? onMorphMetricsChanged;
 
   @override
   State<CallsScreen> createState() => CallsScreenState();
@@ -59,6 +65,12 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   void toggleMorphSearch() => _toggleSearch();
 
   void openMorphQuickCall() => _showNewCallSheet();
+
+  void _notifyMorphMetricsChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onMorphMetricsChanged?.call();
+    });
+  }
 
   void openMorphMore() {
     showModalBottomSheet<void>(
@@ -162,6 +174,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       _dismissedAt = dismissed;
       _readMissedCallIds = (prefs.getStringList(_readMissedKey(username)) ?? <String>[]).toSet();
     });
+    _notifyMorphMetricsChanged();
   }
 
   Future<bool> _toggleFavorite(UserModel peer) async {
@@ -192,6 +205,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
     await prefs.setStringList(_favKey(username), next.toList());
     if (!mounted) return false;
     setState(() => _favoriteUsernames = next);
+    _notifyMorphMetricsChanged();
     return true;
   }
 
