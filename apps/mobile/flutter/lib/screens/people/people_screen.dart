@@ -367,7 +367,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
         ),
         child: Row(
           children: [
-            NovynIcon(Icons.search_rounded, size: 21, color: textColor),
+            NovynIcon(Icons.search_rounded, size: 18, color: textColor),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
