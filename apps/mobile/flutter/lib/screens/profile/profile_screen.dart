@@ -1252,12 +1252,12 @@ Container(
                               onTap: () =>
                                   _profileCardKey.currentState?._beginEdit(),
                               child: SizedBox(
-                                width: 38,
-                                height: 38,
+                                width: 34,
+                                height: 34,
                                 child: NovynIcon(
                                   Icons.edit_rounded,
                                   color: colors.primary,
-                                  size: 19,
+                                  size: 17,
                                 ),
                               ),
                             ),
@@ -5606,8 +5606,8 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     child: Opacity(
                       opacity: 1 - progress,
                       child: Container(
-                        width: 46,
-                        height: 46,
+                        width: 42,
+                        height: 42,
                         decoration: BoxDecoration(
                           color: content.withValues(alpha: .12),
                           shape: BoxShape.circle,
@@ -5619,7 +5619,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                         child: NovynIcon(
                           LucideIcons.settings,
                           color: content,
-                          size: 23,
+                          size: 18,
                         ),
                       ),
                     ),
@@ -5641,8 +5641,8 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                           : _cancelEdit,
                       customBorder: const CircleBorder(),
                       child: Container(
-                        width: 46,
-                        height: 46,
+                        width: 42,
+                        height: 42,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
@@ -5663,7 +5663,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                                 child: NovynIcon(
                                   Icons.edit_outlined,
                                   color: content,
-                                  size: 22,
+                                  size: 18,
                                 ),
                               ),
                             ),
@@ -5674,7 +5674,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                                 child: NovynIcon(
                                   Icons.close_rounded,
                                   color: colors.primary,
-                                  size: 23,
+                                  size: 18,
                                 ),
                               ),
                             ),
@@ -6353,8 +6353,8 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                       onTap: () => Navigator.of(context).maybePop(),
                       borderRadius: BorderRadius.circular(20),
                       child: SizedBox(
-                        width: 46,
-                        height: 46,
+                        width: 42,
+                        height: 42,
                         child: NovynIcon(
                           Icons.arrow_back_rounded,
                           color: ink,

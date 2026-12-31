@@ -45,12 +45,12 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
             onTap: onTap,
             borderRadius: BorderRadius.circular(17),
             child: SizedBox(
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               child: NovynIcon(
                 Icons.edit_outlined,
                 color: accent,
-                size: 22,
+                size: 18,
               ),
             ),
           ),
@@ -71,8 +71,8 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
         child: Row(
           children: [
             SizedBox(
-              width: 34,
-              child: NovynIcon(icon, color: muted, size: 22),
+              width: 30,
+              child: NovynIcon(icon, color: muted, size: 19),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -395,14 +395,14 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                 Row(
                   children: [
                     Container(
-                      width: 52,
-                      height: 52,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         color: soft,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: NovynIcon(icon, color: accent, size: 26),
+                      child: NovynIcon(icon, color: accent, size: 21),
                     ),
                     const SizedBox(width: 13),
                     Expanded(
@@ -427,12 +427,12 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                         onTap: () => Navigator.of(sheet).maybePop(),
                         borderRadius: BorderRadius.circular(17),
                         child: SizedBox(
-                          width: 48,
-                          height: 48,
+                          width: 40,
+                          height: 40,
                           child: NovynIcon(
                             Icons.close_rounded,
                             color: muted,
-                            size: 23,
+                            size: 18,
                           ),
                         ),
                       ),

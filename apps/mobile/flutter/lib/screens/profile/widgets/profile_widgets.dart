@@ -299,16 +299,16 @@ class SettingsIntroCard extends StatelessWidget {
     final accent = theme.colorScheme.primary;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: NovynTheme.cardBg(context),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Row(children: [
         Container(
-          width: 82,
-          height: 82,
+          width: 68,
+          height: 68,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(
@@ -317,12 +317,12 @@ class SettingsIntroCard extends StatelessWidget {
               colors: [accent.withValues(alpha: .82), accent],
             ),
             boxShadow: [
-              BoxShadow(color: accent.withValues(alpha: .20), blurRadius: 18, offset: const Offset(0, 7)),
+              BoxShadow(color: accent.withValues(alpha: .20), blurRadius: 14, offset: const Offset(0, 5)),
             ],
           ),
-          child: NovynIcon(icon, color: Colors.white, size: 34),
+          child: NovynIcon(icon, color: Colors.white, size: 26),
         ),
-        const SizedBox(width: 18),
+        const SizedBox(width: 14),
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
