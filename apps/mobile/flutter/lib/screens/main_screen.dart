@@ -610,7 +610,7 @@ class _MainScreenState extends State<MainScreen>
       return false;
     }
     final pageIndex = _settingsOpen ? 4 : _selectedIndex;
-    final offset = math.max(0.0, notification.metrics.pixels);
+    final offset = math.max(0.0, notification.metrics.pixels).toDouble();
     _tabScrollOffsets[pageIndex] = offset;
     final divisor = switch (pageIndex) {
       4 => 100.0,
