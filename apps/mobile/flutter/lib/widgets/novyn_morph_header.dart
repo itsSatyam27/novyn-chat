@@ -177,8 +177,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                   : widget.collapseProgress)
               .clamp(0.0, 1.0)
               .toDouble();
-          final height = widget.topInset + _lerp(180, 64, progress);
-          final backgroundHeight = height;
+          final height = widget.topInset + _lerp(232, 96, progress);
+          final backgroundHeight = widget.topInset + _lerp(180, 64, progress);
           final radius = _lerp(34, 22, progress);
           final titleOpacity = (1 - (progress / .5)).clamp(0.0, 1.0).toDouble();
           final compactTitleOpacity = ((progress - .5) / .5).clamp(0.0, 1.0).toDouble();
@@ -346,6 +346,17 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       NovynMorphPage.profile => 74.0,
       _ => 20.0,
     };
+    final previousCompactTitle = Text(
+      previousPage == NovynMorphPage.profile ? widget.profileName : _titleFor(previousPage),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: colors.onPrimary,
+        fontSize: previousPage == NovynMorphPage.profile ? 15 : 17,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -.25,
+      ),
+    );
     final compactTitle = Text(
       title,
       maxLines: 1,
@@ -403,6 +414,46 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
               ),
             ),
           ),
+          if (changing)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: switch (previousPage) {
+                    NovynMorphPage.settings => 54.0,
+                    NovynMorphPage.profile => 74.0,
+                    _ => 20.0,
+                  },
+                ),
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: compactOpacity * (1 - morphProgress),
+                    child: Transform.translate(
+                      offset: Offset(0, -22 * morphProgress),
+                      child: previousPage == NovynMorphPage.profile
+                          ? Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                previousCompactTitle,
+                                if (widget.profileUsername.isNotEmpty)
+                                  Text(
+                                    '@${widget.profileUsername}',
+                                    style: TextStyle(
+                                      color: colors.onPrimary.withValues(alpha: .78),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                              ],
+                            )
+                          : previousCompactTitle,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Align(
             alignment: Alignment.centerLeft,
             child: Padding(
@@ -410,9 +461,9 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
               child: IgnorePointer(
                 ignoring: compactOpacity < .98,
                 child: Opacity(
-                  opacity: compactOpacity,
+                  opacity: compactOpacity * (changing ? newOpacity : 1),
                   child: Transform.translate(
-                    offset: Offset(0, 22 * (1 - compactOpacity)),
+                    offset: Offset(0, 22 * (1 - compactOpacity * (changing ? newOpacity : 1))),
                     child: isProfile
                         ? Column(
                             mainAxisAlignment: MainAxisAlignment.center,
