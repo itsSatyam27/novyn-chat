@@ -21,6 +21,10 @@ void main() {
     );
 
     expect(find.text('NOVYN'), findsAtLeastNWidgets(1));
+    expect(
+      tester.getSize(find.byType(NovynMorphHeader)).height,
+      closeTo(336, .1),
+    );
     expect(find.byTooltip('Search'), findsOneWidget);
     expect(find.byTooltip('More options'), findsOneWidget);
     final searchButton = tester.getRect(find.byTooltip('Search'));
@@ -59,6 +63,10 @@ void main() {
       ),
     );
     expect(find.text('GAMES'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(NovynMorphHeader)).height,
+      closeTo(256, .1),
+    );
     expect(find.text('Wins'), findsOneWidget);
     expect(find.byTooltip('Search'), findsOneWidget);
     expect(find.byTooltip('More options'), findsOneWidget);
@@ -91,6 +99,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('CALLS'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(NovynMorphHeader)).height,
+      closeTo(256, .1),
+    );
     expect(find.textContaining('Quick call'), findsOneWidget);
     expect(find.byTooltip('Search'), findsOneWidget);
     expect(find.byTooltip('More options'), findsOneWidget);
@@ -125,6 +137,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('PROFILE'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(NovynMorphHeader)).height,
+      closeTo(256, .1),
+    );
     expect(find.byTooltip('Edit profile'), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
     final profileEdit = tester.getRect(find.byTooltip('Edit profile'));
@@ -156,6 +172,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('SETTINGS'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(NovynMorphHeader)).height,
+      closeTo(256, .1),
+    );
     expect(find.byType(TextField), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
