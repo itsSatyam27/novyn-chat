@@ -71,7 +71,7 @@ class NovynMorphHeader extends StatefulWidget {
 }
 
 class _NovynMorphHeaderState extends State<NovynMorphHeader>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
   late final AnimationController _circleController;
   late _HeaderSpec _from;
