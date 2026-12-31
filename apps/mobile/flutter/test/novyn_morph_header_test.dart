@@ -31,7 +31,7 @@ void main() {
     expect(moreButton.width, closeTo(44, .1));
     expect(moreButton.height, closeTo(64, .1));
     final wordmark = tester.getRect(find.text('NOVYN').first);
-    expect(wordmark.center.dx, closeTo(tester.view.logicalSize.width / 2, 1));
+    expect(wordmark.center.dx, closeTo(tester.view.physicalSize.width / tester.view.devicePixelRatio / 2, 1));
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Unread'), findsOneWidget);
     expect(find.text('Groups'), findsOneWidget);
