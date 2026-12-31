@@ -29,15 +29,16 @@ import '../people/people_screen.dart';
 import 'package:novyn/widgets/novyn_icon.dart';
 
 class CallsScreen extends StatefulWidget {
-  const CallsScreen({super.key, this.onOpenSettings});
+  const CallsScreen({super.key, this.onOpenSettings, this.useSharedHeader = false});
 
   final VoidCallback? onOpenSettings;
+  final bool useSharedHeader;
 
   @override
   State<CallsScreen> createState() => _CallsScreenState();
 }
 
-class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
+class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
 
   List<_CallEntry> _calls = [];
   Set<String> _readMissedCallIds = <String>{};
@@ -52,6 +53,49 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   final FocusNode _searchFocusNode = FocusNode();
   bool _searchOpen = false;
   int _callLoadGeneration = 0;
+
+  int get morphQuickCallCount => _favoriteUsernames.length;
+
+  void toggleMorphSearch() => _toggleSearch();
+
+  void openMorphQuickCall() => _showNewCallSheet();
+
+  void openMorphMore() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Material(
+        color: Theme.of(sheetContext).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const NovynIcon(Icons.shield_outlined),
+                  title: const Text('Call privacy'),
+                  onTap: () { Navigator.pop(sheetContext); _showCallPrivacy(); },
+                ),
+                ListTile(
+                  leading: const NovynIcon(Icons.refresh_rounded),
+                  title: const Text('Refresh'),
+                  onTap: () { Navigator.pop(sheetContext); _refresh(); },
+                ),
+                if (_calls.isNotEmpty)
+                  ListTile(
+                    leading: const NovynIcon(Icons.delete_outline_rounded),
+                    title: const Text('Clear call history'),
+                    onTap: () { Navigator.pop(sheetContext); _confirmClearHistory(); },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -605,13 +649,15 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
+        top: !widget.useSharedHeader,
         child: SlidableAutoCloseBehavior(
           closeWhenOpened: true,
           closeWhenTapped: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            NovynMainTabHeader(
+            if (!widget.useSharedHeader)
+              NovynMainTabHeader(
               title: 'Calls',
               actions: NovynHeaderActions(
                 searchVisible: _searchOpen,
@@ -633,7 +679,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
               alignment: Alignment.topCenter,
               child: _searchOpen
                   ? Padding(
-                      padding: const EdgeInsets.only(top: 4),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 : 4),
                       child: Focus(
                         onKeyEvent: (_, event) {
                           if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
@@ -652,17 +698,24 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                     )
                   : const SizedBox(width: double.infinity),
             ),
-            if (!_searchOpen && _search.isEmpty) _buildQuickCall(),
+            if (!_searchOpen && _search.isEmpty && !widget.useSharedHeader) _buildQuickCall(),
             const SizedBox(height: 4),
             Expanded(
               child: _loading
                   ? ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 : 8, bottom: 8),
                       itemCount: 6,
                       itemBuilder: (_, __) => NovynShimmer.callItem(),
                     )
                   : visible.isEmpty
-                      ? _buildEmpty()
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.only(
+                            top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 : 0,
+                            bottom: 150,
+                          ),
+                          children: [SizedBox(height: 280, child: _buildEmpty())],
+                        )
                       : _buildList(visible),
             ),
           ],
@@ -1152,7 +1205,12 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 : 4,
+          16,
+          120,
+        ),
         children: [
           for (final group in groups.entries) ...[
             Padding(
