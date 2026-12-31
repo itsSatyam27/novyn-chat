@@ -1688,7 +1688,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Close menu',
-      barrierColor: Colors.black.withValues(alpha: .14),
+      barrierColor: Colors.black.withValues(alpha: .30),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (dialogContext, _, __) => _ChatMenuPopover(
         anchor: anchor,
@@ -8552,8 +8552,8 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                           setState(() => _showMore = true);
                         },
                         child: Container(
-                          height: 43,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          height: 60,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
                             color: accent.withValues(alpha: .075),
                             borderRadius: BorderRadius.circular(14),
@@ -9176,7 +9176,7 @@ class _ChatMenuPopover extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final media = MediaQuery.of(context);
-    final width = math.min(media.size.width - 24, 286.0).toDouble();
+    final width = math.min(media.size.width - 36, 340.0).toDouble();
     final top = anchor.bottom + 6;
     final maxHeight = math.max(
       150.0,
@@ -9201,13 +9201,13 @@ class _ChatMenuPopover extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: tint.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(11),
+                    color: Colors.white,
+                    shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 18, color: tint),
+                  child: Icon(icon, size: 23, color: const Color(0xFF5B4BDB)),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -9216,7 +9216,7 @@ class _ChatMenuPopover extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: scheme.onSurface,
                   ),
@@ -9234,19 +9234,16 @@ class _ChatMenuPopover extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: () => select(value),
           child: Container(
-            height: 38,
+            height: 48,
             decoration: BoxDecoration(
-              color: scheme.error.withValues(alpha: .055),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: scheme.error.withValues(alpha: .18),
-              ),
+              color: const Color(0xFFFFF0F2),
+              borderRadius: BorderRadius.circular(25),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 15, color: scheme.error),
-                const SizedBox(width: 5),
+                Icon(icon, size: 15, color: const Color(0xFFB7193B)),
+                const SizedBox(width: 7),
                 Flexible(
                   child: Text(
                     label,
@@ -9290,10 +9287,10 @@ class _ChatMenuPopover extends StatelessWidget {
               color: scheme.surface,
               elevation: 14,
               shadowColor: Colors.black.withValues(alpha: .24),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(30),
               clipBehavior: Clip.antiAlias,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -9308,7 +9305,7 @@ class _ChatMenuPopover extends StatelessWidget {
                             UserAvatar(
                               name: peerName,
                               photoUrl: photoUrl,
-                              radius: 20,
+                              radius: 28,
                             ),
                             const SizedBox(width: 9),
                             Expanded(
@@ -9321,7 +9318,7 @@ class _ChatMenuPopover extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontFamily: 'PlusJakartaSans',
-                                      fontSize: 13,
+                                      fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                       color: scheme.onSurface,
                                     ),
@@ -9331,7 +9328,7 @@ class _ChatMenuPopover extends StatelessWidget {
                                     isGroup ? 'Group info' : 'View profile',
                                     style: TextStyle(
                                       fontFamily: 'PlusJakartaSans',
-                                      fontSize: 10.5,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       color: scheme.onSurfaceVariant,
                                     ),
@@ -9383,9 +9380,8 @@ class _ChatMenuPopover extends StatelessWidget {
                           height: 43,
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest
-                                .withValues(alpha: .48),
-                            borderRadius: BorderRadius.circular(13),
+                            color: const Color(0xFFF5F3FC),
+                            borderRadius: BorderRadius.circular(18),
                           ),
                           child: Row(
                             children: [
