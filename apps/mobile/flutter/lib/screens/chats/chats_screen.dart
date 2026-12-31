@@ -60,7 +60,7 @@ class ChatsScreen extends StatefulWidget {
   }
 
   @override
-  State<ChatsScreen> createState() => _ChatsScreenState();
+  State<ChatsScreen> createState() => ChatsScreenState();
 }
 
 class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
