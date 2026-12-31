@@ -18,16 +18,44 @@ import '../invitations/game_invitations_screen.dart';
 import 'package:novyn/widgets/novyn_icon.dart';
 
 class GamesScreen extends StatefulWidget {
-  const GamesScreen({super.key, this.onOpenSettings});
+  const GamesScreen({super.key, this.onOpenSettings, this.useSharedHeader = false});
 
   final VoidCallback? onOpenSettings;
+  final bool useSharedHeader;
 
   @override
   State<GamesScreen> createState() => _GamesScreenState();
 }
 
-class _GamesScreenState extends State<GamesScreen> {
+class GamesScreenState extends State<GamesScreen> {
   static const _lastPlayedKey = 'games_last_played_v1';
+
+  String get morphWins => _statsLoading && !_statsHasSnapshot ? '…' : '${_stats.competitiveWins}';
+  String get morphWinRate => _statsLoading && !_statsHasSnapshot
+      ? '…'
+      : '${_stats.competitiveWinRate.toStringAsFixed(0)}%';
+  String get morphBestStreak => _statsLoading && !_statsHasSnapshot
+      ? '…'
+      : '${_stats.gameBreakdown.fold<int>(0, (best, game) => game.longestWinStreak > best ? game.longestWinStreak : best)}';
+
+  void toggleMorphSearch() {
+    if (!mounted) return;
+    setState(() {
+      _showSearch = !_showSearch;
+      if (!_showSearch) {
+        _searchController.clear();
+        _searchQuery = '';
+        _searchFocusNode.unfocus();
+      }
+    });
+    if (_showSearch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocusNode.requestFocus();
+      });
+    }
+  }
+
+  Future<void> openMorphMore() => _openInvitations();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
@@ -409,11 +437,16 @@ class _GamesScreenState extends State<GamesScreen> {
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
+            top: !widget.useSharedHeader,
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(bottom: 116),
+              padding: EdgeInsets.only(
+                top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 : 0,
+                bottom: 116,
+              ),
               children: [
-                NovynMainTabHeader(
+                if (!widget.useSharedHeader)
+                  NovynMainTabHeader(
                   title: 'Games',
                   actions: NovynHeaderActions(
                     searchVisible: _showSearch,
@@ -447,7 +480,8 @@ class _GamesScreenState extends State<GamesScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 14, 8),
                 ),
                 // Player card: level ring, XP bar and quick stats.
-                Padding(
+                if (!widget.useSharedHeader)
+                  Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _GameProfileHeroCard(
                     displayName: displayName,
