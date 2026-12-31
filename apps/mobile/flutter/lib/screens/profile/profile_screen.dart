@@ -315,23 +315,15 @@ class _SettingsProfileHeader extends StatelessWidget {
 }
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({
-    super.key,
-    this.onOpenSettings,
-    this.useSharedHeader = false,
-  });
-
-  final ValueChanged<VoidCallback>? onOpenSettings;
-  final bool useSharedHeader;
+  const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => ProfileScreenState();
+  State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen> {
   final GlobalKey<_NovynSettingsProfileCardState> _profileCardKey =
       GlobalKey<_NovynSettingsProfileCardState>();
-  final GlobalKey _morphScrollTopKey = GlobalKey();
   int _selectedProfileTab = 0;
   String _profileStatsUsername = '';
   int _profileStatsGeneration = 0;
@@ -351,44 +343,6 @@ class ProfileScreenState extends State<ProfileScreen> {
     'Studying',
     'Gaming',
   ];
-
-  void beginMorphEdit() {
-    _profileCardKey.currentState?._beginEdit();
-  }
-
-  void scrollToMorphTop() {
-    final target = _morphScrollTopKey.currentContext;
-    if (target == null) return;
-    Scrollable.ensureVisible(
-      target,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 500),
-      curve: Curves.easeOutCubic,
-      alignment: 0,
-    );
-  }
-
-  void showMorphQr() => _showQRCode(context);
-
-  void openMorphSettings() {
-    final auth = context.read<AuthService>();
-    final openInShell = widget.onOpenSettings;
-    if (openInShell != null) {
-      openInShell(() => _confirmLogout(context, auth));
-      return;
-    }
-    final l10n = AppLocalizations.of(context)!;
-    Navigator.of(context).push(
-      NovynPageRoute<void>(
-        child: ProfileSettingsScreen(
-          logoutLabel: l10n.logOut,
-          onLogout: () => _confirmLogout(context, auth),
-        ),
-        settingsPage: true,
-      ),
-    );
-  }
 
   @override
   void initState() {
@@ -680,13 +634,6 @@ class ProfileScreenState extends State<ProfileScreen> {
     // height. Short devices need a tighter starting layout so the avatar,
     // identity and action row complete their morph before the header collapses.
     final headerScale = (media.size.height / 800).clamp(.78, 1.0).toDouble();
-    final rawPresence = (profile?.presenceMode ?? 'online').trim().toLowerCase();
-    final normalizedPresence =
-        rawPresence == 'offline' ? 'invisible' : rawPresence;
-    final presenceIndex = PresenceDock.modes.indexOf(normalizedPresence);
-    final selectedPresenceIndex = presenceIndex < 0 ? 0 : presenceIndex;
-    final presenceLabel = PresenceDock.labels[selectedPresenceIndex];
-    final presenceColor = PresenceDock.colors[selectedPresenceIndex];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -714,239 +661,40 @@ class ProfileScreenState extends State<ProfileScreen> {
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
               slivers: [
-                if (widget.useSharedHeader) ...[
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      key: _morphScrollTopKey,
-                      height: topInset + 246 * headerScale,
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 25,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -.65,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '@$username',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              PopupMenuButton<String>(
-                                enabled: !auth.updatingPresence,
-                                tooltip: 'Change status',
-                                position: PopupMenuPosition.under,
-                                offset: const Offset(0, 6),
-                                color: surface,
-                                surfaceTintColor: Colors.transparent,
-                                elevation: 8,
-                                borderRadius: BorderRadius.circular(22),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(22),
-                                ),
-                                onSelected: (mode) => _updateStatus(context, auth, mode),
-                                itemBuilder: (context) => [
-                                  for (var index = 0;
-                                      index < PresenceDock.modes.length;
-                                      index++)
-                                    PopupMenuItem<String>(
-                                      value: PresenceDock.modes[index],
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 8,
-                                            height: 8,
-                                            decoration: BoxDecoration(
-                                              color: PresenceDock.colors[index],
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              PresenceDock.labels[index],
-                                              style: TextStyle(
-                                                fontWeight: selectedPresenceIndex == index
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w500,
-                                                color: selectedPresenceIndex == index
-                                                    ? PresenceDock.colors[index]
-                                                    : colors.onSurface,
-                                              ),
-                                            ),
-                                          ),
-                                          if (selectedPresenceIndex == index)
-                                            NovynIcon(
-                                              Icons.check_rounded,
-                                              color: PresenceDock.colors[index],
-                                              size: 17,
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                                child: Container(
-                                  width: 132,
-                                  height: 42,
-                                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                                  decoration: BoxDecoration(
-                                    color: surface,
-                                    borderRadius: BorderRadius.circular(24),
-                                    border: Border.all(
-                                      color: colors.primary.withValues(alpha: .55),
-                                      width: 1.1,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          color: presenceColor,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 9),
-                                      Text(
-                                        presenceLabel,
-                                        style: TextStyle(
-                                          color: colors.onSurface,
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      NovynIcon(
-                                        Icons.keyboard_arrow_down_rounded,
-                                        size: 18,
-                                        color: muted,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Material(
-                                color: surface,
-                                borderRadius: BorderRadius.circular(24),
-                                child: InkWell(
-                                  onTap: () => _showQRCode(context),
-                                  borderRadius: BorderRadius.circular(24),
-                                  child: Container(
-                                    width: 144,
-                                    height: 42,
-                                    padding: const EdgeInsets.symmetric(horizontal: 13),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(24),
-                                      border: Border.all(
-                                        color: colors.primary.withValues(alpha: .55),
-                                        width: 1.1,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        NovynIcon(
-                                          Icons.qr_code_2_rounded,
-                                          size: 18,
-                                          color: colors.onSurface,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'My QR code',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: colors.onSurface,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Offstage(
-                      offstage: true,
-                      child: SizedBox(
-                        width: media.size.width,
-                        height: 0,
-                        child: _NovynSettingsProfileCard(
-                          key: _profileCardKey,
-                          displayName: displayName,
-                          username: username,
-                          photoUrl: profile?.photoUrl,
-                          bio: profile?.bio ?? '',
-                          status: profile?.presenceMode ?? 'online',
-                          busy: auth.updatingPresence,
-                          onStatusSelected: (mode) => _updateStatus(context, auth, mode),
-                          onQr: () => _showQRCode(context),
-                          collapseProgress: 0,
-                          topInset: topInset,
-                          verticalScale: headerScale,
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _SettingsProfileHeaderDelegate(
+                    expandedExtent: 346 * headerScale + topInset,
+                    collapsedExtent: topInset + 64,
+                    topInset: topInset,
+                    verticalScale: headerScale,
+                    onEdit: () =>
+                        _profileCardKey.currentState?._beginEdit(),
+                    onSearch: () => Navigator.of(context).push(
+                      NovynPageRoute<void>(
+                        child: _ProfileSettingsScreen(
+                          logoutLabel: l10n.logOut,
+                          onLogout: () => _confirmLogout(context, auth),
                         ),
+                        settingsPage: true,
                       ),
                     ),
-                  ),
-                ] else
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _SettingsProfileHeaderDelegate(
-                      expandedExtent: 346 * headerScale + topInset,
-                      collapsedExtent: topInset + 64,
+                    profileBuilder: (progress) => _NovynSettingsProfileCard(
+                      key: _profileCardKey,
+                      displayName: displayName,
+                      username: username,
+                      photoUrl: profile?.photoUrl,
+                      bio: profile?.bio ?? '',
+                      status: profile?.presenceMode ?? 'online',
+                      busy: auth.updatingPresence,
+                      onStatusSelected: (mode) => _updateStatus(context, auth, mode),
+                      onQr: () => _showQRCode(context),
+                      collapseProgress: progress,
                       topInset: topInset,
                       verticalScale: headerScale,
-                      onEdit: beginMorphEdit,
-                      onSearch: openMorphSettings,
-                      profileBuilder: (progress) => _NovynSettingsProfileCard(
-                        key: _profileCardKey,
-                        displayName: displayName,
-                        username: username,
-                        photoUrl: profile?.photoUrl,
-                        bio: profile?.bio ?? '',
-                        status: profile?.presenceMode ?? 'online',
-                        busy: auth.updatingPresence,
-                        onStatusSelected: (mode) => _updateStatus(context, auth, mode),
-                        onQr: () => _showQRCode(context),
-                        collapseProgress: progress,
-                        topInset: topInset,
-                        verticalScale: headerScale,
-                      ),
                     ),
                   ),
+                ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 12, 18, 112),
@@ -6411,29 +6159,21 @@ class _NovynLogoutTile extends StatelessWidget {
 }
 
 
-class ProfileSettingsScreen extends StatefulWidget {
-  const ProfileSettingsScreen({
-    super.key,
+class _ProfileSettingsScreen extends StatefulWidget {
+  const _ProfileSettingsScreen({
     required this.logoutLabel,
     required this.onLogout,
-    this.shellHeader = false,
   });
 
   final String logoutLabel;
   final VoidCallback onLogout;
-  final bool shellHeader;
 
   @override
-  ProfileSettingsScreenState createState() => ProfileSettingsScreenState();
+  State<_ProfileSettingsScreen> createState() => _ProfileSettingsScreenState();
 }
 
-class ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
+class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
   String _query = '';
-
-  void setExternalSearch(String value) {
-    if (!mounted || _query == value) return;
-    setState(() => _query = value);
-  }
 
   void _open(Widget screen) {
     Navigator.of(context).push(
@@ -6600,11 +6340,9 @@ class ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     return Scaffold(
       backgroundColor: page,
       body: SafeArea(
-        top: !widget.shellHeader,
         child: Column(
           children: [
-            if (!widget.shellHeader)
-              Padding(
+            Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 16, 12),
               child: Row(
                 children: [
@@ -6638,8 +6376,7 @@ class ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 ],
               ),
             ),
-            if (!widget.shellHeader)
-              Padding(
+            Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 11),
               child: SizedBox(
                 height: 48,
@@ -6693,12 +6430,7 @@ class ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             Expanded(
               child: ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  14,
-                  widget.shellHeader ? MediaQuery.paddingOf(context).top + 200 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 0,
-                  14,
-                  widget.shellHeader ? 112 : 18,
-                ),
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
                 children: [
                   for (final section in groups)
                     buildGroup(section.title, section.entries),

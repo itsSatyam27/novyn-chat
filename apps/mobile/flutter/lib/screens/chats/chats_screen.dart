@@ -41,12 +41,10 @@ class ChatsScreen extends StatefulWidget {
     super.key,
     this.onOpenSettings,
     this.initialChatFilter = 'all',
-    this.useSharedHeader = false,
   });
 
   final VoidCallback? onOpenSettings;
   final String initialChatFilter;
-  final bool useSharedHeader;
 
   // Public statics for real-time updates from SocketService
   static int totalUnread = 0;
@@ -60,10 +58,10 @@ class ChatsScreen extends StatefulWidget {
   }
 
   @override
-  State<ChatsScreen> createState() => ChatsScreenState();
+  State<ChatsScreen> createState() => _ChatsScreenState();
 }
 
-class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
+class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
   static const _newChatFabIdleDelay = Duration(seconds: 5);
   Timer? _newChatFabTimer;
   bool _showNewChatFab = true;
@@ -1459,35 +1457,6 @@ class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
     setState(() => _filtered = next);
   }
 
-  String get morphFilter => _chatFilter;
-  bool get morphSearchVisible => _isSearchVisible;
-
-  void setMorphFilter(String value) {
-    if (!mounted || !const {'all', 'unread', 'groups'}.contains(value) ||
-        value == _chatFilter) return;
-    HapticService.vibrate(
-      NovynHapticType.selection,
-      category: HapticCategory.chat,
-    );
-    setState(() => _chatFilter = value);
-    _applyFilters();
-  }
-
-  void toggleMorphSearch() {
-    if (!mounted) return;
-    if (_isSearchVisible) {
-      _closeSearch();
-      return;
-    }
-    setState(() => _isSearchVisible = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _isSearchVisible) _searchFocusNode.requestFocus();
-    });
-  }
-
-  Future<void> openMorphMore(BuildContext anchorContext) =>
-      _showNewActionsMenu(anchorContext);
-
   void _onSearch(String query) {
     _search = query;
     _applyFilters();
@@ -1757,12 +1726,10 @@ class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
           children: [
             const _ChatsAmbientBackground(),
             SafeArea(
-              top: !widget.useSharedHeader,
               child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!widget.useSharedHeader)
-              NovynMainTabHeader(
+            NovynMainTabHeader(
               title: _selectionMode
                   ? 'Select chats'
                   : _showingArchivedChats
@@ -1837,7 +1804,7 @@ class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       onTap: widget.onOpenSettings!,
                     ),
             ),
-            if (!widget.useSharedHeader && !_selectionMode && !_showingArchivedChats && !_showingLockedChats)
+            if (!_selectionMode && !_showingArchivedChats && !_showingLockedChats)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 2, 18, 10),
                 child: Row(
@@ -1921,9 +1888,7 @@ class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               curve: Curves.easeInOutCubic,
               alignment: Alignment.topCenter,
               child: _isSearchVisible
-                  ? Padding(
-                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 0),
-                      child: TapRegion(
+                  ? TapRegion(
                       groupId: _searchTapRegionGroup,
                       onTapOutside: (_) {
                         // Defer until the outside control has handled its tap.
@@ -1943,8 +1908,7 @@ class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                             Opacity(opacity: opacity, child: child),
                         child: _buildSearch(),
                       ),
-                    ),
-                  )
+                    )
                   : const SizedBox(width: double.infinity, height: 0),
             ),
             if (_selectionMode) _buildSelectionToolbar(),
@@ -1972,10 +1936,6 @@ class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
-                          if (widget.useSharedHeader && !_isSearchVisible)
-                            SliverToBoxAdapter(
-                              child: SizedBox(height: MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()),
-                            ),
                           if (activeChats.isNotEmpty && showChatSections) ...[
                             if (pinnedChats.isNotEmpty) ...[
                               SliverToBoxAdapter(
