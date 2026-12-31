@@ -75,6 +75,7 @@ void main() {
         1,
       ),
     );
+    expect(gamesTitle.center.dy, closeTo(gamesSearch.center.dy, 1));
 
     await tester.pumpWidget(
       MaterialApp(
@@ -105,6 +106,7 @@ void main() {
         1,
       ),
     );
+    expect(callsTitle.center.dy, closeTo(callsSearch.center.dy, 1));
     await tester.tap(find.byTooltip('Add quick call contact'));
     expect(quickCallTapped, isTrue);
 
@@ -130,6 +132,7 @@ void main() {
     expect(profileEdit.center.dx, lessThan(profileSettings.center.dx));
     expect(profileEdit.width, closeTo(44, .1));
     expect(profileEdit.height, closeTo(64, .1));
+    expect(profileEdit.center.dy, closeTo(profileSettings.center.dy, 1));
     final profileTitle = tester.getRect(find.text('PROFILE'));
     expect(
       profileTitle.center.dx,
