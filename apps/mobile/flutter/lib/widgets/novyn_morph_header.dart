@@ -268,7 +268,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                     scale: actionScale,
                   ),
                 )
-              else if (widget.page == NovynMorphPage.chats)
+              else if (widget.page == NovynMorphPage.chats) ...[
                 Positioned(
                   left: 18,
                   top: widget.topInset + 40 * widget.verticalScale,
@@ -280,7 +280,23 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                     scale: actionScale,
                     verticalPill: true,
                   ),
-                )
+                ),
+                Positioned(
+                  right: 18,
+                  top: widget.topInset + 40 * widget.verticalScale,
+                  child: KeyedSubtree(
+                    key: widget.moreButtonKey,
+                    child: _headerButton(
+                      context,
+                      icon: Icons.more_vert_rounded,
+                      tooltip: 'More options',
+                      onTap: widget.onMore,
+                      scale: actionScale,
+                      verticalPill: true,
+                    ),
+                  ),
+                ),
+              ]
               else if (widget.page == NovynMorphPage.profile)
                 Positioned(
                   right: 18,
@@ -332,22 +348,6 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                         ),
                       ),
                     ],
-                  ),
-                )
-              else
-                Positioned(
-                  right: 18,
-                  top: widget.topInset + 40 * widget.verticalScale,
-                  child: KeyedSubtree(
-                    key: widget.moreButtonKey,
-                    child: _headerButton(
-                      context,
-                      icon: Icons.more_vert_rounded,
-                      tooltip: 'More options',
-                      onTap: widget.onMore,
-                      scale: actionScale,
-                      verticalPill: true,
-                    ),
                   ),
                 ),
               _buildMorphSurface(context, spec, progress, dark, morphT: morphT),
