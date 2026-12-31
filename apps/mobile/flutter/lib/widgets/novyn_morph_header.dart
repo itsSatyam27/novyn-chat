@@ -81,8 +81,15 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
   void didUpdateWidget(covariant NovynMorphHeader oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.page != widget.page) {
+      final currentCollapse = _collapseMorphActive
+          ? _lerp(
+              _collapseFrom,
+              _collapseTo,
+              Curves.easeOutCubic.transform(_controller.value),
+            )
+          : oldWidget.collapseProgress;
       _previousPage = oldWidget.page;
-      _collapseFrom = oldWidget.collapseProgress;
+      _collapseFrom = currentCollapse;
       _collapseTo = widget.collapseProgress;
       _collapseMorphActive = true;
       final current = _specAt(_controller.value);
@@ -122,10 +129,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final start = Color.lerp(colors.primary, Colors.white, dark ? .04 : .02)!;
     final end = Color.lerp(colors.primary, Colors.black, dark ? .34 : .24)!;
-    return SizedBox(
-      height: widget.topInset + 232,
-      width: double.infinity,
-      child: AnimatedBuilder(
+    return AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
           final morphT = reduceMotion ? 1.0 : _controller.value;
@@ -141,7 +145,10 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
           final compactTitleOpacity = ((progress - .5) / .5).clamp(0.0, 1.0);
           final actionScale = _lerp(1, .87, progress);
           final spec = reduceMotion ? _to : _specAt(morphT);
-          return Stack(
+          return SizedBox(
+            height: height,
+            width: double.infinity,
+            child: Stack(
             clipBehavior: Clip.none,
             children: [
               Positioned(
@@ -242,10 +249,10 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                 child: const SizedBox.expand(),
               ),
             ],
+          ),
           );
         },
-      ),
-    );
+      );
   }
 
   Widget _buildTitle(
@@ -264,10 +271,10 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final incomingOpacity = widget.page == previousPage
         ? 1.0
         : ((morphProgress - .12) / .88).clamp(0.0, 1.0);
-    final compactLeft = widget.page == NovynMorphPage.settings ? 74.0 : 20.0;
+    final compactLeft = widget.page == NovynMorphPage.settings ? 54.0 : 20.0;
     return Positioned(
       left: 20,
-      right: 20,
+      right: widget.page == NovynMorphPage.settings ? 20 : 104,
       top: widget.topInset + 8,
       height: 46,
       child: Stack(
