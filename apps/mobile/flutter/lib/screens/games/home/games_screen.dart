@@ -18,10 +18,16 @@ import '../invitations/game_invitations_screen.dart';
 import 'package:novyn/widgets/novyn_icon.dart';
 
 class GamesScreen extends StatefulWidget {
-  const GamesScreen({super.key, this.onOpenSettings, this.useSharedHeader = false});
+  const GamesScreen({
+    super.key,
+    this.onOpenSettings,
+    this.useSharedHeader = false,
+    this.onMorphMetricsChanged,
+  });
 
   final VoidCallback? onOpenSettings;
   final bool useSharedHeader;
+  final VoidCallback? onMorphMetricsChanged;
 
   @override
   State<GamesScreen> createState() => GamesScreenState();
@@ -56,6 +62,12 @@ class GamesScreenState extends State<GamesScreen> {
   }
 
   Future<void> openMorphMore() => _openInvitations();
+
+  void _notifyMorphMetricsChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onMorphMetricsChanged?.call();
+    });
+  }
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
@@ -278,6 +290,7 @@ class GamesScreenState extends State<GamesScreen> {
           _statsHasSnapshot = false;
           _statsCloudUnavailable = false;
         });
+        _notifyMorphMetricsChanged();
       }
       return;
     }
@@ -292,6 +305,7 @@ class GamesScreenState extends State<GamesScreen> {
           _stats = cached;
           _statsHasSnapshot = true;
         });
+        _notifyMorphMetricsChanged();
       },
     );
     if (!mounted ||
@@ -303,6 +317,7 @@ class GamesScreenState extends State<GamesScreen> {
       _statsCloudUnavailable = !result.cloudSynced;
       _statsLoading = false;
     });
+    _notifyMorphMetricsChanged();
   }
 
   Future<void> _openGame(_GameOption game) async {
