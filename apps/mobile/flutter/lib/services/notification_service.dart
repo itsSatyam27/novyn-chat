@@ -33,6 +33,7 @@ import '../screens/calls/group_call_screen.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/in_app_notification_banner.dart';
 import 'package:novyn_call_notifications/novyn_call_notifications.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 int _callNotificationId(String callId) {
   var hash = 0x811c9dc5;
@@ -920,7 +921,7 @@ class NotificationService {
         ),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Icon(icon, color: accent, size: 22),
+      child: NovynIcon(icon, color: accent, size: 22),
     );
   }
 
@@ -3186,7 +3187,7 @@ class NotificationService {
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () => Navigator.pop(dialogContext, false),
-                            icon: const Icon(Icons.call_end_rounded),
+                            icon: const NovynIcon(Icons.call_end_rounded),
                             label: const Text('Decline'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: const Color(0xFFFF7373),
@@ -3200,7 +3201,7 @@ class NotificationService {
                         Expanded(
                           child: FilledButton.icon(
                             onPressed: () => Navigator.pop(dialogContext, true),
-                            icon: const Icon(Icons.call_rounded),
+                            icon: const NovynIcon(Icons.call_rounded),
                             label: const Text('Join'),
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFF20B866),

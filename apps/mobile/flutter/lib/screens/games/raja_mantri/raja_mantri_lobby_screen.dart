@@ -12,6 +12,7 @@ import '../../../services/socket_service.dart';
 import '../../../widgets/user_avatar.dart';
 import 'raja_mantri_screen.dart';
 import 'raja_mantri_online_game_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 List<int> computeRajaMantriBotFillSlotIndexes({
   required List<bool> acceptedHumanSlots,
@@ -763,7 +764,7 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                         onPressed: _sendingInvites || _searchingPlayers
                             ? null
                             : () => Navigator.of(context).pop(),
-                        icon: Icon(
+                        icon: NovynIcon(
                           Icons.arrow_back_rounded,
                           color: foreground,
                           size: 26,
@@ -888,7 +889,7 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                         decoration: InputDecoration(
                           hintText: 'Search by username',
                           hintStyle: TextStyle(color: muted, fontSize: 15),
-                          prefixIcon: Icon(
+                          prefixIcon: NovynIcon(
                             Icons.search_rounded,
                             color: muted,
                             size: 24,
@@ -920,7 +921,7 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                                     _searchController.clear();
                                     setState(() {});
                                   },
-                                  icon: Icon(
+                                  icon: NovynIcon(
                                     Icons.close_rounded,
                                     color: muted,
                                   ),
@@ -939,7 +940,7 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                                 ? Center(
                                     child: TextButton.icon(
                                       onPressed: _loadFriends,
-                                      icon: const Icon(Icons.refresh_rounded),
+                                      icon: const NovynIcon(Icons.refresh_rounded),
                                       label: const Text(
                                         'Could not load friends · Retry',
                                       ),
@@ -1079,7 +1080,7 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                                                           ),
                                                         ),
                                                         child: selected
-                                                            ? const Icon(
+                                                            ? const NovynIcon(
                                                                 Icons
                                                                     .check_rounded,
                                                                 color:
@@ -1121,7 +1122,7 @@ class _RajaMantriLobbyScreenState extends State<RajaMantriLobbyScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(
+                          : const NovynIcon(
                               Icons.person_add_alt_1_rounded,
                               size: 22,
                             ),
@@ -1215,7 +1216,7 @@ class _RMQuickPlayTile extends StatelessWidget {
                       color: iconBackground,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Icon(icon, color: iconColor, size: 24),
+                    child: NovynIcon(icon, color: iconColor, size: 24),
                   ),
                   const Spacer(),
                   Text(
@@ -1315,7 +1316,7 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                 IconButton(
                   tooltip: 'Close room',
                   onPressed: onClose,
-                  icon: Icon(Icons.close_rounded, color: muted),
+                  icon: NovynIcon(Icons.close_rounded, color: muted),
                 ),
               ],
             ),
@@ -1342,7 +1343,7 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(color: accent.withValues(alpha: .12), shape: BoxShape.circle),
-                              child: Icon(Icons.add_rounded, color: accent),
+                              child: NovynIcon(Icons.add_rounded, color: accent),
                             ),
                             const SizedBox(width: 12),
                             Expanded(child: Text('Open slot', style: TextStyle(color: muted, fontWeight: FontWeight.w800))),
@@ -1386,7 +1387,7 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.circle, size: 9, color: statusColor),
+                                NovynIcon(Icons.circle, size: 9, color: statusColor),
                                 const SizedBox(width: 6),
                                 Text(
                                   ready ? (member.isBot ? 'Bot ready' : 'Joined') : 'Joining…',
@@ -1399,7 +1400,7 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                             IconButton(
                               tooltip: 'Cancel invitation',
                               onPressed: () => onCancelInvite(index),
-                              icon: Icon(Icons.close_rounded, color: muted, size: 18),
+                              icon: NovynIcon(Icons.close_rounded, color: muted, size: 18),
                             ),
                         ],
                       ),
@@ -1443,7 +1444,7 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                                 : 'All players joined';
                         return OutlinedButton.icon(
                           onPressed: canFill ? onFillWithBots : null,
-                          icon: const Icon(Icons.smart_toy_outlined, size: 20),
+                          icon: const NovynIcon(Icons.smart_toy_outlined, size: 20),
                           label: Text(
                             label,
                             maxLines: 1,
@@ -1489,7 +1490,7 @@ class _RMWaitingRoomSheet extends StatelessWidget {
                         height: 56,
                         child: FilledButton.icon(
                           onPressed: ready ? onStart : null,
-                          icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                          icon: const NovynIcon(Icons.play_arrow_rounded, size: 22),
                           label: const Text('Start match', maxLines: 1, overflow: TextOverflow.ellipsis),
                           style: FilledButton.styleFrom(
                             backgroundColor: accent,
@@ -1555,7 +1556,7 @@ class _RajaMantriSearchingScreen extends StatelessWidget {
                       shape: const CircleBorder(),
                       child: IconButton(
                         onPressed: onCancel,
-                        icon: Icon(Icons.close_rounded, color: foreground),
+                        icon: NovynIcon(Icons.close_rounded, color: foreground),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -1647,7 +1648,7 @@ class _RajaMantriSearchingScreen extends StatelessWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.access_time_rounded, color: muted, size: 20),
+                                    NovynIcon(Icons.access_time_rounded, color: muted, size: 20),
                                     const SizedBox(width: 10),
                                     Text(
                                       '0:${seconds.toString().padLeft(2, '0')}',
@@ -1749,7 +1750,7 @@ class _RajaMantriSearchingScreen extends StatelessWidget {
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                Icon(Icons.circle, size: 7, color: dotColor),
+                                                NovynIcon(Icons.circle, size: 7, color: dotColor),
                                                 const SizedBox(width: 4),
                                                 Flexible(
                                                   child: Text(
@@ -1872,7 +1873,7 @@ class _RajaMantriMatchFoundScreenState extends State<_RajaMantriMatchFoundScreen
                       shape: const CircleBorder(),
                       child: IconButton(
                         onPressed: widget.onLeave,
-                        icon: Icon(Icons.close_rounded, color: foreground),
+                        icon: NovynIcon(Icons.close_rounded, color: foreground),
                       ),
                     ),
                     const SizedBox(width: 14),

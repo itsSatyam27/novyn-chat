@@ -4,6 +4,7 @@ import '../../../services/auth_service.dart';
 import '../../../services/socket_service.dart';
 import '../../../widgets/novyn_alert.dart';
 import '../../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class AccountInfoScreen extends StatefulWidget {
   const AccountInfoScreen({super.key});
@@ -46,7 +47,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
             child: SizedBox(
               width: 48,
               height: 48,
-              child: Icon(
+              child: NovynIcon(
                 Icons.edit_outlined,
                 color: accent,
                 size: 22,
@@ -71,7 +72,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
           children: [
             SizedBox(
               width: 34,
-              child: Icon(icon, color: muted, size: 22),
+              child: NovynIcon(icon, color: muted, size: 22),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -144,7 +145,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                       ),
                     ),
                   ),
-                  Icon(
+                  NovynIcon(
                     Icons.chevron_right_rounded,
                     color: muted,
                     size: 24,
@@ -197,7 +198,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
+                      child: NovynIcon(
                         Icons.arrow_back_rounded,
                         color: ink,
                         size: 23,
@@ -301,7 +302,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
+                    NovynIcon(
                       Icons.info_outline_rounded,
                       size: 20,
                       color: accent,
@@ -401,7 +402,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Icon(icon, color: accent, size: 26),
+                      child: NovynIcon(icon, color: accent, size: 26),
                     ),
                     const SizedBox(width: 13),
                     Expanded(
@@ -428,7 +429,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                         child: SizedBox(
                           width: 48,
                           height: 48,
-                          child: Icon(
+                          child: NovynIcon(
                             Icons.close_rounded,
                             color: muted,
                             size: 23,
@@ -547,7 +548,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                   ? null
                   : IconButton(
                       onPressed: onSuffixTap,
-                      icon: Icon(suffixIcon, color: muted, size: 22),
+                      icon: NovynIcon(suffixIcon, color: muted, size: 22),
                       splashRadius: 20,
                     ),
             ),

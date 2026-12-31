@@ -5,6 +5,7 @@ import '../../../services/api_service.dart';
 import '../../../services/haptic_service.dart';
 import '../../../theme/novyn_theme.dart';
 import 'pair_web_device_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class ActiveSessionsScreen extends StatefulWidget {
   const ActiveSessionsScreen({super.key});
@@ -223,7 +224,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                     onPressed: _isRevokingAll ? null : _revokeAll,
                     icon: _isRevokingAll
                         ? const SizedBox(width: 19, height: 19, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFB42318)))
-                        : const Icon(Icons.logout_rounded, size: 22),
+                        : const NovynIcon(Icons.logout_rounded, size: 22),
                     label: Text(_isRevokingAll ? 'Signing out…' : 'Sign out all other devices',
                       style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                     style: FilledButton.styleFrom(
@@ -265,7 +266,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
       ),
       child: Column(
         children: [
-          Icon(icon, size: 36, color: colors.onSurfaceVariant),
+          NovynIcon(icon, size: 36, color: colors.onSurfaceVariant),
           const SizedBox(height: 10),
           Text(
             title,
@@ -315,7 +316,7 @@ class _ActiveSessionsHeader extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
-          child: Icon(icon, color: Theme.of(context).colorScheme.onSurface, size: 24),
+          child: NovynIcon(icon, color: Theme.of(context).colorScheme.onSurface, size: 24),
         ),
       ),
     );
@@ -360,12 +361,12 @@ class _PairWebDeviceCard extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: BoxDecoration(color: dark ? const Color(0xFF39324D) : Colors.white, borderRadius: BorderRadius.circular(19)),
-              child: Icon(Icons.qr_code_2_rounded, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF5142D4), size: 29),
+              child: NovynIcon(Icons.qr_code_2_rounded, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF5142D4), size: 29),
             ),
             const SizedBox(width: 15),
             Expanded(child: Text('Pair a web device',
               style: TextStyle(color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF40318F), fontSize: 14.5, fontWeight: FontWeight.w800))),
-            Icon(Icons.chevron_right_rounded, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF40318F), size: 27),
+            NovynIcon(Icons.chevron_right_rounded, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF40318F), size: 27),
           ]),
         ),
       ),
@@ -396,7 +397,7 @@ class _ThisDeviceCard extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(color: const Color(0xFFE4DEFF), borderRadius: BorderRadius.circular(20)),
-          child: const Icon(Icons.phone_android_rounded, color: Color(0xFF211B36), size: 29),
+          child: const NovynIcon(Icons.phone_android_rounded, color: Color(0xFF211B36), size: 29),
         ),
         const SizedBox(width: 15),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -408,7 +409,7 @@ class _ThisDeviceCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
           decoration: BoxDecoration(color: const Color(0xFFDDF4EA), borderRadius: BorderRadius.circular(24)),
           child: const Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.circle, size: 9, color: Color(0xFF16A477)),
+            NovynIcon(Icons.circle, size: 9, color: Color(0xFF16A477)),
             SizedBox(width: 8),
             Text('Active now', style: TextStyle(color: Color(0xFF126D4E), fontSize: 12.5, fontWeight: FontWeight.w800)),
           ]),
@@ -482,7 +483,7 @@ class _RemoteDeviceCardState extends State<_RemoteDeviceCard> {
                     child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                       widget.revoking
                           ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.logout_rounded, color: Colors.white, size: 24),
+                          : const NovynIcon(Icons.logout_rounded, color: Colors.white, size: 24),
                       const SizedBox(height: 6),
                       const Text('Sign out', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
                     ])),
@@ -512,7 +513,7 @@ class _RemoteDeviceCardState extends State<_RemoteDeviceCard> {
                       color: dark ? const Color(0xFF39324D) : const Color(0xFFE4DEFF),
                       borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Icon(isWeb ? Icons.laptop_rounded : Icons.phone_android_rounded,
+                    child: NovynIcon(isWeb ? Icons.laptop_rounded : Icons.phone_android_rounded,
                       color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF211B36), size: 25),
                   ),
                   const SizedBox(width: 14),
@@ -528,7 +529,7 @@ class _RemoteDeviceCardState extends State<_RemoteDeviceCard> {
                     ],
                   )),
                   const SizedBox(width: 8),
-                  Icon(Icons.chevron_right_rounded,
+                  NovynIcon(Icons.chevron_right_rounded,
                     color: dark ? const Color(0xFFBEB6DD) : const Color(0xFFB8B0D4), size: 25),
                 ]),
               ),
@@ -575,7 +576,7 @@ class _ConfirmRevokeDialog extends StatelessWidget {
                 color: isDark ? const Color(0xFF381F26) : const Color(0xFFFEE8E8),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Icon(
+              child: const NovynIcon(
                 Icons.logout_rounded,
                 color: Color(0xFFDC2626),
                 size: 26,

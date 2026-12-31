@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../services/api_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -201,7 +202,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
+                    NovynIcon(
                       Icons.info_outline_rounded,
                       color: accent,
                       size: 17,
@@ -558,7 +559,7 @@ class _LeaderboardMessage extends StatelessWidget {
               color: accent.withValues(alpha: .12),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: accent, size: 34),
+            child: NovynIcon(icon, color: accent, size: 34),
           ),
           const SizedBox(height: 16),
           Text(

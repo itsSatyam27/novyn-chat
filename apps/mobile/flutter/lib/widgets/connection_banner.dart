@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/socket_service.dart';
 import '../services/sync_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Makes connection and sync state visible while keeping cached chats usable.
 class ConnectionBanner extends StatelessWidget {
@@ -73,7 +74,7 @@ class ConnectionBanner extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: foreground, size: 14),
+              NovynIcon(icon, color: foreground, size: 14),
               const SizedBox(width: 7),
               Flexible(
                 child: Text(
@@ -129,7 +130,7 @@ class OfflineIndicator extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.cloud_off_rounded, color: scheme.onSurfaceVariant, size: 18),
+          NovynIcon(Icons.cloud_off_rounded, color: scheme.onSurfaceVariant, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

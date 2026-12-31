@@ -13,6 +13,7 @@ import '../../../../services/socket_service.dart';
 import '../../../../widgets/novyn_alert.dart';
 import '../../../../widgets/user_avatar.dart';
 import '../room/game_room_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Opponent colour shared with the Tic-Tac-Toe and Rock Paper Scissors rooms.
 const Color _lobbyOpponentColor = Color(0xFFE5484D);
@@ -832,7 +833,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                         child: SizedBox(
                           width: 40,
                           height: 40,
-                          child: Icon(Icons.arrow_back_rounded,
+                          child: NovynIcon(Icons.arrow_back_rounded,
                               color: foreground, size: 20),
                         ),
                       ),
@@ -1013,7 +1014,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
           decoration: InputDecoration(
             hintText: 'Search by username',
             hintStyle: TextStyle(color: muted, fontSize: 15),
-            prefixIcon: Icon(Icons.search_rounded, color: muted, size: 22),
+            prefixIcon: NovynIcon(Icons.search_rounded, color: muted, size: 22),
             filled: true,
             fillColor: surface,
             contentPadding:
@@ -1037,7 +1038,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                       _searchController.clear();
                       setState(() => _searchQuery = '');
                     },
-                    icon: Icon(Icons.close_rounded, color: muted),
+                    icon: NovynIcon(Icons.close_rounded, color: muted),
                   ),
           ),
         ),
@@ -1051,7 +1052,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
                   ? Center(
                       child: TextButton.icon(
                         onPressed: () => _subscribeToFriends(force: true),
-                        icon: const Icon(Icons.refresh_rounded),
+                        icon: const NovynIcon(Icons.refresh_rounded),
                         label: const Text('Could not load friends · Retry'),
                       ),
                     )
@@ -1197,7 +1198,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
 
   Widget _buildHeaderGameMark() {
     if (widget.gameType != 'tictactoe') {
-      return Icon(widget.icon, color: const Color(0xFF6D5DFC), size: 38);
+      return NovynIcon(widget.icon, color: const Color(0xFF6D5DFC), size: 38);
     }
     return SizedBox(
       width: 46,
@@ -1212,12 +1213,12 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
             left: 1,
             top: 0,
             child:
-                Icon(Icons.close_rounded, color: Color(0xFF6550F5), size: 16),
+                NovynIcon(Icons.close_rounded, color: Color(0xFF6550F5), size: 16),
           ),
           const Positioned(
             left: 25,
             top: 16,
-            child: Icon(Icons.circle_outlined,
+            child: NovynIcon(Icons.circle_outlined,
                 color: _lobbyOpponentColor, size: 15),
           ),
         ],
@@ -1235,7 +1236,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
         border: Border.all(color: colors.error.withValues(alpha: .2)),
       ),
       child: Row(children: [
-        Icon(Icons.wifi_off_rounded, color: colors.error),
+        NovynIcon(Icons.wifi_off_rounded, color: colors.error),
         const SizedBox(width: 11),
         Expanded(
             child: Text(
@@ -1262,7 +1263,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(children: [
-          Icon(Icons.info_outline_rounded, color: theme.colorScheme.tertiary),
+          NovynIcon(Icons.info_outline_rounded, color: theme.colorScheme.tertiary),
           const SizedBox(width: 10),
           Expanded(
               child: Text(
@@ -1368,7 +1369,7 @@ class _LobbyResultSheet extends StatelessWidget {
                 color: _lobbySoft(isDark),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Icon(icon, size: 28, color: muted),
+              child: NovynIcon(icon, size: 28, color: muted),
             ),
             const SizedBox(height: 14),
             Text(
@@ -1470,7 +1471,7 @@ class _DifficultySheetState extends State<_DifficultySheet> {
           ),
           child: Row(
             children: [
-              Icon(
+              NovynIcon(
                 active
                     ? Icons.radio_button_checked_rounded
                     : Icons.radio_button_off_rounded,
@@ -1597,7 +1598,7 @@ class _MatchmakingBackgroundScreen extends StatelessWidget {
         leading: IconButton(
           tooltip: 'Return to game setup',
           onPressed: onReturn,
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const NovynIcon(Icons.arrow_back_rounded),
         ),
       ),
       body: Center(
@@ -1613,7 +1614,7 @@ class _MatchmakingBackgroundScreen extends StatelessWidget {
                   color: scheme.primaryContainer,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
+                child: NovynIcon(
                   isFriendInvite
                       ? Icons.person_add_alt_1_rounded
                       : Icons.search_rounded,
@@ -1655,7 +1656,7 @@ class _MatchmakingBackgroundScreen extends StatelessWidget {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: onReturn,
-                  icon: const Icon(Icons.sports_esports_rounded),
+                  icon: const NovynIcon(Icons.sports_esports_rounded),
                   label: const Text('Return to game setup'),
                 ),
               ),
@@ -1709,7 +1710,7 @@ class _InviteStatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.circle, color: color, size: 8),
+          NovynIcon(Icons.circle, color: color, size: 8),
           const SizedBox(width: 6),
           Text(
             accepted ? 'Joined' : 'Joining…',
@@ -1783,7 +1784,7 @@ class _QuickPlayTile extends StatelessWidget {
                         color: iconBackground,
                         borderRadius: BorderRadius.circular(13),
                       ),
-                      child: Icon(icon, color: iconColor, size: 22),
+                      child: NovynIcon(icon, color: iconColor, size: 22),
                     ),
                     const Spacer(),
                     Text(
@@ -1933,7 +1934,7 @@ class _RandomMatchmakingScreen extends StatelessWidget {
                         child: SizedBox(
                           width: 40,
                           height: 40,
-                          child: Icon(Icons.close_rounded,
+                          child: NovynIcon(Icons.close_rounded,
                               color: foreground, size: 20),
                         ),
                       ),
@@ -2023,7 +2024,7 @@ class _RandomMatchmakingScreen extends StatelessWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.access_time_rounded,
+                                    NovynIcon(Icons.access_time_rounded,
                                         color: muted, size: 19),
                                     const SizedBox(width: 9),
                                     Text(
@@ -2166,7 +2167,7 @@ class _RandomMatchFoundScreenState extends State<_RandomMatchFoundScreen> {
                         child: SizedBox(
                           width: 40,
                           height: 40,
-                          child: Icon(Icons.close_rounded,
+                          child: NovynIcon(Icons.close_rounded,
                               color: foreground, size: 20),
                         ),
                       ),
@@ -2515,7 +2516,7 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.circle,
+                    NovynIcon(Icons.circle,
                         size: 8,
                         color: joined
                             ? const Color(0xFF18A05E)
@@ -2628,7 +2629,7 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
                               : const Color(0xFFDDF3E9),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.check_rounded,
                           color: isDark
                               ? const Color(0xFF4ADE80)
@@ -2684,7 +2685,7 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Icon(Icons.info_outline_rounded, size: 16, color: muted),
+                    NovynIcon(Icons.info_outline_rounded, size: 16, color: muted),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -2719,7 +2720,7 @@ class _FriendInviteWaitingSheet extends StatelessWidget {
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: isAccepted ? onStart : null,
-                        icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                        icon: const NovynIcon(Icons.play_arrow_rounded, size: 22),
                         label: Text(
                           isAccepted ? 'Start match' : 'Waiting…',
                           style: const TextStyle(fontWeight: FontWeight.w800),

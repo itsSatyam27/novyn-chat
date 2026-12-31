@@ -8,6 +8,7 @@ import '../../widgets/novyn_empty_state.dart';
 import '../../widgets/novyn_ui.dart';
 import '../../widgets/user_avatar.dart';
 import '../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class ReceivedFriendRequestsScreen extends StatefulWidget {
   final String myUid;
@@ -82,7 +83,7 @@ class _ReceivedFriendRequestsScreenState
         leading: IconButton(
           tooltip: 'Back',
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const NovynIcon(Icons.arrow_back_rounded),
         ),
         title: Text(
           'Friend Requests',
@@ -205,7 +206,7 @@ class _ReceivedFriendRequestsScreenState
                         color: scheme.surface,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.person_add_alt_1_rounded, color: scheme.primary, size: 22),
+                      child: NovynIcon(Icons.person_add_alt_1_rounded, color: scheme.primary, size: 22),
                     ),
                     const SizedBox(width: 13),
                     Expanded(
@@ -311,7 +312,7 @@ class _ReceivedFriendRequestsScreenState
                                   ),
                                   icon: busy
                                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                      : const Icon(Icons.close_rounded, size: 20),
+                                      : const NovynIcon(Icons.close_rounded, size: 20),
                                 ),
                                 const SizedBox(width: 7),
                                 SizedBox(
@@ -385,7 +386,7 @@ class _ReceivedFriendRequestsScreenState
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
-                      child: Icon(Icons.send_rounded, color: scheme.primary, size: 21),
+                      child: NovynIcon(Icons.send_rounded, color: scheme.primary, size: 21),
                     ),
                     const SizedBox(width: 13),
                     Expanded(
@@ -495,7 +496,7 @@ class _ReceivedFriendRequestsScreenState
                                       ),
                                       icon: busy || userSnapshot.connectionState == ConnectionState.waiting
                                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                          : const Icon(Icons.close_rounded, size: 20),
+                                          : const NovynIcon(Icons.close_rounded, size: 20),
                                     ),
                                   ],
                                 ),
@@ -556,7 +557,7 @@ class _RequestsEmptyState extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: scheme.primary.withValues(alpha: .10), width: 9),
               ),
-              child: Icon(icon, size: 42, color: scheme.primary),
+              child: NovynIcon(icon, size: 42, color: scheme.primary),
             ),
             const SizedBox(height: 20),
             Text(

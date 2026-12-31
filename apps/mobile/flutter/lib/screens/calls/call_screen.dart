@@ -23,6 +23,7 @@ import '../../services/notification_service.dart';
 import '../../widgets/user_avatar.dart';
 import 'package:novyn/services/haptic_service.dart';
 import 'group_call_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 enum CallState { calling, connected, ended }
 
@@ -1251,7 +1252,7 @@ class _CallScreenState extends State<CallScreen>
         : _webrtc.remoteRenderer;
     final screenView = _isScreenSharingLocal
         ? const Center(
-            child: Icon(Icons.screen_share_rounded, color: Colors.white70, size: 42),
+            child: NovynIcon(Icons.screen_share_rounded, color: Colors.white70, size: 42),
           )
         : RTCVideoView(
             screenRenderer,
@@ -1265,7 +1266,7 @@ class _CallScreenState extends State<CallScreen>
         );
     final cameraView = _isScreenSharingLocal && (!_showVideo || _cameraOff)
         ? const Center(
-            child: Icon(Icons.screen_share_rounded, color: Colors.white70, size: 42),
+            child: NovynIcon(Icons.screen_share_rounded, color: Colors.white70, size: 42),
           )
         : remoteShareReplacedCamera
         ? Center(
@@ -1666,7 +1667,7 @@ class _CallScreenState extends State<CallScreen>
                       ),
                       title: Text(friend.name),
                       subtitle: Text('@' + friend.username),
-                      trailing: const Icon(Icons.add_circle_outline_rounded),
+                      trailing: const NovynIcon(Icons.add_circle_outline_rounded),
                       onTap: () => Navigator.pop(sheetContext, friend),
                     );
                   },
@@ -1846,7 +1847,7 @@ class _CallScreenState extends State<CallScreen>
                 ListTile(
                   dense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  leading: Icon(route['icon'] as IconData,
+                  leading: NovynIcon(route['icon'] as IconData,
                     color: route['id'] == _activeAudioRoute
                         ? theme.colorScheme.primary
                         : theme.colorScheme.onSurfaceVariant),
@@ -1855,7 +1856,7 @@ class _CallScreenState extends State<CallScreen>
                       fontWeight: route['id'] == _activeAudioRoute
                           ? FontWeight.w700 : FontWeight.w500)),
                   trailing: route['id'] == _activeAudioRoute
-                      ? Icon(Icons.check_circle_rounded,
+                      ? NovynIcon(Icons.check_circle_rounded,
                           color: theme.colorScheme.primary)
                       : null,
                   onTap: () => Navigator.of(sheetContext)
@@ -1921,7 +1922,7 @@ class _CallScreenState extends State<CallScreen>
                           color: accent.withValues(alpha: .11),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(icon, color: accent, size: 22),
+                        child: NovynIcon(icon, color: accent, size: 22),
                       ),
                       const SizedBox(width: 13),
                       Expanded(
@@ -1955,7 +1956,7 @@ class _CallScreenState extends State<CallScreen>
                           ],
                         ),
                       ),
-                      Icon(
+                      NovynIcon(
                         Icons.chevron_right_rounded,
                         color: theme.colorScheme.onSurfaceVariant
                             .withValues(alpha: .72),
@@ -2111,7 +2112,7 @@ class _CallScreenState extends State<CallScreen>
                   customBorder: const CircleBorder(),
                   onTap: disabled ? null : onTap,
                   child: SizedBox(width: 53, height: 53,
-                    child: Icon(icon,
+                    child: NovynIcon(icon,
                       color: active ? Colors.white : ink, size: 24)),
                 ),
               ),
@@ -2185,7 +2186,7 @@ class _CallScreenState extends State<CallScreen>
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.call_end_rounded, color: Colors.white, size: 23),
+                    NovynIcon(Icons.call_end_rounded, color: Colors.white, size: 23),
                     SizedBox(width: 9),
                     Text('End call', style: TextStyle(color: Colors.white,
                       fontSize: 14, fontWeight: FontWeight.w700)),
@@ -2235,7 +2236,7 @@ class _CallScreenState extends State<CallScreen>
                 ),
                 child: localVideoIsMain && _cameraOff
                     ? const Center(
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.videocam_off_rounded,
                           color: Colors.white70,
                           size: 48,
@@ -2337,7 +2338,7 @@ class _CallScreenState extends State<CallScreen>
                   ))
             : _cameraOff
                 ? const Center(
-                    child: Icon(
+                    child: NovynIcon(
                       Icons.videocam_off_rounded,
                       color: Colors.white70,
                       size: 30,
@@ -2351,7 +2352,7 @@ class _CallScreenState extends State<CallScreen>
                             RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
                       )
                     : const Center(
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.videocam_rounded,
                           color: Colors.white70,
                           size: 30,
@@ -2554,7 +2555,7 @@ class _CallScreenState extends State<CallScreen>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.call_rounded, size: 16, color: accent),
+                                NovynIcon(Icons.call_rounded, size: 16, color: accent),
                                 const SizedBox(width: 7),
                                 Text('Voice call', style: TextStyle(
                                   color: ink, fontSize: 12.5,
@@ -2874,7 +2875,7 @@ class _CallScreenState extends State<CallScreen>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                NovynIcon(
                                   _isVideo ? Icons.videocam_rounded : Icons.call_rounded,
                                   size: 16,
                                   color: incoming ? const Color(0xFFEA580C) : accent,
@@ -3128,7 +3129,7 @@ class _CallScreenState extends State<CallScreen>
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: const NovynIcon(
                   Icons.videocam_rounded,
                   size: 17,
                   color: Colors.white,
@@ -3162,7 +3163,7 @@ class _CallScreenState extends State<CallScreen>
             border: Border.all(color: border),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.network_cell_rounded, size: 16, color: signal),
+            NovynIcon(Icons.network_cell_rounded, size: 16, color: signal),
             const SizedBox(width: 8),
             Text(label, style: TextStyle(color: mutedInk, fontSize: 12.5,
               fontWeight: FontWeight.w700)),
@@ -3227,7 +3228,7 @@ class _CallScreenState extends State<CallScreen>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.signal_cellular_alt_rounded,
+              NovynIcon(Icons.signal_cellular_alt_rounded,
                 size: compact ? 17 : 16, color: color),
               const SizedBox(width: 5),
               Text(compact ? shortLabel : label,
@@ -3286,7 +3287,7 @@ class _CallScreenState extends State<CallScreen>
             onPressed: _groupTransitioning ? null : _promoteToGroupCall,
             icon: _groupTransitioning
                 ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                : const NovynIcon(Icons.person_add_alt_1_rounded, size: 18),
             label: Text(_groupTransitioning ? 'Preparing invite…' : 'Add people'),
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.primary,
@@ -3340,7 +3341,7 @@ class _CallScreenState extends State<CallScreen>
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.bluetooth_audio_rounded,
+                NovynIcon(Icons.bluetooth_audio_rounded,
                   color: selected ? Theme.of(context).colorScheme.primary : ink, size: 17),
                 const SizedBox(width: 6),
                 Text(name, style: TextStyle(color: ink, fontSize: 11,
@@ -3413,7 +3414,7 @@ class _CallButton extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(icon, color: Colors.white, size: 32),
+            child: NovynIcon(icon, color: Colors.white, size: 32),
           ),
         ),
       ),
@@ -3446,7 +3447,7 @@ class _VideoControlBtn extends StatelessWidget {
               : Colors.white.withValues(alpha: 0.15),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon,
+        child: NovynIcon(icon,
             color: active ? const Color(0xFF1A1D2E) : Colors.white, size: 24),
       ),
     );
@@ -3486,7 +3487,7 @@ class _CallLightHeaderButton extends StatelessWidget {
             color: const Color(0xFF4B3D9A).withValues(alpha: .07),
             blurRadius: 16, offset: const Offset(0, 5))],
         ),
-        child: Icon(icon, color: foreground, size: 26),
+        child: NovynIcon(icon, color: foreground, size: 26),
       ),
     ),
   );
@@ -3528,7 +3529,7 @@ class _CallLightAction extends StatelessWidget {
               onTap: disabled ? null : onTap,
               customBorder: const CircleBorder(),
               child: SizedBox(width: 64, height: 64,
-                child: Icon(icon, color: foreground, size: 28)),
+                child: NovynIcon(icon, color: foreground, size: 28)),
             ),
           ),
         ),
@@ -3589,7 +3590,7 @@ class _IncomingCallSwipeControlState
           child: SizedBox(
             width: 72,
             height: 72,
-            child: Icon(icon, color: color, size: 28),
+            child: NovynIcon(icon, color: color, size: 28),
           ),
         ),
       );
@@ -3661,7 +3662,7 @@ class _IncomingCallSwipeControlState
                     Positioned(
                       left: 82,
                       top: 35,
-                      child: Icon(
+                      child: NovynIcon(
                         Icons.keyboard_double_arrow_left_rounded,
                         color: decline.withValues(alpha: .85),
                         size: 22,
@@ -3670,7 +3671,7 @@ class _IncomingCallSwipeControlState
                     Positioned(
                       right: 82,
                       top: 35,
-                      child: Icon(
+                      child: NovynIcon(
                         Icons.keyboard_double_arrow_right_rounded,
                         color: answer.withValues(alpha: .85),
                         size: 22,
@@ -3743,7 +3744,7 @@ class _IncomingCallSwipeControlState
                                     : 1,
                                 child: Transform.rotate(
                                   angle: 2.35619449,
-                                  child: Icon(
+                                  child: NovynIcon(
                                     Icons.call_end_rounded,
                                     color: progress.abs() > .45
                                         ? Colors.white
@@ -3755,7 +3756,7 @@ class _IncomingCallSwipeControlState
                               if (widget.isVideo)
                                 Opacity(
                                   opacity: progress.clamp(0.0, 1.0).toDouble(),
-                                  child: Icon(
+                                  child: NovynIcon(
                                     Icons.videocam_rounded,
                                     color: progress > .45
                                         ? Colors.white
@@ -3858,7 +3859,7 @@ class _PipAction extends StatelessWidget {
         child: IconButton(
           visualDensity: VisualDensity.compact,
           constraints: BoxConstraints.tightFor(width: size, height: size),
-          icon: Icon(icon, color: color, size: size * 0.56),
+          icon: NovynIcon(icon, color: color, size: size * 0.56),
           onPressed: onTap,
         ),
       );
@@ -4058,7 +4059,7 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
               children: [
-                const Icon(Icons.call_rounded, color: _green, size: 25),
+                const NovynIcon(Icons.call_rounded, color: _green, size: 25),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -4074,7 +4075,7 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
                 ),
                 _timerText(color: _text, size: 15, bold: true),
                 const SizedBox(width: 8),
-                Icon(
+                NovynIcon(
                   widget.isVideo ? Icons.videocam_rounded : Icons.call_rounded,
                   color: _muted,
                   size: 18,
@@ -4117,7 +4118,7 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.circle, color: _green, size: 7),
+                const NovynIcon(Icons.circle, color: _green, size: 7),
                 const SizedBox(width: 5),
                 _timerText(color: _text, size: 12),
               ]),
@@ -4426,7 +4427,7 @@ class _CallMiniWindowState extends State<_CallMiniWindow> {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(icon, color: foreground, size: size * .48),
+            child: NovynIcon(icon, color: foreground, size: size * .48),
           ),
         ),
       );
@@ -4455,7 +4456,7 @@ class _CallGlassButton extends StatelessWidget {
     child: InkWell(
       customBorder: const CircleBorder(),
       onTap: onTap,
-      child: SizedBox(width: 42, height: 42, child: Icon(icon, color: Colors.white, size: 24)),
+      child: SizedBox(width: 42, height: 42, child: NovynIcon(icon, color: Colors.white, size: 24)),
     ),
   );
 }
@@ -4497,7 +4498,7 @@ class _CallDockButton extends StatelessWidget {
           child: SizedBox(
             width: 50,
             height: 50,
-            child: Icon(icon, color: foreground, size: 24),
+            child: NovynIcon(icon, color: foreground, size: 24),
           ),
         ),
       ),

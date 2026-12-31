@@ -13,6 +13,7 @@ import '../../../widgets/novyn_page_route.dart';
 import 'muted_chats_screen.dart';
 import 'sound_vibration_screen.dart';
 import 'notification_simulator_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
@@ -467,7 +468,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
           children: [
             SizedBox(
               width: 34,
-              child: Icon(icon, color: accent, size: 22),
+              child: NovynIcon(icon, color: accent, size: 22),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -589,7 +590,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       ],
                     ),
                   ),
-                  Icon(Icons.access_time_rounded, color: ink, size: 19),
+                  NovynIcon(Icons.access_time_rounded, color: ink, size: 19),
                 ],
               ),
             ),
@@ -796,7 +797,7 @@ class _ScreenHeader extends StatelessWidget {
               child: SizedBox(
                 width: 48,
                 height: 48,
-                child: Icon(Icons.arrow_back_rounded, color: ink, size: 23),
+                child: NovynIcon(Icons.arrow_back_rounded, color: ink, size: 23),
               ),
             ),
           ),
@@ -858,7 +859,7 @@ class _SheetPreferenceRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Icon(
+              child: NovynIcon(
                 icon,
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Color.lerp(iconBackground, Colors.white, .56)
@@ -951,7 +952,7 @@ class _MasterNotificationCard extends StatelessWidget {
         children: [
           SizedBox(
             width: 36,
-            child: Icon(
+            child: NovynIcon(
               Icons.notifications_none_rounded,
               color: ink,
               size: 29,
@@ -1050,7 +1051,7 @@ class _NavigationRow extends StatelessWidget {
             children: [
               SizedBox(
                 width: 34,
-                child: Icon(
+                child: NovynIcon(
                   icon,
                   color: Color.lerp(colors.primary, iconBgColor, .10)!,
                   size: 22,
@@ -1086,7 +1087,7 @@ class _NavigationRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              trailing ?? Icon(
+              trailing ?? NovynIcon(
                 Icons.chevron_right_rounded,
                 color: colors.onSurfaceVariant,
                 size: 21,

@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class InAppNotificationAction {
   const InAppNotificationAction({
@@ -429,7 +430,7 @@ class _CapsuleBannerState extends State<_CapsuleBanner>
           ] else if (widget.onTap != null)
             Padding(
               padding: const EdgeInsets.only(left: 4, right: 12),
-              child: Icon(
+              child: NovynIcon(
                 Icons.chevron_right_rounded,
                 color: bodyColor,
                 size: 22,
@@ -510,7 +511,7 @@ class _CapsuleActionButtonState extends State<_CapsuleActionButton> {
                       ]
                     : null,
               ),
-              child: Icon(style.icon, color: style.foreground, size: 21),
+              child: NovynIcon(style.icon, color: style.foreground, size: 21),
             ),
           ),
         ),

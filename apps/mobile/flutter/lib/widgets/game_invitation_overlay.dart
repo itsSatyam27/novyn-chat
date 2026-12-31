@@ -8,6 +8,7 @@ import '../services/socket_service.dart';
 import '../screens/games/raja_mantri/raja_mantri_online_game_screen.dart';
 import '../screens/games/shared/room/game_room_screen.dart';
 import 'in_app_notification_banner.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// App-wide, non-modal game invitation surface.
 ///
@@ -440,7 +441,7 @@ class _GameInvitationOverlayState extends State<GameInvitationOverlay> {
                       color: Theme.of(context).colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(
+                    child: NovynIcon(
                       Icons.sports_esports_rounded,
                       color: Theme.of(context).colorScheme.onPrimaryContainer,
                       size: 22,

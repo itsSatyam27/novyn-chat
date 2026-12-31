@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 // ─────────────────────────── Colors ───────────────────────────
 
@@ -228,7 +229,7 @@ class NovynDock extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(_items[i].$2, size: 18, color: Colors.white),
+                          NovynIcon(_items[i].$2, size: 18, color: Colors.white),
                           const SizedBox(width: 7),
                           Text(
                             _items[i].$1,
@@ -241,7 +242,7 @@ class NovynDock extends StatelessWidget {
                   : SizedBox(
                       width: 44,
                       height: 46,
-                      child: Icon(_items[i].$2,
+                      child: NovynIcon(_items[i].$2,
                           size: 20, color: NovynColors.navIcon),
                     ),
             ),
@@ -362,7 +363,7 @@ class NovynIconButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(
+        child: NovynIcon(
           icon,
           size: iconSize,
           color: primary ? Colors.white : (dark ? Theme.of(context).colorScheme.onSurfaceVariant : ink),
@@ -410,7 +411,7 @@ class NovynSearchField extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.search_rounded, size: 19, color: accent),
+            NovynIcon(Icons.search_rounded, size: 19, color: accent),
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
@@ -459,7 +460,7 @@ class NovynSearchField extends StatelessWidget {
                     },
                     child: Padding(
                       padding: const EdgeInsets.only(left: 8),
-                      child: Icon(
+                      child: NovynIcon(
                         Icons.close_rounded,
                         size: 18,
                         color: hintColor,
@@ -564,7 +565,7 @@ class NovynSectionLabel extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: Theme.of(context).colorScheme.primary),
+            NovynIcon(icon, size: 13, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
           ],
           Text(

@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/in_app_notification_banner.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 enum _Kind { message, group, friend, call, gameResult }
 
@@ -135,7 +136,7 @@ class _NotificationSimulatorScreenState
           borderRadius: BorderRadius.circular(14),
         ),
         alignment: Alignment.center,
-        child: Icon(icon, color: c, size: 22),
+        child: NovynIcon(icon, color: c, size: 22),
       );
 
   Widget _banner(_Kind kind) {
@@ -269,7 +270,7 @@ class _NotificationSimulatorScreenState
                 height: 48,
                 child: FilledButton.icon(
                   onPressed: _togglePlayAll,
-                  icon: Icon(
+                  icon: NovynIcon(
                     _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
                   ),
                   label: Text(
@@ -320,7 +321,7 @@ class _NotificationSimulatorScreenState
                       value: _sound,
                       onChanged: (v) => setState(() => _sound = v),
                       secondary:
-                          Icon(Icons.volume_up_rounded, color: colors.primary),
+                          NovynIcon(Icons.volume_up_rounded, color: colors.primary),
                       title: Text('In-app sound',
                           style: TextStyle(
                               color: ink,
@@ -334,7 +335,7 @@ class _NotificationSimulatorScreenState
                       value: _vibrate,
                       onChanged: (v) => setState(() => _vibrate = v),
                       secondary:
-                          Icon(Icons.vibration_rounded, color: colors.primary),
+                          NovynIcon(Icons.vibration_rounded, color: colors.primary),
                       title: Text('In-app vibration',
                           style: TextStyle(
                               color: ink,
@@ -438,7 +439,7 @@ class _Stage extends StatelessWidget {
                   CircleAvatar(
                     radius: 16,
                     backgroundColor: colors.primary.withValues(alpha: .2),
-                    child: Icon(Icons.person_rounded,
+                    child: NovynIcon(Icons.person_rounded,
                         size: 18, color: colors.primary),
                   ),
                   const SizedBox(width: 10),
@@ -489,7 +490,7 @@ class _Stage extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_rounded,
+                      const NovynIcon(Icons.check_rounded,
                           size: 16, color: Colors.white),
                       const SizedBox(width: 6),
                       Text(
@@ -596,7 +597,7 @@ class _ScenarioTile extends StatelessWidget {
                   color: c.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(scenario.icon, color: c, size: 20),
+                child: NovynIcon(scenario.icon, color: c, size: 20),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -649,7 +650,7 @@ class _RoundButton extends StatelessWidget {
         child: SizedBox(
           width: 40,
           height: 40,
-          child: Icon(icon, size: 17, color: colors.onSurface),
+          child: NovynIcon(icon, size: 17, color: colors.onSurface),
         ),
       ),
     );

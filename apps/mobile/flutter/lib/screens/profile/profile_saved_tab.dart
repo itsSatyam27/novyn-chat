@@ -11,6 +11,7 @@ import '../../services/saved_items_service.dart';
 import '../../theme/novyn_theme.dart';
 import '../../widgets/novyn_page_route.dart';
 import '../chats/chat_detail_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 enum _SavedFilter { all, chats, media, links, docs }
 enum _SavedKind { chat, media, link, doc }
@@ -356,7 +357,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, color: colors.onSurfaceVariant, size: 20),
+          NovynIcon(Icons.search_rounded, color: colors.onSurfaceVariant, size: 20),
           const SizedBox(width: 9),
           Expanded(
             child: TextField(
@@ -387,7 +388,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                 _searchController.clear();
                 setState(() => _search = '');
               },
-              icon: Icon(Icons.close_rounded, color: colors.onSurfaceVariant, size: 19),
+              icon: NovynIcon(Icons.close_rounded, color: colors.onSurfaceVariant, size: 19),
             ),
         ],
       ),
@@ -606,7 +607,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
         Container(
           color: colors.primary.withValues(alpha: .1),
           alignment: Alignment.center,
-          child: Icon(
+          child: NovynIcon(
             isVideo ? Icons.play_circle_outline_rounded : Icons.photo_outlined,
             color: colors.primary.withValues(alpha: .72),
             size: 26,
@@ -673,7 +674,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                           borderRadius: BorderRadius.circular(15),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(
+                        child: NovynIcon(
                           _entryIcon(entry),
                           color: colors.primary,
                           size: 19,
@@ -728,7 +729,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Icon(
+                      NovynIcon(
                         Icons.chevron_right_rounded,
                         color: colors.onSurfaceVariant,
                         size: 19,
@@ -765,7 +766,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
               borderRadius: BorderRadius.circular(18),
             ),
             alignment: Alignment.center,
-            child: Icon(
+            child: NovynIcon(
               switch (_filter) {
                 _SavedFilter.chats => Icons.chat_bubble_outline_rounded,
                 _SavedFilter.media => Icons.image_outlined,

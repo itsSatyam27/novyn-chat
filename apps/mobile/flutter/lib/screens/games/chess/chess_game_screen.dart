@@ -10,6 +10,7 @@ import '../../../../services/chess_engine.dart';
 import '../../../../services/chess_voice_service.dart';
 import '../../../../services/socket_service.dart';
 import '../../../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class ChessGameScreen extends StatefulWidget {
   const ChessGameScreen({
@@ -1222,7 +1223,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    Icon(Icons.circle_outlined, size: 12, color: cardMuted),
+                    NovynIcon(Icons.circle_outlined, size: 12, color: cardMuted),
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(
@@ -1295,7 +1296,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (!isReaction) ...[
-                const Icon(
+                const NovynIcon(
                   Icons.chat_bubble_outline_rounded,
                   color: Colors.white,
                   size: 14,
@@ -1606,7 +1607,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               Expanded(child: _tab('Moves', Icons.history_rounded, showMoves,
                   foreground, accent, () => onTabChanged(true))),
               IconButton(onPressed: onClose, tooltip: 'Close',
-                  icon: Icon(Icons.close_rounded, color: foreground)),
+                  icon: NovynIcon(Icons.close_rounded, color: foreground)),
             ],
           ),
           Divider(height: 1, color: muted.withValues(alpha: .16)),
@@ -1678,7 +1679,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
         padding: const EdgeInsets.symmetric(vertical: 13),
         decoration: BoxDecoration(color: active ? accent : Colors.transparent, borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 16, color: active ? Colors.white : foreground),
+          NovynIcon(icon, size: 16, color: active ? Colors.white : foreground),
           const SizedBox(width: 7),
           Text(label, style: TextStyle(color: active ? Colors.white : foreground, fontSize: 14, fontWeight: FontWeight.w800)),
         ]),
@@ -1847,7 +1848,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(icon,size: 23,color: !enabled ? muted.withValues(alpha: .45) : active ? accent : warn ? const Color(0xFFB3261E) : accent),
+              child: NovynIcon(icon,size: 23,color: !enabled ? muted.withValues(alpha: .45) : active ? accent : warn ? const Color(0xFFB3261E) : accent),
             ),
             const SizedBox(height: 4),
             Text(label,maxLines:1,overflow:TextOverflow.ellipsis,
@@ -1892,7 +1893,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               IconButton(
                 tooltip: 'Back',
                 onPressed: _confirmLeave,
-                icon: Icon(Icons.arrow_back_rounded, color: foreground),
+                icon: NovynIcon(Icons.arrow_back_rounded, color: foreground),
               ),
               Expanded(
                 child: Text(
@@ -1916,7 +1917,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
                     child: const SizedBox(
                       width: 44,
                       height: 44,
-                      child: Icon(
+                      child: NovynIcon(
                         Icons.chat_bubble_outline_rounded,
                         color: Colors.white,
                         size: 22,
@@ -2084,7 +2085,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
           if (_offlineBot && _myTurn && _data['canClaimDraw'] == true && !_finished)
             TextButton.icon(
               onPressed: _busy ? null : () => _sendAction('claim_draw'),
-              icon: const Icon(Icons.handshake_rounded, size: 18),
+              icon: const NovynIcon(Icons.handshake_rounded, size: 18),
               label: Text('Claim draw · ${(_data['drawClaimReason'] ?? 'available').toString().replaceAll('_', ' ')}'),
             ),
           if (_offlineBot && _canUndoPractice)
@@ -2234,7 +2235,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               child: SizedBox(
                 width: 46,
                 height: 46,
-                child: Icon(
+                child: NovynIcon(
                   icon,
                   size: 20,
                   color: enabled ? accent : foreground.withValues(alpha: .4),
@@ -2283,7 +2284,7 @@ class _ChessGameScreenState extends State<ChessGameScreen> {
               child: SizedBox(
                 width: 60,
                 height: 60,
-                child: Icon(
+                child: NovynIcon(
                   icon,
                   size: 26,
                   color: active ? accent : foreground,

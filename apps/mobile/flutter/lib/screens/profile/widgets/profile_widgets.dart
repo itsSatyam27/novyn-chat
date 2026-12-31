@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../theme/novyn_theme.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 // ── Status Button ──────────────────────────────────────────────────────────
 class StatusButton extends StatelessWidget {
@@ -108,7 +109,7 @@ class MenuCard extends StatelessWidget {
                     color: iconBgColor ?? Theme.of(context).colorScheme.primary.withValues(alpha: .10),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, color: iconColor ?? Theme.of(context).colorScheme.primary, size: 20),
+                  child: NovynIcon(icon, color: iconColor ?? Theme.of(context).colorScheme.primary, size: 20),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -136,7 +137,7 @@ class MenuCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                trailing ?? Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .7), size: 22),
+                trailing ?? NovynIcon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .7), size: 22),
               ],
             ),
           ),
@@ -178,7 +179,7 @@ class ThemeTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Row(
               children: [
-                Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
+                NovynIcon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
                 const SizedBox(width: 16),
                 Text(
                   label,
@@ -191,7 +192,7 @@ class ThemeTile extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (isSelected)
-                  const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 22),
+                  const NovynIcon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 22),
               ],
             ),
           ),
@@ -246,7 +247,7 @@ class AboutTile extends StatelessWidget {
                     color: iconBgColor ?? Theme.of(context).colorScheme.primary.withValues(alpha: .10),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: iconColor ?? Theme.of(context).colorScheme.primary, size: 20),
+                  child: NovynIcon(icon, color: iconColor ?? Theme.of(context).colorScheme.primary, size: 20),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -275,7 +276,7 @@ class AboutTile extends StatelessWidget {
                   ),
                 ),
                 if (hasChevron)
-                  Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 22),
+                  NovynIcon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 22),
               ],
             ),
           ),
@@ -319,7 +320,7 @@ class SettingsIntroCard extends StatelessWidget {
               BoxShadow(color: accent.withValues(alpha: .20), blurRadius: 18, offset: const Offset(0, 7)),
             ],
           ),
-          child: Icon(icon, color: Colors.white, size: 34),
+          child: NovynIcon(icon, color: Colors.white, size: 34),
         ),
         const SizedBox(width: 18),
         Expanded(child: Column(
@@ -406,7 +407,7 @@ class MenuCardWithBadge extends StatelessWidget {
                     color: iconBgColor ?? Theme.of(context).colorScheme.primary.withValues(alpha: .10),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, color: iconColor ?? Theme.of(context).colorScheme.primary, size: 20),
+                  child: NovynIcon(icon, color: iconColor ?? Theme.of(context).colorScheme.primary, size: 20),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -458,7 +459,7 @@ class MenuCardWithBadge extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.chevron_right_rounded, color: Color(0xFFCBD5E1), size: 24),
+                const NovynIcon(Icons.chevron_right_rounded, color: Color(0xFFCBD5E1), size: 24),
               ],
             ),
           ),
@@ -506,7 +507,7 @@ class SettingsToggleCard extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, color: const Color(0xFF1A1D2E), size: 20),
+                  child: NovynIcon(icon, color: const Color(0xFF1A1D2E), size: 20),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -588,7 +589,7 @@ class QuickActionButton extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Icon(icon, color: color, size: 24),
+              NovynIcon(icon, color: color, size: 24),
               const SizedBox(height: 8),
               Text(
                 label,

@@ -14,6 +14,7 @@ import '../services/settings_service.dart';
 import '../services/socket_service.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/rich_link_preview_card.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 Future<void> showIncomingSharePicker(
   BuildContext context,
@@ -542,7 +543,7 @@ class _ShareRecipientPickerSheetState
                       borderRadius: BorderRadius.circular(15),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
+                    child: NovynIcon(
                       Icons.link_rounded,
                       color: scheme.onPrimary,
                       size: 23,
@@ -576,7 +577,7 @@ class _ShareRecipientPickerSheetState
                       ],
                     ),
                   ),
-                  Icon(
+                  NovynIcon(
                     Icons.open_in_new_rounded,
                     size: 16,
                     color: scheme.onSurfaceVariant,
@@ -588,7 +589,7 @@ class _ShareRecipientPickerSheetState
         ),
       );
     }
-    Widget leading = Icon(
+    Widget leading = NovynIcon(
       preview.icon,
       color: scheme.onPrimary,
       size: 30,
@@ -603,7 +604,7 @@ class _ShareRecipientPickerSheetState
           width: 76,
           height: 76,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Icon(
+          errorBuilder: (_, __, ___) => NovynIcon(
             preview.icon,
             color: scheme.onPrimary,
             size: 30,
@@ -611,7 +612,7 @@ class _ShareRecipientPickerSheetState
         ),
       );
     } else if (preview.filePath != null) {
-      leading = Icon(
+      leading = NovynIcon(
         preview.icon,
         color: scheme.onPrimary,
         size: 30,
@@ -722,7 +723,7 @@ class _ShareRecipientPickerSheetState
                           shape: BoxShape.circle,
                           border: Border.all(color: scheme.surface, width: 2),
                         ),
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.check_rounded,
                           color: scheme.onPrimary,
                           size: 15,
@@ -828,7 +829,7 @@ class _ShareRecipientPickerSheetState
                     ),
                   ),
                   child: selected
-                      ? Icon(
+                      ? NovynIcon(
                           Icons.check_rounded,
                           color: scheme.onPrimary,
                           size: 17,
@@ -954,7 +955,7 @@ class _ShareRecipientPickerSheetState
                     child: IconButton(
                       tooltip: 'Close',
                       onPressed: _sending ? null : () => Navigator.pop(context),
-                      icon: Icon(
+                      icon: NovynIcon(
                         Icons.close_rounded,
                         color: scheme.onSurface,
                         size: 25,
@@ -980,7 +981,7 @@ class _ShareRecipientPickerSheetState
                       color: scheme.onSurfaceVariant,
                       fontSize: 16,
                     ),
-                    prefixIcon: Icon(
+                    prefixIcon: NovynIcon(
                       Icons.search_rounded,
                       color: scheme.onSurfaceVariant,
                       size: 25,
@@ -1123,7 +1124,7 @@ class _ShareRecipientPickerSheetState
                                     color: scheme.onPrimary,
                                   ),
                                 )
-                              : const Icon(Icons.send_rounded, size: 21),
+                              : const NovynIcon(Icons.send_rounded, size: 21),
                           label: Text(
                             _sending
                                 ? 'Sending to ' +

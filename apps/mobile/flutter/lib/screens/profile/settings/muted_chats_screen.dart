@@ -8,6 +8,7 @@ import '../../../services/socket_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_alert.dart';
 import '../../../widgets/novyn_toast.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class MutedChatsScreen extends StatefulWidget {
   const MutedChatsScreen({super.key});
@@ -201,7 +202,7 @@ class _MutedChatsScreenState extends State<MutedChatsScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(28, 90, 28, 32),
                       children: [
-                        Icon(Icons.notifications_off_outlined,
+                        NovynIcon(Icons.notifications_off_outlined,
                             size: 42, color: scheme.onSurfaceVariant),
                         const SizedBox(height: 16),
                         Text(
@@ -247,7 +248,7 @@ class _MutedChatsScreenState extends State<MutedChatsScreen> {
                               radius: 22,
                               backgroundColor: scheme.primaryContainer,
                               child: chat.isGroup
-                                  ? Icon(Icons.groups_rounded,
+                                  ? NovynIcon(Icons.groups_rounded,
                                       color: scheme.onPrimaryContainer)
                                   : Text(
                                       chat.title.trim().isEmpty

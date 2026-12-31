@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_dock.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class DockCustomizationScreen extends StatelessWidget {
   const DockCustomizationScreen({super.key});
@@ -119,7 +120,7 @@ class DockCustomizationScreen extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline_rounded,
+              NovynIcon(Icons.info_outline_rounded,
                   size: 17, color: colors.onSurfaceVariant),
               const SizedBox(width: 8),
               Expanded(
@@ -189,7 +190,7 @@ class _PreviewCardState extends State<_PreviewCard> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.check_rounded, size: 12, color: colors.primary),
+                      NovynIcon(Icons.check_rounded, size: 12, color: colors.primary),
                       const SizedBox(width: 4),
                       Text(
                         'APPLIED',
@@ -318,7 +319,7 @@ class _DockMiniPreview extends StatelessWidget {
           children: List.generate(5, (i) => Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.circle, size: i == 0 ? 13 : 10, color: i == 0 ? accent : inactive.withValues(alpha: .45)),
+              NovynIcon(Icons.circle, size: i == 0 ? 13 : 10, color: i == 0 ? accent : inactive.withValues(alpha: .45)),
               const SizedBox(height: 5),
               if (i == 0) Container(width: 5, height: 5, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
             ],
@@ -336,7 +337,7 @@ class _DockMiniPreview extends StatelessWidget {
           Row(children: [
             Container(width: 42, height: 5, decoration: BoxDecoration(color: accent.withValues(alpha: .20), borderRadius: BorderRadius.circular(5))),
             const Spacer(),
-            Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined, size: 16, color: selected ? accent : colors.outlineVariant),
+            NovynIcon(selected ? Icons.check_circle_rounded : Icons.circle_outlined, size: 16, color: selected ? accent : colors.outlineVariant),
           ]),
           const Spacer(),
           if (style == 'edge_to_edge')

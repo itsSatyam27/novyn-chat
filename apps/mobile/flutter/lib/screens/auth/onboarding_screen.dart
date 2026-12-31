@@ -7,6 +7,7 @@ import 'package:novyn/services/haptic_service.dart';
 
 import 'auth_screen.dart';
 import '../../widgets/novyn_brand_mark.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// A single-screen introduction to Novyn. The previous three-page carousel
 /// has been replaced with one concise, animated welcome experience.
@@ -371,7 +372,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       CircleAvatar(
                         radius: 16,
                         backgroundColor: p.teal.withValues(alpha: .15),
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.call_rounded,
                           size: 17,
                           color: p.teal,
@@ -414,7 +415,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       CircleAvatar(
                         radius: 16,
                         backgroundColor: p.accent.withValues(alpha: .14),
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.videocam_rounded,
                           size: 17,
                           color: p.accent,
@@ -448,7 +449,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 _GlassCard(
                   p: p,
                   padding: const EdgeInsets.all(12),
-                  child: Icon(
+                  child: NovynIcon(
                     Icons.lock_rounded,
                     color: p.teal,
                     size: 21,
@@ -471,7 +472,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      NovynIcon(
                         Icons.verified_user_rounded,
                         color: p.teal,
                         size: 15,
@@ -518,7 +519,7 @@ class _PhonePreview extends StatelessWidget {
               CircleAvatar(
                 radius: 14,
                 backgroundColor: p.accent,
-                child: const Icon(Icons.person, color: Colors.white, size: 16),
+                child: const NovynIcon(Icons.person, color: Colors.white, size: 16),
               ),
               const SizedBox(width: 7),
               Expanded(
@@ -536,7 +537,7 @@ class _PhonePreview extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.more_horiz_rounded, color: p.muted, size: 19),
+              NovynIcon(Icons.more_horiz_rounded, color: p.muted, size: 19),
             ],
           ),
         ),
@@ -556,7 +557,7 @@ class _PhonePreview extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.add_circle_outline, color: p.muted, size: 16),
+                NovynIcon(Icons.add_circle_outline, color: p.muted, size: 16),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -564,7 +565,7 @@ class _PhonePreview extends StatelessWidget {
                     style: _textStyle(8, FontWeight.w500, p.muted),
                   ),
                 ),
-                Icon(Icons.send_rounded, color: p.accent, size: 15),
+                NovynIcon(Icons.send_rounded, color: p.accent, size: 15),
               ],
             ),
           ),
@@ -664,7 +665,7 @@ class _FeaturePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: p.teal),
+          NovynIcon(icon, size: 14, color: p.teal),
           const SizedBox(width: 6),
           Text(label, style: _textStyle(11, FontWeight.w600, p.muted)),
         ],
@@ -712,7 +713,7 @@ class _GetStartedButton extends StatelessWidget {
                   style: _textStyle(15, FontWeight.w800, Colors.white),
                 ),
                 const SizedBox(width: 10),
-                const Icon(
+                const NovynIcon(
                   Icons.arrow_forward_rounded,
                   color: Colors.white,
                   size: 19,

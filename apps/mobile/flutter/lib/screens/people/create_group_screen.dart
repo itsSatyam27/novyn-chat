@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../services/socket_service.dart';
 import '../../theme/novyn_theme.dart';
 import '../../widgets/user_avatar.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class CreateGroupScreen extends StatefulWidget {
   final String myUid;
@@ -131,7 +132,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 child: SizedBox(
                   width: 44,
                   height: 44,
-                  child: Icon(
+                  child: NovynIcon(
                     Icons.close_rounded,
                     size: 25,
                     color: colors.onSurface,
@@ -181,7 +182,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.groups_2_outlined, color: accent, size: 23),
+            child: NovynIcon(Icons.groups_2_outlined, color: accent, size: 23),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -226,7 +227,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                       _nameNotifier.value = '';
                       _nameFocusNode.requestFocus();
                     },
-                    icon: Icon(
+                    icon: NovynIcon(
                       Icons.close_rounded,
                       color: colors.onSurfaceVariant,
                       size: 19,
@@ -319,7 +320,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                     child: SizedBox(
                       width: 24,
                       height: 24,
-                      child: Icon(
+                      child: NovynIcon(
                         Icons.close_rounded,
                         size: 17,
                         color: colors.primary,
@@ -347,7 +348,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 21, color: colors.onSurfaceVariant),
+          NovynIcon(Icons.search_rounded, size: 21, color: colors.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -388,7 +389,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                       setState(() => _search = '');
                       _searchFocusNode.requestFocus();
                     },
-                    icon: Icon(
+                    icon: NovynIcon(
                       Icons.close_rounded,
                       color: colors.onSurfaceVariant,
                       size: 18,
@@ -481,7 +482,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(icon, size: 28, color: colors.primary),
+            child: NovynIcon(icon, size: 28, color: colors.primary),
           ),
           const SizedBox(height: 12),
           Text(
@@ -580,7 +581,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                     ),
                   ),
                   child: isSelected
-                      ? const Icon(
+                      ? const NovynIcon(
                           Icons.check_rounded,
                           size: 19,
                           color: Colors.white,
@@ -645,7 +646,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
+                              NovynIcon(
                                 Icons.person_add_alt_1_rounded,
                                 color: canCreate
                                     ? colors.onPrimary

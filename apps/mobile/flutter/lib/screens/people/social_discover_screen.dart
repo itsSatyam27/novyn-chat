@@ -14,6 +14,7 @@ import '../../widgets/novyn_main_tab_header.dart';
 import 'discover_screen.dart' as people;
 import 'discover_room_screen.dart';
 import 'manage_feeds_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 IconData _communityIconForCategory(String category) {
   switch (category.toLowerCase()) {
@@ -407,7 +408,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                 const SnackBar(content: Text('Invite code copied.')),
               );
             },
-            icon: const Icon(Icons.copy_rounded, size: 17),
+            icon: const NovynIcon(Icons.copy_rounded, size: 17),
             label: const Text('Copy code'),
           ),
         ],
@@ -650,7 +651,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                               ),
                               onPressed: () =>
                                   Navigator.of(pageContext).maybePop(),
-                              icon: const Icon(Icons.arrow_back_rounded, size: 27),
+                              icon: const NovynIcon(Icons.arrow_back_rounded, size: 27),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -687,7 +688,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         IconButton(
                           tooltip: 'Back to Discover',
                           onPressed: () => Navigator.of(pageContext).maybePop(),
-                          icon: const Icon(Icons.arrow_back_rounded),
+                          icon: const NovynIcon(Icons.arrow_back_rounded),
                         ),
                         Expanded(
                           child: Text(
@@ -741,7 +742,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
         ],
       ),
       alignment: Alignment.center,
-      child: Icon(icon, color: foreground, size: 25),
+      child: NovynIcon(icon, color: foreground, size: 25),
     );
   }
 
@@ -762,7 +763,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: scheme.onPrimary, size: 21),
+                NovynIcon(icon, color: scheme.onPrimary, size: 21),
                 const SizedBox(width: 8),
                 Text(
                   label,
@@ -926,7 +927,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: scheme.primary, size: 20),
+              NovynIcon(icon, color: scheme.primary, size: 20),
               const SizedBox(width: 8),
               Text(
                 label,
@@ -971,7 +972,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
             child: IgnorePointer(
               child: Opacity(
                 opacity: theme.brightness == Brightness.dark ? .11 : .09,
-                child: Icon(Icons.apps_rounded, size: 88, color: scheme.primary),
+                child: NovynIcon(Icons.apps_rounded, size: 88, color: scheme.primary),
               ),
             ),
           ),
@@ -1130,7 +1131,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.circle, size: 9, color: scheme.primary),
+                        NovynIcon(Icons.circle, size: 9, color: scheme.primary),
                         const SizedBox(width: 8),
                         Text(
                           'LIVE',
@@ -1145,7 +1146,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Icon(
+                  NovynIcon(
                     Icons.public_rounded,
                     color: scheme.onSurface.withValues(alpha: .72),
                     size: 21,
@@ -1180,7 +1181,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
       ),
       child: Column(
         children: [
-          Icon(Icons.tune_rounded, color: scheme.primary, size: 28),
+          NovynIcon(Icons.tune_rounded, color: scheme.primary, size: 28),
           const SizedBox(height: 8),
           Text(
             'Your feeds are hidden',
@@ -1199,7 +1200,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _openManageFeeds,
-            icon: const Icon(Icons.tune_rounded, size: 17),
+            icon: const NovynIcon(Icons.tune_rounded, size: 17),
             label: const Text('Manage feeds'),
           ),
         ],
@@ -1250,7 +1251,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         });
                         if (!expand) unawaited(_loadCommunities());
                       },
-                      icon: Icon(Icons.search_rounded,
+                      icon: NovynIcon(Icons.search_rounded,
                           color: scheme.primary, size: 25),
                     ),
                     Container(
@@ -1261,7 +1262,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     IconButton(
                       tooltip: 'Find people',
                       onPressed: _openPeopleFinder,
-                      icon: Icon(Icons.person_search_rounded,
+                      icon: NovynIcon(Icons.person_search_rounded,
                           color: scheme.primary, size: 24),
                     ),
                     Container(
@@ -1272,7 +1273,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     IconButton(
                       tooltip: 'Manage feeds',
                       onPressed: _openManageFeeds,
-                      icon: Icon(Icons.tune_rounded,
+                      icon: NovynIcon(Icons.tune_rounded,
                           color: scheme.primary, size: 23),
                     ),
                   ],
@@ -1308,7 +1309,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
                             hintText: 'Search posts and communities',
-                            prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
+                            prefixIcon: NovynIcon(Icons.search_rounded, color: scheme.primary),
                             suffixIcon: IconButton(
                               tooltip: 'Close search',
                               onPressed: () {
@@ -1316,7 +1317,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                                 _onSearchChanged('');
                                 setState(() => _searchExpanded = false);
                               },
-                              icon: const Icon(Icons.close_rounded),
+                              icon: const NovynIcon(Icons.close_rounded),
                             ),
                             border: InputBorder.none,
                             contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -1398,7 +1399,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         color: scheme.primary.withValues(alpha: .12),
                         borderRadius: BorderRadius.circular(19),
                       ),
-                      child: Icon(
+                      child: NovynIcon(
                         Icons.add_rounded,
                         color: scheme.primary,
                         size: 26,
@@ -1412,7 +1413,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           const SizedBox(height: 18),
           Row(
             children: [
-              Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 18),
+              NovynIcon(Icons.auto_awesome_rounded, color: scheme.primary, size: 18),
               const SizedBox(width: 8),
               Text(
                 'Latest posts',
@@ -1479,7 +1480,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.person_search_rounded, color: scheme.primary, size: 21),
+                    NovynIcon(Icons.person_search_rounded, color: scheme.primary, size: 21),
                     const SizedBox(width: 10),
                     Text(
                       'Discover people on Novyn',
@@ -1540,7 +1541,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                     color: scheme.primary.withValues(alpha: .12),
                     borderRadius: BorderRadius.circular(19),
                   ),
-                  child: Icon(
+                  child: NovynIcon(
                     Icons.groups_2_rounded,
                     color: scheme.primary,
                     size: 28,
@@ -1579,7 +1580,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _creatingCommunity ? null : _joinPrivateCommunity,
-                  icon: const Icon(Icons.vpn_key_rounded, size: 18),
+                  icon: const NovynIcon(Icons.vpn_key_rounded, size: 18),
                   label: const Text('Join with code'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: scheme.primary,
@@ -1599,7 +1600,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
               Expanded(
                 child: FilledButton.icon(
                   onPressed: _creatingCommunity ? null : _createCommunity,
-                  icon: const Icon(Icons.add_rounded, size: 20),
+                  icon: const NovynIcon(Icons.add_rounded, size: 20),
                   label: const Text('Create group'),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 50),
@@ -1752,7 +1753,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                       borderRadius: BorderRadius.circular(18),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(room.icon, color: scheme.primary, size: 25),
+                    child: NovynIcon(room.icon, color: scheme.primary, size: 25),
                   ),
                   const Spacer(),
                   Text(
@@ -1876,7 +1877,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     alignment: Alignment.center,
-                                    child: Icon(
+                                    child: NovynIcon(
                                       Icons.public_rounded,
                                       color: scheme.onPrimary,
                                       size: 24,
@@ -1924,7 +1925,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                               const SizedBox(height: 13),
                               FilledButton.icon(
                                 onPressed: () => _openRoom(_rooms.first),
-                                icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                                icon: const NovynIcon(Icons.arrow_forward_rounded, size: 20),
                                 label: const Text('Open Global Chat'),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: scheme.surface,
@@ -1970,7 +1971,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                       child: Row(
                         children: [
                           const SizedBox(width: 20),
-                          Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 21),
+                          NovynIcon(Icons.auto_awesome_rounded, color: scheme.primary, size: 21),
                           const SizedBox(width: 15),
                           Expanded(
                             child: Text(
@@ -1997,7 +1998,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.shield_outlined, color: scheme.onSurfaceVariant, size: 21),
+              NovynIcon(Icons.shield_outlined, color: scheme.onSurfaceVariant, size: 21),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
@@ -2114,7 +2115,7 @@ class _DiscoverEmptyState extends StatelessWidget {
               color: scheme.primary.withValues(alpha: .12),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 27, color: scheme.primary),
+            child: NovynIcon(icon, size: 27, color: scheme.primary),
           ),
           const SizedBox(height: 15),
           Text(
@@ -2223,7 +2224,7 @@ class _DiscoverPostCard extends StatelessWidget {
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'report', child: Text('Report post')),
                 ],
-                icon: Icon(Icons.more_horiz_rounded, color: scheme.onSurfaceVariant),
+                icon: NovynIcon(Icons.more_horiz_rounded, color: scheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -2381,7 +2382,7 @@ class _PostAction extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 17, color: active ? scheme.primary : scheme.onSurfaceVariant),
+            NovynIcon(icon, size: 17, color: active ? scheme.primary : scheme.onSurfaceVariant),
             const SizedBox(width: 5),
             Text(label, style: TextStyle(fontSize: 11.5, color: active ? scheme.primary : scheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
           ],
@@ -2430,7 +2431,7 @@ class _DiscoverCommunityCard extends StatelessWidget {
               color: scheme.primary.withValues(alpha: .1),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(_communityIconForCategory(community['category']?.toString() ?? ''), color: scheme.primary, size: 22),
+            child: NovynIcon(_communityIconForCategory(community['category']?.toString() ?? ''), color: scheme.primary, size: 22),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -2445,7 +2446,7 @@ class _DiscoverCommunityCard extends StatelessWidget {
                     ),
                     if (isPrivate) ...[
                       const SizedBox(width: 5),
-                      Icon(Icons.lock_rounded, size: 12, color: scheme.onSurfaceVariant),
+                      NovynIcon(Icons.lock_rounded, size: 12, color: scheme.onSurfaceVariant),
                     ],
                   ],
                 ),
@@ -2487,7 +2488,7 @@ class _DiscoverCommunityCard extends StatelessWidget {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.chat_bubble_outline_rounded, size: 14),
+                        NovynIcon(Icons.chat_bubble_outline_rounded, size: 14),
                         SizedBox(width: 5),
                         Text('Chat', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                       ],
@@ -2506,7 +2507,7 @@ class _DiscoverCommunityCard extends StatelessWidget {
                             value: 'settings',
                             child: Row(
                               children: [
-                                Icon(Icons.settings_outlined, size: 18),
+                                NovynIcon(Icons.settings_outlined, size: 18),
                                 SizedBox(width: 9),
                                 Text('Community settings'),
                               ],
@@ -2518,7 +2519,7 @@ class _DiscoverCommunityCard extends StatelessWidget {
                             value: 'leave',
                             child: Row(
                               children: [
-                                Icon(Icons.logout_rounded, size: 18),
+                                NovynIcon(Icons.logout_rounded, size: 18),
                                 SizedBox(width: 9),
                                 Text('Leave community'),
                               ],
@@ -2622,14 +2623,14 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
               Row(
                 children: [
                   Expanded(child: Text('Create something', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const NovynIcon(Icons.close_rounded)),
                 ],
               ),
               const SizedBox(height: 10),
               SegmentedButton<bool>(
                 segments: const [
-                  ButtonSegment(value: false, label: Text('Post'), icon: Icon(Icons.edit_note_rounded)),
-                  ButtonSegment(value: true, label: Text('Poll'), icon: Icon(Icons.poll_rounded)),
+                  ButtonSegment(value: false, label: Text('Post'), icon: NovynIcon(Icons.edit_note_rounded)),
+                  ButtonSegment(value: true, label: Text('Poll'), icon: NovynIcon(Icons.poll_rounded)),
                 ],
                 selected: <bool>{_isPoll},
                 onSelectionChanged: (value) => setState(() => _isPoll = value.first),
@@ -2675,14 +2676,14 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                         ),
                       ),
                       if (_options.length > 2)
-                        IconButton(onPressed: () => _removeOption(index), icon: const Icon(Icons.remove_circle_outline_rounded)),
+                        IconButton(onPressed: () => _removeOption(index), icon: const NovynIcon(Icons.remove_circle_outline_rounded)),
                     ],
                   ),
                 )),
                 if (_options.length < 4)
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton.icon(onPressed: _addOption, icon: const Icon(Icons.add_rounded, size: 17), label: const Text('Add option')),
+                    child: TextButton.icon(onPressed: _addOption, icon: const NovynIcon(Icons.add_rounded, size: 17), label: const Text('Add option')),
                   ),
               ],
               const SizedBox(height: 8),
@@ -2690,7 +2691,7 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: _text.text.trim().isEmpty ? null : _submit,
-                  icon: const Icon(Icons.send_rounded, size: 18),
+                  icon: const NovynIcon(Icons.send_rounded, size: 18),
                   label: const Text('Publish'),
                 ),
               ),
@@ -2782,7 +2783,7 @@ class _EditCommunitySheetState extends State<_EditCommunitySheet> {
                     IconButton(
                       tooltip: 'Close settings',
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const NovynIcon(Icons.close_rounded),
                     ),
                   ],
                 ),
@@ -2823,7 +2824,7 @@ class _EditCommunitySheetState extends State<_EditCommunitySheet> {
                     onPressed: _name.text.trim().length < 3 || _description.text.trim().isEmpty
                         ? null
                         : _submit,
-                    icon: const Icon(Icons.check_rounded),
+                    icon: const NovynIcon(Icons.check_rounded),
                     label: const Text('Save changes'),
                   ),
                 ),
@@ -2907,7 +2908,7 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
               const SizedBox(height: 8),
               SizedBox(width: double.infinity, child: FilledButton.icon(
                 onPressed: _name.text.trim().length < 3 || _description.text.trim().isEmpty ? null : _submit,
-                icon: const Icon(Icons.add_rounded),
+                icon: const NovynIcon(Icons.add_rounded),
                 label: const Text('Create community'),
               )),
             ],
@@ -3001,7 +3002,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
               child: Row(
                 children: [
                   Expanded(child: Text('Discussion', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const NovynIcon(Icons.close_rounded)),
                 ],
               ),
             ),
@@ -3066,7 +3067,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                     onPressed: _sending ? null : _send,
                     icon: _sending
                         ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.send_rounded, size: 18),
+                        : const NovynIcon(Icons.send_rounded, size: 18),
                   ),
                 ],
               ),
@@ -3111,7 +3112,7 @@ class _ReportReasonSheet extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               dense: true,
               title: Text(item.$2, style: theme.textTheme.bodyMedium),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const NovynIcon(Icons.chevron_right_rounded),
               onTap: () => onSelect(item.$1),
             )),
           ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/socket_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class RiddleMessageCard extends StatefulWidget {
   final String messageId;
@@ -84,7 +85,7 @@ class _RiddleMessageCardState extends State<RiddleMessageCard>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(unlocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded, size: 16),
+            NovynIcon(unlocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded, size: 16),
             const SizedBox(width: 7),
             Text(unlocked ? 'UNLOCKED' : 'RIDDLE LOCK', style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1)),
           ]),
@@ -114,7 +115,7 @@ class _RiddleMessageCardState extends State<RiddleMessageCard>
                   onPressed: _busy || exhausted ? null : _unlock,
                   icon: _busy
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.lock_open_rounded, size: 18),
+                      : const NovynIcon(Icons.lock_open_rounded, size: 18),
                 ),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),

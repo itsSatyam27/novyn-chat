@@ -9,6 +9,7 @@ import '../../../services/game_history_service.dart';
 
 import '../../../widgets/user_avatar.dart';
 import 'raja_mantri_player_grid.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 enum RMRole {
   raja,
@@ -884,7 +885,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back_rounded),
+            icon: const NovynIcon(Icons.arrow_back_rounded),
             color: isDark ? Colors.white : const Color(0xFF1E1A33),
             onPressed: _confirmAndLeave,
           ),
@@ -1346,7 +1347,7 @@ class _RajaMantriScreenState extends State<RajaMantriScreen>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.timer_outlined, size: 13, color: Color(0xFFD92D66)),
+                    const NovynIcon(Icons.timer_outlined, size: 13, color: Color(0xFFD92D66)),
                     const SizedBox(width: 4),
                     Text(
                       '${_guessSecondsRemaining}s to guess',

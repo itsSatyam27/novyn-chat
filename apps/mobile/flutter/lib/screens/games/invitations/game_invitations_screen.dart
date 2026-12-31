@@ -7,6 +7,7 @@ import '../../../widgets/user_avatar.dart';
 import '../raja_mantri/raja_mantri_online_game_screen.dart';
 import '../shared/room/game_room_screen.dart';
 import 'game_invitation_utils.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 int? _gameInvitationExpiryMillis(Map<String, dynamic> invite) =>
     gameInvitationExpiryTimestamp(invite);
@@ -241,7 +242,7 @@ class _GameInvitationsScreenState extends State<GameInvitationsScreen> {
                 ? ListView(
                     children: [
                       const SizedBox(height: 120),
-                      Icon(Icons.wifi_off_rounded, size: 42, color: theme.colorScheme.onSurfaceVariant),
+                      NovynIcon(Icons.wifi_off_rounded, size: 42, color: theme.colorScheme.onSurfaceVariant),
                       const SizedBox(height: 12),
                       Center(child: Text(_error!, textAlign: TextAlign.center)),
                       const SizedBox(height: 12),
@@ -252,7 +253,7 @@ class _GameInvitationsScreenState extends State<GameInvitationsScreen> {
                     ? ListView(
                         children: [
                           const SizedBox(height: 120),
-                          Icon(Icons.mail_outline_rounded, size: 52, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: .65)),
+                          NovynIcon(Icons.mail_outline_rounded, size: 52, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: .65)),
                           const SizedBox(height: 14),
                           Center(child: Text('No game invitations', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
                           const SizedBox(height: 6),
@@ -297,7 +298,7 @@ class _GameInvitationsScreenState extends State<GameInvitationsScreen> {
                                         ],
                                       ),
                                     ),
-                                    Icon(Icons.sports_esports_rounded, color: accent),
+                                    NovynIcon(Icons.sports_esports_rounded, color: accent),
                                   ],
                                 ),
                                 const SizedBox(height: 13),

@@ -53,6 +53,7 @@ import '../games/raja_mantri/raja_mantri_lobby_screen.dart';
 import '../games/achievements/game_achievements_screen.dart';
 import '../games/leaderboard/leaderboard_screen.dart';
 import '../../services/game_history_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class _ProfileGameAction {
   const _ProfileGameAction({
@@ -182,7 +183,7 @@ class _SettingsProfileHeader extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: content.withValues(alpha: .34)),
             ),
-            child: Icon(icon, color: content, size: size * .5),
+            child: NovynIcon(icon, color: content, size: size * .5),
           ),
         ),
       ),
@@ -738,7 +739,7 @@ Container(
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               visualDensity: VisualDensity.compact,
                             ),
-                            icon: const Icon(Icons.edit_rounded, size: 15),
+                            icon: const NovynIcon(Icons.edit_rounded, size: 15),
                             label: const Text(
                               'Edit',
                               style: TextStyle(fontWeight: FontWeight.w700),
@@ -969,11 +970,11 @@ Container(
                         ? Stack(
                             clipBehavior: Clip.none,
                             children: [
-                              Icon(icon, color: colors.primary, size: 20),
+                              NovynIcon(icon, color: colors.primary, size: 20),
                               Positioned(
                                 right: -5,
                                 bottom: -2,
-                                child: Icon(
+                                child: NovynIcon(
                                   Icons.check_rounded,
                                   color: colors.primary,
                                   size: 13,
@@ -981,7 +982,7 @@ Container(
                               ),
                             ],
                           )
-                        : Icon(icon, color: colors.primary, size: 20),
+                        : NovynIcon(icon, color: colors.primary, size: 20),
                   ),
                   const SizedBox(width: 9),
                   Expanded(
@@ -1014,7 +1015,7 @@ Container(
                       ],
                     ),
                   ),
-                  Icon(
+                  NovynIcon(
                     Icons.chevron_right_rounded,
                     color: colors.onSurfaceVariant,
                     size: 19,
@@ -1082,7 +1083,7 @@ Container(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icon, color: colors.primary, size: 20),
+                  NovynIcon(icon, color: colors.primary, size: 20),
                   const SizedBox(height: 8),
                   Text(
                     title,
@@ -1253,7 +1254,7 @@ Container(
                               child: SizedBox(
                                 width: 38,
                                 height: 38,
-                                child: Icon(
+                                child: NovynIcon(
                                   Icons.edit_rounded,
                                   color: colors.primary,
                                   size: 19,
@@ -1479,7 +1480,7 @@ Container(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: colors.primary, size: 22),
+                  NovynIcon(icon, color: colors.primary, size: 22),
                   const SizedBox(height: 4),
                   Text(
                     title,
@@ -1585,7 +1586,7 @@ Container(
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  NovynIcon(
                                     Icons.star_rounded,
                                     size: 13,
                                     color: colors.onPrimary,
@@ -1959,7 +1960,7 @@ Container(
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
+                child: NovynIcon(
                   gameIcon,
                   color: colors.primary,
                   size: gameType == 'chess' ? 24 : 21,
@@ -2251,7 +2252,7 @@ Container(
                     child: Row(
                       children: [
                         if (_activityPeriod == period)
-                          Icon(Icons.check_rounded,
+                          NovynIcon(Icons.check_rounded,
                               color: colors.primary, size: 18)
                         else
                           const SizedBox(width: 18),
@@ -2286,7 +2287,7 @@ Container(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    NovynIcon(
                       Icons.calendar_month_rounded,
                       color: colors.primary,
                       size: 16,
@@ -2305,7 +2306,7 @@ Container(
                       ),
                     ),
                     const SizedBox(width: 3),
-                    Icon(
+                    NovynIcon(
                       Icons.keyboard_arrow_down_rounded,
                       color: colors.primary,
                       size: 15,
@@ -2425,7 +2426,7 @@ Container(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
+                NovynIcon(
                   icon,
                   size: 17,
                   color: selected ? colors.onPrimary : colors.onSurfaceVariant,
@@ -2510,7 +2511,7 @@ Container(
             borderRadius: BorderRadius.circular(15),
           ),
           alignment: Alignment.center,
-          child: Icon(
+          child: NovynIcon(
             isVideo ? Icons.videocam_rounded : icon,
             color: tone,
             size: 22,
@@ -2617,7 +2618,7 @@ Container(
             borderRadius: BorderRadius.circular(15),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, color: tone, size: 22),
+          child: NovynIcon(icon, color: tone, size: 22),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -2685,7 +2686,7 @@ Container(
             borderRadius: BorderRadius.circular(15),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, color: colors.primary, size: 22),
+          child: NovynIcon(icon, color: colors.primary, size: 22),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -2737,7 +2738,7 @@ Container(
       ),
       child: Column(
         children: [
-          Icon(icon, color: colors.primary, size: 27),
+          NovynIcon(icon, color: colors.primary, size: 27),
           const SizedBox(height: 8),
           Text(title,
               style: TextStyle(color: colors.onSurface, fontSize: 14, fontWeight: FontWeight.w800)),
@@ -3129,7 +3130,7 @@ Container(
                     onChanged: (_) => setSheetState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Search settings...',
-                      prefixIcon: const Icon(Icons.search_rounded),
+                      prefixIcon: const NovynIcon(Icons.search_rounded),
                       filled: true,
                       fillColor: Theme.of(sheetContext).colorScheme.surfaceContainerHighest.withValues(alpha: .45),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -3151,11 +3152,11 @@ Container(
                             leading: Container(
                               width: 42, height: 42,
                               decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)),
-                              child: Icon(item['icon'] as IconData, color: Theme.of(context).colorScheme.primary),
+                              child: NovynIcon(item['icon'] as IconData, color: Theme.of(context).colorScheme.primary),
                             ),
                             title: Text(item['title'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
                             subtitle: Text(item['subtitle'] as String),
-                            trailing: const Icon(Icons.chevron_right_rounded),
+                            trailing: const NovynIcon(Icons.chevron_right_rounded),
                             onTap: () {
                               Navigator.pop(sheetContext);
                               (item['open'] as VoidCallback)();
@@ -3177,7 +3178,7 @@ Container(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        icon: Icon(Icons.hub_rounded, color: Theme.of(context).colorScheme.primary, size: 38),
+        icon: NovynIcon(Icons.hub_rounded, color: Theme.of(context).colorScheme.primary, size: 38),
         title: const Text('Novyn'),
         content: const Text('Your space, your people.\\n\\nA place to stay connected with the people who matter.'),
         actions: [
@@ -3316,7 +3317,7 @@ Container(
                     color: tone.withValues(alpha: dark ? .18 : .10),
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  child: Icon(icon, color: tone, size: 22),
+                  child: NovynIcon(icon, color: tone, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -3401,7 +3402,7 @@ Container(
                           color: const Color(0xFFFFE9DD),
                           borderRadius: BorderRadius.circular(19),
                         ),
-                        child: const Icon(Icons.logout_rounded, color: removed, size: 27),
+                        child: const NovynIcon(Icons.logout_rounded, color: removed, size: 27),
                       ),
                       const SizedBox(width: 13),
                       Expanded(
@@ -3452,7 +3453,7 @@ Container(
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline_rounded, color: Color(0xFF895400), size: 21),
+                        const NovynIcon(Icons.info_outline_rounded, color: Color(0xFF895400), size: 21),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -3600,7 +3601,7 @@ Container(
                     Container(
                       width: 42, height: 42,
                       decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-                      child: Icon(Icons.qr_code_2_rounded, color: accent, size: 24),
+                      child: NovynIcon(Icons.qr_code_2_rounded, color: accent, size: 24),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -3613,7 +3614,7 @@ Container(
                     IconButton(
                       tooltip: 'Close',
                       onPressed: () => Navigator.pop(dialogContext),
-                      icon: Icon(Icons.close_rounded, color: muted),
+                      icon: NovynIcon(Icons.close_rounded, color: muted),
                     ),
                   ],
                 ),
@@ -3693,7 +3694,7 @@ Container(
                         await showFeedback('Could not save QR code. Please allow gallery access.');
                       }
                     },
-                    icon: const Icon(Icons.download_rounded, size: 18),
+                    icon: const NovynIcon(Icons.download_rounded, size: 18),
                     label: const Text('Save QR image'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: foreground,
@@ -4194,7 +4195,7 @@ class _AuroraMenuCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: iconColor.withValues(alpha: 0.1)),
                 ),
-                child: Icon(icon, color: iconColor, size: 20),
+                child: NovynIcon(icon, color: iconColor, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -4225,7 +4226,7 @@ class _AuroraMenuCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
+              NovynIcon(
                 Icons.chevron_right_rounded, 
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.2), 
                 size: 22,
@@ -4342,7 +4343,7 @@ class _ThemeOption extends StatelessWidget {
                 color: isSelected ? iconColor.withValues(alpha: 0.2) : iconColor.withValues(alpha: 0.05),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: NovynIcon(
                 icon,
                 color: isSelected ? const Color(0xFFE0E0E0) : Colors.grey.withValues(alpha: 0.6),
                 size: 24,
@@ -4361,7 +4362,7 @@ class _ThemeOption extends StatelessWidget {
               ),
             ),
             if (isSelected)
-              const Icon(
+              const NovynIcon(
                 Icons.check_circle_rounded,
                 color: Color(0xFFE0E0E0),
                 size: 26,
@@ -4403,7 +4404,7 @@ class _QRActionButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 17, color: primary ? Colors.white : Theme.of(context).colorScheme.onSurface),
+              NovynIcon(icon, size: 17, color: primary ? Colors.white : Theme.of(context).colorScheme.onSurface),
               const SizedBox(width: 7),
               Text(
                 label,
@@ -4550,7 +4551,7 @@ class _AnimatedQRContainerState extends State<_AnimatedQRContainer> with SingleT
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.qr_code_2_rounded, size: 48, color: Color(0xFFE0E0E0)),
+                      const NovynIcon(Icons.qr_code_2_rounded, size: 48, color: Color(0xFFE0E0E0)),
                       const SizedBox(height: 12),
                       Text(
                         'Generate Node',
@@ -4645,7 +4646,7 @@ class _AnimatedQRContainerState extends State<_AnimatedQRContainer> with SingleT
                                 color: Colors.white,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.hub_rounded, color: Color(0xFFE0E0E0), size: 20),
+                              child: const NovynIcon(Icons.hub_rounded, color: Color(0xFFE0E0E0), size: 20),
                             ),
                           ],
                         ),
@@ -4987,7 +4988,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                         ),
                       ),
                       if (statusIndex == index)
-                        Icon(Icons.check_rounded, color: PresenceDock.colors[index], size: 17),
+                        NovynIcon(Icons.check_rounded, color: PresenceDock.colors[index], size: 17),
                     ],
                   ),
                 ),
@@ -5022,7 +5023,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                     ),
                   ),
                   const SizedBox(width: 5),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: muted),
+                  NovynIcon(Icons.keyboard_arrow_down_rounded, size: 18, color: muted),
                 ],
               ),
             ),
@@ -5133,7 +5134,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        NovynIcon(
                           Icons.qr_code_2_rounded,
                           size: _settingsLerp(17, 20, progress),
                           color: Color.lerp(ink, Colors.white, progress),
@@ -5345,13 +5346,13 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                                             ? 'Saved'
                                             : 'Unsaved';
                                     final Widget statusIndicator = _saving
-                                        ? Icon(
+                                        ? NovynIcon(
                                             Icons.sync_rounded,
                                             size: 14,
                                             color: statusColor,
                                           )
                                         : saved
-                                            ? Icon(
+                                            ? NovynIcon(
                                                 Icons.check_circle_rounded,
                                                 size: 14,
                                                 color: statusColor,
@@ -5544,7 +5545,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                       child: InkWell(
                         onTap: _saving ? null : _choosePhoto,
                         customBorder: const CircleBorder(),
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.camera_alt_outlined,
                           color: colors.primary,
                           size: 20,
@@ -5615,7 +5616,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(
+                        child: NovynIcon(
                           LucideIcons.settings,
                           color: content,
                           size: 23,
@@ -5659,7 +5660,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                               opacity: titleStart,
                               child: Transform.rotate(
                                 angle: -math.pi * .5 * progress,
-                                child: Icon(
+                                child: NovynIcon(
                                   Icons.edit_outlined,
                                   color: content,
                                   size: 22,
@@ -5670,7 +5671,7 @@ class _NovynSettingsProfileCardState extends State<_NovynSettingsProfileCard> {
                               opacity: progress,
                               child: Transform.rotate(
                                 angle: math.pi * .5 * (1 - progress),
-                                child: Icon(
+                                child: NovynIcon(
                                   Icons.close_rounded,
                                   color: colors.primary,
                                   size: 23,
@@ -5858,7 +5859,7 @@ class _SettingsQuickToggleState extends State<_SettingsQuickToggle> {
               child: Center(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 160),
-                  child: Icon(
+                  child: NovynIcon(
                     widget.value ? widget.activeIcon : widget.inactiveIcon,
                     key: ValueKey(widget.value),
                     size: 23,
@@ -5939,7 +5940,7 @@ class _SettingsQuickAction extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: vectorIconType == null
-                  ? Icon(icon, color: ink, size: 23)
+                  ? NovynIcon(icon, color: ink, size: 23)
                   : QuickToggleVectorIcon(
                       type: vectorIconType!,
                       color: ink,
@@ -6063,7 +6064,7 @@ class _SettingsListTile extends StatelessWidget {
                             color: tint,
                             borderRadius: BorderRadius.circular(13),
                           ),
-                          child: Icon(
+                          child: NovynIcon(
                             icon,
                             size: 20,
                             color: Colors.white,
@@ -6099,7 +6100,7 @@ class _SettingsListTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(
+                    NovynIcon(
                       Icons.chevron_right_rounded,
                       size: 22,
                       color: muted,
@@ -6354,7 +6355,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                       child: SizedBox(
                         width: 46,
                         height: 46,
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.arrow_back_rounded,
                           color: ink,
                           size: 21,
@@ -6390,7 +6391,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
                     ),
-                    prefixIcon: Icon(
+                    prefixIcon: NovynIcon(
                       Icons.search_rounded,
                       color: muted,
                       size: 21,
@@ -6400,7 +6401,7 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                         : IconButton(
                             tooltip: 'Clear search',
                             onPressed: () => setState(() => _query = ''),
-                            icon: Icon(Icons.close_rounded,
+                            icon: NovynIcon(Icons.close_rounded,
                                 color: muted, size: 19),
                           ),
                     filled: true,
@@ -6501,7 +6502,7 @@ class _ProfileSettingsRow extends StatelessWidget {
                 SizedBox(
                   width: 28,
                   height: 30,
-                  child: Icon(entry.icon, size: 22, color: colors.primary),
+                  child: NovynIcon(entry.icon, size: 22, color: colors.primary),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -6518,7 +6519,7 @@ class _ProfileSettingsRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 7),
-                Icon(Icons.chevron_right_rounded, color: muted, size: 20),
+                NovynIcon(Icons.chevron_right_rounded, color: muted, size: 20),
               ],
             ),
           ),

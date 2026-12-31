@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 const _accessibilityChannel = MethodChannel('com.example.novyn/accessibility');
 
@@ -193,7 +194,7 @@ class AccessibilityScreen extends StatelessWidget {
                       Text('Android accessibility settings', style: TextStyle(
                         color: ink, fontSize: 15, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 9),
-                      Icon(Icons.open_in_new_rounded, color: ink, size: 18),
+                      NovynIcon(Icons.open_in_new_rounded, color: ink, size: 18),
                     ],
                   ),
                 ),
@@ -225,7 +226,7 @@ class AccessibilityScreen extends StatelessWidget {
       width: 42,
       height: 42,
       decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
-      child: Icon(icon, color: const Color(0xFF211829), size: 21),
+      child: NovynIcon(icon, color: const Color(0xFF211829), size: 21),
     );
   }
 
@@ -360,7 +361,7 @@ class _ToggleSurface extends StatelessWidget {
               color: fill,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: const Color(0xFF211829), size: 21),
+            child: NovynIcon(icon, color: const Color(0xFF211829), size: 21),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -411,7 +412,7 @@ class _ScreenHeader extends StatelessWidget {
               child: SizedBox(
                 width: 48,
                 height: 48,
-                child: Icon(Icons.arrow_back_ios_new_rounded,
+                child: NovynIcon(Icons.arrow_back_ios_new_rounded,
                     size: 18, color: theme.colorScheme.onSurface),
               ),
             ),

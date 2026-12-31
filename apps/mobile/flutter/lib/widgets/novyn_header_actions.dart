@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/app_update_service.dart';
 import 'user_avatar.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Joined search and overflow controls used across the main-tab headers.
 class NovynHeaderActions extends StatelessWidget {
@@ -50,7 +51,7 @@ class NovynHeaderActions extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(999),
                     onTap: onSearchTap,
-                    child: Icon(
+                    child: NovynIcon(
                       searchVisible ? Icons.close_rounded : Icons.search_rounded,
                       color: accent,
                       size: 23,

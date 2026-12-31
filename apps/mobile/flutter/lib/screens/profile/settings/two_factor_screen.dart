@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../services/api_service.dart';
 import '../../../services/auth_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class TwoFactorScreen extends StatefulWidget {
   const TwoFactorScreen({super.key});
@@ -175,7 +176,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: const Row(children: [
-          Icon(Icons.check_circle_rounded, color: Color(0xFF16A36A)),
+          NovynIcon(Icons.check_circle_rounded, color: Color(0xFF16A36A)),
           SizedBox(width: 9),
           Expanded(child: Text('Save your backup codes')),
         ]),
@@ -320,7 +321,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
               width: 48,
               height: 48,
               decoration: const BoxDecoration(color: Color(0xFFFFE9A5), shape: BoxShape.circle),
-              child: Icon(icon, color: const Color(0xFF211B36), size: 25),
+              child: NovynIcon(icon, color: const Color(0xFF211B36), size: 25),
             ),
             const SizedBox(height: 12),
             Text(label, textAlign: TextAlign.center,
@@ -339,7 +340,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.circle, size: 10, color: active ? const Color(0xFF14996D) : const Color(0xFFF05A0A)),
+          NovynIcon(Icons.circle, size: 10, color: active ? const Color(0xFF14996D) : const Color(0xFFF05A0A)),
           const SizedBox(width: 9),
           Text(active ? 'Currently on' : 'Currently off',
             style: TextStyle(color: active ? const Color(0xFF146B4F) : const Color(0xFF8C3911), fontSize: 14, fontWeight: FontWeight.w800)),
@@ -369,7 +370,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
               ),
               boxShadow: const [BoxShadow(color: Color(0x335B4BE0), blurRadius: 28, offset: Offset(0, 12))],
             ),
-            child: Icon(_enabled ? Icons.verified_user_rounded : Icons.shield_outlined, color: Colors.white, size: 48),
+            child: NovynIcon(_enabled ? Icons.verified_user_rounded : Icons.shield_outlined, color: Colors.white, size: 48),
           ),
         ),
         const SizedBox(height: 14),
@@ -409,7 +410,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
             width: 52,
             height: 52,
             decoration: BoxDecoration(color: dark ? const Color(0xFF302B40) : const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(17)),
-            child: Icon(Icons.description_outlined, color: muted, size: 25),
+            child: NovynIcon(Icons.description_outlined, color: muted, size: 25),
           ),
           const SizedBox(width: 13),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -422,7 +423,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(color: dark ? const Color(0xFF302B40) : const Color(0xFFF3F0FA), borderRadius: BorderRadius.circular(22)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (!_enabled) Icon(Icons.lock_outline_rounded, color: muted, size: 16),
+              if (!_enabled) NovynIcon(Icons.lock_outline_rounded, color: muted, size: 16),
               if (!_enabled) const SizedBox(width: 6),
               Text(_enabled ? '$_backupCount left' : 'After setup',
                 style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w800)),
@@ -440,7 +441,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(color: const Color(0xFFF0ECFF), borderRadius: BorderRadius.circular(14)),
-              child: const Icon(Icons.qr_code_2_rounded, color: purple, size: 23),
+              child: const NovynIcon(Icons.qr_code_2_rounded, color: purple, size: 23),
             ),
             const SizedBox(width: 11),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -479,7 +480,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
             child: Row(children: [
               Expanded(child: SelectableText(_secret ?? '',
                 style: TextStyle(color: ink, fontFamily: 'monospace', fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1))),
-              IconButton.filledTonal(onPressed: _copySetupKey, icon: const Icon(Icons.copy_rounded, size: 18)),
+              IconButton.filledTonal(onPressed: _copySetupKey, icon: const NovynIcon(Icons.copy_rounded, size: 18)),
             ]),
           ),
           const SizedBox(height: 10),
@@ -519,7 +520,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                 onPressed: _working ? null : onPressed,
                 icon: _working
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Icon(_setupToken == null ? Icons.qr_code_2_rounded : Icons.verified_user_rounded, size: 22),
+                    : NovynIcon(_setupToken == null ? Icons.qr_code_2_rounded : Icons.verified_user_rounded, size: 22),
                 label: Text(_working ? 'Please wait…' : label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                 style: FilledButton.styleFrom(
                   backgroundColor: theme.colorScheme.primary,
@@ -556,7 +557,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
-                            child: Icon(Icons.arrow_back_rounded, color: ink, size: 25),
+                            child: NovynIcon(Icons.arrow_back_rounded, color: ink, size: 25),
                           ),
                         ),
                       ),
@@ -569,7 +570,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                     const SizedBox(height: 30),
                     if (_error != null)
                       panel(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Icon(Icons.error_outline_rounded, color: theme.colorScheme.error, size: 21),
+                        NovynIcon(Icons.error_outline_rounded, color: theme.colorScheme.error, size: 21),
                         const SizedBox(width: 10),
                         Expanded(child: Text(_error!, style: TextStyle(color: theme.colorScheme.error, height: 1.4))),
                       ])),
@@ -579,7 +580,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                       backupCodesCard(),
                       const SizedBox(height: 17),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(Icons.info_outline_rounded, color: muted, size: 19),
+                        NovynIcon(Icons.info_outline_rounded, color: muted, size: 19),
                         const SizedBox(width: 9),
                         Flexible(child: Text('Keep your backup codes private and safe.',
                           style: TextStyle(color: muted, fontSize: 13.5))),
@@ -590,7 +591,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(color: const Color(0xFFDDF4EA), borderRadius: BorderRadius.circular(16)),
-                          child: const Icon(Icons.verified_user_rounded, color: Color(0xFF14996D), size: 25),
+                          child: const NovynIcon(Icons.verified_user_rounded, color: Color(0xFF14996D), size: 25),
                         ),
                         const SizedBox(width: 13),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -598,7 +599,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                           const SizedBox(height: 4),
                           Text('Your sign-in needs a second step.', style: TextStyle(color: muted, fontSize: 12)),
                         ])),
-                        const Icon(Icons.check_circle_rounded, color: Color(0xFF14996D), size: 24),
+                        const NovynIcon(Icons.check_circle_rounded, color: Color(0xFF14996D), size: 24),
                       ])),
                       const SizedBox(height: 15),
                       backupCodesCard(),
@@ -618,7 +619,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                       qrSetupCard(),
                       const SizedBox(height: 16),
                       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(Icons.lock_outline_rounded, color: muted, size: 17),
+                        NovynIcon(Icons.lock_outline_rounded, color: muted, size: 17),
                         const SizedBox(width: 8),
                         Flexible(child: Text('Your authenticator key stays private.',
                           style: TextStyle(color: muted, fontSize: 12.5))),

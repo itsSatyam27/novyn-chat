@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Shared Open Graph card used by the incoming-share picker and chat bubbles.
 /// Metadata is fetched by Novyn's authenticated, SSRF-protected API endpoint.
@@ -68,7 +69,7 @@ class RichLinkPreviewCard extends StatelessWidget {
           height: imageHeight,
           color: scheme.surfaceContainerHighest,
           alignment: Alignment.center,
-          child: Icon(
+          child: NovynIcon(
             Icons.image_outlined,
             color: scheme.onSurfaceVariant.withValues(alpha: .55),
             size: 28,
@@ -198,7 +199,7 @@ class RichLinkPreviewCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(
+                        NovynIcon(
                           Icons.language_rounded,
                           size: 14,
                           color: scheme.primary,
@@ -217,7 +218,7 @@ class RichLinkPreviewCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Icon(
+                        NovynIcon(
                           Icons.open_in_new_rounded,
                           size: 13,
                           color: scheme.onSurfaceVariant,

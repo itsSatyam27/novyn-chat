@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/friend_service.dart';
 import '../../widgets/user_avatar.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class PublicProfileScreen extends StatefulWidget {
   const PublicProfileScreen({
@@ -126,7 +127,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         leading: IconButton(
           tooltip: 'Back',
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const NovynIcon(Icons.arrow_back_rounded),
         ),
         title: Column(
           mainAxisSize: MainAxisSize.min,
@@ -239,7 +240,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                         decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .08), borderRadius: BorderRadius.circular(24), border: Border.all(color: scheme.primary.withValues(alpha: .12))),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.alternate_email_rounded, size: 16, color: scheme.primary),
+                          NovynIcon(Icons.alternate_email_rounded, size: 16, color: scheme.primary),
                           const SizedBox(width: 5),
                           Text(username, style: TextStyle(fontFamily: 'PlusJakartaSans', color: scheme.primary, fontSize: 13, fontWeight: FontWeight.w700)),
                         ]),
@@ -250,7 +251,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
                           decoration: BoxDecoration(color: const Color(0xFFFFE9A8), borderRadius: BorderRadius.circular(24)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.mail_outline_rounded, size: 17, color: Color(0xFF8B5A00)),
+                            const NovynIcon(Icons.mail_outline_rounded, size: 17, color: Color(0xFF8B5A00)),
                             const SizedBox(width: 7),
                             Text('Invited you to Novyn · ' + _invitationAge(widget.invitedAt), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF754B00))),
                           ]),
@@ -286,7 +287,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                         decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .06), borderRadius: BorderRadius.circular(24)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.calendar_month_outlined, size: 16, color: scheme.onSurfaceVariant),
+                          NovynIcon(Icons.calendar_month_outlined, size: 16, color: scheme.onSurfaceVariant),
                           const SizedBox(width: 7),
                           Text('On Novyn since ' + _joinedDate(joined), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant)),
                         ]),
@@ -302,7 +303,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: .045), blurRadius: 18, offset: const Offset(0, 6))]),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Icon(Icons.edit_outlined, size: 20, color: scheme.onSurface),
+                      NovynIcon(Icons.edit_outlined, size: 20, color: scheme.onSurface),
                       const SizedBox(width: 9),
                       Text('Add a note with your request', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: scheme.onSurface)),
                     ]),
@@ -341,7 +342,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: .04), blurRadius: 18, offset: const Offset(0, 6))]),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFFCE3EE), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.favorite_border_rounded, color: Color(0xFFC12B6F), size: 25)),
+                    Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFFCE3EE), borderRadius: BorderRadius.circular(15)), child: const NovynIcon(Icons.favorite_border_rounded, color: Color(0xFFC12B6F), size: 25)),
                     const SizedBox(width: 11),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(isFriend ? 'Your buddy bond' : 'Start your buddy bond', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: scheme.onSurface)),
@@ -407,7 +408,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     ),
                     icon: _sendingRequest
                         ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : Icon(
+                        : NovynIcon(
                             isFriend || hasOutgoingRequest || _requestSent
                                 ? Icons.check_rounded
                                 : hasIncomingRequest
@@ -430,7 +431,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 ),
                 const SizedBox(height: 8),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.shield_outlined, size: 15, color: scheme.onSurfaceVariant),
+                  NovynIcon(Icons.shield_outlined, size: 15, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
                   Flexible(child: Text(
                     isFriend
@@ -514,7 +515,7 @@ class _LockedBuddyMilestone extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: scheme.onSurfaceVariant.withValues(alpha: .35), width: 1.5),
         ),
-        child: Icon(icon, color: scheme.onSurfaceVariant, size: 21),
+        child: NovynIcon(icon, color: scheme.onSurfaceVariant, size: 21),
       ),
       const SizedBox(height: 6),
       Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
@@ -539,7 +540,7 @@ class _ProfileMessage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
         decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? scheme.surfaceContainerLow : Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: scheme.outlineVariant.withValues(alpha: .45))),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 62, height: 62, decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .09), shape: BoxShape.circle), child: Icon(icon, size: 30, color: scheme.primary)),
+          Container(width: 62, height: 62, decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .09), shape: BoxShape.circle), child: NovynIcon(icon, size: 30, color: scheme.primary)),
           const SizedBox(height: 15),
           Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: scheme.onSurface)),
           const SizedBox(height: 7),

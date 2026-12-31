@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class PresenceDock extends StatelessWidget {
   final String status;
@@ -60,7 +61,7 @@ class PresenceDock extends StatelessWidget {
                                 : (dark ? Colors.white70 : Colors.black87),
                           ))),
                   if (current == index)
-                    Icon(Icons.check_rounded, color: colors[index], size: 18),
+                    NovynIcon(Icons.check_rounded, color: colors[index], size: 18),
                 ])),
           ),
       ],
@@ -79,7 +80,7 @@ class PresenceDock extends StatelessWidget {
               style: TextStyle(
                   color: colors[current], fontWeight: FontWeight.w700)),
           const SizedBox(width: 5),
-          Icon(Icons.expand_more_rounded, size: 18, color: colors[current]),
+          NovynIcon(Icons.expand_more_rounded, size: 18, color: colors[current]),
         ]),
       ),
     );

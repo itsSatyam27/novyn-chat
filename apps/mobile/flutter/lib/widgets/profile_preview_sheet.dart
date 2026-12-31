@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/socket_service.dart';
 import '../widgets/user_avatar.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class ProfilePreviewSheet extends StatefulWidget {
   final UserModel user;
@@ -119,7 +120,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: theme.colorScheme.outlineVariant),
                     ),
-                    child: Icon(Icons.close_rounded,
+                    child: NovynIcon(Icons.close_rounded,
                         size: 18, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
@@ -503,7 +504,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.alternate_email_rounded, size: 15, color: accent),
+                              NovynIcon(Icons.alternate_email_rounded, size: 15, color: accent),
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
@@ -534,7 +535,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                       foregroundColor: scheme.onSurfaceVariant,
                       minimumSize: const Size(42, 42),
                     ),
-                    icon: const Icon(Icons.close_rounded, size: 19),
+                    icon: const NovynIcon(Icons.close_rounded, size: 19),
                   ),
                 ],
               ),
@@ -565,7 +566,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.calendar_month_outlined, size: 17, color: scheme.onSurfaceVariant),
+                    NovynIcon(Icons.calendar_month_outlined, size: 17, color: scheme.onSurfaceVariant),
                     const SizedBox(width: 8),
                     Text(
                       'On Novyn since ${_joinedDate(user.createdAt)}',
@@ -598,7 +599,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                             color: scheme.surface.withValues(alpha: .8),
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          child: Icon(Icons.favorite_border_rounded, color: accent, size: 23),
+                          child: NovynIcon(Icons.favorite_border_rounded, color: accent, size: 23),
                         ),
                         const SizedBox(width: 11),
                         Expanded(
@@ -662,7 +663,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                         shape: const StadiumBorder(),
                         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                       ),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                      icon: const NovynIcon(Icons.chat_bubble_outline_rounded, size: 18),
                       label: const Text('Message'),
                     ),
                   ),
@@ -685,7 +686,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
                               height: 17,
                               child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
                             )
-                          : Icon(
+                          : NovynIcon(
                               isFriend || isPending ? Icons.check_rounded : Icons.person_add_alt_1_rounded,
                               size: 19,
                             ),
@@ -698,7 +699,7 @@ class _ProfilePreviewSheetState extends State<ProfilePreviewSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.shield_outlined, size: 14, color: scheme.onSurfaceVariant),
+                  NovynIcon(Icons.shield_outlined, size: 14, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -817,7 +818,7 @@ class _QuickAction extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 26),
+              NovynIcon(icon, color: color, size: 26),
               const SizedBox(height: 8),
               Text(
                 label,
@@ -874,7 +875,7 @@ class _InfoTile extends StatelessWidget {
                   color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon,
+                child: NovynIcon(icon,
                     size: 19,
                     color: isDark
                         ? Theme.of(context).colorScheme.primary
@@ -892,7 +893,7 @@ class _InfoTile extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(Icons.chevron_right_rounded,
+              NovynIcon(Icons.chevron_right_rounded,
                   size: 20, color: theme.colorScheme.onSurfaceVariant),
             ],
           ),
@@ -928,7 +929,7 @@ class _ProfileBuddyMilestone extends StatelessWidget {
                 width: 1.5,
               ),
             ),
-            child: Icon(icon, color: scheme.onSurfaceVariant, size: 21),
+            child: NovynIcon(icon, color: scheme.onSurfaceVariant, size: 21),
           ),
           const SizedBox(height: 6),
           Text(
