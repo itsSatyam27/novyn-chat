@@ -23,6 +23,8 @@ class NovynMorphHeader extends StatefulWidget {
     this.bestStreak = '—',
     this.quickCallCount = 0,
     this.onQuickCall,
+    this.quickCallItems = const <Widget>[],
+    this.onQuickCallEdit,
     this.profileAvatar,
     this.onProfileAvatarTap,
     this.profileName = 'Profile',
@@ -50,6 +52,8 @@ class NovynMorphHeader extends StatefulWidget {
   final String bestStreak;
   final int quickCallCount;
   final VoidCallback? onQuickCall;
+  final List<Widget> quickCallItems;
+  final VoidCallback? onQuickCallEdit;
   final Widget? profileAvatar;
   final VoidCallback? onProfileAvatarTap;
   final String profileName;
@@ -732,54 +736,104 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
 
   Widget _buildQuickCall(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: widget.onQuickCall,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 17, vertical: 14 * widget.verticalScale),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Quick call · ${widget.quickCallCount}/5',
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Tap to choose a contact',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardBackground = Color.alphaBlend(
+      Colors.black.withValues(alpha: dark ? .15 : .18),
+      colors.primary,
+    );
+    return Container(
+      margin: EdgeInsets.all(6 * widget.verticalScale),
+      padding: EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 4 * widget.verticalScale,
+      ),
+      decoration: BoxDecoration(
+        color: cardBackground,
+        borderRadius: BorderRadius.circular(18 * widget.verticalScale),
+        border: Border.all(color: colors.onPrimary.withValues(alpha: .16)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 20 * widget.verticalScale,
+            child: Row(
+              children: [
+                NovynIcon(
+                  Icons.star_rounded,
+                  color: colors.onPrimary,
+                  size: 15,
                 ),
-              ),
-              Material(
-                color: colors.primary.withValues(alpha: .10),
-                shape: const CircleBorder(),
-                child: SizedBox(
-                  width: 42 * widget.verticalScale,
-                  height: 42 * widget.verticalScale,
-                  child: NovynIcon(
-                    Icons.add_rounded,
-                    color: colors.primary,
-                    size: 21,
+                const SizedBox(width: 6),
+                Text(
+                  'Quick call',
+                  style: TextStyle(
+                    color: colors.onPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ),
-            ],
+                const Spacer(),
+                Text(
+                  '${widget.quickCallCount}/5',
+                  style: TextStyle(
+                    color: colors.onPrimary.withValues(alpha: .86),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Material(
+                  color: colors.onPrimary.withValues(alpha: .14),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
+                      width: 28 * widget.verticalScale,
+                      height: 28 * widget.verticalScale,
+                      child: Center(
+                        child: NovynIcon(
+                          Icons.edit_outlined,
+                          size: 16,
+                          color: colors.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          SizedBox(height: 2 * widget.verticalScale),
+          SizedBox(
+            height: 40 * widget.verticalScale,
+            child: Row(
+              children: [
+                for (final item in widget.quickCallItems.take(5))
+                  Expanded(child: item),
+                if (widget.quickCallItems.isEmpty)
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
+                      child: Center(
+                        child: Text(
+                          'Add a favourite contact',
+                          style: TextStyle(
+                            color: colors.onPrimary.withValues(alpha: .86),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
