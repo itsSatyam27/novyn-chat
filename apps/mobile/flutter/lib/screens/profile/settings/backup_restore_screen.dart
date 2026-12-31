@@ -13,6 +13,7 @@ import '../../../services/chat_backup_service.dart';
 import '../../../services/google_drive_backup_service.dart';
 import '../../../services/message_encryption_service.dart';
 import '../../../services/socket_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   const BackupRestoreScreen({super.key});
@@ -153,15 +154,15 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   Row(children: [
                     Container(width: 42, height: 42,
                       decoration: BoxDecoration(color: dark ? const Color(0xFF42302A) : const Color(0xFFFFE8D9), borderRadius: BorderRadius.circular(15)),
-                      child: Icon(icon, color: accent, size: 22)),
+                      child: NovynIcon(icon, color: accent, size: 22)),
                     const Spacer(),
                     if (locked)
-                      Icon(Icons.lock_outline_rounded, color: accent, size: 20)
+                      NovynIcon(Icons.lock_outline_rounded, color: accent, size: 20)
                     else
                       Container(width: 24, height: 24,
                         decoration: BoxDecoration(color: value ? accent : Colors.transparent, shape: BoxShape.circle,
                           border: value ? null : Border.all(color: border, width: 1.5)),
-                        child: value ? const Icon(Icons.check_rounded, color: Colors.white, size: 17) : null),
+                        child: value ? const NovynIcon(Icons.check_rounded, color: Colors.white, size: 17) : null),
                   ]),
                   const Spacer(),
                   Text(title, style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
@@ -217,7 +218,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   Container(width: double.infinity, padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(20)),
                     child: Row(children: [
-                      const Icon(Icons.info_outline_rounded, color: accent, size: 22),
+                      const NovynIcon(Icons.info_outline_rounded, color: accent, size: 22),
                       const SizedBox(width: 10),
                       Expanded(child: Text(
                         '$count of 7 selected · limit 100 MB, up to 45 MB media. Videos are the biggest.',
@@ -278,7 +279,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           child: primary
               ? FilledButton.icon(
                   onPressed: _working ? null : onPressed,
-                  icon: Icon(icon, size: 20),
+                  icon: NovynIcon(icon, size: 20),
                   label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
                   style: FilledButton.styleFrom(
                     backgroundColor: theme.colorScheme.primary,
@@ -289,7 +290,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 )
               : OutlinedButton.icon(
                   onPressed: _working ? null : onPressed,
-                  icon: Icon(icon, size: 20, color: theme.colorScheme.primary),
+                  icon: NovynIcon(icon, size: 20, color: theme.colorScheme.primary),
                   label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: ink,
@@ -317,7 +318,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(color: iconBackground, borderRadius: BorderRadius.circular(16)),
-              child: Icon(icon, color: dark ? const Color(0xFFE7E1FF) : const Color(0xFF211B36), size: 24),
+              child: NovynIcon(icon, color: dark ? const Color(0xFFE7E1FF) : const Color(0xFF211B36), size: 24),
             ),
             const SizedBox(width: 13),
             Expanded(child: Text(title, style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800))),
@@ -350,11 +351,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(color: const Color(0xFFFFE9A5), borderRadius: BorderRadius.circular(15)),
-              child: Icon(icon, color: dark ? const Color(0xFFE7E1FF) : const Color(0xFF211B36), size: 23),
+              child: NovynIcon(icon, color: dark ? const Color(0xFFE7E1FF) : const Color(0xFF211B36), size: 23),
             ),
             const SizedBox(width: 13),
             Expanded(child: Text(title, style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w700))),
-            Icon(Icons.chevron_right_rounded, color: muted, size: 25),
+            NovynIcon(Icons.chevron_right_rounded, color: muted, size: 25),
           ]),
         ),
       );
@@ -378,7 +379,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
-                    child: Icon(Icons.arrow_back_rounded, color: ink, size: 24),
+                    child: NovynIcon(Icons.arrow_back_rounded, color: ink, size: 24),
                   ),
                 ),
               ),
@@ -407,7 +408,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       colors: [Color(0xFF8B7BFF), Color(0xFF5548DF)],
                     ),
                   ),
-                  child: Icon(
+                  child: NovynIcon(
                     hasBackup ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded,
                     color: Colors.white,
                     size: 44,
@@ -433,7 +434,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                 decoration: BoxDecoration(color: dark ? const Color(0xFF302B43) : const Color(0xFFF0EBFF), borderRadius: BorderRadius.circular(30)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.verified_user_outlined, color: dark ? const Color(0xFFC9BEFF) : const Color(0xFF5142B8), size: 19),
+                  NovynIcon(Icons.verified_user_outlined, color: dark ? const Color(0xFFC9BEFF) : const Color(0xFF5142B8), size: 19),
                   const SizedBox(width: 8),
                   Text('AES-256 encrypted', style: TextStyle(color: dark ? const Color(0xFFE1DBFF) : const Color(0xFF44369E), fontSize: 14, fontWeight: FontWeight.w800)),
                 ]),
@@ -446,7 +447,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 onPressed: _working ? null : _backupNow,
                 icon: _working
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.cloud_upload_outlined, size: 22),
+                    : const NovynIcon(Icons.cloud_upload_outlined, size: 22),
                 label: Text(_working ? 'Working…' : 'Back up now', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                 style: FilledButton.styleFrom(
                   backgroundColor: theme.colorScheme.primary,
@@ -491,7 +492,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(color: dark ? const Color(0xFF302B43) : const Color(0xFFDCE7FF), borderRadius: BorderRadius.circular(17)),
-                    child: Icon(Icons.calendar_month_rounded, color: dark ? const Color(0xFFE1DBFF) : const Color(0xFF211B36), size: 25),
+                    child: NovynIcon(Icons.calendar_month_rounded, color: dark ? const Color(0xFFE1DBFF) : const Color(0xFF211B36), size: 25),
                   ),
                   const SizedBox(width: 13),
                   Expanded(child: Text('Daily Google Drive backup', style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w800))),
@@ -581,7 +582,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               padding: const EdgeInsets.all(17),
               decoration: BoxDecoration(color: dark ? const Color(0xFF3A2027) : const Color(0xFFFCE5E5), borderRadius: BorderRadius.circular(24)),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.warning_amber_rounded, color: Color(0xFFC52E2E), size: 23),
+                const NovynIcon(Icons.warning_amber_rounded, color: Color(0xFFC52E2E), size: 23),
                 const SizedBox(width: 12),
                 Expanded(child: Text(
                   'Keep your backup password safe. It is stored only on this device and can’t unlock backups on a new device.',
@@ -675,7 +676,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: dark ? const Color(0xFF554C70) : const Color(0xFFDCD5F3), width: 1.5)),
-                child: Icon(driveAccountLoading ? Icons.hourglass_top_rounded : Icons.swap_horiz_rounded, color: dark ? const Color(0xFFC9BEFF) : const Color(0xFF5A4BDD), size: 23),
+                child: NovynIcon(driveAccountLoading ? Icons.hourglass_top_rounded : Icons.swap_horiz_rounded, color: dark ? const Color(0xFFC9BEFF) : const Color(0xFF5A4BDD), size: 23),
               ),
             ]),
           ),
@@ -696,7 +697,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(color: dark ? const Color(0xFF3A2B35) : const Color(0xFFFFE9DF), borderRadius: BorderRadius.circular(19)),
-                child: Icon(Icons.layers_rounded, color: dark ? const Color(0xFFFFD8C9) : const Color(0xFF211B36), size: 24),
+                child: NovynIcon(Icons.layers_rounded, color: dark ? const Color(0xFFFFD8C9) : const Color(0xFF211B36), size: 24),
               ),
               const SizedBox(width: 14),
               Expanded(child: Text('What to include', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w700))),
@@ -707,7 +708,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   style: TextStyle(color: dark ? const Color(0xFFC9BEFF) : const Color(0xFF5A4BDD), fontSize: 14, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, color: muted, size: 25),
+              NovynIcon(Icons.chevron_right_rounded, color: muted, size: 25),
             ]),
           ),
         ),
@@ -739,7 +740,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: selected ? Colors.white : unselected),
+              NovynIcon(icon, size: 18, color: selected ? Colors.white : unselected),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(
@@ -1128,7 +1129,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                             color: dark ? const Color(0xFF33324A) : const Color(0xFFDCE7FF),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: Icon(
+                          child: NovynIcon(
                             identity ? Icons.key_rounded : Icons.shield_outlined,
                             color: dark ? const Color(0xFFE5E1FA) : const Color(0xFF30233E),
                             size: 25,
@@ -1169,7 +1170,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                         label: identity ? 'Recovery password' : 'Backup password',
                         suffix: IconButton(
                           onPressed: () => refresh(() => obscure = !obscure),
-                          icon: Icon(
+                          icon: NovynIcon(
                             obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                             color: muted,
                           ),

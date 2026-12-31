@@ -7,6 +7,7 @@ import '../../../services/auth_service.dart';
 import '../../../services/game_history_service.dart';
 import '../../../services/socket_service.dart';
 import 'raja_mantri_player_grid.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class RajaMantriOnlineGameScreen extends StatefulWidget {
   const RajaMantriOnlineGameScreen({
@@ -288,7 +289,7 @@ class _RajaMantriOnlineGameScreenState extends State<RajaMantriOnlineGameScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.sports_esports_outlined, size: 48, color: accent),
+                NovynIcon(Icons.sports_esports_outlined, size: 48, color: accent),
                 const SizedBox(height: 14),
                 Text('Match unavailable', style: TextStyle(color: foreground, fontSize: 20, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
@@ -336,7 +337,7 @@ class _RajaMantriOnlineGameScreenState extends State<RajaMantriOnlineGameScreen>
             onPressed: () async {
               if (await _confirmLeave() && mounted) await _leaveMatchAndPop();
             },
-            icon: Icon(Icons.arrow_back_rounded, color: foreground),
+            icon: NovynIcon(Icons.arrow_back_rounded, color: foreground),
           ),
           title: Text(
             'Raja Mantri Chor Sipahi',
@@ -470,13 +471,13 @@ class _RajaMantriOnlineGameScreenState extends State<RajaMantriOnlineGameScreen>
     if (isAbandoned) {
       child = FilledButton.icon(
         onPressed: () => Navigator.of(context).pop(),
-        icon: const Icon(Icons.done_rounded),
+        icon: const NovynIcon(Icons.done_rounded),
         label: const Text('Back to Games'),
       );
     } else if (isPicking && !_myPicked) {
       child = FilledButton.icon(
         onPressed: _acting ? null : _pickChit,
-        icon: const Icon(Icons.style_rounded),
+        icon: const NovynIcon(Icons.style_rounded),
         label: const Text('Pick your chit'),
       );
     } else if (isPicking) {
@@ -488,7 +489,7 @@ class _RajaMantriOnlineGameScreenState extends State<RajaMantriOnlineGameScreen>
     } else if (isResult && _isHost) {
       child = FilledButton.icon(
         onPressed: _acting ? null : _nextRound,
-        icon: const Icon(Icons.navigate_next_rounded),
+        icon: const NovynIcon(Icons.navigate_next_rounded),
         label: Text(_round >= _totalRounds ? 'Show final scores' : 'Next round'),
       );
     } else if (isResult) {
@@ -496,7 +497,7 @@ class _RajaMantriOnlineGameScreenState extends State<RajaMantriOnlineGameScreen>
     } else {
       child = FilledButton.icon(
         onPressed: () => Navigator.of(context).pop(),
-        icon: const Icon(Icons.done_rounded),
+        icon: const NovynIcon(Icons.done_rounded),
         label: const Text('Back to Games'),
       );
     }
@@ -519,7 +520,7 @@ class _RajaMantriOnlineGameScreenState extends State<RajaMantriOnlineGameScreen>
 
   Widget _disabledAction(String label) => FilledButton.icon(
         onPressed: null,
-        icon: const Icon(Icons.hourglass_top_rounded),
+        icon: const NovynIcon(Icons.hourglass_top_rounded),
         label: Text(label),
         style: FilledButton.styleFrom(
           disabledBackgroundColor: const Color(0xFFE5E0F6),
@@ -573,7 +574,7 @@ class _PhaseBanner extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.timer_outlined, size: 16, color: accent),
+                NovynIcon(Icons.timer_outlined, size: 16, color: accent),
                 const SizedBox(width: 6),
                 Text('$secondsRemaining sec left', style: TextStyle(color: accent, fontWeight: FontWeight.w900, fontSize: 13)),
               ],
@@ -778,10 +779,10 @@ class _SuspectButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(
             children: [
-              Icon(Icons.person_search_rounded, color: accent, size: 24),
+              NovynIcon(Icons.person_search_rounded, color: accent, size: 24),
               const SizedBox(width: 12),
               Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
-              Icon(Icons.chevron_right_rounded, color: accent),
+              NovynIcon(Icons.chevron_right_rounded, color: accent),
             ],
           ),
         ),
@@ -997,7 +998,7 @@ class _RajaMantriInviteWaitingScreenState extends State<RajaMantriInviteWaitingS
         backgroundColor: background,
         leading: IconButton(
           onPressed: _expired ? () => Navigator.of(context).pop() : _leaveRoom,
-          icon: Icon(Icons.arrow_back_rounded, color: foreground),
+          icon: NovynIcon(Icons.arrow_back_rounded, color: foreground),
         ),
         title: Text(
           'Raja Mantri Chor Sipahi',
@@ -1017,7 +1018,7 @@ class _RajaMantriInviteWaitingScreenState extends State<RajaMantriInviteWaitingS
                   color: accent.withValues(alpha: .12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
+                child: NovynIcon(
                   _expired ? Icons.hourglass_disabled_rounded : Icons.groups_rounded,
                   color: accent,
                   size: 54,

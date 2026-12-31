@@ -16,6 +16,7 @@ import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_page_route.dart';
 import 'package:novyn/services/haptic_service.dart';
 import 'privacy_controls_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class SecurityPrivacyScreen extends StatefulWidget {
   const SecurityPrivacyScreen({super.key, this.category});
@@ -167,7 +168,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: muted, size: 23),
+                  NovynIcon(Icons.chevron_right_rounded, color: muted, size: 23),
                 ],
               ),
             ),
@@ -380,7 +381,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
+                      NovynIcon(
                         Icons.delete_outline_rounded,
                         color: dark
                             ? const Color(0xFFFF8FA5)
@@ -449,7 +450,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: actionColor),
+              NovynIcon(icon, size: 18, color: actionColor),
               const SizedBox(width: 9),
               Expanded(
                 child: Column(
@@ -462,7 +463,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
                   ],
                 ),
               ),
-              if (subtitle != null) Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: actionColor),
+              if (subtitle != null) NovynIcon(Icons.keyboard_arrow_down_rounded, size: 17, color: actionColor),
             ],
           ),
         ),
@@ -519,7 +520,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
               ),
             ),
             const SizedBox(width: 4),
-            Icon(
+            NovynIcon(
               Icons.keyboard_arrow_down_rounded,
               size: 18,
               color: Theme.of(context).colorScheme.primary,
@@ -603,8 +604,8 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(labels[i]),
                   trailing: settings.appLockTimeout.toString() == options[i]
-                      ? Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
-                      : Icon(Icons.circle_outlined),
+                      ? NovynIcon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary)
+                      : NovynIcon(Icons.circle_outlined),
                   onTap: () {
                     settings.setAppLockTimeout(int.parse(options[i]));
                     Navigator.pop(sheetContext);
@@ -751,7 +752,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
           return AlertDialog(
             title: const Row(
               children: [
-                Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
+                NovynIcon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
                 SizedBox(width: 10),
                 Expanded(child: Text('Delete Novyn account?')),
               ],
@@ -882,7 +883,7 @@ class _ScreenHeader extends StatelessWidget {
                   border: Border.all(color: border.withValues(alpha: .55)),
                 ),
                 alignment: Alignment.center,
-                child: Icon(Icons.arrow_back_rounded, color: ink, size: 23),
+                child: NovynIcon(Icons.arrow_back_rounded, color: ink, size: 23),
               ),
             ),
           ),
@@ -969,7 +970,7 @@ class _PrivacyPreferenceRow extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark; final ink = Theme.of(context).colorScheme.onSurface;
     return Material(color: Colors.transparent, child: InkWell(onTap: onTap, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 66), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), child: Row(children: [
-      Container(width: 38, height: 38, decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurface)),
+      Container(width: 38, height: 38, decoration: BoxDecoration(color: dark ? const Color(0xFF29283A) : tint, borderRadius: BorderRadius.circular(13)), child: NovynIcon(icon, size: 20, color: Theme.of(context).colorScheme.onSurface)),
       const SizedBox(width: 14), Expanded(child: Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ink))), const SizedBox(width: 8), trailing
     ])))));
   }
@@ -1224,7 +1225,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                     tileColor: option == current
                         ? Theme.of(context).colorScheme.primary.withValues(alpha: .09)
                         : colors.surfaceContainerHighest.withValues(alpha: .35),
-                    leading: Icon(
+                    leading: NovynIcon(
                       option == current
                           ? Icons.radio_button_checked_rounded
                           : Icons.radio_button_off_rounded,
@@ -1242,7 +1243,7 @@ class _PrivacyDashboardState extends State<_PrivacyDashboard> {
                       ),
                     ),
                     trailing: option == current
-                        ? Icon(Icons.check_rounded, color: Theme.of(context).colorScheme.primary)
+                        ? NovynIcon(Icons.check_rounded, color: Theme.of(context).colorScheme.primary)
                         : null,
                     onTap: () => Navigator.pop(sheetContext, option),
                   ),
