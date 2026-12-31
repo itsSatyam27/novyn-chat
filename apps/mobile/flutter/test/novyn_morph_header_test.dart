@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('CALLS'), findsOneWidget);
     expect(find.textContaining('Quick call'), findsOneWidget);
-    await tester.tap(find.textContaining('Quick call'));
+    await tester.tap(find.text('Add a favourite contact'));
     expect(quickCallTapped, isTrue);
 
     await tester.pumpWidget(
