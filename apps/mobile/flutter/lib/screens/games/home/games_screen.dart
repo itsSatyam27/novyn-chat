@@ -24,7 +24,7 @@ class GamesScreen extends StatefulWidget {
   final bool useSharedHeader;
 
   @override
-  State<GamesScreen> createState() => _GamesScreenState();
+  State<GamesScreen> createState() => GamesScreenState();
 }
 
 class GamesScreenState extends State<GamesScreen> {
