@@ -312,7 +312,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final changing = widget.page != previousPage;
     final oldOpacity = changing
         ? (1 - morphProgress).clamp(0.0, 1.0)
-        : titleOpacity;
+        : 0.0;
     final newOpacity = changing
         ? ((morphProgress - .08) / .92).clamp(0.0, 1.0)
         : titleOpacity;
@@ -755,10 +755,23 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
             ),
           ),
           alignment: Alignment.center,
-          child: NovynIcon(
-            icon,
-            size: 22,
-            color: colors.onPrimary,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 450),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => RotationTransition(
+              turns: Tween<double>(begin: -.25, end: 0).animate(animation),
+              child: ScaleTransition(
+                scale: Tween<double>(begin: .3, end: 1).animate(animation),
+                child: FadeTransition(opacity: animation, child: child),
+              ),
+            ),
+            child: NovynIcon(
+              icon,
+              key: ValueKey<int>(icon.codePoint),
+              size: 22,
+              color: colors.onPrimary,
+            ),
           ),
         ),
       ),
@@ -876,6 +889,6 @@ class _HeaderSpec {
         surfaceTop: a.surfaceTop + (b.surfaceTop - a.surfaceTop) * surfaceT,
         surfaceHeight: a.surfaceHeight + (b.surfaceHeight - a.surfaceHeight) * surfaceT,
         surfaceRadius: a.surfaceRadius + (b.surfaceRadius - a.surfaceRadius) * surfaceT,
-        profileSurface: circleT < .5 ? a.profileSurface : b.profileSurface,
+        profileSurface: surfaceT < .5 ? a.profileSurface : b.profileSurface,
       );
 }
