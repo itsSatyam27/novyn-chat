@@ -382,9 +382,10 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       child: Stack(
         alignment: Alignment.center,
         children: [
-          IgnorePointer(
-            child: Opacity(
-              opacity: oldOpacity,
+          if (changing)
+            IgnorePointer(
+              child: Opacity(
+                opacity: oldOpacity,
               child: Transform.translate(
                 offset: Offset(0, -22 * (1 - oldOpacity)),
                 child: Text(
