@@ -411,7 +411,7 @@ class NovynSearchField extends StatelessWidget {
         ),
         child: Row(
           children: [
-            NovynIcon(Icons.search_rounded, size: 19, color: accent),
+            NovynIcon(Icons.search_rounded, size: 18, color: accent),
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
