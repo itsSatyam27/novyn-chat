@@ -9203,7 +9203,7 @@ class _ChatMenuPopover extends StatelessWidget {
                       fontFamily: 'PlusJakartaSans',
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: scheme.error,
+                      color: const Color(0xFFB7193B),
                     ),
                   ),
                 ),
@@ -9327,8 +9327,8 @@ class _ChatMenuPopover extends StatelessWidget {
                         borderRadius: BorderRadius.circular(13),
                         onTap: () => select('mute'),
                         child: Container(
-                          height: 43,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          height: 60,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF5F3FC),
                             borderRadius: BorderRadius.circular(18),
