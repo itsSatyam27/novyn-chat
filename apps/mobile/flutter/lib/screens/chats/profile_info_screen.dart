@@ -137,16 +137,35 @@ class ProfileInfoScreen extends StatelessWidget {
               _BuddySystemCard(loadStats: loadBuddyStats!),
               const SizedBox(height: 16),
             ],
-            sectionCard([
-              Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 10), child: Align(alignment: Alignment.centerLeft, child: Text('Milestones', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: scheme.onSurface)))),
-              Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Wrap(spacing: 8, runSpacing: 8, children: [
-                _milestoneChip('First chat', Icons.lock_outline_rounded, muted),
-                _milestoneChip('100 messages', Icons.lock_outline_rounded, muted),
-                _milestoneChip('7-day streak', Icons.lock_outline_rounded, muted),
-                _milestoneChip('30 days', Icons.lock_outline_rounded, muted),
-                SizedBox(width: double.infinity, child: Text('0 mutual friends', style: TextStyle(fontSize: 12, color: muted))),
-              ])),
-            ]),
+            FutureBuilder<Map<String, dynamic>>(
+              future: loadBuddyStats?.call(),
+              builder: (context, snapshot) {
+                final response = snapshot.data ?? const <String, dynamic>{};
+                final raw = response['stats'];
+                final stats = raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{};
+                final milestones = stats['milestones'] is Map ? Map<String, dynamic>.from(stats['milestones'] as Map) : const <String, dynamic>{};
+                final mutual = (stats['mutualFriends'] as num?)?.toInt() ?? 0;
+                Widget chip(String label, bool unlocked) => Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(color: const Color(0xFFF3F1FC), borderRadius: BorderRadius.circular(22)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    NovynIcon(unlocked ? Icons.check_circle_outline_rounded : Icons.lock_outline_rounded, size: 14, color: unlocked ? accent : muted),
+                    const SizedBox(width: 7),
+                    Text(label, style: TextStyle(fontSize: 11, color: unlocked ? accent : muted)),
+                  ]),
+                );
+                return sectionCard([
+                  Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 10), child: Align(alignment: Alignment.centerLeft, child: Text('Milestones', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: scheme.onSurface)))),
+                  Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    chip('First chat', milestones['firstChat'] == true),
+                    chip('100 messages', milestones['hundredMessages'] == true),
+                    chip('7-day streak', milestones['sevenDayStreak'] == true),
+                    chip('30 days', milestones['thirtyDays'] == true),
+                    SizedBox(width: double.infinity, child: Text('${snapshot.connectionState == ConnectionState.waiting ? 'Loading mutual friends…' : '$mutual mutual friends'}', style: TextStyle(fontSize: 12, color: muted))),
+                  ])),
+                ]);
+              },
+            ),
             const SizedBox(height: 16),
             sectionCard([
               Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 12), child: Row(children: [
@@ -615,45 +634,7 @@ class _BuddySystemCard extends StatelessWidget {
                 statBox(Icons.video_library_outlined, reels.toString(), 'reels shared', const Color(0xFFDDF5E8), const Color(0xFF208652)),
               ]),
               const SizedBox(height: 14),
-              Text('MILESTONES', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1, color: scheme.onSurfaceVariant)),
-              const SizedBox(height: 9),
-              Row(children: [
-                milestone(Icons.chat_bubble_outline_rounded, 'First chat', milestones['firstChat'] == true),
-                milestone(Icons.star_outline_rounded, '100 messages', milestones['hundredMessages'] == true),
-                milestone(Icons.local_fire_department_rounded, '7-day streak', milestones['sevenDayStreak'] == true),
-                milestone(Icons.lock_outline_rounded, '30 days', milestones['thirtyDays'] == true),
-              ]),
-              const SizedBox(height: 12),
-              Row(children: [
-                SizedBox(
-                  width: 52,
-                  height: 28,
-                  child: Stack(children: [
-                    for (var index = 0; index < ((stats['mutualFriendNames'] is List) ? (stats['mutualFriendNames'] as List).length.clamp(0, 3) : 0); index++)
-                      Positioned(
-                        left: index * 16,
-                        child: Container(
-                          width: 27,
-                          height: 27,
-                          decoration: BoxDecoration(
-                            color: index.isEven ? const Color(0xFFD8EBFF) : const Color(0xFFD9F5E6),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: dark ? scheme.surfaceContainerLow : Colors.white, width: 2),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            (stats['mutualFriendNames'] as List)[index].toString().trim().isEmpty
-                                ? '?'
-                                : (stats['mutualFriendNames'] as List)[index].toString().trim()[0].toUpperCase(),
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF28638E)),
-                          ),
-                        ),
-                      ),
-                  ]),
-                ),
-                const SizedBox(width: 6),
-                Text(((stats['mutualFriends'] as num?)?.toInt() ?? 0).toString() + ' mutual friends', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.onSurface)),
-              ]),
+
             ],
           ]),
         );
