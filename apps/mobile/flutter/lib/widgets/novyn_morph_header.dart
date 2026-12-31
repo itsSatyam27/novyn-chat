@@ -25,6 +25,7 @@ class NovynMorphHeader extends StatefulWidget {
     this.onQuickCall,
     this.quickCallItems = const <Widget>[],
     this.onQuickCallEdit,
+    this.onQuickCallEdit,
     this.profileAvatar,
     this.onProfileAvatarTap,
     this.profileName = 'Profile',
@@ -760,11 +761,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
             height: 20 * widget.verticalScale,
             child: Row(
               children: [
-                NovynIcon(
-                  Icons.star_rounded,
-                  color: colors.onPrimary,
-                  size: 15,
-                ),
+                NovynIcon(Icons.star_rounded, color: colors.onPrimary, size: 15),
                 const SizedBox(width: 6),
                 Text(
                   'Quick call',
