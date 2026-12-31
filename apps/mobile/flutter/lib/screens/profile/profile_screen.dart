@@ -724,8 +724,21 @@ class ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: 10),
                             Row(
                               children: [
-                                _ProfilePresencePill(
-                                  value: profile?.presenceMode ?? 'online',
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: colors.primary.withValues(alpha: .10),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    (profile?.presenceMode ?? 'online').toUpperCase(),
+                                    style: TextStyle(
+                                      color: colors.primary,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: .5,
+                                    ),
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
                                 OutlinedButton.icon(
@@ -749,7 +762,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                       offstage: true,
                       child: SizedBox(
                         width: media.size.width,
-                        height: 346 * headerScale + topInset,
+                        height: 0,
                         child: _NovynSettingsProfileCard(
                           key: _profileCardKey,
                           displayName: displayName,
