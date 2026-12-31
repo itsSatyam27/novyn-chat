@@ -969,7 +969,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
   }
 
   static String _titleFor(NovynMorphPage page) => switch (page) {
-        NovynMorphPage.chats => 'Chats',
+        NovynMorphPage.chats => 'NOVYN',
         NovynMorphPage.games => 'Games',
         NovynMorphPage.calls => 'Calls',
         NovynMorphPage.profile => 'Profile',
