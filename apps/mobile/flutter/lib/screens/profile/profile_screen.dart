@@ -718,7 +718,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                   SliverToBoxAdapter(
                     child: SizedBox(
                       key: _morphScrollTopKey,
-                      height: topInset + 246 * headerScale,
+                      height: topInset + 306 * headerScale,
                     ),
                   ),
                   SliverToBoxAdapter(

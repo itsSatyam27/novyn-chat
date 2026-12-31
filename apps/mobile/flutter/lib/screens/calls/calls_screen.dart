@@ -132,7 +132,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   }
 
   List<Widget> _createMorphQuickCallItems() {
-    if (!mounted) return const [];
+    if (!mounted) return const <Widget>[];
     final peersByUsername = <String, UserModel>{};
     for (final entry in _calls) {
       peersByUsername[entry.peer.username.toLowerCase()] = entry.peer;
@@ -148,11 +148,9 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
     final scale = (MediaQuery.sizeOf(context).height / 800)
         .clamp(.78, 1.0)
         .toDouble();
+    final colors = Theme.of(context).colorScheme;
 
-    return List<Widget>.generate(5, (index) {
-      if (index < quickFriends.length) {
-        final peer = quickFriends[index];
-        return Semantics(
+    Widget contactSlot(UserModel peer) => Semantics(
           button: true,
           label: 'Call ${_displayName(peer.name)}',
           child: GestureDetector(
@@ -163,82 +161,76 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
               ),
             ),
             onLongPress: () => _toggleFavorite(peer),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 30 * scale,
-                  height: 30 * scale,
-                  padding: EdgeInsets.all(2 * scale),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: .88),
-                      width: 1.4 * scale,
-                    ),
-                  ),
-                  child: UserAvatar(
-                    name: peer.name,
-                    photoUrl: peer.photoUrl,
-                    radius: 13 * scale,
-                    showOnlineIndicator: false,
-                  ),
+            child: Container(
+              width: 42 * scale,
+              height: 42 * scale,
+              padding: EdgeInsets.all(2 * scale),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: colors.primary.withValues(alpha: .75),
+                  width: 1.3 * scale,
                 ),
-                SizedBox(height: scale),
-                Text(
-                  _displayName(peer.name).split(' ').first,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    fontSize: 9 * scale,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+              ),
+              child: UserAvatar(
+                name: peer.name,
+                photoUrl: peer.photoUrl,
+                radius: 19 * scale,
+                showOnlineIndicator: false,
+              ),
             ),
           ),
         );
-      }
-      if (index == quickFriends.length && quickFriends.length < 5) {
-        return Semantics(
+
+    Widget addSlot() => Semantics(
           button: true,
           label: 'Add quick call contact',
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _showQuickCallPicker,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CustomPaint(
-                  size: Size(30 * scale, 30 * scale),
-                  painter: _QuickCallDashedCirclePainter(
-                    Theme.of(context).colorScheme.onPrimary,
-                  ),
-                  child: Center(
-                    child: NovynIcon(
-                      Icons.add_rounded,
-                      size: 17 * scale,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                  ),
+          child: Tooltip(
+            message: 'Add quick call contact',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _showQuickCallPicker,
+              child: Container(
+                width: 42 * scale,
+                height: 42 * scale,
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  shape: BoxShape.circle,
                 ),
-                SizedBox(height: scale),
-                Text(
-                  'Add',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    fontSize: 9 * scale,
-                    fontWeight: FontWeight.w700,
-                  ),
+                alignment: Alignment.center,
+                child: NovynIcon(
+                  Icons.add_rounded,
+                  size: 23 * scale,
+                  color: colors.onPrimary,
                 ),
-              ],
+              ),
             ),
           ),
         );
+
+    Widget emptySlot() => Semantics(
+          label: 'Empty quick call slot',
+          child: CustomPaint(
+            size: Size(42 * scale, 42 * scale),
+            painter: _QuickCallDashedCirclePainter(
+              colors.primary.withValues(alpha: .55),
+            ),
+            child: Center(
+              child: NovynIcon(
+                Icons.person_outline_rounded,
+                size: 22 * scale,
+                color: colors.primary.withValues(alpha: .72),
+              ),
+            ),
+          ),
+        );
+
+    return List<Widget>.generate(5, (index) {
+      if (index < quickFriends.length) return contactSlot(quickFriends[index]);
+      if (index == quickFriends.length && quickFriends.length < 5) {
+        return addSlot();
       }
-      return const SizedBox.shrink();
+      return emptySlot();
     });
   }
 
@@ -831,7 +823,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
               alignment: Alignment.topCenter,
               child: _searchOpen
                   ? Padding(
-                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 4),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 4),
                       child: Focus(
                         onKeyEvent: (_, event) {
                           if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
@@ -855,7 +847,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
             Expanded(
               child: _loading
                   ? ListView.builder(
-                      padding: EdgeInsets.only(top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 8, bottom: 8),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 8, bottom: 8),
                       itemCount: 6,
                       itemBuilder: (_, __) => NovynShimmer.callItem(),
                     )
@@ -863,7 +855,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                       ? ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.only(
-                            top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 0,
+                            top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 0,
                             bottom: 150,
                           ),
                           children: [SizedBox(height: 280, child: _buildEmpty())],
@@ -1359,7 +1351,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           16,
-          widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 4,
+          widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 4,
           16,
           120,
         ),

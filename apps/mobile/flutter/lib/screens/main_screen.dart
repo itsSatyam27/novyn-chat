@@ -599,9 +599,9 @@ class _MainScreenState extends State<MainScreen>
     final verticalScale = (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble();
     final divisor = switch (pageIndex) {
       4 => 100.0 * verticalScale,
-      3 => 145.0 * verticalScale,
+      3 => 250.0 * verticalScale,
       0 => 192.0 * verticalScale,
-      _ => 132.0 * verticalScale,
+      _ => 192.0 * verticalScale,
     };
     _headerCollapseProgress.value =
         ((_tabScrollOffsets[pageIndex] ?? 0) / divisor).clamp(0.0, 1.0).toDouble();
@@ -617,9 +617,9 @@ class _MainScreenState extends State<MainScreen>
     final verticalScale = (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble();
     final divisor = switch (pageIndex) {
       4 => 100.0 * verticalScale,
-      3 => 145.0 * verticalScale,
+      3 => 250.0 * verticalScale,
       0 => 192.0 * verticalScale,
-      _ => 132.0 * verticalScale,
+      _ => 192.0 * verticalScale,
     };
     final progress = (offset / divisor).clamp(0.0, 1.0).toDouble();
     if ((_headerCollapseProgress.value - progress).abs() > .001) {
