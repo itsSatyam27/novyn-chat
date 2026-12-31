@@ -680,6 +680,13 @@ class ProfileScreenState extends State<ProfileScreen> {
     // height. Short devices need a tighter starting layout so the avatar,
     // identity and action row complete their morph before the header collapses.
     final headerScale = (media.size.height / 800).clamp(.78, 1.0).toDouble();
+    final rawPresence = (profile?.presenceMode ?? 'online').trim().toLowerCase();
+    final normalizedPresence =
+        rawPresence == 'offline' ? 'invisible' : rawPresence;
+    final presenceIndex = PresenceDock.modes.indexOf(normalizedPresence);
+    final selectedPresenceIndex = presenceIndex < 0 ? 0 : presenceIndex;
+    final presenceLabel = PresenceDock.labels[selectedPresenceIndex];
+    final presenceColor = PresenceDock.colors[selectedPresenceIndex];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -716,74 +723,173 @@ class ProfileScreenState extends State<ProfileScreen> {
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Text(
                             displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: colors.onSurface,
-                              fontSize: 23,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -.55,
+                              fontSize: 25,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -.65,
                             ),
                           ),
                           const SizedBox(height: 3),
                           Text(
                             '@$username',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: colors.onSurfaceVariant,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 14),
                           Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               PopupMenuButton<String>(
-                                tooltip: 'Change presence',
+                                enabled: !auth.updatingPresence,
+                                tooltip: 'Change status',
+                                position: PopupMenuPosition.under,
+                                offset: const Offset(0, 6),
+                                color: surface,
+                                surfaceTintColor: Colors.transparent,
+                                elevation: 8,
+                                borderRadius: BorderRadius.circular(22),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
                                 onSelected: (mode) => _updateStatus(context, auth, mode),
-                                itemBuilder: (context) => const [
-                                  PopupMenuItem(value: 'online', child: Text('Online')),
-                                  PopupMenuItem(value: 'away', child: Text('Away')),
-                                  PopupMenuItem(value: 'busy', child: Text('Busy')),
-                                  PopupMenuItem(value: 'invisible', child: Text('Invisible')),
+                                itemBuilder: (context) => [
+                                  for (var index = 0;
+                                      index < PresenceDock.modes.length;
+                                      index++)
+                                    PopupMenuItem<String>(
+                                      value: PresenceDock.modes[index],
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 8,
+                                            height: 8,
+                                            decoration: BoxDecoration(
+                                              color: PresenceDock.colors[index],
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              PresenceDock.labels[index],
+                                              style: TextStyle(
+                                                fontWeight: selectedPresenceIndex == index
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                                color: selectedPresenceIndex == index
+                                                    ? PresenceDock.colors[index]
+                                                    : colors.onSurface,
+                                              ),
+                                            ),
+                                          ),
+                                          if (selectedPresenceIndex == index)
+                                            NovynIcon(
+                                              Icons.check_rounded,
+                                              color: PresenceDock.colors[index],
+                                              size: 17,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
                                 ],
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  width: 132,
+                                  height: 42,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14),
                                   decoration: BoxDecoration(
-                                    color: colors.primary.withValues(alpha: .10),
-                                    borderRadius: BorderRadius.circular(20),
+                                    color: surface,
+                                    borderRadius: BorderRadius.circular(24),
+                                    border: Border.all(
+                                      color: colors.primary.withValues(alpha: .55),
+                                      width: 1.1,
+                                    ),
                                   ),
                                   child: Row(
-                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Text(
-                                        (profile?.presenceMode ?? 'online').toUpperCase(),
-                                        style: TextStyle(
-                                          color: colors.primary,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: .5,
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: presenceColor,
+                                          shape: BoxShape.circle,
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
-                                      NovynIcon(Icons.keyboard_arrow_down_rounded, size: 15, color: colors.primary),
+                                      const SizedBox(width: 9),
+                                      Text(
+                                        presenceLabel,
+                                        style: TextStyle(
+                                          color: colors.onSurface,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      NovynIcon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        size: 18,
+                                        color: muted,
+                                      ),
                                     ],
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              OutlinedButton.icon(
-                                onPressed: () => _showQRCode(context),
-                                icon: const NovynIcon(Icons.qr_code_2_rounded, size: 17),
-                                label: const Text('My QR code'),
-                                style: OutlinedButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              const SizedBox(width: 10),
+                              Material(
+                                color: surface,
+                                borderRadius: BorderRadius.circular(24),
+                                child: InkWell(
+                                  onTap: () => _showQRCode(context),
+                                  borderRadius: BorderRadius.circular(24),
+                                  child: Container(
+                                    width: 144,
+                                    height: 42,
+                                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(24),
+                                      border: Border.all(
+                                        color: colors.primary.withValues(alpha: .55),
+                                        width: 1.1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        NovynIcon(
+                                          Icons.qr_code_2_rounded,
+                                          size: 18,
+                                          color: colors.onSurface,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'My QR code',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: colors.onSurface,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
