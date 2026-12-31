@@ -568,12 +568,12 @@ class _BuddySystemCard extends StatelessWidget {
         Widget statBox(IconData icon, String value, String label, Color tint, Color accent) => Expanded(
           child: Container(
             padding: const EdgeInsets.fromLTRB(9, 9, 7, 9),
-            decoration: BoxDecoration(color: scheme.primary.withValues(alpha: dark ? .10 : .055), borderRadius: BorderRadius.circular(17)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(17)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(width: 31, height: 31, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)), child: NovynIcon(icon, size: 18, color: accent)),
               const SizedBox(height: 6),
-              Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: scheme.onSurface)),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
+              Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: .82))),
             ]),
           ),
         );
@@ -596,7 +596,7 @@ class _BuddySystemCard extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: dark ? scheme.surfaceContainerLow : Colors.white,
+            color: const Color(0xFF5B4BDB),
             borderRadius: BorderRadius.circular(24),
             boxShadow: [BoxShadow(color: scheme.primary.withValues(alpha: .055), blurRadius: 20, offset: const Offset(0, 7))],
           ),
@@ -608,7 +608,7 @@ class _BuddySystemCard extends StatelessWidget {
                 Text('Buddy bond', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: scheme.onSurface)),
                 Text(connected ? 'Friends since ' + _buddyDate(stats['friendsSince']) : snapshot.connectionState == ConnectionState.waiting ? 'Loading your bond...' : 'Your friendship stats', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               ])),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: scheme.primary.withValues(alpha: .10), borderRadius: BorderRadius.circular(18)), child: Text('Lv ' + level.toString() + ' · ' + (level >= 3 ? 'Best Buddies' : level == 2 ? 'Buddies' : 'Friends'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: scheme.primary))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(18)), child: Text('Lv ' + level.toString() + ' · ' + (level >= 3 ? 'Best Buddies' : level == 2 ? 'Buddies' : 'Friends'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
             ]),
             const SizedBox(height: 14),
             if (snapshot.connectionState == ConnectionState.waiting)
@@ -622,7 +622,7 @@ class _BuddySystemCard extends StatelessWidget {
                 Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('days of friendship', style: TextStyle(fontSize: 13, color: scheme.onSurface))),
               ]),
               const SizedBox(height: 9),
-              ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 8, backgroundColor: scheme.primary.withValues(alpha: .10))),
+              ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 8, backgroundColor: Colors.white.withValues(alpha: .22))),
               const SizedBox(height: 6),
               Text(remaining > 0 ? remaining.toString() + ' more days to reach Best Buddies' : 'Best Buddies unlocked', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               const SizedBox(height: 14),
