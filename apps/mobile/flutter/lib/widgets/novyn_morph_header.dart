@@ -820,9 +820,9 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
               },
             ),
           ),
-          SizedBox(height: 2 * widget.verticalScale),
+          SizedBox(height: 1 * widget.verticalScale),
           SizedBox(
-            height: 40 * widget.verticalScale,
+            height: 34 * widget.verticalScale,
             child: Row(
               children: [
                 for (final item in widget.quickCallItems.take(5))
