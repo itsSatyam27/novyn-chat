@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../auth/auth_screen.dart';
 import '../main_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Branded splash based on the supplied Novyn heart artwork.
 /// Session restoration and destination routing remain unchanged.
@@ -189,7 +190,7 @@ class _SplashCanvas extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Icon(Icons.favorite_rounded,
+                            const NovynIcon(Icons.favorite_rounded,
                                 size: 20, color: _pink),
                           ],
                         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import '../../../services/socket_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class PairWebDeviceScreen extends StatefulWidget {
   const PairWebDeviceScreen({super.key});
@@ -83,7 +84,7 @@ class _PairWebDeviceScreenState extends State<PairWebDeviceScreen> {
           child: Column(
             children: [
               const SizedBox(height: 8),
-              const Icon(Icons.devices_rounded, size: 42),
+              const NovynIcon(Icons.devices_rounded, size: 42),
               const SizedBox(height: 10),
               Text('Scan the QR code on Novyn Web', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800), textAlign: TextAlign.center),
               const SizedBox(height: 8),

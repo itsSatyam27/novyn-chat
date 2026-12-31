@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:novyn/services/haptic_service.dart';
 import 'user_avatar.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 
 /// The eight animated dock styles available in Novyn's appearance settings.
@@ -693,7 +694,7 @@ if (selected >= 0)
             fallbackColor: color,
           )
         else
-          Icon(icons[index], size: size, color: color),
+          NovynIcon(icons[index], size: size, color: color),
         if (index == 0 && unreadCount > 0)
           Positioned(
             top: -8,
