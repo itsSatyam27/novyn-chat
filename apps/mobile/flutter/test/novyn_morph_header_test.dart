@@ -21,6 +21,17 @@ void main() {
     );
 
     expect(find.text('NOVYN'), findsAtLeastNWidgets(1));
+    expect(find.byTooltip('Search'), findsOneWidget);
+    expect(find.byTooltip('More options'), findsOneWidget);
+    final searchButton = tester.getRect(find.byTooltip('Search'));
+    final moreButton = tester.getRect(find.byTooltip('More options'));
+    expect(searchButton.center.dx, lessThan(moreButton.center.dx));
+    expect(searchButton.width, closeTo(44, .1));
+    expect(searchButton.height, closeTo(64, .1));
+    expect(moreButton.width, closeTo(44, .1));
+    expect(moreButton.height, closeTo(64, .1));
+    final wordmark = tester.getRect(find.text('NOVYN').first);
+    expect(wordmark.center.dx, closeTo(tester.view.physicalSize.width / tester.view.devicePixelRatio / 2, 1));
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Unread'), findsOneWidget);
     expect(find.text('Groups'), findsOneWidget);

@@ -1922,7 +1922,7 @@ class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               alignment: Alignment.topCenter,
               child: _isSearchVisible
                   ? Padding(
-                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 0),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 0),
                       child: TapRegion(
                       groupId: _searchTapRegionGroup,
                       onTapOutside: (_) {
@@ -1974,7 +1974,7 @@ class ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                         slivers: [
                           if (widget.useSharedHeader && !_isSearchVisible)
                             SliverToBoxAdapter(
-                              child: SizedBox(height: MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()),
+                              child: SizedBox(height: MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()),
                             ),
                           if (activeChats.isNotEmpty && showChatSections) ...[
                             if (pinnedChats.isNotEmpty) ...[
