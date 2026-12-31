@@ -184,7 +184,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
               .clamp(0.0, 1.0)
               .toDouble();
           final expandedHeaderHeight =
-              widget.page == NovynMorphPage.chats ? 300.0 : 232.0;
+              widget.page == NovynMorphPage.chats ? 312.0 : 232.0;
           final expandedBackgroundHeight =
               widget.page == NovynMorphPage.chats ? 236.0 : 180.0;
           final height = widget.topInset +
