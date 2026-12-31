@@ -134,6 +134,7 @@ void main() {
     expect(profileEdit.height, closeTo(64, .1));
     expect(profileEdit.center.dy, closeTo(profileSettings.center.dy, 1));
     final profileTitle = tester.getRect(find.text('PROFILE'));
+    expect(profileTitle.center.dy, closeTo(profileEdit.center.dy, 1));
     expect(
       profileTitle.center.dx,
       closeTo(
