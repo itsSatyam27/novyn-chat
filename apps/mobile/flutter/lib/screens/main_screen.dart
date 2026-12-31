@@ -16,6 +16,7 @@ import '../services/notification_service.dart';
 import '../services/api_service.dart';
 import '../services/friend_service.dart';
 import '../widgets/novyn_dock.dart';
+import '../widgets/user_avatar.dart';
 import '../widgets/novyn_morph_header.dart';
 import '../widgets/novyn_page_route.dart';
 import '../services/settings_service.dart';
@@ -86,6 +87,7 @@ class _MainScreenState extends State<MainScreen>
   final GlobalKey<ChatsScreenState> _chatsScreenKey = GlobalKey<ChatsScreenState>();
   final GlobalKey<GamesScreenState> _gamesScreenKey = GlobalKey<GamesScreenState>();
   final GlobalKey<CallsScreenState> _callsScreenKey = GlobalKey<CallsScreenState>();
+  final GlobalKey<ProfileScreenState> _profileScreenKey = GlobalKey<ProfileScreenState>();
   final GlobalKey<ProfileSettingsScreenState> _settingsScreenKey = GlobalKey<ProfileSettingsScreenState>();
   final GlobalKey _morphMoreButtonKey = GlobalKey();
   final ValueNotifier<double> _headerCollapseProgress = ValueNotifier<double>(0);
@@ -163,7 +165,11 @@ class _MainScreenState extends State<MainScreen>
       GamesScreen(key: _gamesScreenKey, useSharedHeader: true),
       CallsScreen(key: _callsScreenKey, useSharedHeader: true),
       RepaintBoundary(
-        child: ProfileScreen(onOpenSettings: _openSettingsInShell),
+        child: ProfileScreen(
+          key: _profileScreenKey,
+          useSharedHeader: true,
+          onOpenSettings: _openSettingsInShell,
+        ),
       ),
     ];
 
@@ -559,8 +565,11 @@ class _MainScreenState extends State<MainScreen>
 
   void _syncHeaderCollapseProgress() {
     final pageIndex = _settingsOpen ? 4 : _selectedIndex;
-    if (pageIndex == 3) return;
-    final divisor = pageIndex == 4 ? 100.0 : 132.0;
+    final divisor = switch (pageIndex) {
+      4 => 100.0,
+      3 => 145.0,
+      _ => 132.0,
+    };
     _headerCollapseProgress.value =
         ((_tabScrollOffsets[pageIndex] ?? 0) / divisor).clamp(0.0, 1.0);
   }
@@ -570,10 +579,13 @@ class _MainScreenState extends State<MainScreen>
       return false;
     }
     final pageIndex = _settingsOpen ? 4 : _selectedIndex;
-    if (pageIndex == 3) return false;
     final offset = math.max(0.0, notification.metrics.pixels);
     _tabScrollOffsets[pageIndex] = offset;
-    final divisor = pageIndex == 4 ? 100.0 : 132.0;
+    final divisor = switch (pageIndex) {
+      4 => 100.0,
+      3 => 145.0,
+      _ => 132.0,
+    };
     final progress = (offset / divisor).clamp(0.0, 1.0);
     if ((_headerCollapseProgress.value - progress).abs() > .001) {
       _headerCollapseProgress.value = progress;
@@ -619,6 +631,11 @@ class _MainScreenState extends State<MainScreen>
             2 => NovynMorphPage.calls,
             _ => NovynMorphPage.profile,
           };
+    final user = context.watch<AuthService?>()?.user;
+    final profileName = user?.displayName.trim().isNotEmpty == true
+        ? user!.displayName.trim()
+        : (user?.username.trim().isNotEmpty == true ? user!.username : 'Profile');
+    final profileUsername = user?.username.trim() ?? '';
     return ValueListenableBuilder<double>(
       valueListenable: _headerCollapseProgress,
       builder: (context, progress, _) => NovynMorphHeader(
@@ -636,6 +653,17 @@ class _MainScreenState extends State<MainScreen>
         bestStreak: _gamesScreenKey.currentState?.morphBestStreak ?? '—',
         quickCallCount: _callsScreenKey.currentState?.morphQuickCallCount ?? 0,
         onQuickCall: () => _callsScreenKey.currentState?.openMorphQuickCall(),
+        profileAvatar: UserAvatar(
+          name: profileName,
+          photoUrl: user?.photoUrl ?? '',
+          radius: 56,
+          borderWidth: 2,
+          borderColor: Theme.of(context).colorScheme.surface,
+        ),
+        profileName: profileName,
+        profileUsername: profileUsername,
+        onProfileEdit: () => _profileScreenKey.currentState?.beginMorphEdit(),
+        onProfileSettings: () => _profileScreenKey.currentState?.openMorphSettings(),
         settingsSearchController: _settingsSearchController,
         onSettingsSearchChanged: (value) => _settingsScreenKey.currentState?.setExternalSearch(value),
       ),
@@ -941,13 +969,12 @@ class _MainScreenState extends State<MainScreen>
               ),
             ],
           ),
-          if (_settingsOpen || _selectedIndex != 3)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: _buildMorphHeader(context),
-            ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: _buildMorphHeader(context),
+          ),
           // Floating Bottom Nav. Hide it while the keyboard is open so it
           // never jumps up and competes with the chat composer.
           Positioned(
