@@ -1,0 +1,682 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'novyn_icon.dart';
+
+enum NovynMorphPage { chats, games, calls, settings }
+
+class NovynMorphHeader extends StatefulWidget {
+  const NovynMorphHeader({
+    super.key,
+    required this.page,
+    required this.topInset,
+    this.collapseProgress = 0,
+    this.onSearch,
+    this.onMore,
+    this.onBack,
+    this.filter = 'all',
+    this.onFilterChanged,
+    this.wins = '—',
+    this.winRate = '—',
+    this.bestStreak = '—',
+    this.quickCallCount = 0,
+    this.onQuickCall,
+    this.settingsSearchController,
+    this.settingsSearchQuery = '',
+    this.onSettingsSearchChanged,
+  });
+
+  final NovynMorphPage page;
+  final double topInset;
+  final double collapseProgress;
+  final VoidCallback? onSearch;
+  final VoidCallback? onMore;
+  final VoidCallback? onBack;
+  final String filter;
+  final ValueChanged<String>? onFilterChanged;
+  final String wins;
+  final String winRate;
+  final String bestStreak;
+  final int quickCallCount;
+  final VoidCallback? onQuickCall;
+  final TextEditingController? settingsSearchController;
+  final String settingsSearchQuery;
+  final ValueChanged<String>? onSettingsSearchChanged;
+
+  @override
+  State<NovynMorphHeader> createState() => _NovynMorphHeaderState();
+}
+
+class _NovynMorphHeaderState extends State<NovynMorphHeader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late _HeaderSpec _from;
+  late _HeaderSpec _to;
+  late _HeaderSpec _lastRendered;
+  NovynMorphPage? _lastPage;
+
+  static const _geometryCurve = Cubic(.32, 1.18, .4, 1);
+
+  @override
+  void initState() {
+    super.initState();
+    _from = _HeaderSpec.forPage(widget.page);
+    _to = _from;
+    _lastRendered = _from;
+    _lastPage = widget.page;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+      value: 1,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant NovynMorphHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.page != widget.page) {
+      final current = _specAt(_controller.value);
+      _from = current;
+      _to = _HeaderSpec.forPage(widget.page);
+      _lastPage = widget.page;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _controller.value = 1;
+        _lastRendered = _to;
+      } else {
+        _controller.duration = const Duration(milliseconds: 700);
+        _controller.forward(from: 0);
+      }
+    }
+  }
+
+  _HeaderSpec _specAt(double raw) {
+    final circleT = Curves.easeOutCubic.transform(raw.clamp(0.0, 1.0));
+    final surfaceT = _geometryCurve.transform(raw.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    return _HeaderSpec.lerp(_from, _to, surfaceT, circleT);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final progress = widget.collapseProgress.clamp(0.0, 1.0).toDouble();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final start = Color.lerp(colors.primary, Colors.white, dark ? .04 : .02)!;
+    final end = Color.lerp(colors.primary, Colors.black, dark ? .34 : .24)!;
+    final height = widget.topInset + _lerp(232, 96, progress);
+    final backgroundHeight = widget.topInset + _lerp(180, 64, progress);
+    final radius = _lerp(34, 22, progress);
+    final titleOpacity = (1 - (progress / .5)).clamp(0.0, 1.0);
+    final compactTitleOpacity = ((progress - .5) / .5).clamp(0.0, 1.0);
+    final actionScale = _lerp(1, .87, progress);
+
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final spec = reduceMotion ? _to : _specAt(_controller.value);
+          _lastRendered = spec;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: backgroundHeight,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(radius),
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [start, end],
+                      ),
+                    ),
+                    child: Stack(
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        _circle(
+                          left: spec.circleOne.dx * MediaQuery.sizeOf(context).width,
+                          top: widget.topInset + spec.circleOne.dy,
+                          diameter: _lerp(270, 202, progress),
+                          color: Colors.white.withValues(alpha: dark ? .08 : .13),
+                        ),
+                        _circle(
+                          left: spec.circleTwo.dx * MediaQuery.sizeOf(context).width,
+                          top: widget.topInset + spec.circleTwo.dy,
+                          diameter: _lerp(215, 160, progress),
+                          color: Colors.white.withValues(alpha: dark ? .07 : .11),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              _buildTitle(
+                context,
+                spec,
+                titleOpacity: titleOpacity,
+                compactOpacity: compactTitleOpacity,
+              ),
+              if (widget.page == NovynMorphPage.settings)
+                Positioned(
+                  left: 18,
+                  top: widget.topInset + 8,
+                  child: _headerButton(
+                    context,
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back to profile',
+                    onTap: widget.onBack,
+                    scale: actionScale,
+                  ),
+                )
+              else ...[
+                if (widget.page == NovynMorphPage.profile)
+                  const SizedBox.shrink()
+                else
+                  Positioned(
+                    right: 18,
+                    top: widget.topInset + 8,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _headerButton(
+                          context,
+                          icon: Icons.search_rounded,
+                          tooltip: 'Search',
+                          onTap: widget.onSearch,
+                          scale: actionScale,
+                        ),
+                        const SizedBox(width: 8),
+                        _headerButton(
+                          context,
+                          icon: Icons.more_horiz_rounded,
+                          tooltip: 'More options',
+                          onTap: widget.onMore,
+                          scale: actionScale,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              _buildMorphSurface(context, spec, progress, dark),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: widget.topInset,
+                child: const SizedBox.expand(),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTitle(
+    BuildContext context,
+    _HeaderSpec spec, {
+    required double titleOpacity,
+    required double compactOpacity,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final title = _titleFor(widget.page);
+    return Positioned(
+      left: 74,
+      right: 74,
+      top: widget.topInset + 8,
+      height: 46,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          IgnorePointer(
+            child: Opacity(
+              opacity: titleOpacity,
+              child: Transform.translate(
+                offset: Offset(0, -22 * (1 - titleOpacity)),
+                child: Text(
+                  title.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2.4,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IgnorePointer(
+              ignoring: compactOpacity < .98,
+              child: Opacity(
+                opacity: compactOpacity,
+                child: Transform.translate(
+                  offset: Offset(0, 22 * (1 - compactOpacity)),
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.25,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMorphSurface(
+    BuildContext context,
+    _HeaderSpec spec,
+    double collapse,
+    bool dark,
+  ) {
+    final width = MediaQuery.sizeOf(context).width;
+    final isSettings = widget.page == NovynMorphPage.settings;
+    final targetHeight = isSettings ? 56.0 : 88.0;
+    final top = widget.topInset + spec.surfaceTop;
+    final height = _lerp(targetHeight, 0, collapse);
+    final left = _lerp(spec.surfaceLeft, spec.surfaceLeft + 12, collapse);
+    final surfaceWidth = _lerp(width - spec.surfaceLeft * 2, width - (spec.surfaceLeft + 12) * 2, collapse);
+    final borderRadius = _lerp(spec.surfaceRadius, 20, collapse);
+    final opacity = (1 - collapse * 1.08).clamp(0.0, 1.0);
+    final scale = _lerp(1, .85, collapse);
+    final child = switch (widget.page) {
+      NovynMorphPage.chats => _buildChatFilters(context),
+      NovynMorphPage.games => _buildGameStats(context),
+      NovynMorphPage.calls => _buildQuickCall(context),
+      NovynMorphPage.settings => _buildSettingsSearch(context),
+      NovynMorphPage.profile => const SizedBox.shrink(),
+    };
+
+    return Positioned(
+      left: left,
+      top: top,
+      width: surfaceWidth,
+      height: math.max(0, height),
+      child: IgnorePointer(
+        ignoring: collapse > .72,
+        child: Opacity(
+          opacity: opacity,
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.topCenter,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(borderRadius),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? .10 : .045),
+                    blurRadius: 20,
+                    offset: const Offset(0, 7),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChatFilters(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    const options = [('all', 'All'), ('unread', 'Unread'), ('groups', 'Groups')];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      child: Row(
+        children: [
+          for (final option in options)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Material(
+                  color: widget.filter == option.$1
+                      ? colors.primary
+                      : colors.surface,
+                  borderRadius: BorderRadius.circular(22),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => widget.onFilterChanged?.call(option.$1),
+                    child: Container(
+                      height: 66,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: widget.filter == option.$1
+                              ? colors.primary
+                              : colors.outlineVariant.withValues(alpha: .55),
+                        ),
+                      ),
+                      child: Text(
+                        option.$2,
+                        style: TextStyle(
+                          color: widget.filter == option.$1
+                              ? colors.onPrimary
+                              : colors.onSurfaceVariant,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGameStats(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final entries = [
+      (widget.wins, 'Wins'),
+      (widget.winRate, 'Win rate'),
+      (widget.bestStreak, 'Best streak'),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < entries.length; i++)
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  entries[i].$1,
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 21,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  entries[i].$2,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildQuickCall(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: widget.onQuickCall,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Quick call · ${widget.quickCallCount}/5',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tap to choose a contact',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Material(
+                color: colors.primary.withValues(alpha: .10),
+                shape: const CircleBorder(),
+                child: SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: NovynIcon(
+                    Icons.add_rounded,
+                    color: colors.primary,
+                    size: 21,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsSearch(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return TextField(
+      controller: widget.settingsSearchController,
+      onChanged: widget.onSettingsSearchChanged,
+      textInputAction: TextInputAction.search,
+      style: TextStyle(
+        color: colors.onSurface,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
+      decoration: InputDecoration(
+        hintText: 'Search settings',
+        hintStyle: TextStyle(
+          color: colors.onSurfaceVariant,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        prefixIcon: NovynIcon(
+          Icons.search_rounded,
+          color: colors.primary,
+          size: 20,
+        ),
+        suffixIcon: widget.settingsSearchQuery.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                onPressed: () {
+                  widget.settingsSearchController?.clear();
+                  widget.onSettingsSearchChanged?.call('');
+                },
+                icon: NovynIcon(
+                  Icons.close_rounded,
+                  color: colors.onSurfaceVariant,
+                  size: 18,
+                ),
+              ),
+        border: InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+      ),
+    );
+  }
+
+  Widget _headerButton(
+    BuildContext context, {
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onTap,
+    required double scale,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final child = Material(
+      color: colors.onPrimary.withValues(alpha: .12),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: colors.onPrimary.withValues(alpha: .34),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: NovynIcon(
+            icon,
+            size: 22,
+            color: colors.onPrimary,
+          ),
+        ),
+      ),
+    );
+    return Tooltip(
+      message: tooltip,
+      child: Transform.scale(
+        scale: scale,
+        child: child,
+      ),
+    );
+  }
+
+  Widget _circle({
+    required double left,
+    required double top,
+    required double diameter,
+    required Color color,
+  }) {
+    return Positioned(
+      left: left,
+      top: top,
+      child: Container(
+        width: diameter,
+        height: diameter,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+    );
+  }
+
+  static String _titleFor(NovynMorphPage page) => switch (page) {
+        NovynMorphPage.chats => 'Chats',
+        NovynMorphPage.games => 'Games',
+        NovynMorphPage.calls => 'Calls',
+        NovynMorphPage.profile => 'Profile',
+        NovynMorphPage.settings => 'Settings',
+      };
+
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
+}
+
+class _HeaderSpec {
+  const _HeaderSpec({
+    required this.circleOne,
+    required this.circleTwo,
+    required this.surfaceLeft,
+    required this.surfaceTop,
+    required this.surfaceHeight,
+    required this.surfaceRadius,
+  });
+
+  final Offset circleOne;
+  final Offset circleTwo;
+  final double surfaceLeft;
+  final double surfaceTop;
+  final double surfaceHeight;
+  final double surfaceRadius;
+
+  factory _HeaderSpec.forPage(NovynMorphPage page) => switch (page) {
+        NovynMorphPage.chats => const _HeaderSpec(
+            circleOne: Offset(.50, -140),
+            circleTwo: Offset(-.26, 80),
+            surfaceLeft: 20,
+            surfaceTop: 136,
+            surfaceHeight: 88,
+            surfaceRadius: 24,
+          ),
+        NovynMorphPage.games => const _HeaderSpec(
+            circleOne: Offset(-.20, -160),
+            circleTwo: Offset(.66, 55),
+            surfaceLeft: 20,
+            surfaceTop: 136,
+            surfaceHeight: 88,
+            surfaceRadius: 24,
+          ),
+        NovynMorphPage.calls => const _HeaderSpec(
+            circleOne: Offset(.72, 10),
+            circleTwo: Offset(.05, -120),
+            surfaceLeft: 20,
+            surfaceTop: 136,
+            surfaceHeight: 88,
+            surfaceRadius: 24,
+          ),
+        NovynMorphPage.profile => const _HeaderSpec(
+            circleOne: Offset(.45, -130),
+            circleTwo: Offset(-.24, 75),
+            surfaceLeft: 20,
+            surfaceTop: 122,
+            surfaceHeight: 116,
+            surfaceRadius: 58,
+          ),
+        NovynMorphPage.settings => const _HeaderSpec(
+            circleOne: Offset(.20, 30),
+            circleTwo: Offset(-.18, -100),
+            surfaceLeft: 20,
+            surfaceTop: 136,
+            surfaceHeight: 56,
+            surfaceRadius: 28,
+          ),
+      };
+
+  static _HeaderSpec lerp(
+    _HeaderSpec a,
+    _HeaderSpec b,
+    double surfaceT,
+    double circleT,
+  ) =>
+      _HeaderSpec(
+        circleOne: Offset.lerp(a.circleOne, b.circleOne, circleT)!,
+        circleTwo: Offset.lerp(a.circleTwo, b.circleTwo, circleT)!,
+        surfaceLeft: a.surfaceLeft + (b.surfaceLeft - a.surfaceLeft) * surfaceT,
+        surfaceTop: a.surfaceTop + (b.surfaceTop - a.surfaceTop) * surfaceT,
+        surfaceHeight: a.surfaceHeight + (b.surfaceHeight - a.surfaceHeight) * surfaceT,
+        surfaceRadius: a.surfaceRadius + (b.surfaceRadius - a.surfaceRadius) * surfaceT,
+      );
+}
