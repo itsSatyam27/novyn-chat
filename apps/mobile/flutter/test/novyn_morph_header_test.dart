@@ -130,6 +130,34 @@ void main() {
     expect(qrTapped, isTrue);
   });
 
+  testWidgets('compact devices scale the shared header without clipping',
+      (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(400, 600),
+          padding: EdgeInsets.only(top: 24),
+          disableAnimations: true,
+        ),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: NovynMorphHeader(
+              key: ValueKey('compact-morph-header'),
+              page: NovynMorphPage.chats,
+              topInset: 24,
+              verticalScale: .78,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Unread'), findsOneWidget);
+    expect(find.text('Groups'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reduced-motion mode renders without animation work',
       (tester) async {
     await tester.pumpWidget(
