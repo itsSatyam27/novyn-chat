@@ -823,7 +823,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
               alignment: Alignment.topCenter,
               child: _searchOpen
                   ? Padding(
-                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 4),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 4),
                       child: Focus(
                         onKeyEvent: (_, event) {
                           if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
@@ -847,7 +847,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
             Expanded(
               child: _loading
                   ? ListView.builder(
-                      padding: EdgeInsets.only(top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 8, bottom: 8),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 8, bottom: 8),
                       itemCount: 6,
                       itemBuilder: (_, __) => NovynShimmer.callItem(),
                     )
@@ -855,7 +855,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                       ? ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.only(
-                            top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 0,
+                            top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 0,
                             bottom: 150,
                           ),
                           children: [SizedBox(height: 280, child: _buildEmpty())],
@@ -1351,7 +1351,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           16,
-          widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 312 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 4,
+          widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 4,
           16,
           120,
         ),
