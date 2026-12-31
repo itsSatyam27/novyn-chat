@@ -457,7 +457,7 @@ class GamesScreenState extends State<GamesScreen> {
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.only(
-                top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 : 0,
+                top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 0,
                 bottom: 116,
               ),
               children: [
