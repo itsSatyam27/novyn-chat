@@ -55,7 +55,6 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
   late final AnimationController _controller;
   late _HeaderSpec _from;
   late _HeaderSpec _to;
-  late _HeaderSpec _lastRendered;
 
   static const _geometryCurve = Cubic(.32, 1.18, .4, 1);
 
