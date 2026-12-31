@@ -758,52 +758,66 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 20 * widget.verticalScale,
-            child: Row(
-              children: [
-                NovynIcon(Icons.star_rounded, color: colors.onPrimary, size: 15),
-                const SizedBox(width: 6),
-                Text(
-                  'Quick call',
-                  style: TextStyle(
-                    color: colors.onPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '${widget.quickCallCount}/5',
-                  style: TextStyle(
-                    color: colors.onPrimary.withValues(alpha: .86),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Tooltip(
-                  message: 'Edit quick call contacts',
-                  child: Material(
-                    color: colors.onPrimary.withValues(alpha: .14),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
-                      customBorder: const CircleBorder(),
-                      child: SizedBox(
-                        width: 28 * widget.verticalScale,
-                        height: 28 * widget.verticalScale,
-                        child: Center(
-                          child: NovynIcon(
-                            Icons.edit_outlined,
-                            size: 16,
-                            color: colors.onPrimary,
+            height: 28 * widget.verticalScale,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 170;
+                final showCount = constraints.maxWidth >= 210;
+                return Row(
+                  children: [
+                    NovynIcon(Icons.star_rounded, color: colors.onPrimary, size: 15),
+                    if (!compact) ...[
+                      const SizedBox(width: 6),
+                      const Expanded(
+                        child: Text(
+                          'Quick call',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ] else
+                      const Spacer(),
+                    if (showCount) ...[
+                      Text(
+                        '${widget.quickCallCount}/5',
+                        style: TextStyle(
+                          color: colors.onPrimary.withValues(alpha: .86),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Tooltip(
+                      message: 'Edit quick call contacts',
+                      child: Material(
+                        color: colors.onPrimary.withValues(alpha: .14),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
+                          customBorder: const CircleBorder(),
+                          child: SizedBox(
+                            width: 28 * widget.verticalScale,
+                            height: 28 * widget.verticalScale,
+                            child: Center(
+                              child: NovynIcon(
+                                Icons.edit_outlined,
+                                size: 16,
+                                color: colors.onPrimary,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
           SizedBox(height: 2 * widget.verticalScale),
@@ -821,6 +835,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                       child: Center(
                         child: Text(
                           'Add a favourite contact',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colors.onPrimary.withValues(alpha: .86),
                             fontSize: 10.5,
