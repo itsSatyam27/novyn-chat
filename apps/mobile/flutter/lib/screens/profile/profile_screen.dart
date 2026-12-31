@@ -315,7 +315,9 @@ class _SettingsProfileHeader extends StatelessWidget {
 }
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.onOpenSettings});
+
+  final VoidCallback? onOpenSettings;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -670,15 +672,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     verticalScale: headerScale,
                     onEdit: () =>
                         _profileCardKey.currentState?._beginEdit(),
-                    onSearch: () => Navigator.of(context).push(
-                      NovynPageRoute<void>(
-                        child: _ProfileSettingsScreen(
-                          logoutLabel: l10n.logOut,
-                          onLogout: () => _confirmLogout(context, auth),
+                    onSearch: () {
+                      final openInShell = widget.onOpenSettings;
+                      if (openInShell != null) {
+                        openInShell();
+                        return;
+                      }
+                      Navigator.of(context).push(
+                        NovynPageRoute<void>(
+                          child: ProfileSettingsScreen(
+                            logoutLabel: l10n.logOut,
+                            onLogout: () => _confirmLogout(context, auth),
+                          ),
+                          settingsPage: true,
                         ),
-                        settingsPage: true,
-                      ),
-                    ),
+                      );
+                    },
                     profileBuilder: (progress) => _NovynSettingsProfileCard(
                       key: _profileCardKey,
                       displayName: displayName,
@@ -6159,21 +6168,29 @@ class _NovynLogoutTile extends StatelessWidget {
 }
 
 
-class _ProfileSettingsScreen extends StatefulWidget {
-  const _ProfileSettingsScreen({
+class ProfileSettingsScreen extends StatefulWidget {
+  const ProfileSettingsScreen({
+    super.key,
     required this.logoutLabel,
     required this.onLogout,
+    this.shellHeader = false,
   });
 
   final String logoutLabel;
   final VoidCallback onLogout;
+  final bool shellHeader;
 
   @override
-  State<_ProfileSettingsScreen> createState() => _ProfileSettingsScreenState();
+  ProfileSettingsScreenState createState() => ProfileSettingsScreenState();
 }
 
-class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
+class ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   String _query = '';
+
+  void setExternalSearch(String value) {
+    if (!mounted || _query == value) return;
+    setState(() => _query = value);
+  }
 
   void _open(Widget screen) {
     Navigator.of(context).push(
@@ -6340,9 +6357,11 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
     return Scaffold(
       backgroundColor: page,
       body: SafeArea(
+        top: !widget.shellHeader,
         child: Column(
           children: [
-            Padding(
+            if (!widget.shellHeader)
+              Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 16, 12),
               child: Row(
                 children: [
@@ -6376,7 +6395,8 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                 ],
               ),
             ),
-            Padding(
+            if (!widget.shellHeader)
+              Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 11),
               child: SizedBox(
                 height: 48,
@@ -6430,7 +6450,12 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
             Expanded(
               child: ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+                padding: EdgeInsets.fromLTRB(
+                  14,
+                  widget.shellHeader ? MediaQuery.paddingOf(context).top + 232 : 0,
+                  14,
+                  18,
+                ),
                 children: [
                   for (final section in groups)
                     buildGroup(section.title, section.entries),
