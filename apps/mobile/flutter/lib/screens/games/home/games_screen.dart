@@ -18,56 +18,16 @@ import '../invitations/game_invitations_screen.dart';
 import 'package:novyn/widgets/novyn_icon.dart';
 
 class GamesScreen extends StatefulWidget {
-  const GamesScreen({
-    super.key,
-    this.onOpenSettings,
-    this.useSharedHeader = false,
-    this.onMorphMetricsChanged,
-  });
+  const GamesScreen({super.key, this.onOpenSettings});
 
   final VoidCallback? onOpenSettings;
-  final bool useSharedHeader;
-  final VoidCallback? onMorphMetricsChanged;
 
   @override
-  State<GamesScreen> createState() => GamesScreenState();
+  State<GamesScreen> createState() => _GamesScreenState();
 }
 
-class GamesScreenState extends State<GamesScreen> {
+class _GamesScreenState extends State<GamesScreen> {
   static const _lastPlayedKey = 'games_last_played_v1';
-
-  String get morphWins => _statsLoading && !_statsHasSnapshot ? '…' : '${_stats.competitiveWins}';
-  String get morphWinRate => _statsLoading && !_statsHasSnapshot
-      ? '…'
-      : '${_stats.competitiveWinRate.toStringAsFixed(0)}%';
-  String get morphBestStreak => _statsLoading && !_statsHasSnapshot
-      ? '…'
-      : '${_stats.gameBreakdown.fold<int>(0, (best, game) => game.longestWinStreak > best ? game.longestWinStreak : best)}';
-
-  void toggleMorphSearch() {
-    if (!mounted) return;
-    setState(() {
-      _showSearch = !_showSearch;
-      if (!_showSearch) {
-        _searchController.clear();
-        _searchQuery = '';
-        _searchFocusNode.unfocus();
-      }
-    });
-    if (_showSearch) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _searchFocusNode.requestFocus();
-      });
-    }
-  }
-
-  Future<void> openMorphMore() => _openInvitations();
-
-  void _notifyMorphMetricsChanged() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onMorphMetricsChanged?.call();
-    });
-  }
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
@@ -282,7 +242,6 @@ class GamesScreenState extends State<GamesScreen> {
           _statsHasSnapshot = false;
         }
       });
-      _notifyMorphMetricsChanged();
     }
     if (username.isEmpty) {
       if (mounted && generation == _statsLoadGeneration) {
@@ -291,7 +250,6 @@ class GamesScreenState extends State<GamesScreen> {
           _statsHasSnapshot = false;
           _statsCloudUnavailable = false;
         });
-        _notifyMorphMetricsChanged();
       }
       return;
     }
@@ -306,7 +264,6 @@ class GamesScreenState extends State<GamesScreen> {
           _stats = cached;
           _statsHasSnapshot = true;
         });
-        _notifyMorphMetricsChanged();
       },
     );
     if (!mounted ||
@@ -318,7 +275,6 @@ class GamesScreenState extends State<GamesScreen> {
       _statsCloudUnavailable = !result.cloudSynced;
       _statsLoading = false;
     });
-    _notifyMorphMetricsChanged();
   }
 
   Future<void> _openGame(_GameOption game) async {
@@ -453,16 +409,11 @@ class GamesScreenState extends State<GamesScreen> {
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
-            top: !widget.useSharedHeader,
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.only(
-                top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 0,
-                bottom: 116,
-              ),
+              padding: const EdgeInsets.only(bottom: 116),
               children: [
-                if (!widget.useSharedHeader)
-                  NovynMainTabHeader(
+                NovynMainTabHeader(
                   title: 'Games',
                   actions: NovynHeaderActions(
                     searchVisible: _showSearch,
@@ -496,8 +447,7 @@ class GamesScreenState extends State<GamesScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 14, 8),
                 ),
                 // Player card: level ring, XP bar and quick stats.
-                if (!widget.useSharedHeader)
-                  Padding(
+                Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _GameProfileHeroCard(
                     displayName: displayName,
