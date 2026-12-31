@@ -11,6 +11,7 @@ import '../../services/settings_service.dart';
 import '../../services/login_backup_restore_prompt.dart';
 import '../main_screen.dart';
 import '../../widgets/novyn_brand_mark.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 // ── Palette constants ───────────────────────────────────────────────────────
 const _kBg = Color(0xFFF3F0FB);
@@ -410,7 +411,7 @@ class _LoginTabState extends State<_LoginTab> {
                             ),
                           ),
                           child: _rememberMe
-                              ? const Icon(Icons.check_rounded,
+                              ? const NovynIcon(Icons.check_rounded,
                                   color: Colors.white, size: 19)
                               : null,
                         ),
@@ -546,7 +547,7 @@ class _TwoFactorVerificationScreenState
         leading: IconButton(
           tooltip: 'Back',
           onPressed: _verifying ? null : () => Navigator.of(context).pop(false),
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const NovynIcon(Icons.arrow_back_rounded),
         ),
       ),
       body: SafeArea(
@@ -578,7 +579,7 @@ class _TwoFactorVerificationScreenState
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.shield_rounded,
+                      child: const NovynIcon(Icons.shield_rounded,
                           color: Colors.white, size: 40),
                     ),
                   ),
@@ -883,7 +884,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
                     color: _kAccent.withValues(alpha: .13),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.lock_reset_rounded, color: _kAccent, size: 23),
+                  child: const NovynIcon(Icons.lock_reset_rounded, color: _kAccent, size: 23),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -893,7 +894,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
                 ),
                 IconButton(
                   onPressed: _loading ? null : () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Colors.white54),
+                  icon: const NovynIcon(Icons.close_rounded, color: Colors.white54),
                 ),
               ],
             ),
@@ -1177,7 +1178,7 @@ class _RegisterTabState extends State<_RegisterTab> {
                     border: Border.all(color: _kGreen.withValues(alpha: 0.4)),
                     boxShadow: [BoxShadow(color: _kGreen.withValues(alpha: 0.3), blurRadius: 20)],
                   ),
-                  child: const Icon(Icons.check_rounded, color: _kGreen, size: 30),
+                  child: const NovynIcon(Icons.check_rounded, color: _kGreen, size: 30),
                 ),
               ]),
               const SizedBox(height: 20),
@@ -1266,7 +1267,7 @@ class _RegisterTabState extends State<_RegisterTab> {
                   )
                 : _usernameAvailable == null
                     ? null
-                    : Icon(
+                    : NovynIcon(
                         _usernameAvailable!
                             ? Icons.check_circle_rounded
                             : Icons.cancel_rounded,
@@ -1447,7 +1448,7 @@ class _FieldState extends State<_Field> {
             fillColor: Colors.transparent,
             prefixIcon: Padding(
               padding: const EdgeInsets.only(left: 4),
-              child: Icon(
+              child: NovynIcon(
                 widget.icon,
                 color: _focused ? _kAccent : _kSub,
                 size: 20,
@@ -1480,7 +1481,7 @@ class _EyeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        icon: Icon(
+        icon: NovynIcon(
           obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
           color: const Color(0xFF686487),
           size: 20,
@@ -1522,7 +1523,7 @@ class _ErrorBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.error_outline_rounded, color: _kRed.withValues(alpha: 0.9), size: 18),
+            NovynIcon(Icons.error_outline_rounded, color: _kRed.withValues(alpha: 0.9), size: 18),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -1819,7 +1820,7 @@ class _SavedAccountTile extends StatelessWidget {
               tooltip: 'Remove saved account',
               onPressed: onRemove,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close_rounded, size: 18, color: _kSub),
+              icon: const NovynIcon(Icons.close_rounded, size: 18, color: _kSub),
             ),
             const SizedBox(width: 4),
           ],

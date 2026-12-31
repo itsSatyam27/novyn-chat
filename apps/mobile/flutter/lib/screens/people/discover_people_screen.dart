@@ -9,6 +9,7 @@ import '../../widgets/novyn_ui.dart';
 import '../../widgets/novyn_empty_state.dart';
 import '../../widgets/user_avatar.dart';
 import '../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class DiscoverPeopleScreen extends StatefulWidget {
   final String myUid;
@@ -212,7 +213,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
         child: Row(
           children: [
-            Icon(Icons.person_search_rounded, color: theme.colorScheme.onSurfaceVariant),
+            NovynIcon(Icons.person_search_rounded, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -325,7 +326,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
                     ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(actionIcon, size: 16, color: actionColor),
+                          NovynIcon(actionIcon, size: 16, color: actionColor),
                           const SizedBox(width: 4),
                           Text(
                             'Cancel',
@@ -333,7 +334,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
                           ),
                         ],
                       )
-                    : Icon(actionIcon, size: 19, color: actionColor),
+                    : NovynIcon(actionIcon, size: 19, color: actionColor),
               ),
             ),
           ),
@@ -457,7 +458,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
                   IconButton(
                     tooltip: 'Back',
                     onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.arrow_back_rounded, color: foreground, size: 25),
+                    icon: NovynIcon(Icons.arrow_back_rounded, color: foreground, size: 25),
                   ),
                   const SizedBox(width: 5),
                   Expanded(
@@ -479,7 +480,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
                       child: SizedBox(
                         width: 48,
                         height: 48,
-                        child: Icon(Icons.qr_code_2_rounded, color: theme.colorScheme.primary, size: 24),
+                        child: NovynIcon(Icons.qr_code_2_rounded, color: theme.colorScheme.primary, size: 24),
                       ),
                     ),
                   ),
@@ -577,7 +578,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
                   color: theme.colorScheme.primary.withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(17),
                 ),
-                child: Icon(Icons.person_add_alt_1_rounded, color: theme.colorScheme.primary, size: 23),
+                child: NovynIcon(Icons.person_add_alt_1_rounded, color: theme.colorScheme.primary, size: 23),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -607,7 +608,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
               style: NovynText.body(15, color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 hintText: 'Enter username',
-                prefixIcon: const Icon(Icons.alternate_email_rounded),
+                prefixIcon: const NovynIcon(Icons.alternate_email_rounded),
                 suffixIcon: _searchingUsernames
                     ? const Padding(
                         padding: EdgeInsets.all(14),
@@ -635,7 +636,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
               onPressed: _sendingRequest ? null : () => _sendFriendRequest(service),
               icon: _sendingRequest
                   ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.send_rounded, size: 18),
+                  : const NovynIcon(Icons.send_rounded, size: 18),
               label: Text(_sendingRequest ? 'Sending request...' : 'Add friend'),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -697,7 +698,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
                             color: theme.colorScheme.primary.withValues(alpha: .10),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(Icons.send_outlined, color: theme.colorScheme.primary, size: 32),
+                          child: NovynIcon(Icons.send_outlined, color: theme.colorScheme.primary, size: 32),
                         ),
                       ),
                     ),
@@ -763,7 +764,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
                                 const SizedBox(width: 8),
                                 TextButton.icon(
                                   onPressed: _sendingRequest ? null : () => _cancelSentFriendRequest(service, user),
-                                  icon: const Icon(Icons.close_rounded, size: 17),
+                                  icon: const NovynIcon(Icons.close_rounded, size: 17),
                                   label: const Text('Cancel'),
                                   style: TextButton.styleFrom(
                                     foregroundColor: theme.colorScheme.error,
@@ -892,7 +893,7 @@ class _DiscoverPeopleScreenState extends State<DiscoverPeopleScreen> {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: SizedBox(width: 40, height: 40, child: Icon(icon, color: color, size: 19)),
+        child: SizedBox(width: 40, height: 40, child: NovynIcon(icon, color: color, size: 19)),
       ),
     );
   }

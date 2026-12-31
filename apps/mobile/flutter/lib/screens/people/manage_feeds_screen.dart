@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/discover_feed_preferences.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class ManageFeedsScreen extends StatefulWidget {
   const ManageFeedsScreen({super.key, required this.accountKey});
@@ -87,7 +88,7 @@ class _ManageFeedsScreenState extends State<ManageFeedsScreen> {
                     child: SizedBox(
                       width: 42,
                       height: 42,
-                      child: Icon(
+                      child: NovynIcon(
                         Icons.arrow_back_rounded,
                         color: scheme.onSurface,
                         size: 21,
@@ -188,7 +189,7 @@ class _ManageFeedsScreenState extends State<ManageFeedsScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
+                  NovynIcon(
                     Icons.info_outline_rounded,
                     color: scheme.primary,
                     size: 18,
@@ -281,7 +282,7 @@ class _FeedToggleRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: scheme.primary, size: 20),
+            child: NovynIcon(icon, color: scheme.primary, size: 20),
           ),
           const SizedBox(width: 11),
           Expanded(

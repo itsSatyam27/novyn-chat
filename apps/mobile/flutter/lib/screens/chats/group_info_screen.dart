@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../services/socket_service.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/novyn_toast.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class GroupInfoScreen extends StatefulWidget {
   final String groupId;
@@ -156,7 +157,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                           const SizedBox(height: 3),
                           Text('Select friends to invite to this group', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                         ])),
-                        IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                        IconButton(onPressed: () => Navigator.pop(context), icon: const NovynIcon(Icons.close_rounded)),
                       ]),
                     ),
                     Padding(
@@ -165,7 +166,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                         onChanged: (value) => refresh(() => query = value.trim().toLowerCase()),
                         decoration: InputDecoration(
                           hintText: 'Search friends',
-                          prefixIcon: const Icon(Icons.search_rounded),
+                          prefixIcon: const NovynIcon(Icons.search_rounded),
                           filled: true,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
                         ),
@@ -197,7 +198,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                         width: double.infinity,
                         child: FilledButton.icon(
                           onPressed: picked.isEmpty ? null : () => Navigator.pop(context, picked.toList()),
-                          icon: const Icon(Icons.person_add_alt_1_rounded),
+                          icon: const NovynIcon(Icons.person_add_alt_1_rounded),
                           label: Text(picked.isEmpty ? 'Select friends' : 'Add ${picked.length} member${picked.length == 1 ? '' : 's'}'),
                         ),
                       ),
@@ -337,7 +338,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
               await Clipboard.setData(ClipboardData(text: widget.groupId));
               if (context.mounted) NovynToast.show(context, 'Group ID copied');
             },
-            icon: const Icon(Icons.copy_rounded),
+            icon: const NovynIcon(Icons.copy_rounded),
           ),
           PopupMenuButton<String>(
             enabled: !_busy,
@@ -349,7 +350,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
               PopupMenuItem(
                 value: 'refresh',
                 child: ListTile(
-                  leading: Icon(Icons.refresh_rounded),
+                  leading: NovynIcon(Icons.refresh_rounded),
                   title: Text('Refresh info'),
                   dense: true,
                 ),
@@ -357,7 +358,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
               PopupMenuItem(
                 value: 'leave',
                 child: ListTile(
-                  leading: Icon(Icons.logout_rounded),
+                  leading: NovynIcon(Icons.logout_rounded),
                   title: Text('Leave group'),
                   dense: true,
                 ),
@@ -507,7 +508,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                NovynIcon(
                                   Icons.tag_rounded,
                                   size: 15,
                                   color: scheme.primary,
@@ -528,7 +529,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 7),
-                                Icon(
+                                NovynIcon(
                                   Icons.copy_rounded,
                                   size: 12,
                                   color: scheme.onSurfaceVariant,
@@ -668,7 +669,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                         const SizedBox(width: 8),
                         FilledButton.tonalIcon(
                           onPressed: _busy ? null : () => _addMembers(socket, members),
-                          icon: const Icon(
+                          icon: const NovynIcon(
                             Icons.person_add_alt_1_rounded,
                             size: 17,
                           ),
@@ -684,7 +685,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                     ),
                     decoration: InputDecoration(
                       hintText: 'Find a member',
-                      prefixIcon: const Icon(Icons.search_rounded),
+                      prefixIcon: const NovynIcon(Icons.search_rounded),
                       isDense: true,
                       filled: true,
                       fillColor: scheme.surfaceContainerLow,
@@ -861,11 +862,11 @@ class _GroupMemberTile extends StatelessWidget {
               if (canChangeRole)
                 PopupMenuItem(value: role == 'admin' ? 'demote' : 'promote', child: ListTile(
                   dense: true,
-                  leading: Icon(role == 'admin' ? Icons.shield_outlined : Icons.shield_rounded),
+                  leading: NovynIcon(role == 'admin' ? Icons.shield_outlined : Icons.shield_rounded),
                   title: Text(role == 'admin' ? 'Remove admin' : 'Make admin'),
                 )),
               if (canManage && (role != 'admin' || canChangeRole))
-                const PopupMenuItem(value: 'remove', child: ListTile(dense: true, leading: Icon(Icons.person_remove_alt_1_rounded), title: Text('Remove member'))),
+                const PopupMenuItem(value: 'remove', child: ListTile(dense: true, leading: NovynIcon(Icons.person_remove_alt_1_rounded), title: Text('Remove member'))),
             ],
           ),
       ]),
@@ -884,7 +885,7 @@ class _MetaPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: scheme.outlineVariant.withValues(alpha: .55))),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 13, color: scheme.primary),
+        NovynIcon(icon, size: 13, color: scheme.primary),
         const SizedBox(width: 5),
         Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
       ]),
@@ -933,7 +934,7 @@ class _GroupFeatureTile extends StatelessWidget {
                   color: tint,
                   borderRadius: BorderRadius.circular(17),
                 ),
-                child: Icon(icon, color: accent, size: 27),
+                child: NovynIcon(icon, color: accent, size: 27),
               ),
               const SizedBox(height: 10),
               Text(
@@ -1017,7 +1018,7 @@ class _GroupDetailRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+        NovynIcon(icon, size: 18, color: scheme.onSurfaceVariant),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -1120,7 +1121,7 @@ class _GroupDangerTile extends StatelessWidget {
                 color: const Color(0xFFFCE8E8),
                 borderRadius: BorderRadius.circular(15),
               ),
-              child: Icon(icon, color: const Color(0xFFC52D25), size: 25),
+              child: NovynIcon(icon, color: const Color(0xFFC52D25), size: 25),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -1147,7 +1148,7 @@ class _GroupDangerTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
+            NovynIcon(
               Icons.chevron_right_rounded,
               color: scheme.error,
               size: 22,

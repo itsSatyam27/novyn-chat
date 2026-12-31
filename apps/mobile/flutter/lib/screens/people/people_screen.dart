@@ -16,6 +16,7 @@ import '../chats/chat_detail_screen.dart';
 import 'received_friend_requests_screen.dart';
 import 'discover_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class PeopleScreen extends StatefulWidget {
   const PeopleScreen({
@@ -366,7 +367,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
         ),
         child: Row(
           children: [
-            Icon(Icons.search_rounded, size: 21, color: textColor),
+            NovynIcon(Icons.search_rounded, size: 21, color: textColor),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
@@ -416,7 +417,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                     }
                     _searchFocusNode.requestFocus();
                   },
-                  child: Icon(Icons.close_rounded, size: 18, color: textColor),
+                  child: NovynIcon(Icons.close_rounded, size: 18, color: textColor),
                 );
               },
             ),
@@ -907,7 +908,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
         child: SizedBox(
           width: 48,
           height: 46,
-          child: Icon(
+          child: NovynIcon(
             Icons.more_horiz_rounded,
             color: accent,
             size: 25,
@@ -967,7 +968,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         borderRadius: BorderRadius.circular(13),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(icon, color: accent, size: 21),
+                      child: NovynIcon(icon, color: accent, size: 21),
                     ),
                     const SizedBox(width: 11),
                     Expanded(
@@ -1171,7 +1172,7 @@ class _ContactRow extends StatelessWidget {
                         const SizedBox(width: 5),
                         GestureDetector(
                           onTap: onFavourite,
-                          child: const Icon(
+                          child: const NovynIcon(
                             Icons.star_rounded,
                             size: 15,
                             color: Color(0xFFB36A24),
@@ -1217,7 +1218,7 @@ class _ContactRow extends StatelessWidget {
                   child: SizedBox(
                     width: 44,
                     height: 44,
-                    child: Icon(Icons.chat_bubble_outline_rounded, size: 19, color: theme.colorScheme.primary),
+                    child: NovynIcon(Icons.chat_bubble_outline_rounded, size: 19, color: theme.colorScheme.primary),
                   ),
                 ),
               ),
@@ -1245,7 +1246,7 @@ class _ContactActionButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        child: SizedBox(width: 42, height: 42, child: Icon(icon, size: 19, color: color)),
+        child: SizedBox(width: 42, height: 42, child: NovynIcon(icon, size: 19, color: color)),
       ),
     ),
   );
