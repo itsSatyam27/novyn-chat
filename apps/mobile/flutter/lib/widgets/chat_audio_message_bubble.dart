@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// A compact chat attachment player. Incoming voice notes are downloaded
 /// before playback; outgoing notes can stream immediately.
@@ -209,7 +210,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                                 color: outgoing ? accent : Colors.white,
                               ),
                             )
-                          : Icon(
+                          : NovynIcon(
                               ready
                                   ? (_isPlaying
                                       ? Icons.pause_rounded

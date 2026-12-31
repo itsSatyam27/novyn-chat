@@ -4,6 +4,7 @@ import '../../../services/game_achievement_rewards_service.dart';
 import '../../../services/game_achievements_service.dart';
 import '../../../services/game_history_service.dart';
 import '../../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class GameAchievementsScreen extends StatefulWidget {
   const GameAchievementsScreen({
@@ -237,7 +238,7 @@ class _GameAchievementsScreenState extends State<GameAchievementsScreen> {
                         child: SizedBox(
                           width: 52,
                           height: 52,
-                          child: Icon(Icons.arrow_back_rounded, color: colors.onSurface, size: 25),
+                          child: NovynIcon(Icons.arrow_back_rounded, color: colors.onSurface, size: 25),
                         ),
                       ),
                     ),
@@ -535,7 +536,7 @@ class _DailyStreakCard extends StatelessWidget {
               color: const Color(0xFFFF8A35).withValues(alpha: .13),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(Icons.local_fire_department_rounded, color: Color(0xFFFF8736), size: 25),
+            child: const NovynIcon(Icons.local_fire_department_rounded, color: Color(0xFFFF8736), size: 25),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -721,7 +722,7 @@ class _AlmostThereCard extends StatelessWidget {
                   color: accent.withValues(alpha: .1),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: Icon(_achievementIcon(achievement.iconKey), color: accent, size: 28),
+                child: NovynIcon(_achievementIcon(achievement.iconKey), color: accent, size: 28),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -776,7 +777,7 @@ class _AlmostThereCard extends StatelessWidget {
               const Spacer(),
               FilledButton.icon(
                 onPressed: onPlayNow,
-                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                icon: const NovynIcon(Icons.play_arrow_rounded, size: 18),
                 label: const Text('Play now'),
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
@@ -825,7 +826,7 @@ class _AchievementProgressTile extends StatelessWidget {
               color: colors.primaryContainer,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(_achievementIcon(achievement.iconKey), color: accent, size: 25),
+            child: NovynIcon(_achievementIcon(achievement.iconKey), color: accent, size: 25),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -918,7 +919,7 @@ class _UnlockedAchievementCard extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            child: Icon(_achievementIcon(achievement.iconKey), color: Colors.white, size: 24),
+            child: NovynIcon(_achievementIcon(achievement.iconKey), color: Colors.white, size: 24),
           ),
           Text(
             achievement.title,
@@ -988,7 +989,7 @@ class _SecretAchievementCard extends StatelessWidget {
               color: accent.withValues(alpha: .1),
               borderRadius: BorderRadius.circular(15),
             ),
-            child: Icon(Icons.help_outline_rounded, color: accent, size: 24),
+            child: NovynIcon(Icons.help_outline_rounded, color: accent, size: 24),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -15,6 +15,7 @@ import '../../../services/auth_service.dart';
 import '../../../services/media_storage_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_page_route.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class DataStorageScreen extends StatefulWidget {
   const DataStorageScreen({super.key});
@@ -112,7 +113,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                   for (final option in options)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(
+                      leading: NovynIcon(
                         (option['days'] as int) == current
                             ? Icons.radio_button_checked_rounded
                             : Icons.radio_button_off_rounded,
@@ -247,7 +248,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
                 _storageSettingRow(
                   title: 'Your downloads',
                   icon: Icons.file_download_rounded,
-                  trailing: Icon(
+                  trailing: NovynIcon(
                     Icons.chevron_right_rounded,
                     color: colors.onSurfaceVariant,
                     size: 23,
@@ -310,7 +311,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
             children: [
               SizedBox(
                 width: 32,
-                child: Icon(icon, color: const Color(0xFF5B4BD8), size: 22),
+                child: NovynIcon(icon, color: const Color(0xFF5B4BD8), size: 22),
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -351,7 +352,7 @@ class _DataStorageScreenState extends State<DataStorageScreen> {
           ),
         ),
         const SizedBox(width: 3),
-        const Icon(
+        const NovynIcon(
           Icons.keyboard_arrow_down_rounded,
           color: Color(0xFF5B4BD8),
           size: 19,
@@ -645,7 +646,7 @@ class _HeaderCircleButton extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: colors.outlineVariant.withValues(alpha: .75)),
           ),
-          child: Icon(icon, color: foreground ?? colors.onSurface, size: 22),
+          child: NovynIcon(icon, color: foreground ?? colors.onSurface, size: 22),
         ),
       ),
     );
@@ -1227,7 +1228,7 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                           color: colors.primary.withValues(alpha: .13),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(Icons.folder_rounded,
+                        child: NovynIcon(Icons.folder_rounded,
                             color: colors.primary, size: 24),
                       ),
                       const SizedBox(width: 11),
@@ -1254,7 +1255,7 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                       IconButton(
                         tooltip: 'Refresh downloads',
                         onPressed: () => setState(() => _refreshKey++),
-                        icon: Icon(Icons.refresh_rounded),
+                        icon: NovynIcon(Icons.refresh_rounded),
                       ),
                     ],
                   ),
@@ -1282,7 +1283,7 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                           horizontal: 20, vertical: 26),
                       child: Column(
                         children: [
-                          Icon(Icons.download_for_offline_outlined,
+                          NovynIcon(Icons.download_for_offline_outlined,
                               size: 40, color: colors.onSurfaceVariant),
                           const SizedBox(height: 10),
                           Text('No downloads yet',
@@ -1317,7 +1318,7 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                                 color: colors.primary.withValues(alpha: .10),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Icon(Icons.insert_drive_file_outlined,
+                              child: NovynIcon(Icons.insert_drive_file_outlined,
                                   color: colors.primary),
                             ),
                             title: Text(
@@ -1346,7 +1347,7 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                                 PopupMenuItem(
                                   value: 'open',
                                   child: ListTile(
-                                    leading: Icon(Icons.open_in_new_rounded),
+                                    leading: NovynIcon(Icons.open_in_new_rounded),
                                     title: Text('Open'),
                                     contentPadding: EdgeInsets.zero,
                                   ),
@@ -1354,7 +1355,7 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                                 PopupMenuItem(
                                   value: 'delete',
                                   child: ListTile(
-                                    leading: Icon(Icons.delete_outline_rounded),
+                                    leading: NovynIcon(Icons.delete_outline_rounded),
                                     title: Text('Delete'),
                                     contentPadding: EdgeInsets.zero,
                                   ),

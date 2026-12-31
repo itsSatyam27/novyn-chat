@@ -11,6 +11,7 @@ import '../../../utils/quick_reaction_preferences.dart';
 import '../../../widgets/custom_emoji.dart';
 import '../../../widgets/novyn_alert.dart';
 import '../../../widgets/novyn_page_route.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class ChatSettingsScreen extends StatefulWidget {
   const ChatSettingsScreen({super.key});
@@ -240,7 +241,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                                         color: Colors.white,
                                         shape: BoxShape.circle,
                                       ),
-                                      child: Icon(
+                                      child: NovynIcon(
                                         Icons.check_circle_rounded,
                                         size: 14,
                                         color: scheme.primary,
@@ -336,7 +337,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
               ),
               if (chevron) ...[
                 const SizedBox(width: 6),
-                Icon(Icons.keyboard_arrow_down_rounded,
+                NovynIcon(Icons.keyboard_arrow_down_rounded,
                     size: 19,
                     color: Theme.of(context).colorScheme.primary),
               ],
@@ -455,7 +456,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
                 leading: _iconBox(Icons.cloud_upload_outlined,
                     const Color(0xFF211D35), lilac),
                 title: 'Chat backup & encryption',
-                trailing: Icon(
+                trailing: NovynIcon(
                   Icons.chevron_right_rounded,
                   color: isDark ? const Color(0xFFAAA6C0) : const Color(0xFF77718F),
                   size: 25,
@@ -528,7 +529,7 @@ class _ChatSettingsScreenState extends State<ChatSettingsScreen> {
         color: bg,
         borderRadius: BorderRadius.circular(13),
       ),
-      child: Icon(icon, color: color, size: 19),
+      child: NovynIcon(icon, color: color, size: 19),
     );
   }
 
@@ -588,7 +589,7 @@ class _ScreenHeader extends StatelessWidget {
                     color: dark ? const Color(0xFF49435F) : const Color(0xFFE5E0F0),
                   ),
                 ),
-                child: Icon(Icons.arrow_back_rounded, color: ink, size: 24),
+                child: NovynIcon(Icons.arrow_back_rounded, color: ink, size: 24),
               ),
             ),
           ),
@@ -726,7 +727,7 @@ class _ChatTypographySliderRow extends StatelessWidget {
                   color: iconBgColor,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(icon, color: iconColor, size: 21),
+                child: NovynIcon(icon, color: iconColor, size: 21),
               ),
               const SizedBox(width: 14),
               Expanded(
