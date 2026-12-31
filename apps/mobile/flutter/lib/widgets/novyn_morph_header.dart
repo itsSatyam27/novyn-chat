@@ -557,7 +557,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       width: surfaceWidth,
       height: math.max(0.0, height).toDouble(),
       child: IgnorePointer(
-        ignoring: collapse > .72,
+        ignoring: collapse > .72 && !isProfile,
         child: Opacity(
           opacity: opacity,
           child: Transform.scale(
