@@ -59,6 +59,8 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   final FocusNode _searchFocusNode = FocusNode();
   bool _searchOpen = false;
   int _callLoadGeneration = 0;
+  SocketService? _morphSocket;
+  List<Widget>? _cachedMorphQuickCallItems;
 
   int get morphQuickCallCount => _favoriteUsernames.length;
 
@@ -67,6 +69,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   void openMorphQuickCall() => _showNewCallSheet();
 
   void _notifyMorphMetricsChanged() {
+    _cachedMorphQuickCallItems = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.onMorphMetricsChanged?.call();
     });
@@ -110,8 +113,137 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final socket = context.read<SocketService>();
+    if (!identical(socket, _morphSocket)) {
+      _morphSocket?.contacts.removeListener(_handleMorphContactsChanged);
+      _morphSocket = socket;
+      socket.contacts.addListener(_handleMorphContactsChanged);
+    }
+  }
+
+  void _handleMorphContactsChanged() => _notifyMorphMetricsChanged();
+
+  List<Widget> buildMorphQuickCallItems() {
+    return _cachedMorphQuickCallItems ??= _createMorphQuickCallItems();
+  }
+
+  List<Widget> _createMorphQuickCallItems() {
+    if (!mounted) return const [];
+    final peersByUsername = <String, UserModel>{};
+    for (final entry in _calls) {
+      peersByUsername[entry.peer.username.toLowerCase()] = entry.peer;
+    }
+    for (final friend in context.read<SocketService>().contacts.friends) {
+      peersByUsername[friend.username.toLowerCase()] = friend;
+    }
+    final quickFriends = peersByUsername.values
+        .where((peer) => _favoriteUsernames.contains(peer.username.toLowerCase()))
+        .take(5)
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final scale = (MediaQuery.sizeOf(context).height / 800)
+        .clamp(.78, 1.0)
+        .toDouble();
+
+    return List<Widget>.generate(5, (index) {
+      if (index < quickFriends.length) {
+        final peer = quickFriends[index];
+        return Semantics(
+          button: true,
+          label: 'Call ${_displayName(peer.name)}',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).push(
+              NovynPageRoute<void>(
+                child: CallScreen(peer: peer, callType: 'voice'),
+              ),
+            ),
+            onLongPress: () => _toggleFavorite(peer),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 30 * scale,
+                  height: 30 * scale,
+                  padding: EdgeInsets.all(2 * scale),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: .88),
+                      width: 1.4 * scale,
+                    ),
+                  ),
+                  child: UserAvatar(
+                    name: peer.name,
+                    photoUrl: peer.photoUrl,
+                    radius: 13 * scale,
+                    showOnlineIndicator: false,
+                  ),
+                ),
+                SizedBox(height: scale),
+                Text(
+                  _displayName(peer.name).split(' ').first,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    fontSize: 9 * scale,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      if (index == quickFriends.length && quickFriends.length < 5) {
+        return Semantics(
+          button: true,
+          label: 'Add quick call contact',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _showQuickCallPicker,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomPaint(
+                  size: Size(30 * scale, 30 * scale),
+                  painter: _QuickCallDashedCirclePainter(
+                    Theme.of(context).colorScheme.onPrimary,
+                  ),
+                  child: Center(
+                    child: NovynIcon(
+                      Icons.add_rounded,
+                      size: 17 * scale,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                  ),
+                ),
+                SizedBox(height: scale),
+                Text(
+                  'Add',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    fontSize: 9 * scale,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      return const SizedBox.shrink();
+    });
+  }
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _morphSocket?.contacts.removeListener(_handleMorphContactsChanged);
     ApiService.callLogsRevision.removeListener(_handleCallLogsChanged);
     _callLoadGeneration++;
     _searchController.dispose();
@@ -293,6 +425,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       _dismissedAt = {..._dismissedAt, key: newest};
       _calls = _calls.where((c) => c.peer.username.toLowerCase() != key).toList();
     });
+    _notifyMorphMetricsChanged();
     await _saveDismissed(username);
     if (!mounted) return;
 
@@ -352,6 +485,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
           _calls = [];
           _loading = false;
         });
+        _notifyMorphMetricsChanged();
       }
     }
   }
@@ -529,6 +663,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       _calls = cachedEntries;
       _loading = false;
     });
+    _notifyMorphMetricsChanged();
 
     // Refresh in the background; a failed request leaves the list untouched.
     unawaited(_refreshCallHistory(myUsername, generation));
@@ -638,6 +773,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         _calls = entries;
         _loading = false;
       });
+      _notifyMorphMetricsChanged();
     }
 
     final privacy = profile?['callPrivacy']?.toString();
