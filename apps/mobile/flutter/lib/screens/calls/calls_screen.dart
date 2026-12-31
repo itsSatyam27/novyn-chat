@@ -26,6 +26,7 @@ import '../../widgets/novyn_main_tab_header.dart';
 import '../../widgets/user_avatar.dart';
 import '../calls/call_screen.dart';
 import '../people/people_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class CallsScreen extends StatefulWidget {
   const CallsScreen({super.key, this.onOpenSettings});
@@ -394,7 +395,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                                     color: accent.withValues(alpha: .12),
                                     borderRadius: BorderRadius.circular(14),
                                   ),
-                                  child: Icon(o.$4, color: accent, size: 21),
+                                  child: NovynIcon(o.$4, color: accent, size: 21),
                                 ),
                                 const SizedBox(width: 14),
                                 Expanded(
@@ -412,7 +413,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                                 AnimatedOpacity(
                                   duration: const Duration(milliseconds: 150),
                                   opacity: selected == o.$1 ? 1 : 0,
-                                  child: Icon(Icons.check_circle_rounded, color: accent),
+                                  child: NovynIcon(Icons.check_circle_rounded, color: accent),
                                 ),
                               ],
                             ),
@@ -686,7 +687,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          child: const Icon(Icons.add_rounded, size: 27),
+          child: const NovynIcon(Icons.add_rounded, size: 27),
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -806,7 +807,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       child: SizedBox(
         width: 48,
         height: 46,
-        child: Icon(
+        child: NovynIcon(
           Icons.more_horiz_rounded,
           size: 25,
           color: theme.colorScheme.primary,
@@ -907,7 +908,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                 size: const Size(52, 52),
                 painter: _QuickCallDashedCirclePainter(cardInk),
                 child: Center(
-                  child: Icon(Icons.add_rounded, size: 26, color: cardInk),
+                  child: NovynIcon(Icons.add_rounded, size: 26, color: cardInk),
                 ),
               ),
               const SizedBox(height: 5),
@@ -947,7 +948,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         children: [
           Row(
             children: [
-              Icon(Icons.star_rounded, color: cardInk, size: 19),
+              NovynIcon(Icons.star_rounded, color: cardInk, size: 19),
               const SizedBox(width: 8),
               Text(
                 'Quick call',
@@ -986,7 +987,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                   constraints: const BoxConstraints.tightFor(width: 34, height: 34),
                   padding: EdgeInsets.zero,
                   onPressed: _showQuickCallPicker,
-                  icon: Icon(Icons.edit_outlined, size: 18, color: cardInk),
+                  icon: NovynIcon(Icons.edit_outlined, size: 18, color: cardInk),
                 ),
               ),
             ],
@@ -1109,7 +1110,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                                   await _toggleFavorite(peer);
                                   if (mounted) refresh(() {});
                                 },
-                                icon: Icon(
+                                icon: NovynIcon(
                                   favorite ? Icons.star_rounded : Icons.star_outline_rounded,
                                   color: favorite
                                       ? Theme.of(context).colorScheme.primary
@@ -1255,7 +1256,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                 color: colors.primary.withValues(alpha: .13),
                 borderRadius: BorderRadius.circular(30),
               ),
-              child: Icon(Icons.call_outlined, size: 52, color: colors.primary),
+              child: NovynIcon(Icons.call_outlined, size: 52, color: colors.primary),
             ),
             const SizedBox(height: 28),
             Text(
@@ -1322,7 +1323,7 @@ class _CallMenuItem extends StatelessWidget {
             color: accent.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, size: 18, color: accent),
+          child: NovynIcon(icon, size: 18, color: accent),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1523,7 +1524,7 @@ class _CallCard extends StatelessWidget {
                             width: 20,
                             height: 20,
                             decoration: BoxDecoration(color: theme.colorScheme.surface, shape: BoxShape.circle),
-                            child: Icon(Icons.star_rounded, size: 15, color: accent),
+                            child: NovynIcon(Icons.star_rounded, size: 15, color: accent),
                           ),
                         ),
                     ],
@@ -1573,7 +1574,7 @@ class _CallCard extends StatelessWidget {
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          Icon(statusIcon, size: 16, color: statusColor),
+                          NovynIcon(statusIcon, size: 16, color: statusColor),
                           const SizedBox(width: 7),
                           Expanded(
                             child: Text(
@@ -1615,7 +1616,7 @@ class _CallCard extends StatelessWidget {
                       child: SizedBox(
                         width: 52,
                         height: 52,
-                        child: Icon(
+                        child: NovynIcon(
                           isVideo ? Icons.videocam_outlined : Icons.call_outlined,
                           color: accent,
                           size: 22,
@@ -1706,7 +1707,7 @@ class _CallHistorySheet extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 20, color: foreground),
+                NovynIcon(icon, size: 20, color: foreground),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -1800,7 +1801,7 @@ class _CallHistorySheet extends StatelessWidget {
                       child: SizedBox(
                         width: 46,
                         height: 46,
-                        child: Icon(
+                        child: NovynIcon(
                           isFavorite
                               ? Icons.star_rounded
                               : Icons.star_outline_rounded,
@@ -1927,7 +1928,7 @@ class _CallHistorySheet extends StatelessWidget {
               color: color.withValues(alpha: .12),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, size: 20, color: color),
+            child: NovynIcon(icon, size: 20, color: color),
           ),
           const SizedBox(width: 11),
           Expanded(

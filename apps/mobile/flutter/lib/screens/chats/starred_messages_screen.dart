@@ -5,6 +5,7 @@ import '../../models/chat_preview.dart';
 import '../../services/hybrid_db_service.dart';
 import '../../theme/novyn_theme.dart';
 import '../../widgets/user_avatar.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class StarredMessagesScreen extends StatefulWidget {
   const StarredMessagesScreen({
@@ -103,7 +104,7 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
                             color: const Color(0xFFB77921).withValues(alpha: .12),
                             borderRadius: BorderRadius.circular(23),
                           ),
-                          child: const Icon(
+                          child: const NovynIcon(
                             Icons.star_outline_rounded,
                             color: Color(0xFFB77921),
                             size: 34,
@@ -195,7 +196,7 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                const Icon(
+                                const NovynIcon(
                                   Icons.star_rounded,
                                   color: Color(0xFFF4A51C),
                                   size: 22,

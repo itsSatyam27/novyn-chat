@@ -8,6 +8,7 @@ import '../../services/auth_service.dart';
 import '../../services/discover_service.dart';
 import '../../services/socket_service.dart';
 import '../../widgets/user_avatar.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class DiscoverRoomScreen extends StatefulWidget {
   const DiscoverRoomScreen({
@@ -503,7 +504,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                 ),
                 if (hasTopicIllustration)
                   IgnorePointer(
-                    child: Icon(
+                    child: NovynIcon(
                       widget.icon,
                       size: diameter * .78,
                       color: scheme.primary.withValues(alpha: .12),
@@ -608,7 +609,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
             child: IgnorePointer(
               child: LayoutBuilder(
                 builder: (context, constraints) => Center(
-                  child: Icon(
+                  child: NovynIcon(
                     widget.icon,
                     size: math.min(320.0, constraints.maxWidth * .78),
                     color: scheme.primary.withValues(alpha: .075),
@@ -696,7 +697,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                     child: IconButton(
                       tooltip: 'Back',
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back_rounded, size: 25),
+                      icon: const NovynIcon(Icons.arrow_back_rounded, size: 25),
                       constraints: const BoxConstraints.tightFor(
                         width: 48,
                         height: 48,
@@ -712,7 +713,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       color: scheme.primary.withValues(alpha: .11),
                       borderRadius: BorderRadius.circular(19),
                     ),
-                    child: Icon(widget.icon, color: scheme.primary, size: 27),
+                    child: NovynIcon(widget.icon, color: scheme.primary, size: 27),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -789,7 +790,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                       color: scheme.primary.withValues(alpha: .11),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Icon(
+                    child: NovynIcon(
                       Icons.schedule_rounded,
                       color: scheme.primary,
                       size: 23,
@@ -840,7 +841,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                NovynIcon(
                                   Icons.cloud_off_rounded,
                                   size: 34,
                                   color: scheme.onSurfaceVariant,
@@ -856,7 +857,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                                 const SizedBox(height: 12),
                                 FilledButton.icon(
                                   onPressed: _joinRoom,
-                                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                                  icon: const NovynIcon(Icons.refresh_rounded, size: 18),
                                   label: const Text('Try again'),
                                 ),
                               ],
@@ -934,7 +935,7 @@ class _DiscoverRoomScreenState extends State<DiscoverRoomScreen> {
                                 color: scheme.onPrimary,
                               ),
                             )
-                          : const Icon(Icons.arrow_upward_rounded, size: 23),
+                          : const NovynIcon(Icons.arrow_upward_rounded, size: 23),
                     ),
                   ),
                 ],
@@ -1144,7 +1145,7 @@ class _RoomOwnMessageDialog extends StatelessWidget {
             const SizedBox(height: 9),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.edit_rounded, color: scheme.primary),
+              leading: NovynIcon(Icons.edit_rounded, color: scheme.primary),
               title: Text(
                 'Edit message',
                 style: theme.textTheme.bodyLarge?.copyWith(
@@ -1160,7 +1161,7 @@ class _RoomOwnMessageDialog extends StatelessWidget {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
+              leading: NovynIcon(Icons.delete_outline_rounded, color: scheme.error),
               title: Text(
                 'Delete message',
                 style: theme.textTheme.bodyLarge?.copyWith(

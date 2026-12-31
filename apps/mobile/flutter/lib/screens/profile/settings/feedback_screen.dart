@@ -4,6 +4,7 @@ import 'package:novyn/widgets/novyn_alert.dart';
 
 import '../../../services/api_service.dart';
 import '../../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class _FeedbackCategoryGlyph extends StatelessWidget {
   const _FeedbackCategoryGlyph({
@@ -267,7 +268,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   color: dark ? const Color(0xFF244D3E) : const Color(0xFFDDF5E9),
                   borderRadius: BorderRadius.circular(27),
                 ),
-                child: Icon(
+                child: NovynIcon(
                   Icons.check_rounded,
                   size: 42,
                   color: dark ? const Color(0xFF9EE0BF) : const Color(0xFF3A8060),
@@ -427,7 +428,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                           child: SizedBox(
                             width: 42,
                             height: 42,
-                            child: Icon(Icons.arrow_back_rounded,
+                            child: NovynIcon(Icons.arrow_back_rounded,
                                 color: ink, size: 21),
                           ),
                         ),
@@ -485,7 +486,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                                 child: SizedBox(
                                   height: 48,
                                   child: Center(
-                                    child: Icon(
+                                    child: NovynIcon(
                                       selected ? Icons.star_rounded : Icons.star_outline_rounded,
                                       size: 27,
                                       color: accent,
@@ -562,7 +563,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.mail_outline_rounded, color: accent, size: 24),
+                        NovynIcon(Icons.mail_outline_rounded, color: accent, size: 24),
                         const SizedBox(width: 14),
                         Expanded(
                           child: TextField(
@@ -610,7 +611,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       ? SizedBox(width: 19, height: 19,
                           child: CircularProgressIndicator(strokeWidth: 2,
                             color: onAccent))
-                      : const Icon(Icons.send_rounded, size: 21),
+                      : const NovynIcon(Icons.send_rounded, size: 21),
                   label: Text(_sending ? 'Sending...' : 'Send feedback',
                     style: const TextStyle(fontSize: 15.5,
                       fontWeight: FontWeight.w800, letterSpacing: -.15)),

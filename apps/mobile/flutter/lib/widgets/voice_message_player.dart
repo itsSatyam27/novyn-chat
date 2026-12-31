@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:novyn/widgets/novyn_alert.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class VoiceMessagePlayer extends StatefulWidget {
   final String url;
@@ -155,7 +156,7 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer>
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : Icon(
+                : NovynIcon(
                     _state == PlayerState.playing
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,

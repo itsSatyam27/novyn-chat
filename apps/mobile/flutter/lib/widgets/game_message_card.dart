@@ -10,6 +10,7 @@ import '../services/socket_service.dart';
 import '../services/game_history_service.dart';
 import '../screens/games/shared/room/game_room_screen.dart';
 import '../screens/games/raja_mantri/raja_mantri_online_game_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class GameMessageCard extends StatefulWidget {
   final String messageId;
@@ -375,7 +376,7 @@ class _GameMessageCardState extends State<GameMessageCard>
               color: colors.primary.withValues(alpha: .11),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(_type == 'chess' ? Icons.grid_3x3_rounded : Icons.sports_esports_rounded, color: colors.primary),
+            child: NovynIcon(_type == 'chess' ? Icons.grid_3x3_rounded : Icons.sports_esports_rounded, color: colors.primary),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -518,7 +519,7 @@ class _GameMessageCardState extends State<GameMessageCard>
         children: [
           Row(
             children: [
-              Icon(_type == 'chess' ? Icons.grid_3x3_rounded : Icons.sports_esports_rounded, size: 17),
+              NovynIcon(_type == 'chess' ? Icons.grid_3x3_rounded : Icons.sports_esports_rounded, size: 17),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(_title, style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 13, fontWeight: FontWeight.w800)),
@@ -565,7 +566,7 @@ class _GameMessageCardState extends State<GameMessageCard>
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.replay_rounded, size: 18),
+                    : const NovynIcon(Icons.replay_rounded, size: 18),
                 label: Text(_startingRematch ? 'Starting rematch…' : 'Play again'),
               ),
             ),
@@ -1066,7 +1067,7 @@ class _GameOverModalContentState extends State<_GameOverModalContent> {
                 color: accent.withValues(alpha: isDark ? 0.18 : 0.1),
                 borderRadius: BorderRadius.circular(22),
               ),
-              child: Icon(heroIcon, size: 32, color: accent),
+              child: NovynIcon(heroIcon, size: 32, color: accent),
             ),
             const SizedBox(height: 16),
             Text(
@@ -1107,7 +1108,7 @@ class _GameOverModalContentState extends State<_GameOverModalContent> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.timer_outlined, size: 17, color: meta),
+                    NovynIcon(Icons.timer_outlined, size: 17, color: meta),
                     const SizedBox(width: 7),
                     Text(
                       '${_secondsRemaining}s remaining',
@@ -1999,7 +2000,7 @@ class _TicTacToeMatchPanelState extends State<_TicTacToeMatchPanel> {
           const SizedBox(height: 14),
           TextButton.icon(
             onPressed: _showGameOver,
-            icon: const Icon(Icons.analytics_outlined, size: 18),
+            icon: const NovynIcon(Icons.analytics_outlined, size: 18),
             label: const Text('View match results'),
             style: TextButton.styleFrom(
               foregroundColor: accent,
@@ -2732,7 +2733,7 @@ class _RockPaperScissorsPanelState extends State<_RockPaperScissorsPanel> with S
           const SizedBox(height: 14),
           TextButton.icon(
             onPressed: _showGameOver,
-            icon: const Icon(Icons.analytics_outlined, size: 18),
+            icon: const NovynIcon(Icons.analytics_outlined, size: 18),
             label: const Text('View match results'),
             style: TextButton.styleFrom(
               foregroundColor: accent,

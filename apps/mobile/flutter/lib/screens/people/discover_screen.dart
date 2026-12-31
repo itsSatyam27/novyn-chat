@@ -21,6 +21,7 @@ import 'discover_people_screen.dart';
 import '../profile/public_profile_screen.dart';
 import '../chats/chat_detail_screen.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
@@ -196,7 +197,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .7)),
                     minimumSize: const Size(46, 46),
                   ),
-                  icon: const Icon(Icons.arrow_back_rounded, size: 22),
+                  icon: const NovynIcon(Icons.arrow_back_rounded, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -267,7 +268,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                             decoration: InputDecoration(
                               border: InputBorder.none,
                               contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                              prefixIcon: Icon(Icons.alternate_email_rounded, color: muted, size: 22),
+                              prefixIcon: NovynIcon(Icons.alternate_email_rounded, color: muted, size: 22),
                               hintText: 'Enter username',
                               hintStyle: TextStyle(color: muted, fontSize: 15),
                               suffixIcon: query.isEmpty
@@ -278,7 +279,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                         _searchController.clear();
                                         _onSearchChanged('');
                                       },
-                                      icon: Icon(Icons.close_rounded, color: muted),
+                                      icon: NovynIcon(Icons.close_rounded, color: muted),
                                     ),
                             ),
                           ),
@@ -297,7 +298,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                             padding: EdgeInsets.zero,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19)),
                           ),
-                          child: const Icon(Icons.send_rounded, size: 22),
+                          child: const NovynIcon(Icons.send_rounded, size: 22),
                         ),
                       ),
                     ],
@@ -313,7 +314,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         side: BorderSide(color: accent.withValues(alpha: .55), width: 1.25),
                         shape: const StadiumBorder(),
                       ),
-                      icon: Icon(Icons.qr_code_scanner_rounded, size: 19, color: accent),
+                      icon: NovynIcon(Icons.qr_code_scanner_rounded, size: 19, color: accent),
                       label: const Text(
                         'Scan QR code',
                         style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
@@ -584,7 +585,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       ),
                     ],
                   ),
-                  child: Icon(
+                  child: NovynIcon(
                     Icons.explore_rounded,
                     color: theme.colorScheme.primary,
                     size: 42,
@@ -620,7 +621,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   subject: 'Join me on Novyn',
                 );
               },
-              icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+              icon: const NovynIcon(Icons.person_add_alt_1_rounded, size: 20),
               label: Text('Invite a friend',
                   style: NovynText.body(15,
                       weight: FontWeight.w600, color: Colors.white)),
@@ -683,7 +684,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       ),
       child: Column(
         children: [
-          Icon(Icons.cloud_off_rounded,
+          NovynIcon(Icons.cloud_off_rounded,
               size: 34, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(height: 10),
           Text(title,
@@ -697,7 +698,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           const SizedBox(height: 14),
           OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 17),
+              icon: const NovynIcon(Icons.refresh_rounded, size: 17),
               label: const Text('Try again')),
         ],
       ),
@@ -826,7 +827,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           gradient: NovynGradients.selected(context),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(Icons.qr_code_scanner_rounded,
+                        child: const NovynIcon(Icons.qr_code_scanner_rounded,
                             color: Colors.white, size: 23),
                       ),
                       const SizedBox(width: 12),
@@ -848,7 +849,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       IconButton(
                         tooltip: 'Close scanner',
                         onPressed: () => Navigator.pop(sheetContext),
-                        icon: Icon(Icons.close_rounded,
+                        icon: NovynIcon(Icons.close_rounded,
                             color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],
@@ -953,7 +954,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           onSubmitted: (value) => _onQRScanned(value),
                           decoration: InputDecoration(
                             hintText: 'Enter username instead',
-                            prefixIcon: const Icon(
+                            prefixIcon: const NovynIcon(
                                 Icons.alternate_email_rounded,
                                 size: 19),
                             isDense: true,
@@ -974,7 +975,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           style: FilledButton.styleFrom(
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14))),
-                          child: const Icon(Icons.arrow_forward_rounded),
+                          child: const NovynIcon(Icons.arrow_forward_rounded),
                         ),
                       ),
                     ],
@@ -1033,7 +1034,7 @@ class _DiscoverHeaderButton extends StatelessWidget {
           foregroundColor: Theme.of(context).colorScheme.primary,
           side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
-        icon: Icon(icon, size: 24),
+        icon: NovynIcon(icon, size: 24),
       ),
     );
   }
@@ -1064,7 +1065,7 @@ class _DiscoverMessageCard extends StatelessWidget {
             color: const Color(0xFF16A36A).withValues(alpha: .12),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.people_alt_outlined, color: Color(0xFF13865B), size: 22),
+          child: const NovynIcon(Icons.people_alt_outlined, color: Color(0xFF13865B), size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1085,7 +1086,7 @@ class _DiscoverMessageCard extends StatelessWidget {
               foregroundColor: scheme.onSurfaceVariant,
               shape: const CircleBorder(),
             ),
-            icon: const Icon(Icons.refresh_rounded, size: 19),
+            icon: const NovynIcon(Icons.refresh_rounded, size: 19),
           ),
       ]),
     );
@@ -1270,7 +1271,7 @@ class _DiscoverRadarCard extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.radar_rounded, color: theme.colorScheme.primary, size: 20),
+          NovynIcon(Icons.radar_rounded, color: theme.colorScheme.primary, size: 20),
         ],
       ),
     );
@@ -1334,7 +1335,7 @@ class _DiscoverCountCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Icon(icon,
+                NovynIcon(icon,
                     size: 20, color: Theme.of(context).colorScheme.primary),
                 const Spacer(),
                 Text('${snapshot.data ?? 0}',
@@ -1516,7 +1517,7 @@ class _DiscoverEmptyAction extends StatelessWidget {
                   color: tint,
                   borderRadius: BorderRadius.circular(17),
                 ),
-                child: Icon(icon, color: accent, size: 25),
+                child: NovynIcon(icon, color: accent, size: 25),
               ),
               const SizedBox(height: 17),
               Text(

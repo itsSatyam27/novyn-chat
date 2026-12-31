@@ -5,6 +5,7 @@ import '../../services/settings_service.dart';
 import '../../theme/novyn_theme.dart';
 import '../../widgets/novyn_alert.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class SetupPinScreen extends StatefulWidget {
   final bool isPanic;
@@ -251,7 +252,7 @@ class _SetupPinScreenState extends State<SetupPinScreen> {
         leading: IconButton(
           tooltip: 'Close',
           onPressed: _saving ? null : () => Navigator.maybePop(context),
-          icon: const Icon(Icons.close_rounded),
+          icon: const NovynIcon(Icons.close_rounded),
         ),
         title: Text(
           widget.isVerifyingOnly
@@ -284,7 +285,7 @@ class _SetupPinScreenState extends State<SetupPinScreen> {
                           border: Border.all(
                               color: accent.withValues(alpha: .18)),
                         ),
-                        child: Icon(
+                        child: NovynIcon(
                           widget.isPanic
                               ? Icons.visibility_off_rounded
                               : widget.isChanging
@@ -421,7 +422,7 @@ class _SetupPinScreenState extends State<SetupPinScreen> {
               child: IconButton(
                 onPressed: _saving ? null : _onBackspace,
                 tooltip: 'Delete last digit',
-                icon: Icon(Icons.backspace_outlined,
+                icon: NovynIcon(Icons.backspace_outlined,
                     color: colors.onSurfaceVariant, size: 22),
               ),
             ),
