@@ -602,7 +602,7 @@ class _MainScreenState extends State<MainScreen>
       _ => 132.0,
     };
     _headerCollapseProgress.value =
-        ((_tabScrollOffsets[pageIndex] ?? 0) / divisor).clamp(0.0, 1.0);
+        ((_tabScrollOffsets[pageIndex] ?? 0) / divisor).clamp(0.0, 1.0).toDouble();
   }
 
   bool _handleMainScrollNotification(ScrollNotification notification) {
@@ -617,7 +617,7 @@ class _MainScreenState extends State<MainScreen>
       3 => 145.0,
       _ => 132.0,
     };
-    final progress = (offset / divisor).clamp(0.0, 1.0);
+    final progress = (offset / divisor).clamp(0.0, 1.0).toDouble();
     if ((_headerCollapseProgress.value - progress).abs() > .001) {
       _headerCollapseProgress.value = progress;
     }
