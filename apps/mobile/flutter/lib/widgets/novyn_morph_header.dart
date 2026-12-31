@@ -781,20 +781,23 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                   ),
                 ),
                 const SizedBox(width: 5),
-                Material(
-                  color: colors.onPrimary.withValues(alpha: .14),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
-                    customBorder: const CircleBorder(),
-                    child: SizedBox(
-                      width: 28 * widget.verticalScale,
-                      height: 28 * widget.verticalScale,
-                      child: Center(
-                        child: NovynIcon(
-                          Icons.edit_outlined,
-                          size: 16,
-                          color: colors.onPrimary,
+                Tooltip(
+                  message: 'Edit quick call contacts',
+                  child: Material(
+                    color: colors.onPrimary.withValues(alpha: .14),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
+                      customBorder: const CircleBorder(),
+                      child: SizedBox(
+                        width: 28 * widget.verticalScale,
+                        height: 28 * widget.verticalScale,
+                        child: Center(
+                          child: NovynIcon(
+                            Icons.edit_outlined,
+                            size: 16,
+                            color: colors.onPrimary,
+                          ),
                         ),
                       ),
                     ),
