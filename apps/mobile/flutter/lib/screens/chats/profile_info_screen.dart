@@ -47,6 +47,7 @@ class ProfileInfoScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final online = user.isOnline;
     final bg = dark ? scheme.surface : const Color(0xFFF3F1FC);
     final card = dark ? scheme.surfaceContainerLow : Colors.white;
     final accent = const Color(0xFF5B4BDB);
