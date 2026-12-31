@@ -183,8 +183,14 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                   : widget.collapseProgress)
               .clamp(0.0, 1.0)
               .toDouble();
-          final height = widget.topInset + _lerp(232, 96, progress) * widget.verticalScale;
-          final backgroundHeight = widget.topInset + _lerp(180, 64, progress) * widget.verticalScale;
+          final expandedHeaderHeight =
+              widget.page == NovynMorphPage.chats ? 300.0 : 232.0;
+          final expandedBackgroundHeight =
+              widget.page == NovynMorphPage.chats ? 236.0 : 180.0;
+          final height = widget.topInset +
+              _lerp(expandedHeaderHeight, 96, progress) * widget.verticalScale;
+          final backgroundHeight = widget.topInset +
+              _lerp(expandedBackgroundHeight, 64, progress) * widget.verticalScale;
           final radius = _lerp(34, 22, progress) * widget.verticalScale;
           final titleOpacity = (1 - (progress / .5)).clamp(0.0, 1.0).toDouble();
           final compactTitleOpacity = ((progress - .5) / .5).clamp(0.0, 1.0).toDouble();
@@ -262,6 +268,19 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                     scale: actionScale,
                   ),
                 )
+              else if (widget.page == NovynMorphPage.chats)
+                Positioned(
+                  left: 18,
+                  top: widget.topInset + 40 * widget.verticalScale,
+                  child: _headerButton(
+                    context,
+                    icon: Icons.search_rounded,
+                    tooltip: 'Search',
+                    onTap: widget.onSearch,
+                    scale: actionScale,
+                    verticalPill: true,
+                  ),
+                )
               else if (widget.page == NovynMorphPage.profile)
                 Positioned(
                   right: 18,
@@ -313,6 +332,22 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                         ),
                       ),
                     ],
+                  ),
+                )
+              else
+                Positioned(
+                  right: 18,
+                  top: widget.topInset + 40 * widget.verticalScale,
+                  child: KeyedSubtree(
+                    key: widget.moreButtonKey,
+                    child: _headerButton(
+                      context,
+                      icon: Icons.more_vert_rounded,
+                      tooltip: 'More options',
+                      onTap: widget.onMore,
+                      scale: actionScale,
+                      verticalPill: true,
+                    ),
                   ),
                 ),
               _buildMorphSurface(context, spec, progress, dark, morphT: morphT),
@@ -375,9 +410,19 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       ),
     );
     return Positioned(
-      left: 20,
-      right: widget.page == NovynMorphPage.settings ? 20 : 104,
-      top: widget.topInset + _lerp(8, widget.page == NovynMorphPage.profile ? 31 : 8, compactOpacity) * widget.verticalScale,
+      left: widget.page == NovynMorphPage.chats ? 0 : 20,
+      right: widget.page == NovynMorphPage.chats
+          ? 0
+          : widget.page == NovynMorphPage.settings
+              ? 20
+              : 104,
+      top: widget.topInset +
+          _lerp(
+            widget.page == NovynMorphPage.chats ? 50 : 8,
+            widget.page == NovynMorphPage.profile ? 31 : 8,
+            compactOpacity,
+          ) *
+              widget.verticalScale,
       height: 46 * widget.verticalScale,
       child: Stack(
         alignment: Alignment.center,
@@ -648,7 +693,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final colors = Theme.of(context).colorScheme;
     const options = [('all', 'All'), ('unread', 'Unread'), ('groups', 'Groups')];
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10 * widget.verticalScale),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 14 * widget.verticalScale),
       child: Row(
         children: [
           for (final option in options)
@@ -664,7 +709,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                     borderRadius: BorderRadius.circular(22),
                     onTap: () => widget.onFilterChanged?.call(option.$1),
                     child: Container(
-                      height: 66 * widget.verticalScale,
+                      height: 68 * widget.verticalScale,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(22),
@@ -680,8 +725,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                           color: widget.filter == option.$1
                               ? colors.onPrimary
                               : colors.onSurfaceVariant,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -903,19 +948,24 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     required String tooltip,
     required VoidCallback? onTap,
     required double scale,
+    bool verticalPill = false,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final buttonShape = verticalPill
+        ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))
+        : const CircleBorder();
     final child = Material(
       color: colors.onPrimary.withValues(alpha: .12),
-      shape: const CircleBorder(),
+      shape: buttonShape,
       child: InkWell(
         onTap: onTap,
-        customBorder: const CircleBorder(),
+        customBorder: buttonShape,
         child: Container(
-          width: 46,
-          height: 46,
+          width: verticalPill ? 44 : 46,
+          height: verticalPill ? 64 : 46,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
+            shape: verticalPill ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: verticalPill ? BorderRadius.circular(18) : null,
             border: Border.all(
               color: colors.onPrimary.withValues(alpha: .34),
             ),
@@ -1006,11 +1056,11 @@ class _HeaderSpec {
 
     return switch (page) {
       NovynMorphPage.chats => const _HeaderSpec(
-          circleOne: firstCircle,
-          circleTwo: secondCircle,
+          circleOne: Offset(.50, -140),
+          circleTwo: Offset(-.26, 80),
           surfaceLeft: 20,
-          surfaceTop: 136,
-          surfaceHeight: 88,
+          surfaceTop: 186,
+          surfaceHeight: 98,
           surfaceRadius: 24,
         ),
       NovynMorphPage.games => const _HeaderSpec(
