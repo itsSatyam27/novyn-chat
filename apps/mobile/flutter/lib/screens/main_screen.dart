@@ -16,7 +16,6 @@ import '../services/notification_service.dart';
 import '../services/api_service.dart';
 import '../services/friend_service.dart';
 import '../widgets/novyn_dock.dart';
-import '../widgets/user_avatar.dart';
 import '../widgets/profile_avatar_with_orbit.dart';
 import '../widgets/novyn_morph_header.dart';
 import '../widgets/novyn_page_route.dart';
