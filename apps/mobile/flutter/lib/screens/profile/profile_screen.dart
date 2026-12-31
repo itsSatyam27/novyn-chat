@@ -183,7 +183,7 @@ class _SettingsProfileHeader extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: content.withValues(alpha: .34)),
             ),
-            child: NovynIcon(icon, color: content, size: size * .5),
+            child: NovynIcon(icon, color: content, size: size * .36),
           ),
         ),
       ),
@@ -3130,7 +3130,7 @@ Container(
                     onChanged: (_) => setSheetState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Search settings...',
-                      prefixIcon: const NovynIcon(Icons.search_rounded),
+                      prefixIcon: const NovynIcon(Icons.search_rounded, size: 18),
                       filled: true,
                       fillColor: Theme.of(sheetContext).colorScheme.surfaceContainerHighest.withValues(alpha: .45),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
