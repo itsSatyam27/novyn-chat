@@ -26,6 +26,7 @@ class NovynMorphHeader extends StatefulWidget {
     this.profileName = 'Profile',
     this.profileUsername = '',
     this.onProfileEdit,
+    this.onProfileQr,
     this.onProfileSettings,
     this.moreButtonKey,
     this.settingsSearchController,
@@ -50,6 +51,7 @@ class NovynMorphHeader extends StatefulWidget {
   final String profileName;
   final String profileUsername;
   final VoidCallback? onProfileEdit;
+  final VoidCallback? onProfileQr;
   final VoidCallback? onProfileSettings;
   final Key? moreButtonKey;
   final TextEditingController? settingsSearchController;
@@ -182,16 +184,24 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                       clipBehavior: Clip.hardEdge,
                       children: [
                         _circle(
-                          left: spec.circleOne.dx * MediaQuery.sizeOf(context).width,
-                          top: widget.topInset + spec.circleOne.dy,
-                          diameter: _lerp(270, 202, progress),
-                          color: Colors.white.withValues(alpha: dark ? .08 : .13),
+                          left: _lerp(
+                            spec.circleOne.dx * MediaQuery.sizeOf(context).width,
+                            MediaQuery.sizeOf(context).width * .76,
+                            progress,
+                          ),
+                          top: _lerp(
+                            widget.topInset + spec.circleOne.dy,
+                            widget.topInset - 104,
+                            progress,
+                          ),
+                          diameter: _lerp(270, 202 * .75, progress),
+                          color: Colors.white.withValues(alpha: (dark ? .08 : .13) * (1 - progress * .10)),
                         ),
                         _circle(
                           left: spec.circleTwo.dx * MediaQuery.sizeOf(context).width,
                           top: widget.topInset + spec.circleTwo.dy,
                           diameter: _lerp(215, 160, progress),
-                          color: Colors.white.withValues(alpha: dark ? .07 : .11),
+                          color: Colors.white.withValues(alpha: (dark ? .07 : .11) * (1 - progress)),
                         ),
                       ],
                     ),
@@ -227,9 +237,9 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                     children: [
                       _headerButton(
                         context,
-                        icon: Icons.edit_outlined,
-                        tooltip: 'Edit profile',
-                        onTap: widget.onProfileEdit,
+                        icon: progress >= .5 ? Icons.qr_code_2_rounded : Icons.edit_outlined,
+                        tooltip: progress >= .5 ? 'My QR code' : 'Edit profile',
+                        onTap: progress >= .5 ? widget.onProfileQr : widget.onProfileEdit,
                         scale: actionScale,
                       ),
                       const SizedBox(width: 8),
@@ -302,7 +312,11 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final incomingOpacity = widget.page == previousPage
         ? 1.0
         : ((morphProgress - .12) / .88).clamp(0.0, 1.0);
-    final compactLeft = widget.page == NovynMorphPage.settings ? 54.0 : 20.0;
+    final compactLeft = switch (widget.page) {
+      NovynMorphPage.settings => 54.0,
+      NovynMorphPage.profile => 74.0,
+      _ => 20.0,
+    };
     return Positioned(
       left: 20,
       right: widget.page == NovynMorphPage.settings ? 20 : 104,
@@ -455,7 +469,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
             child: Container(
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(borderRadius),
+                shape: isProfile ? BoxShape.circle : BoxShape.rectangle,
+                borderRadius: isProfile ? null : BorderRadius.circular(borderRadius),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: dark ? .10 : .045),
@@ -465,7 +480,18 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: Stack(
+              child: isProfile
+                  ? ClipOval(
+                      child: FittedBox(
+                        fit: BoxFit.cover,
+                        child: SizedBox(
+                          width: 116,
+                          height: 116,
+                          child: child,
+                        ),
+                      ),
+                    )
+                  : Stack(
                 fit: StackFit.expand,
                 children: [
                   if (surfaceChanging)
