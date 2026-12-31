@@ -35,7 +35,7 @@ class CallsScreen extends StatefulWidget {
   final bool useSharedHeader;
 
   @override
-  State<CallsScreen> createState() => _CallsScreenState();
+  State<CallsScreen> createState() => CallsScreenState();
 }
 
 class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
