@@ -59,17 +59,17 @@ class ProfileInfoScreen extends StatelessWidget {
       return Expanded(
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           child: Container(
-            height: 82,
+            height: 52,
             decoration: BoxDecoration(
               color: primary ? accent : card,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              NovynIcon(icon, size: 24, color: primary ? Colors.white : accent),
-              const SizedBox(height: 8),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: primary ? Colors.white : accent)),
+              NovynIcon(icon, size: 21, color: primary ? Colors.white : accent),
+              const SizedBox(height: 4),
+              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: primary ? Colors.white : accent)),
             ]),
           ),
         ),
@@ -87,7 +87,7 @@ class ProfileInfoScreen extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           child: Row(children: [
             NovynIcon(icon, size: 23, color: color),
             const SizedBox(width: 18),
@@ -112,10 +112,10 @@ class ProfileInfoScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 22),
             Row(children: [
-              UserAvatar(name: user.name, photoUrl: user.photoUrl, radius: 42, showOnlineIndicator: false, isOnline: online, presence: user.status),
+              UserAvatar(name: user.name, photoUrl: user.photoUrl, radius: 34, showOnlineIndicator: false, isOnline: online, presence: user.status),
               const SizedBox(width: 16),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 23, fontWeight: FontWeight.w800, color: scheme.onSurface)),
+                Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 21, fontWeight: FontWeight.w800, color: scheme.onSurface)),
                 const SizedBox(height: 2),
                 Text('@${user.username}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: accent)),
                 const SizedBox(height: 4),
@@ -210,8 +210,8 @@ class ProfileInfoScreen extends StatelessWidget {
 
   Widget _roundProfileButton({required IconData icon, required VoidCallback onTap}) => Material(
     color: Colors.white,
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18), child: SizedBox(width: 54, height: 54, child: Center(child: NovynIcon(icon, size: 20, color: const Color(0xFF5B4BDB))))),
+    borderRadius: BorderRadius.circular(13),
+    child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(13), child: SizedBox(width: 36, height: 36, child: Center(child: NovynIcon(icon, size: 17, color: const Color(0xFF5B4BDB))))),
   );
 
   Widget _milestoneChip(String label, IconData icon, Color color) => Container(
