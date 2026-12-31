@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../services/socket_service.dart';
 import '../../../theme/novyn_theme.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class BlockedUsersScreen extends StatefulWidget {
   const BlockedUsersScreen({super.key});
@@ -109,7 +110,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
-                        child: Icon(Icons.arrow_back_rounded, color: ink, size: 25),
+                        child: NovynIcon(Icons.arrow_back_rounded, color: ink, size: 25),
                       ),
                     ),
                   ),
@@ -137,7 +138,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                     border: Border.all(color: const Color(0xFFDAD2F0), width: 1.6),
                   ),
                   child: Row(children: [
-                    Icon(Icons.alternate_email_rounded, color: muted, size: 25),
+                    NovynIcon(Icons.alternate_email_rounded, color: muted, size: 25),
                     const SizedBox(width: 13),
                     Expanded(child: TextField(
                       controller: _usernameController,
@@ -170,7 +171,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                           child: Center(
                             child: _adding
                                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : const Icon(Icons.block_rounded, color: Colors.white, size: 23),
+                                : const NovynIcon(Icons.block_rounded, color: Colors.white, size: 23),
                           ),
                         ),
                       ),
@@ -201,7 +202,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.info_outline_rounded, color: muted, size: 19),
+                  NovynIcon(Icons.info_outline_rounded, color: muted, size: 19),
                   const SizedBox(width: 9),
                   Flexible(child: Text('Blocking someone doesn’t notify them.',
                     style: TextStyle(color: muted, fontSize: 12.5))),
@@ -231,7 +232,7 @@ class _BlockedUserTile extends StatelessWidget {
         Container(width: 46, height: 46,
           decoration: BoxDecoration(color: const Color(0xFFEF5350).withValues(alpha: .11),
             borderRadius: BorderRadius.circular(15)),
-          child: const Icon(Icons.person_off_rounded, color: Color(0xFFE05252), size: 23)),
+          child: const NovynIcon(Icons.person_off_rounded, color: Color(0xFFE05252), size: 23)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('@$username', maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -291,7 +292,7 @@ class _BlockedEmptyState extends StatelessWidget {
                   borderRadius: BorderRadius.circular(40),
                   boxShadow: const [BoxShadow(color: Color(0x225B4BDD), blurRadius: 28, offset: Offset(0, 12))],
                 ),
-                child: Icon(Icons.verified_user_outlined, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF5142D4), size: 61),
+                child: NovynIcon(Icons.verified_user_outlined, color: dark ? const Color(0xFFDCD3FF) : const Color(0xFF5142D4), size: 61),
               ),
             ]),
           ),

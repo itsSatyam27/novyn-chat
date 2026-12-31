@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:novyn/services/haptic_service.dart';
 import '../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Large pastel settings tile with a circular icon holder and optional action.
 class SettingsFeatureTile extends StatelessWidget {
@@ -66,7 +67,7 @@ class SettingsFeatureTile extends StatelessWidget {
                         color: Colors.white,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(icon, color: iconColor, size: 21),
+                      child: NovynIcon(icon, color: iconColor, size: 21),
                     ),
                     const SizedBox(height: 5),
                     Text(
@@ -104,7 +105,7 @@ class SettingsFeatureTile extends StatelessWidget {
                           color: Colors.white,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(icon, color: iconColor, size: 23),
+                        child: NovynIcon(icon, color: iconColor, size: 23),
                       ),
                     ),
                     if (trailing != null)

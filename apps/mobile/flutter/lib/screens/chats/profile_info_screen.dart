@@ -5,6 +5,7 @@ import '../../models/user_model.dart';
 import '../../widgets/user_avatar.dart';
 import '../../widgets/novyn_toast.dart';
 import '../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class ProfileInfoScreen extends StatelessWidget {
   final UserModel user;
@@ -61,7 +62,7 @@ class ProfileInfoScreen extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           tooltip: 'Back to chat',
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const NovynIcon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.pop(context),
         ),
         toolbarHeight: 68,
@@ -198,14 +199,14 @@ class ProfileInfoScreen extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.alternate_email_rounded, size: 15, color: scheme.primary),
+                        NovynIcon(Icons.alternate_email_rounded, size: 15, color: scheme.primary),
                         const SizedBox(width: 5),
                         Text(
                           user.username,
                           style: TextStyle(fontFamily: 'PlusJakartaSans', color: scheme.primary, fontSize: 13, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(width: 7),
-                        Icon(Icons.copy_rounded, size: 12, color: scheme.onSurfaceVariant),
+                        NovynIcon(Icons.copy_rounded, size: 12, color: scheme.onSurfaceVariant),
                       ],
                     ),
                   ),
@@ -239,7 +240,7 @@ class ProfileInfoScreen extends StatelessWidget {
                       ]),
                     ),
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.calendar_today_outlined, size: 15, color: scheme.onSurfaceVariant),
+                      NovynIcon(Icons.calendar_today_outlined, size: 15, color: scheme.onSurfaceVariant),
                       const SizedBox(width: 6),
                       Text(
                         user.createdAt.isAfter(DateTime(2000))
@@ -453,7 +454,7 @@ class _ActionButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      icon: Icon(icon, size: 18),
+      icon: NovynIcon(icon, size: 18),
       label: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
     );
   }
@@ -478,7 +479,7 @@ class _FeatureTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: accent, size: 23)),
+            Container(width: 44, height: 44, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(15)), child: NovynIcon(icon, color: accent, size: 23)),
             const SizedBox(height: 9),
             Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
             const SizedBox(height: 3),
@@ -530,14 +531,14 @@ class _SettingsTile extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       child: Row(children: [
-        Container(width: 46, height: 46, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: accent, size: 25)),
+        Container(width: 46, height: 46, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(15)), child: NovynIcon(icon, color: accent, size: 25)),
         const SizedBox(width: 13),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: danger ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 4),
           Text(subtitle, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.25)),
         ])),
-        trailing ?? Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 22),
+        trailing ?? NovynIcon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 22),
       ]),
     ),
   );
@@ -615,8 +616,8 @@ class _DisappearingMessagesTileState extends State<_DisappearingMessagesTile> {
             const SizedBox(height: 6),
             Text('New messages disappear 24 hours after they are sent.', style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 10),
-            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_off_outlined), title: const Text('Off'), onTap: () => Navigator.pop(sheetContext, false)),
-            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.timer_outlined), title: const Text('24 hours'), onTap: () => Navigator.pop(sheetContext, true)),
+            ListTile(contentPadding: EdgeInsets.zero, leading: const NovynIcon(Icons.timer_off_outlined), title: const Text('Off'), onTap: () => Navigator.pop(sheetContext, false)),
+            ListTile(contentPadding: EdgeInsets.zero, leading: const NovynIcon(Icons.timer_outlined), title: const Text('24 hours'), onTap: () => Navigator.pop(sheetContext, true)),
           ]),
         ),
       ),
@@ -665,7 +666,7 @@ class _CompactFeature extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
       child: Column(children: [
-        Container(width: 42, height: 42, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: accent, size: 22)),
+        Container(width: 42, height: 42, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(14)), child: NovynIcon(icon, color: accent, size: 22)),
         const SizedBox(height: 7),
         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
         const SizedBox(height: 2),
@@ -704,7 +705,7 @@ class _BuddySystemCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(9, 9, 7, 9),
             decoration: BoxDecoration(color: scheme.primary.withValues(alpha: dark ? .10 : .055), borderRadius: BorderRadius.circular(17)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 31, height: 31, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)), child: Icon(icon, size: 18, color: accent)),
+              Container(width: 31, height: 31, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)), child: NovynIcon(icon, size: 18, color: accent)),
               const SizedBox(height: 6),
               Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: scheme.onSurface)),
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant)),
@@ -720,7 +721,7 @@ class _BuddySystemCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: unlocked ? null : Border.all(color: scheme.onSurfaceVariant.withValues(alpha: .35), width: 1.5),
               ),
-              child: Icon(unlocked ? icon : Icons.lock_outline_rounded, size: 20, color: unlocked ? const Color(0xFF8C5A00) : scheme.onSurfaceVariant),
+              child: NovynIcon(unlocked ? icon : Icons.lock_outline_rounded, size: 20, color: unlocked ? const Color(0xFF8C5A00) : scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 5),
             Text(label, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant)),
@@ -736,7 +737,7 @@ class _BuddySystemCard extends StatelessWidget {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Container(width: 45, height: 45, decoration: BoxDecoration(color: const Color(0xFFFCE3EE), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.favorite_border_rounded, color: Color(0xFFC12B6F), size: 24)),
+              Container(width: 45, height: 45, decoration: BoxDecoration(color: const Color(0xFFFCE3EE), borderRadius: BorderRadius.circular(15)), child: const NovynIcon(Icons.favorite_border_rounded, color: Color(0xFFC12B6F), size: 24)),
               const SizedBox(width: 11),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Buddy bond', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: scheme.onSurface)),

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:novyn/widgets/novyn_alert.dart';
 import '../../../theme/novyn_theme.dart';
 import 'feedback_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class _HelpEntry {
   const _HelpEntry(this.title, this.subtitle, this.detail, this.icon, this.kind);
@@ -126,14 +127,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             Container(width: 44, height: 44,
               decoration: BoxDecoration(color: accent.withValues(alpha: .10),
                 borderRadius: BorderRadius.circular(15)),
-              child: Icon(entry.icon, color: accent, size: 22)),
+              child: NovynIcon(entry.icon, color: accent, size: 22)),
             const SizedBox(width: 12),
             Expanded(child: Text(entry.kind.toUpperCase(),
               style: TextStyle(color: muted, fontSize: 11,
                 fontWeight: FontWeight.w800, letterSpacing: 1))),
             IconButton(tooltip: 'Close',
               onPressed: () => Navigator.pop(sheetContext),
-              icon: Icon(Icons.close_rounded, color: ink)),
+              icon: NovynIcon(Icons.close_rounded, color: ink)),
           ]),
           const SizedBox(height: 12),
           Text(entry.title, style: TextStyle(color: ink, fontSize: 19,
@@ -159,7 +160,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       child: InkWell(onTap: () => Navigator.maybePop(context),
         borderRadius: BorderRadius.circular(20),
         child: SizedBox(width: 44, height: 44,
-          child: Icon(Icons.arrow_back_rounded, color: ink, size: 22)))),
+          child: NovynIcon(Icons.arrow_back_rounded, color: ink, size: 22)))),
     const SizedBox(width: 13),
     Text('Help & Support', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800,
       color: ink, letterSpacing: -.5)),
@@ -178,11 +179,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         decoration: InputDecoration(
           hintText: 'Hi! What do you need help with?',
           hintStyle: TextStyle(color: muted, fontSize: 14.5),
-          prefixIcon: Icon(Icons.search_rounded, color: muted, size: 23),
+          prefixIcon: NovynIcon(Icons.search_rounded, color: muted, size: 23),
           suffixIcon: _query.isEmpty ? null : IconButton(
             tooltip: 'Clear search',
             onPressed: () { _searchController.clear(); setState(() => _query = ''); },
-            icon: Icon(Icons.close_rounded, color: accent, size: 19)),
+            icon: NovynIcon(Icons.close_rounded, color: accent, size: 19)),
           border: InputBorder.none, enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none, filled: false,
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
@@ -241,7 +242,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           Container(width: 36, height: 36,
             decoration: BoxDecoration(color: accent.withValues(alpha: .10),
               borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, color: accent, size: 22)),
+            child: NovynIcon(icon, color: accent, size: 22)),
           const SizedBox(height: 6),
           Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
@@ -279,7 +280,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   style: TextStyle(color: ink, fontSize: 13.2,
                     fontWeight: FontWeight.w600, letterSpacing: -.2))),
                 const SizedBox(width: 8),
-                Icon(Icons.chevron_right_rounded, color: accent, size: 24),
+                NovynIcon(Icons.chevron_right_rounded, color: accent, size: 24),
               ]),
             ),
           ),
@@ -294,12 +295,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               IconButton(visualDensity: VisualDensity.compact,
                 tooltip: 'Helpful',
                 onPressed: () => setState(() => _votes[entry.title] = true),
-                icon: Icon(Icons.thumb_up_alt_outlined, size: 18,
+                icon: NovynIcon(Icons.thumb_up_alt_outlined, size: 18,
                   color: vote == true ? accent : muted)),
               IconButton(visualDensity: VisualDensity.compact,
                 tooltip: 'Not helpful',
                 onPressed: () => setState(() => _votes[entry.title] = false),
-                icon: Icon(Icons.thumb_down_alt_outlined, size: 18,
+                icon: NovynIcon(Icons.thumb_down_alt_outlined, size: 18,
                   color: vote == false ? accent : muted)),
             ]),
           ],
@@ -334,12 +335,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               decoration: BoxDecoration(color: accent.withValues(alpha: .10),
                 borderRadius: BorderRadius.circular(13)),
               alignment: Alignment.center,
-              child: Icon(entry.icon, color: accent, size: 20)),
+              child: NovynIcon(entry.icon, color: accent, size: 20)),
             title: Text(entry.title, style: TextStyle(color: ink,
               fontSize: 13, fontWeight: FontWeight.w700)),
             subtitle: Text(entry.kind,
               style: TextStyle(color: muted, fontSize: 11)),
-            trailing: Icon(Icons.chevron_right_rounded, color: accent),
+            trailing: NovynIcon(Icons.chevron_right_rounded, color: accent),
           )).toList())),
     ]);
   }

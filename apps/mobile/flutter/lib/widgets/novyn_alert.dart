@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../services/settings_service.dart';
 import '../services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 enum NovynAlertTone { success, danger, violet, neutral, warning }
 
@@ -547,7 +548,7 @@ class _NovynToastState extends State<_NovynToast>
             borderRadius: BorderRadius.circular(size == 64 ? 22 : 14),
           ),
           alignment: Alignment.center,
-          child: Icon(event.icon, color: iconForeground, size: iconSize),
+          child: NovynIcon(event.icon, color: iconForeground, size: iconSize),
         );
 
     Widget textBlock({bool centered = false}) => Column(
@@ -579,7 +580,7 @@ class _NovynToastState extends State<_NovynToast>
           tooltip: 'Dismiss',
           visualDensity: VisualDensity.compact,
           onPressed: _dismiss,
-          icon: Icon(Icons.close_rounded, size: 18, color: color ?? secondary),
+          icon: NovynIcon(Icons.close_rounded, size: 18, color: color ?? secondary),
         );
       }
       return TextButton(
@@ -615,7 +616,7 @@ class _NovynToastState extends State<_NovynToast>
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(event.icon, size: 16, color: Colors.white),
+                    child: NovynIcon(event.icon, size: 16, color: Colors.white),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -698,7 +699,7 @@ class _NovynToastState extends State<_NovynToast>
                     SizedBox(
                       width: 46,
                       height: 46,
-                      child: Center(child: Icon(event.icon, color: Colors.white, size: 20)),
+                      child: Center(child: NovynIcon(event.icon, color: Colors.white, size: 20)),
                     ),
                     if (expansion > .08)
                       Expanded(
@@ -856,7 +857,7 @@ class _NovynToastState extends State<_NovynToast>
                             ),
                           ),
                         ),
-                        Icon(event.icon, size: 20, color: tone.foreground),
+                        NovynIcon(event.icon, size: 20, color: tone.foreground),
                       ],
                     ),
                   ),

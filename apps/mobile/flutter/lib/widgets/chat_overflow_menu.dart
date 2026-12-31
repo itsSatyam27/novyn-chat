@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Compact Chats overflow menu with actions supplied by ChatsScreen.
 class ChatOverflowMenu extends StatelessWidget {
@@ -94,7 +95,7 @@ class ChatOverflowMenu extends StatelessWidget {
                         color: iconFill,
                         borderRadius: BorderRadius.circular(13),
                       ),
-                      child: Icon(icon, color: tint, size: 21),
+                      child: NovynIcon(icon, color: tint, size: 21),
                     ),
                     const SizedBox(width: 11),
                     Expanded(
@@ -255,7 +256,7 @@ class ChatOverflowMenu extends StatelessWidget {
         child: SizedBox(
           width: 48,
           height: 46,
-          child: Icon(Icons.more_vert_rounded, color: color, size: 25),
+          child: NovynIcon(Icons.more_vert_rounded, color: color, size: 25),
         ),
       ),
     );
