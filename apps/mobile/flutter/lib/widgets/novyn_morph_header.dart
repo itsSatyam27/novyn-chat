@@ -800,8 +800,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
             behavior: HitTestBehavior.opaque,
             onTap: widget.onQuickCallEdit ?? widget.onQuickCall,
             child: Container(
-              width: 30 * scale,
-              height: 30 * scale,
+              width: 42 * scale,
+              height: 42 * scale,
               decoration: BoxDecoration(
                 color: colors.primary,
                 shape: BoxShape.circle,
@@ -809,7 +809,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
               alignment: Alignment.center,
               child: NovynIcon(
                 Icons.add_rounded,
-                size: 18 * scale,
+                size: 23 * scale,
                 color: colors.onPrimary,
               ),
             ),
@@ -817,14 +817,14 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
         );
 
     Widget emptySlot() => CustomPaint(
-          size: Size(30 * scale, 30 * scale),
+          size: Size(42 * scale, 42 * scale),
           painter: _MorphDashedCirclePainter(
             colors.primary.withValues(alpha: .55),
           ),
           child: Center(
             child: NovynIcon(
               Icons.person_outline_rounded,
-              size: 17 * scale,
+              size: 22 * scale,
               color: colors.primary.withValues(alpha: .72),
             ),
           ),
