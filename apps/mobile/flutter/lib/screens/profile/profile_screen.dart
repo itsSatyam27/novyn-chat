@@ -315,15 +315,23 @@ class _SettingsProfileHeader extends StatelessWidget {
 }
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    this.onOpenSettings,
+    this.useSharedHeader = false,
+  });
+
+  final ValueChanged<VoidCallback>? onOpenSettings;
+  final bool useSharedHeader;
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  State<ProfileScreen> createState() => ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class ProfileScreenState extends State<ProfileScreen> {
   final GlobalKey<_NovynSettingsProfileCardState> _profileCardKey =
       GlobalKey<_NovynSettingsProfileCardState>();
+  final GlobalKey _morphScrollTopKey = GlobalKey();
   int _selectedProfileTab = 0;
   String _profileStatsUsername = '';
   int _profileStatsGeneration = 0;
@@ -343,6 +351,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     'Studying',
     'Gaming',
   ];
+
+  void beginMorphEdit() {
+    _profileCardKey.currentState?._beginEdit();
+  }
+
+  void scrollToMorphTop() {
+    final target = _morphScrollTopKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      alignment: 0,
+    );
+  }
+
+  void showMorphQr() => _showQRCode(context);
+
+  void openMorphSettings() {
+    final auth = context.read<AuthService>();
+    final openInShell = widget.onOpenSettings;
+    if (openInShell != null) {
+      openInShell(() => _confirmLogout(context, auth));
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    Navigator.of(context).push(
+      NovynPageRoute<void>(
+        child: ProfileSettingsScreen(
+          logoutLabel: l10n.logOut,
+          onLogout: () => _confirmLogout(context, auth),
+        ),
+        settingsPage: true,
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -661,40 +707,140 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(),
               slivers: [
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _SettingsProfileHeaderDelegate(
-                    expandedExtent: 346 * headerScale + topInset,
-                    collapsedExtent: topInset + 64,
-                    topInset: topInset,
-                    verticalScale: headerScale,
-                    onEdit: () =>
-                        _profileCardKey.currentState?._beginEdit(),
-                    onSearch: () => Navigator.of(context).push(
-                      NovynPageRoute<void>(
-                        child: _ProfileSettingsScreen(
-                          logoutLabel: l10n.logOut,
-                          onLogout: () => _confirmLogout(context, auth),
-                        ),
-                        settingsPage: true,
-                      ),
-                    ),
-                    profileBuilder: (progress) => _NovynSettingsProfileCard(
-                      key: _profileCardKey,
-                      displayName: displayName,
-                      username: username,
-                      photoUrl: profile?.photoUrl,
-                      bio: profile?.bio ?? '',
-                      status: profile?.presenceMode ?? 'online',
-                      busy: auth.updatingPresence,
-                      onStatusSelected: (mode) => _updateStatus(context, auth, mode),
-                      onQr: () => _showQRCode(context),
-                      collapseProgress: progress,
-                      topInset: topInset,
-                      verticalScale: headerScale,
+                if (widget.useSharedHeader) ...[
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      key: _morphScrollTopKey,
+                      height: topInset + 246 * headerScale,
                     ),
                   ),
-                ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.55,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '@$username',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              PopupMenuButton<String>(
+                                tooltip: 'Change presence',
+                                onSelected: (mode) => _updateStatus(context, auth, mode),
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(value: 'online', child: Text('Online')),
+                                  PopupMenuItem(value: 'away', child: Text('Away')),
+                                  PopupMenuItem(value: 'busy', child: Text('Busy')),
+                                  PopupMenuItem(value: 'invisible', child: Text('Invisible')),
+                                ],
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: colors.primary.withValues(alpha: .10),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        (profile?.presenceMode ?? 'online').toUpperCase(),
+                                        style: TextStyle(
+                                          color: colors.primary,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: .5,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      NovynIcon(Icons.keyboard_arrow_down_rounded, size: 15, color: colors.primary),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: () => _showQRCode(context),
+                                icon: const NovynIcon(Icons.qr_code_2_rounded, size: 17),
+                                label: const Text('My QR code'),
+                                style: OutlinedButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Offstage(
+                      offstage: true,
+                      child: SizedBox(
+                        width: media.size.width,
+                        height: 0,
+                        child: _NovynSettingsProfileCard(
+                          key: _profileCardKey,
+                          displayName: displayName,
+                          username: username,
+                          photoUrl: profile?.photoUrl,
+                          bio: profile?.bio ?? '',
+                          status: profile?.presenceMode ?? 'online',
+                          busy: auth.updatingPresence,
+                          onStatusSelected: (mode) => _updateStatus(context, auth, mode),
+                          onQr: () => _showQRCode(context),
+                          collapseProgress: 0,
+                          topInset: topInset,
+                          verticalScale: headerScale,
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _SettingsProfileHeaderDelegate(
+                      expandedExtent: 346 * headerScale + topInset,
+                      collapsedExtent: topInset + 64,
+                      topInset: topInset,
+                      verticalScale: headerScale,
+                      onEdit: beginMorphEdit,
+                      onSearch: openMorphSettings,
+                      profileBuilder: (progress) => _NovynSettingsProfileCard(
+                        key: _profileCardKey,
+                        displayName: displayName,
+                        username: username,
+                        photoUrl: profile?.photoUrl,
+                        bio: profile?.bio ?? '',
+                        status: profile?.presenceMode ?? 'online',
+                        busy: auth.updatingPresence,
+                        onStatusSelected: (mode) => _updateStatus(context, auth, mode),
+                        onQr: () => _showQRCode(context),
+                        collapseProgress: progress,
+                        topInset: topInset,
+                        verticalScale: headerScale,
+                      ),
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 12, 18, 112),
@@ -6159,21 +6305,29 @@ class _NovynLogoutTile extends StatelessWidget {
 }
 
 
-class _ProfileSettingsScreen extends StatefulWidget {
-  const _ProfileSettingsScreen({
+class ProfileSettingsScreen extends StatefulWidget {
+  const ProfileSettingsScreen({
+    super.key,
     required this.logoutLabel,
     required this.onLogout,
+    this.shellHeader = false,
   });
 
   final String logoutLabel;
   final VoidCallback onLogout;
+  final bool shellHeader;
 
   @override
-  State<_ProfileSettingsScreen> createState() => _ProfileSettingsScreenState();
+  ProfileSettingsScreenState createState() => ProfileSettingsScreenState();
 }
 
-class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
+class ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   String _query = '';
+
+  void setExternalSearch(String value) {
+    if (!mounted || _query == value) return;
+    setState(() => _query = value);
+  }
 
   void _open(Widget screen) {
     Navigator.of(context).push(
@@ -6340,9 +6494,11 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
     return Scaffold(
       backgroundColor: page,
       body: SafeArea(
+        top: !widget.shellHeader,
         child: Column(
           children: [
-            Padding(
+            if (!widget.shellHeader)
+              Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 16, 12),
               child: Row(
                 children: [
@@ -6376,7 +6532,8 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
                 ],
               ),
             ),
-            Padding(
+            if (!widget.shellHeader)
+              Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 11),
               child: SizedBox(
                 height: 48,
@@ -6430,7 +6587,12 @@ class _ProfileSettingsScreenState extends State<_ProfileSettingsScreen> {
             Expanded(
               child: ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+                padding: EdgeInsets.fromLTRB(
+                  14,
+                  widget.shellHeader ? MediaQuery.paddingOf(context).top + 200 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 0,
+                  14,
+                  widget.shellHeader ? 112 : 18,
+                ),
                 children: [
                   for (final section in groups)
                     buildGroup(section.title, section.entries),

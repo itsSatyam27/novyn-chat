@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +16,8 @@ import '../services/notification_service.dart';
 import '../services/api_service.dart';
 import '../services/friend_service.dart';
 import '../widgets/novyn_dock.dart';
+import '../widgets/user_avatar.dart';
+import '../widgets/novyn_morph_header.dart';
 import '../widgets/novyn_page_route.dart';
 import '../services/settings_service.dart';
 import '../services/app_update_service.dart';
@@ -78,6 +81,19 @@ class _MainScreenState extends State<MainScreen>
   IncomingShareService? _incomingShareService;
   SettingsService? _shareSettingsService;
   bool _sharePickerVisible = false;
+  bool _settingsOpen = false;
+  VoidCallback? _settingsLogout;
+  final TextEditingController _settingsSearchController = TextEditingController();
+  String _settingsSearchQuery = '';
+  String _headerChatFilter = 'all';
+  final GlobalKey<ChatsScreenState> _chatsScreenKey = GlobalKey<ChatsScreenState>();
+  final GlobalKey<GamesScreenState> _gamesScreenKey = GlobalKey<GamesScreenState>();
+  final GlobalKey<CallsScreenState> _callsScreenKey = GlobalKey<CallsScreenState>();
+  final GlobalKey<ProfileScreenState> _profileScreenKey = GlobalKey<ProfileScreenState>();
+  final GlobalKey<ProfileSettingsScreenState> _settingsScreenKey = GlobalKey<ProfileSettingsScreenState>();
+  final GlobalKey _morphMoreButtonKey = GlobalKey();
+  final ValueNotifier<double> _headerCollapseProgress = ValueNotifier<double>(0);
+  final Map<int, double> _tabScrollOffsets = <int, double>{};
 
   late final List<Widget> _screens;
 
@@ -88,7 +104,7 @@ class _MainScreenState extends State<MainScreen>
       vsync: this,
       // Keep the transition short and compositor-driven. Flutter schedules
       // frames at the display's active refresh rate (including 90/120 Hz).
-      duration: const Duration(milliseconds: 240),
+      duration: const Duration(milliseconds: 500),
     )..value = 1;
     _edgeStretchController = AnimationController(
       vsync: this,
@@ -147,10 +163,24 @@ class _MainScreenState extends State<MainScreen>
     // Root navigation: Messages, Games, Calls, and Me. Discover is
     // temporarily removed from the dock.
     _screens = [
-      ChatsScreen(),
-      GamesScreen(),
-      CallsScreen(),
-      RepaintBoundary(child: ProfileScreen()),
+      ChatsScreen(key: _chatsScreenKey, useSharedHeader: true),
+      GamesScreen(
+        key: _gamesScreenKey,
+        useSharedHeader: true,
+        onMorphMetricsChanged: _refreshMorphHeader,
+      ),
+      CallsScreen(
+        key: _callsScreenKey,
+        useSharedHeader: true,
+        onMorphMetricsChanged: _refreshMorphHeader,
+      ),
+      RepaintBoundary(
+        child: ProfileScreen(
+          key: _profileScreenKey,
+          useSharedHeader: true,
+          onOpenSettings: _openSettingsInShell,
+        ),
+      ),
     ];
 
     // Auth can change without MainScreen being recreated (logout -> login).
@@ -459,6 +489,8 @@ class _MainScreenState extends State<MainScreen>
   void dispose() {
     _tabTransitionController.dispose();
     _edgeStretchController.dispose();
+    _headerCollapseProgress.dispose();
+    _settingsSearchController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _profileLinkSubscription?.cancel();
     _incomingShareService?.removeListener(_handleIncomingShareChanged);
@@ -487,22 +519,196 @@ class _MainScreenState extends State<MainScreen>
   }
 
   void _setSelectedTab(int index) {
-    if (index == _selectedIndex) return;
+    if (_settingsOpen) _settingsOpen = false;
+    if (index == _selectedIndex) {
+      if (mounted) setState(() {});
+      _syncHeaderCollapseProgress();
+      return;
+    }
     _edgeStretchController.value = 0;
     _tabTransitionController.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 240);
+        : const Duration(milliseconds: 500);
     _tabTransitionDirection = index > _selectedIndex ? 1 : -1;
     setState(() {
       _previousSelectedIndex = _selectedIndex;
       _selectedIndex = index;
     });
     _tabTransitionController.forward(from: 0);
+    _syncHeaderCollapseProgress();
   }
 
-  void _onTabTap(int index) => _setSelectedTab(index);
+  void _onTabTap(int index) {
+    if (_settingsOpen && index == _selectedIndex) {
+      _closeSettingsInShell();
+      return;
+    }
+    _setSelectedTab(index);
+  }
 
-  void _returnFromMe() => _setSelectedTab(0);
+  void _returnFromMe() {
+    if (_settingsOpen) {
+      _closeSettingsInShell();
+      return;
+    }
+    _setSelectedTab(0);
+  }
+
+  void _refreshMorphHeader() {
+    if (mounted) setState(() {});
+  }
+
+  void _setMorphChatFilter(String value) {
+    _chatsScreenKey.currentState?.setMorphFilter(value);
+    if (_headerChatFilter != value && mounted) {
+      setState(() => _headerChatFilter = value);
+    }
+  }
+
+  void _handleSettingsSearchChanged(String value) {
+    if (_settingsSearchQuery != value && mounted) {
+      setState(() => _settingsSearchQuery = value);
+    }
+    _settingsScreenKey.currentState?.setExternalSearch(value);
+  }
+
+  void _openSettingsInShell(VoidCallback onLogout) {
+    if (!mounted) return;
+    _settingsLogout = onLogout;
+    _settingsSearchQuery = '';
+    _settingsSearchController.clear();
+    _settingsOpen = true;
+    _tabScrollOffsets[4] = 0;
+    _headerCollapseProgress.value = 0;
+    setState(() {});
+  }
+
+  void _closeSettingsInShell() {
+    if (!_settingsOpen) return;
+    _settingsSearchController.clear();
+    setState(() {
+      _settingsSearchQuery = '';
+      _settingsOpen = false;
+      _settingsLogout = null;
+    });
+    _syncHeaderCollapseProgress();
+  }
+
+  void _syncHeaderCollapseProgress() {
+    final pageIndex = _settingsOpen ? 4 : _selectedIndex;
+    final verticalScale = (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble();
+    final divisor = switch (pageIndex) {
+      4 => 100.0 * verticalScale,
+      3 => 145.0 * verticalScale,
+      _ => 132.0 * verticalScale,
+    };
+    _headerCollapseProgress.value =
+        ((_tabScrollOffsets[pageIndex] ?? 0) / divisor).clamp(0.0, 1.0).toDouble();
+  }
+
+  bool _handleMainScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical || notification.depth != 0) {
+      return false;
+    }
+    final pageIndex = _settingsOpen ? 4 : _selectedIndex;
+    final offset = math.max(0.0, notification.metrics.pixels).toDouble();
+    _tabScrollOffsets[pageIndex] = offset;
+    final verticalScale = (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble();
+    final divisor = switch (pageIndex) {
+      4 => 100.0 * verticalScale,
+      3 => 145.0 * verticalScale,
+      _ => 132.0 * verticalScale,
+    };
+    final progress = (offset / divisor).clamp(0.0, 1.0).toDouble();
+    if ((_headerCollapseProgress.value - progress).abs() > .001) {
+      _headerCollapseProgress.value = progress;
+    }
+    return false;
+  }
+
+  void _toggleMorphSearch() {
+    switch (_selectedIndex) {
+      case 0:
+        _chatsScreenKey.currentState?.toggleMorphSearch();
+        break;
+      case 1:
+        _gamesScreenKey.currentState?.toggleMorphSearch();
+        break;
+      case 2:
+        _callsScreenKey.currentState?.toggleMorphSearch();
+        break;
+    }
+  }
+
+  void _openMorphMore() {
+    switch (_selectedIndex) {
+      case 0:
+        final anchor = _morphMoreButtonKey.currentContext;
+        if (anchor != null) _chatsScreenKey.currentState?.openMorphMore(anchor);
+        break;
+      case 1:
+        _gamesScreenKey.currentState?.openMorphMore();
+        break;
+      case 2:
+        _callsScreenKey.currentState?.openMorphMore();
+        break;
+    }
+  }
+
+  Widget _buildMorphHeader(BuildContext context) {
+    final page = _settingsOpen
+        ? NovynMorphPage.settings
+        : switch (_selectedIndex) {
+            0 => NovynMorphPage.chats,
+            1 => NovynMorphPage.games,
+            2 => NovynMorphPage.calls,
+            _ => NovynMorphPage.profile,
+          };
+    final user = context.watch<AuthService>().user;
+    final profileName = user?.displayName.trim().isNotEmpty == true
+        ? user!.displayName.trim()
+        : (user?.username.trim().isNotEmpty == true ? user!.username : 'Profile');
+    final profileUsername = user?.username.trim() ?? '';
+    final verticalScale = (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble();
+    return ValueListenableBuilder<double>(
+      valueListenable: _headerCollapseProgress,
+      builder: (context, progress, _) => NovynMorphHeader(
+        page: page,
+        topInset: MediaQuery.paddingOf(context).top,
+        verticalScale: verticalScale,
+        collapseProgress: progress,
+        moreButtonKey: _morphMoreButtonKey,
+        onSearch: _settingsOpen ? null : _toggleMorphSearch,
+        onMore: _settingsOpen ? null : _openMorphMore,
+        onBack: _closeSettingsInShell,
+        filter: _headerChatFilter,
+        onFilterChanged: _setMorphChatFilter,
+        wins: _gamesScreenKey.currentState?.morphWins ?? '—',
+        winRate: _gamesScreenKey.currentState?.morphWinRate ?? '—',
+        bestStreak: _gamesScreenKey.currentState?.morphBestStreak ?? '—',
+        quickCallCount: _callsScreenKey.currentState?.morphQuickCallCount ?? 0,
+        quickCallItems: _callsScreenKey.currentState?.buildMorphQuickCallItems() ?? const <Widget>[],
+        onQuickCall: () => _callsScreenKey.currentState?.openMorphQuickCall(),
+        onQuickCallEdit: () => _callsScreenKey.currentState?.openMorphQuickCallPicker(),
+        profileAvatar: UserAvatar(
+          name: profileName,
+          photoUrl: user?.photoUrl ?? '',
+          radius: 56,
+          borderWidth: 2,
+          borderColor: Theme.of(context).colorScheme.surface,
+        ),
+        profileName: profileName,
+        profileUsername: profileUsername,
+        onProfileEdit: () => _profileScreenKey.currentState?.beginMorphEdit(),
+        onProfileQr: () => _profileScreenKey.currentState?.showMorphQr(),
+        onProfileAvatarTap: () => _profileScreenKey.currentState?.scrollToMorphTop(),
+        onProfileSettings: () => _profileScreenKey.currentState?.openMorphSettings(),
+        settingsSearchController: _settingsSearchController,
+        settingsSearchQuery: _settingsSearchQuery,
+        onSettingsSearchChanged: _handleSettingsSearchChanged,
+      ),
+    );
+  }
 
   void _onMainSwipeStart(DragStartDetails details) {
     _horizontalDragDistance = 0;
@@ -635,9 +841,13 @@ class _MainScreenState extends State<MainScreen>
     return PopScope(
       // Let Android close the app only from the Chats tab. From every other
       // main tab, the first Back press returns to Chats instead.
-      canPop: _selectedIndex == 0,
+      canPop: _selectedIndex == 0 && !_settingsOpen,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || !mounted) return;
+        if (_settingsOpen) {
+          _closeSettingsInShell();
+          return;
+        }
         if (_selectedIndex == 3) {
           _returnFromMe();
           return;
@@ -657,7 +867,9 @@ class _MainScreenState extends State<MainScreen>
                   onPointerMove: _onDockPointerMove,
                   onPointerUp: _onDockPointerUp,
                   onPointerCancel: _onDockPointerCancel,
-                  child: GestureDetector(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _handleMainScrollNotification,
+                    child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onHorizontalDragStart: _onMainSwipeStart,
                     onHorizontalDragUpdate: _onMainSwipeUpdate,
@@ -736,7 +948,7 @@ class _MainScreenState extends State<MainScreen>
                                     opacity = 1.0 - eased;
                                     scale = 1.0 - (.004 * eased);
                                     horizontalOffset =
-                                        -_tabTransitionDirection * 4.0 * eased;
+                                        -_tabTransitionDirection * 48.0 * eased;
                                   } else {
                                     final incomingProgress =
                                         ((transitionProgress - handoff) /
@@ -749,7 +961,7 @@ class _MainScreenState extends State<MainScreen>
                                     opacity = eased;
                                     scale = .992 + (.008 * eased);
                                     horizontalOffset = _tabTransitionDirection *
-                                        6.0 *
+                                        48.0 *
                                         (1.0 - eased);
                                   }
                                 }
@@ -780,12 +992,28 @@ class _MainScreenState extends State<MainScreen>
                               },
                             ),
                           ),
+                        if (_settingsOpen)
+                          Positioned.fill(
+                            child: ProfileSettingsScreen(
+                              key: _settingsScreenKey,
+                              logoutLabel: 'Log out',
+                              onLogout: _settingsLogout ?? () {},
+                              shellHeader: true,
+                            ),
+                          ),
                       ],
+                    ),
                     ),
                   ),
                 ),
               ),
             ],
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: _buildMorphHeader(context),
           ),
           // Floating Bottom Nav. Hide it while the keyboard is open so it
           // never jumps up and competes with the chat composer.

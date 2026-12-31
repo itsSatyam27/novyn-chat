@@ -29,15 +29,22 @@ import '../people/people_screen.dart';
 import 'package:novyn/widgets/novyn_icon.dart';
 
 class CallsScreen extends StatefulWidget {
-  const CallsScreen({super.key, this.onOpenSettings});
+  const CallsScreen({
+    super.key,
+    this.onOpenSettings,
+    this.useSharedHeader = false,
+    this.onMorphMetricsChanged,
+  });
 
   final VoidCallback? onOpenSettings;
+  final bool useSharedHeader;
+  final VoidCallback? onMorphMetricsChanged;
 
   @override
-  State<CallsScreen> createState() => _CallsScreenState();
+  State<CallsScreen> createState() => CallsScreenState();
 }
 
-class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
+class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
 
   List<_CallEntry> _calls = [];
   Set<String> _readMissedCallIds = <String>{};
@@ -52,10 +59,193 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
   final FocusNode _searchFocusNode = FocusNode();
   bool _searchOpen = false;
   int _callLoadGeneration = 0;
+  SocketService? _morphSocket;
+  List<Widget>? _cachedMorphQuickCallItems;
+
+  int get morphQuickCallCount => _favoriteUsernames.length;
+
+  void toggleMorphSearch() => _toggleSearch();
+
+  void openMorphQuickCall() => _showNewCallSheet();
+
+  void openMorphQuickCallPicker() => _showQuickCallPicker();
+
+  void _notifyMorphMetricsChanged() {
+    _cachedMorphQuickCallItems = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onMorphMetricsChanged?.call();
+    });
+  }
+
+  void openMorphMore() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Material(
+        color: Theme.of(sheetContext).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const NovynIcon(Icons.shield_outlined),
+                  title: const Text('Call privacy'),
+                  onTap: () { Navigator.pop(sheetContext); _showCallPrivacy(); },
+                ),
+                ListTile(
+                  leading: const NovynIcon(Icons.refresh_rounded),
+                  title: const Text('Refresh'),
+                  onTap: () { Navigator.pop(sheetContext); _refresh(); },
+                ),
+                if (_calls.isNotEmpty)
+                  ListTile(
+                    leading: const NovynIcon(Icons.delete_outline_rounded),
+                    title: const Text('Clear call history'),
+                    onTap: () { Navigator.pop(sheetContext); _confirmClearHistory(); },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final socket = context.read<SocketService>();
+    if (!identical(socket, _morphSocket)) {
+      _morphSocket?.contacts.removeListener(_handleMorphContactsChanged);
+      _morphSocket = socket;
+      socket.contacts.addListener(_handleMorphContactsChanged);
+    }
+  }
+
+  void _handleMorphContactsChanged() => _notifyMorphMetricsChanged();
+
+  List<Widget> buildMorphQuickCallItems() {
+    return _cachedMorphQuickCallItems ??= _createMorphQuickCallItems();
+  }
+
+  List<Widget> _createMorphQuickCallItems() {
+    if (!mounted) return const [];
+    final peersByUsername = <String, UserModel>{};
+    for (final entry in _calls) {
+      peersByUsername[entry.peer.username.toLowerCase()] = entry.peer;
+    }
+    for (final friend in context.read<SocketService>().contacts.friends) {
+      peersByUsername[friend.username.toLowerCase()] = friend;
+    }
+    final quickFriends = peersByUsername.values
+        .where((peer) => _favoriteUsernames.contains(peer.username.toLowerCase()))
+        .take(5)
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final scale = (MediaQuery.sizeOf(context).height / 800)
+        .clamp(.78, 1.0)
+        .toDouble();
+
+    return List<Widget>.generate(5, (index) {
+      if (index < quickFriends.length) {
+        final peer = quickFriends[index];
+        return Semantics(
+          button: true,
+          label: 'Call ${_displayName(peer.name)}',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).push(
+              NovynPageRoute<void>(
+                child: CallScreen(peer: peer, callType: 'voice'),
+              ),
+            ),
+            onLongPress: () => _toggleFavorite(peer),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 30 * scale,
+                  height: 30 * scale,
+                  padding: EdgeInsets.all(2 * scale),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: .88),
+                      width: 1.4 * scale,
+                    ),
+                  ),
+                  child: UserAvatar(
+                    name: peer.name,
+                    photoUrl: peer.photoUrl,
+                    radius: 13 * scale,
+                    showOnlineIndicator: false,
+                  ),
+                ),
+                SizedBox(height: scale),
+                Text(
+                  _displayName(peer.name).split(' ').first,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    fontSize: 9 * scale,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      if (index == quickFriends.length && quickFriends.length < 5) {
+        return Semantics(
+          button: true,
+          label: 'Add quick call contact',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _showQuickCallPicker,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomPaint(
+                  size: Size(30 * scale, 30 * scale),
+                  painter: _QuickCallDashedCirclePainter(
+                    Theme.of(context).colorScheme.onPrimary,
+                  ),
+                  child: Center(
+                    child: NovynIcon(
+                      Icons.add_rounded,
+                      size: 17 * scale,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                  ),
+                ),
+                SizedBox(height: scale),
+                Text(
+                  'Add',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    fontSize: 9 * scale,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      return const SizedBox.shrink();
+    });
+  }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _morphSocket?.contacts.removeListener(_handleMorphContactsChanged);
     ApiService.callLogsRevision.removeListener(_handleCallLogsChanged);
     _callLoadGeneration++;
     _searchController.dispose();
@@ -118,6 +308,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       _dismissedAt = dismissed;
       _readMissedCallIds = (prefs.getStringList(_readMissedKey(username)) ?? <String>[]).toSet();
     });
+    _notifyMorphMetricsChanged();
   }
 
   Future<bool> _toggleFavorite(UserModel peer) async {
@@ -148,6 +339,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
     await prefs.setStringList(_favKey(username), next.toList());
     if (!mounted) return false;
     setState(() => _favoriteUsernames = next);
+    _notifyMorphMetricsChanged();
     return true;
   }
 
@@ -235,6 +427,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       _dismissedAt = {..._dismissedAt, key: newest};
       _calls = _calls.where((c) => c.peer.username.toLowerCase() != key).toList();
     });
+    _notifyMorphMetricsChanged();
     await _saveDismissed(username);
     if (!mounted) return;
 
@@ -294,6 +487,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
           _calls = [];
           _loading = false;
         });
+        _notifyMorphMetricsChanged();
       }
     }
   }
@@ -471,6 +665,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       _calls = cachedEntries;
       _loading = false;
     });
+    _notifyMorphMetricsChanged();
 
     // Refresh in the background; a failed request leaves the list untouched.
     unawaited(_refreshCallHistory(myUsername, generation));
@@ -580,6 +775,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
         _calls = entries;
         _loading = false;
       });
+      _notifyMorphMetricsChanged();
     }
 
     final privacy = profile?['callPrivacy']?.toString();
@@ -605,13 +801,15 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
+        top: !widget.useSharedHeader,
         child: SlidableAutoCloseBehavior(
           closeWhenOpened: true,
           closeWhenTapped: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            NovynMainTabHeader(
+            if (!widget.useSharedHeader)
+              NovynMainTabHeader(
               title: 'Calls',
               actions: NovynHeaderActions(
                 searchVisible: _searchOpen,
@@ -633,7 +831,7 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
               alignment: Alignment.topCenter,
               child: _searchOpen
                   ? Padding(
-                      padding: const EdgeInsets.only(top: 4),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 4),
                       child: Focus(
                         onKeyEvent: (_, event) {
                           if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
@@ -652,17 +850,24 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                     )
                   : const SizedBox(width: double.infinity),
             ),
-            if (!_searchOpen && _search.isEmpty) _buildQuickCall(),
+            if (!_searchOpen && _search.isEmpty && !widget.useSharedHeader) _buildQuickCall(),
             const SizedBox(height: 4),
             Expanded(
               child: _loading
                   ? ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: EdgeInsets.only(top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 8, bottom: 8),
                       itemCount: 6,
                       itemBuilder: (_, __) => NovynShimmer.callItem(),
                     )
                   : visible.isEmpty
-                      ? _buildEmpty()
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.only(
+                            top: widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 0,
+                            bottom: 150,
+                          ),
+                          children: [SizedBox(height: 280, child: _buildEmpty())],
+                        )
                       : _buildList(visible),
             ),
           ],
@@ -1152,7 +1357,12 @@ class _CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          widget.useSharedHeader ? (_searchOpen ? 8.0 : MediaQuery.paddingOf(context).top + 232 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble()) : 4,
+          16,
+          120,
+        ),
         children: [
           for (final group in groups.entries) ...[
             Padding(
