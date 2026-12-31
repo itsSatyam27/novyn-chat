@@ -106,6 +106,7 @@ void main() {
   testWidgets('collapsed Profile keeps a tap target for its avatar',
       (tester) async {
     var tapped = false;
+    var qrTapped = false;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -117,6 +118,7 @@ void main() {
             profileUsername: 'harsh',
             profileAvatar: const ColoredBox(color: Colors.deepPurple),
             onProfileAvatarTap: () => tapped = true,
+            onProfileQr: () => qrTapped = true,
           ),
         ),
       ),
@@ -124,6 +126,8 @@ void main() {
 
     await tester.tapAt(const Offset(42, 70));
     expect(tapped, isTrue);
+    await tester.tap(find.byTooltip('My QR code'));
+    expect(qrTapped, isTrue);
   });
 
   testWidgets('reduced-motion mode renders without animation work',
