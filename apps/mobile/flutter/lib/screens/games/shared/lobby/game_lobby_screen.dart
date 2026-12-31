@@ -1014,7 +1014,7 @@ class _GameLobbyScreenState extends State<GameLobbyScreen> {
           decoration: InputDecoration(
             hintText: 'Search by username',
             hintStyle: TextStyle(color: muted, fontSize: 15),
-            prefixIcon: NovynIcon(Icons.search_rounded, color: muted, size: 22),
+            prefixIcon: NovynIcon(Icons.search_rounded, color: muted, size: 18),
             filled: true,
             fillColor: surface,
             contentPadding:
