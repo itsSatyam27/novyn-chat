@@ -44,8 +44,8 @@ class NovynHeaderActions extends StatelessWidget {
             TapRegion(
               groupId: searchTapRegionGroupId,
               child: SizedBox(
-                width: 48,
-                height: 46,
+                width: 44,
+                height: 42,
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
@@ -54,7 +54,7 @@ class NovynHeaderActions extends StatelessWidget {
                     child: NovynIcon(
                       searchVisible ? Icons.close_rounded : Icons.search_rounded,
                       color: accent,
-                      size: 23,
+                      size: 19,
                     ),
                   ),
                 ),
@@ -68,8 +68,8 @@ class NovynHeaderActions extends StatelessWidget {
               ),
               for (var index = 0; index < trailingActions!.length; index++) ...[
                 SizedBox(
-                  width: 48,
-                  height: 46,
+                  width: 44,
+                  height: 42,
                   child: trailingActions![index],
                 ),
                 if (index < trailingActions!.length - 1)
@@ -86,8 +86,8 @@ class NovynHeaderActions extends StatelessWidget {
                 color: accent.withValues(alpha: isDark ? .28 : .22),
               ),
               SizedBox(
-                width: 48,
-                height: 46,
+                width: 44,
+                height: 42,
                 child: trailingAction!,
               ),
             ],
