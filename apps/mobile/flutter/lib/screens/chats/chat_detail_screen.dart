@@ -8299,9 +8299,9 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
 
   static const _comingSoon = <_MenuItem>[
     _MenuItem(icon: Icons.person_outline_rounded, label: 'Contact', action: 'contact', enabled: false),
-    _MenuItem(icon: Icons.timer_outlined, label: 'Disappearing', action: 'disappearing', enabled: false),
+    _MenuItem(icon: Icons.timer_outlined, label: 'Timer', action: 'disappearing', enabled: false),
     _MenuItem(icon: Icons.schedule_rounded, label: 'Schedule', action: 'schedule', enabled: false),
-    _MenuItem(icon: Icons.sports_esports_outlined, label: 'Game invite', action: 'games', enabled: false),
+    _MenuItem(icon: Icons.sports_esports_outlined, label: 'Game', action: 'games', enabled: false),
   ];
 
   static const _moreComingSoon = <_MenuItem>[
@@ -8315,99 +8315,49 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
   Widget _activeTile(BuildContext context, _MenuItem item, Color accent,
       Color foreground, {required double iconSize, required double tileHeight}) {
     return InkWell(
-      borderRadius: BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(22),
       onTap: () {
-        HapticService.vibrate(
-          NovynHapticType.selection,
-          category: HapticCategory.chat,
-        );
+        HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.chat);
         widget.onSelected(item.action);
       },
       child: Container(
         constraints: BoxConstraints(minHeight: tileHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
         decoration: BoxDecoration(
-          color: accent.withValues(alpha: .085),
-          borderRadius: BorderRadius.circular(17),
+          color: const Color(0xFFF6F4FD),
+          borderRadius: BorderRadius.circular(22),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: iconSize,
-              height: iconSize,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: .13),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(item.icon, size: 22, color: accent),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: foreground,
-              ),
-            ),
-          ],
-        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(
+            width: iconSize,
+            height: iconSize,
+            decoration: const BoxDecoration(color: Color(0xFF5B4BDB), shape: BoxShape.circle),
+            child: Icon(item.icon, size: 29, color: Colors.white),
+          ),
+          const SizedBox(height: 9),
+          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 12,
+              fontWeight: FontWeight.w800, color: foreground)),
+        ]),
       ),
     );
   }
 
   Widget _soonTile(BuildContext context, _MenuItem item, Color accent,
       Color foreground, Color muted) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest
-            .withValues(alpha: .48),
-        borderRadius: BorderRadius.circular(13),
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Container(
+        width: 54,
+        height: 54,
+        decoration: BoxDecoration(color: const Color(0xFFF3F1FC), shape: BoxShape.circle),
+        child: Icon(item.icon, size: 25, color: muted),
       ),
-      child: Row(
-        children: [
-          Icon(item.icon, size: 17, color: muted),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: foreground,
-              ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(7),
-            ),
-            child: Text(
-              'Soon',
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 9,
-                height: 1,
-                fontWeight: FontWeight.w700,
-                color: accent,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+      const SizedBox(height: 7),
+      Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11.5, color: muted)),
+    ]);
   }
 
   @override
@@ -8498,20 +8448,20 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                         crossAxisCount: _showMore ? 2 : 3,
                         crossAxisSpacing: 7,
                         mainAxisSpacing: 7,
-                        mainAxisExtent: _showMore ? 76 : 82,
+                        mainAxisExtent: _showMore ? 76 : 116,
                       ),
                       itemBuilder: (context, index) => _activeTile(
                         context,
                         activeItems[index],
                         accent,
                         foreground,
-                        iconSize: 42,
-                        tileHeight: _showMore ? 76 : 82,
+                        iconSize: 58,
+                        tileHeight: _showMore ? 76 : 116,
                       ),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'COMING SOON',
+                      'Coming soon',
                       style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 9.5,
@@ -8527,10 +8477,10 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                       itemCount: soonItems.length,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 7,
-                        mainAxisSpacing: 7,
-                        mainAxisExtent: 48,
+                        crossAxisCount: _showMore ? 2 : 4,
+                        crossAxisSpacing: 6,
+                        mainAxisSpacing: 6,
+                        mainAxisExtent: _showMore ? 48 : 88,
                       ),
                       itemBuilder: (context, index) => _soonTile(
                         context,
