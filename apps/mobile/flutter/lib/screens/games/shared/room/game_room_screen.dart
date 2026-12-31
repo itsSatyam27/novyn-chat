@@ -9,6 +9,7 @@ import '../../../../services/chess_engine.dart';
 import '../../../../services/socket_service.dart';
 import '../../../../widgets/game_message_card.dart';
 import '../../chess/chess_game_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 String resolveGameRoomStatusLabel({
   required bool isFinished,
@@ -377,7 +378,7 @@ class _GameRoomScreenState extends State<GameRoomScreen> {
                     height: 19,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.exit_to_app_rounded),
+                : const NovynIcon(Icons.exit_to_app_rounded),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 16),

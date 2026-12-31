@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_alert.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 Future<void> showQuickToggleCustomizationSheet(BuildContext context, {required String accountKey}) =>
     showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: NovynTheme.cardBg(context),
@@ -189,7 +190,7 @@ class _SelectionMark extends StatelessWidget {
         ),
       ),
       child: selected
-          ? Icon(Icons.check_rounded, color: colors.primary, size: 17)
+          ? NovynIcon(Icons.check_rounded, color: colors.primary, size: 17)
           : null,
     );
   }
@@ -784,7 +785,7 @@ Widget _quickToggleOptionIcon(
         size: size,
       );
     default:
-      return Icon(option.icon, color: color, size: size);
+      return NovynIcon(option.icon, color: color, size: size);
   }
 }
 
