@@ -880,7 +880,7 @@ class _MainScreenState extends State<MainScreen>
                                     opacity = 1.0 - eased;
                                     scale = 1.0 - (.004 * eased);
                                     horizontalOffset =
-                                        -_tabTransitionDirection * 4.0 * eased;
+                                        -_tabTransitionDirection * 48.0 * eased;
                                   } else {
                                     final incomingProgress =
                                         ((transitionProgress - handoff) /
@@ -893,7 +893,7 @@ class _MainScreenState extends State<MainScreen>
                                     opacity = eased;
                                     scale = .992 + (.008 * eased);
                                     horizontalOffset = _tabTransitionDirection *
-                                        6.0 *
+                                        48.0 *
                                         (1.0 - eased);
                                   }
                                 }
