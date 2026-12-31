@@ -369,8 +369,12 @@ class NovynIcon extends Icon {
       strokeWidth: strokeWidth,
       matchTextDirection: source.matchTextDirection,
     );
+    final direction = textDirection;
+    final renderedIcon = direction != null && source.matchTextDirection
+        ? Directionality(textDirection: direction, child: hugeIcon)
+        : hugeIcon;
     final label = semanticLabel;
-    if (label == null || label.isEmpty) return hugeIcon;
-    return Semantics(label: label, child: hugeIcon);
+    if (label == null || label.isEmpty) return renderedIcon;
+    return Semantics(label: label, child: renderedIcon);
   }
 }
