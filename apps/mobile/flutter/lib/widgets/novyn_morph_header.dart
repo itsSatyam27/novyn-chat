@@ -25,7 +25,6 @@ class NovynMorphHeader extends StatefulWidget {
     this.onQuickCall,
     this.quickCallItems = const <Widget>[],
     this.onQuickCallEdit,
-    this.onQuickCallEdit,
     this.profileAvatar,
     this.onProfileAvatarTap,
     this.profileName = 'Profile',
