@@ -67,6 +67,7 @@ class NovynMorphHeader extends StatefulWidget {
 class _NovynMorphHeaderState extends State<NovynMorphHeader>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  late final AnimationController _circleController;
   late _HeaderSpec _from;
   late _HeaderSpec _to;
   late NovynMorphPage _previousPage;
@@ -85,6 +86,11 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     _collapseFrom = widget.collapseProgress;
     _collapseTo = widget.collapseProgress;
     _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 550),
+      value: 1,
+    );
+    _circleController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
       value: 1,
@@ -106,15 +112,17 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       _collapseFrom = currentCollapse;
       _collapseTo = widget.collapseProgress;
       _collapseMorphActive = true;
-      final current = _specAt(_controller.value);
+      final current = _specAt(_controller.value, _circleController.value);
       _from = current;
       _to = _HeaderSpec.forPage(widget.page);
       if (MediaQuery.disableAnimationsOf(context)) {
         _controller.value = 1;
+        _circleController.value = 1;
         _collapseMorphActive = false;
         _previousPage = widget.page;
       } else {
-        _controller.duration = const Duration(milliseconds: 700);
+        _controller.duration = const Duration(milliseconds: 550);
+        _circleController.forward(from: 0);
         _controller.forward(from: 0);
       }
     } else if (_collapseMorphActive &&
@@ -123,15 +131,18 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     }
   }
 
-  _HeaderSpec _specAt(double raw) {
-    final circleT = Curves.easeOutCubic.transform(raw.clamp(0.0, 1.0));
-    final surfaceT = _geometryCurve.transform(raw.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+  _HeaderSpec _specAt(double geometryRaw, double circleRaw) {
+    final circleT = Curves.easeOutCubic.transform(circleRaw.clamp(0.0, 1.0));
+    final surfaceT = _geometryCurve
+        .transform(geometryRaw.clamp(0.0, 1.0))
+        .clamp(0.0, 1.0);
     return _HeaderSpec.lerp(_from, _to, surfaceT, circleT);
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _circleController.dispose();
     super.dispose();
   }
 
@@ -144,7 +155,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final start = Color.lerp(colors.primary, Colors.white, dark ? .04 : .02)!;
     final end = Color.lerp(colors.primary, Colors.black, dark ? .34 : .24)!;
     return AnimatedBuilder(
-        animation: _controller,
+        animation: Listenable.merge([_controller, _circleController]),
         builder: (context, _) {
           final morphT = reduceMotion ? 1.0 : _controller.value;
           final progress = (_collapseMorphActive
@@ -158,7 +169,9 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
           final titleOpacity = (1 - (progress / .5)).clamp(0.0, 1.0);
           final compactTitleOpacity = ((progress - .5) / .5).clamp(0.0, 1.0);
           final actionScale = _lerp(1, .87, progress);
-          final spec = reduceMotion ? _to : _specAt(morphT);
+          final circleT = reduceMotion ? 1.0 : _circleController.value;
+          final titleT = (morphT / .82).clamp(0.0, 1.0);
+          final spec = reduceMotion ? _to : _specAt(morphT, circleT);
           return SizedBox(
             height: height,
             width: double.infinity,
@@ -215,7 +228,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                 spec,
                 titleOpacity: titleOpacity,
                 compactOpacity: compactTitleOpacity,
-                morphProgress: morphT,
+                morphProgress: titleT,
                 previousPage: _previousPage,
               ),
               if (widget.page == NovynMorphPage.settings)
