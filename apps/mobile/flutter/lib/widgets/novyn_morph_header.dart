@@ -184,17 +184,17 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
               .clamp(0.0, 1.0)
               .toDouble();
           final expandedHeaderHeight = switch (widget.page) {
-            NovynMorphPage.chats ||
+            NovynMorphPage.chats => 312.0,
             NovynMorphPage.games ||
-            NovynMorphPage.calls => 312.0,
-            NovynMorphPage.profile => 346.0,
+            NovynMorphPage.calls ||
+            NovynMorphPage.profile ||
             NovynMorphPage.settings => 232.0,
           };
           final expandedBackgroundHeight = switch (widget.page) {
-            NovynMorphPage.chats ||
+            NovynMorphPage.chats => 236.0,
             NovynMorphPage.games ||
-            NovynMorphPage.calls => 236.0,
-            NovynMorphPage.profile => 268.0,
+            NovynMorphPage.calls ||
+            NovynMorphPage.profile ||
             NovynMorphPage.settings => 180.0,
           };
           final height = widget.topInset +
@@ -568,7 +568,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     Rect surfaceRect(_HeaderSpec value) {
       if (value.profileSurface) {
         final size = 116 * widget.verticalScale;
-        return Rect.fromLTWH((width - size) / 2, 190 * widget.verticalScale, size, size);
+        return Rect.fromLTWH((width - size) / 2, 122 * widget.verticalScale, size, size);
       }
       return Rect.fromLTWH(
         value.surfaceLeft,
@@ -839,7 +839,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     }
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8 * scale),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4 * scale),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
@@ -914,7 +914,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
           ),
           SizedBox(height: 1 * scale),
           SizedBox(
-            height: 56 * scale,
+            height: 42 * scale,
             child: Row(
               children: [
                 for (final slot in slots)
@@ -1129,16 +1129,16 @@ class _HeaderSpec {
           circleOne: firstCircle,
           circleTwo: secondCircle,
           surfaceLeft: 20,
-          surfaceTop: 186,
-          surfaceHeight: 108,
+          surfaceTop: 136,
+          surfaceHeight: 88,
           surfaceRadius: 24,
         ),
       NovynMorphPage.calls => const _HeaderSpec(
           circleOne: firstCircle,
           circleTwo: secondCircle,
           surfaceLeft: 20,
-          surfaceTop: 186,
-          surfaceHeight: 128,
+          surfaceTop: 136,
+          surfaceHeight: 88,
           surfaceRadius: 24,
         ),
       NovynMorphPage.profile => const _HeaderSpec(
