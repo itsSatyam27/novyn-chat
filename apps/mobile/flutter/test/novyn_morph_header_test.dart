@@ -60,6 +60,21 @@ void main() {
     );
     expect(find.text('GAMES'), findsOneWidget);
     expect(find.text('Wins'), findsOneWidget);
+    expect(find.byTooltip('Search'), findsOneWidget);
+    expect(find.byTooltip('More options'), findsOneWidget);
+    final gamesSearch = tester.getRect(find.byTooltip('Search'));
+    final gamesMore = tester.getRect(find.byTooltip('More options'));
+    expect(gamesSearch.center.dx, lessThan(gamesMore.center.dx));
+    expect(gamesSearch.width, closeTo(44, .1));
+    expect(gamesSearch.height, closeTo(64, .1));
+    final gamesTitle = tester.getRect(find.text('GAMES'));
+    expect(
+      gamesTitle.center.dx,
+      closeTo(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
+        1,
+      ),
+    );
 
     await tester.pumpWidget(
       MaterialApp(
@@ -76,7 +91,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('CALLS'), findsOneWidget);
     expect(find.textContaining('Quick call'), findsOneWidget);
-    await tester.tap(find.text('Add a favourite contact'));
+    expect(find.byTooltip('Search'), findsOneWidget);
+    expect(find.byTooltip('More options'), findsOneWidget);
+    expect(find.byTooltip('Add quick call contact'), findsOneWidget);
+    final callsSearch = tester.getRect(find.byTooltip('Search'));
+    final callsMore = tester.getRect(find.byTooltip('More options'));
+    expect(callsSearch.center.dx, lessThan(callsMore.center.dx));
+    final callsTitle = tester.getRect(find.text('CALLS'));
+    expect(
+      callsTitle.center.dx,
+      closeTo(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
+        1,
+      ),
+    );
+    await tester.tap(find.byTooltip('Add quick call contact'));
     expect(quickCallTapped, isTrue);
 
     await tester.pumpWidget(
@@ -94,6 +123,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('PROFILE'), findsOneWidget);
+    expect(find.byTooltip('Edit profile'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    final profileEdit = tester.getRect(find.byTooltip('Edit profile'));
+    final profileSettings = tester.getRect(find.byTooltip('Settings'));
+    expect(profileEdit.center.dx, lessThan(profileSettings.center.dx));
+    expect(profileEdit.width, closeTo(44, .1));
+    expect(profileEdit.height, closeTo(64, .1));
+    final profileTitle = tester.getRect(find.text('PROFILE'));
+    expect(
+      profileTitle.center.dx,
+      closeTo(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
+        1,
+      ),
+    );
 
     await tester.pumpWidget(
       MaterialApp(
