@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'novyn_icon.dart';
 
-enum NovynMorphPage { chats, games, calls, settings }
+enum NovynMorphPage { chats, games, calls, profile, settings }
 
 class NovynMorphHeader extends StatefulWidget {
   const NovynMorphHeader({
@@ -22,6 +22,11 @@ class NovynMorphHeader extends StatefulWidget {
     this.bestStreak = '—',
     this.quickCallCount = 0,
     this.onQuickCall,
+    this.profileAvatar,
+    this.profileName = 'Profile',
+    this.profileUsername = '',
+    this.onProfileEdit,
+    this.onProfileSettings,
     this.moreButtonKey,
     this.settingsSearchController,
     this.settingsSearchQuery = '',
@@ -41,6 +46,11 @@ class NovynMorphHeader extends StatefulWidget {
   final String bestStreak;
   final int quickCallCount;
   final VoidCallback? onQuickCall;
+  final Widget? profileAvatar;
+  final String profileName;
+  final String profileUsername;
+  final VoidCallback? onProfileEdit;
+  final VoidCallback? onProfileSettings;
   final Key? moreButtonKey;
   final TextEditingController? settingsSearchController;
   final String settingsSearchQuery;
@@ -208,38 +218,59 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                     scale: actionScale,
                   ),
                 )
-              else ...[
-                if (widget.page == NovynMorphPage.profile)
-                  const SizedBox.shrink()
-                else
-                  Positioned(
-                    right: 18,
-                    top: widget.topInset + 8,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _headerButton(
+              else if (widget.page == NovynMorphPage.profile)
+                Positioned(
+                  right: 18,
+                  top: widget.topInset + 8,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _headerButton(
+                        context,
+                        icon: Icons.edit_outlined,
+                        tooltip: 'Edit profile',
+                        onTap: widget.onProfileEdit,
+                        scale: actionScale,
+                      ),
+                      const SizedBox(width: 8),
+                      _headerButton(
+                        context,
+                        icon: Icons.settings_outlined,
+                        tooltip: 'Settings',
+                        onTap: widget.onProfileSettings,
+                        scale: actionScale,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Positioned(
+                  right: 18,
+                  top: widget.topInset + 8,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _headerButton(
+                        context,
+                        icon: Icons.search_rounded,
+                        tooltip: 'Search',
+                        onTap: widget.onSearch,
+                        scale: actionScale,
+                      ),
+                      const SizedBox(width: 8),
+                      KeyedSubtree(
+                        key: widget.moreButtonKey,
+                        child: _headerButton(
                           context,
-                          icon: Icons.search_rounded,
-                          tooltip: 'Search',
-                          onTap: widget.onSearch,
+                          icon: Icons.more_horiz_rounded,
+                          tooltip: 'More options',
+                          onTap: widget.onMore,
                           scale: actionScale,
                         ),
-                        const SizedBox(width: 8),
-                        KeyedSubtree(
-                          key: widget.moreButtonKey,
-                          child: _headerButton(
-                            context,
-                            icon: Icons.more_horiz_rounded,
-                            tooltip: 'More options',
-                            onTap: widget.onMore,
-                            scale: actionScale,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-              ],
+                ),
               _buildMorphSurface(context, spec, progress, dark, morphT: morphT),
               Positioned(
                 top: 0,
@@ -264,7 +295,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     required NovynMorphPage previousPage,
   }) {
     final colors = Theme.of(context).colorScheme;
-    final title = _titleFor(widget.page);
+    final title = widget.page == NovynMorphPage.profile ? widget.profileName : _titleFor(widget.page);
     final previousOpacity = widget.page == previousPage
         ? 0.0
         : (1 - (morphProgress / .42)).clamp(0.0, 1.0);
@@ -309,17 +340,48 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                 opacity: compactOpacity * incomingOpacity,
                 child: Transform.translate(
                   offset: Offset(0, 22 * (1 - compactOpacity * incomingOpacity)),
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colors.onPrimary,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.25,
-                    ),
-                  ),
+                  child: widget.page == NovynMorphPage.profile
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.2,
+                                height: 1.05,
+                              ),
+                            ),
+                            if (widget.profileUsername.isNotEmpty)
+                              Text(
+                                '@${widget.profileUsername}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.onPrimary.withValues(alpha: .78),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
+                        )
+                      : Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.onPrimary,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -.25,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -338,20 +400,35 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     required double morphT,
   }) {
     final width = MediaQuery.sizeOf(context).width;
-    final targetHeight = spec.surfaceHeight;
-    final top = widget.topInset + spec.surfaceTop;
-    final height = _lerp(targetHeight, 0, collapse);
-    final left = _lerp(spec.surfaceLeft, spec.surfaceLeft + 12, collapse);
-    final surfaceWidth = _lerp(width - spec.surfaceLeft * 2, width - (spec.surfaceLeft + 12) * 2, collapse);
-    final borderRadius = _lerp(spec.surfaceRadius, 20, collapse);
-    final opacity = (1 - collapse * 1.08).clamp(0.0, 1.0);
-    final scale = _lerp(1, .85, collapse);
+    Rect surfaceRect(_HeaderSpec value) {
+      if (value.profileSurface) {
+        return Rect.fromLTWH((width - 116) / 2, 122, 116, 116);
+      }
+      return Rect.fromLTWH(
+        value.surfaceLeft,
+        value.surfaceTop,
+        width - value.surfaceLeft * 2,
+        value.surfaceHeight,
+      );
+    }
+
+    final fromRect = surfaceRect(_from);
+    final toRect = surfaceRect(_to);
+    final morphRect = Rect.lerp(fromRect, toRect, morphT)!;
+    final isProfile = widget.page == NovynMorphPage.profile;
+    final left = _lerp(morphRect.left, isProfile ? 18 : morphRect.left + 12, collapse);
+    final top = widget.topInset + _lerp(morphRect.top, isProfile ? 31 : morphRect.top, collapse);
+    final surfaceWidth = _lerp(morphRect.width, isProfile ? 46 : morphRect.width - 24, collapse);
+    final height = _lerp(morphRect.height, isProfile ? 46 : 0, collapse);
+    final borderRadius = _lerp(isProfile ? 58 : spec.surfaceRadius, isProfile ? 23 : 20, collapse);
+    final opacity = isProfile ? 1.0 : (1 - collapse * 1.08).clamp(0.0, 1.0);
+    final scale = isProfile ? 1.0 : _lerp(1, .85, collapse);
     Widget pageChild(NovynMorphPage page) => switch (page) {
       NovynMorphPage.chats => _buildChatFilters(context),
       NovynMorphPage.games => _buildGameStats(context),
       NovynMorphPage.calls => _buildQuickCall(context),
       NovynMorphPage.settings => _buildSettingsSearch(context),
-      NovynMorphPage.profile => const SizedBox.shrink(),
+      NovynMorphPage.profile => widget.profileAvatar ?? const SizedBox.shrink(),
     };
     final child = pageChild(widget.page);
     final oldChild = pageChild(_previousPage);
@@ -685,6 +762,7 @@ class _HeaderSpec {
     required this.surfaceTop,
     required this.surfaceHeight,
     required this.surfaceRadius,
+    this.profileSurface = false,
   });
 
   final Offset circleOne;
@@ -693,6 +771,7 @@ class _HeaderSpec {
   final double surfaceTop;
   final double surfaceHeight;
   final double surfaceRadius;
+  final bool profileSurface;
 
   factory _HeaderSpec.forPage(NovynMorphPage page) => switch (page) {
         NovynMorphPage.chats => const _HeaderSpec(
@@ -722,10 +801,11 @@ class _HeaderSpec {
         NovynMorphPage.profile => const _HeaderSpec(
             circleOne: Offset(.45, -130),
             circleTwo: Offset(-.24, 75),
-            surfaceLeft: 20,
+            surfaceLeft: 0,
             surfaceTop: 122,
             surfaceHeight: 116,
             surfaceRadius: 58,
+            profileSurface: true,
           ),
         NovynMorphPage.settings => const _HeaderSpec(
             circleOne: Offset(.20, 30),
@@ -750,5 +830,6 @@ class _HeaderSpec {
         surfaceTop: a.surfaceTop + (b.surfaceTop - a.surfaceTop) * surfaceT,
         surfaceHeight: a.surfaceHeight + (b.surfaceHeight - a.surfaceHeight) * surfaceT,
         surfaceRadius: a.surfaceRadius + (b.surfaceRadius - a.surfaceRadius) * surfaceT,
+        profileSurface: circleT < .5 ? a.profileSurface : b.profileSurface,
       );
 }
