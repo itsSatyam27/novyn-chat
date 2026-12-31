@@ -84,6 +84,8 @@ class _MainScreenState extends State<MainScreen>
   bool _settingsOpen = false;
   VoidCallback? _settingsLogout;
   final TextEditingController _settingsSearchController = TextEditingController();
+  String _settingsSearchQuery = '';
+  String _headerChatFilter = 'all';
   final GlobalKey<ChatsScreenState> _chatsScreenKey = GlobalKey<ChatsScreenState>();
   final GlobalKey<GamesScreenState> _gamesScreenKey = GlobalKey<GamesScreenState>();
   final GlobalKey<CallsScreenState> _callsScreenKey = GlobalKey<CallsScreenState>();
@@ -162,8 +164,16 @@ class _MainScreenState extends State<MainScreen>
     // temporarily removed from the dock.
     _screens = [
       ChatsScreen(key: _chatsScreenKey, useSharedHeader: true),
-      GamesScreen(key: _gamesScreenKey, useSharedHeader: true),
-      CallsScreen(key: _callsScreenKey, useSharedHeader: true),
+      GamesScreen(
+        key: _gamesScreenKey,
+        useSharedHeader: true,
+        onMorphMetricsChanged: _refreshMorphHeader,
+      ),
+      CallsScreen(
+        key: _callsScreenKey,
+        useSharedHeader: true,
+        onMorphMetricsChanged: _refreshMorphHeader,
+      ),
       RepaintBoundary(
         child: ProfileScreen(
           key: _profileScreenKey,
@@ -544,9 +554,28 @@ class _MainScreenState extends State<MainScreen>
     _setSelectedTab(0);
   }
 
+  void _refreshMorphHeader() {
+    if (mounted) setState(() {});
+  }
+
+  void _setMorphChatFilter(String value) {
+    _chatsScreenKey.currentState?.setMorphFilter(value);
+    if (_headerChatFilter != value && mounted) {
+      setState(() => _headerChatFilter = value);
+    }
+  }
+
+  void _handleSettingsSearchChanged(String value) {
+    if (_settingsSearchQuery != value && mounted) {
+      setState(() => _settingsSearchQuery = value);
+    }
+    _settingsScreenKey.currentState?.setExternalSearch(value);
+  }
+
   void _openSettingsInShell(VoidCallback onLogout) {
     if (!mounted) return;
     _settingsLogout = onLogout;
+    _settingsSearchQuery = '';
     _settingsSearchController.clear();
     _settingsOpen = true;
     _tabScrollOffsets[4] = 0;
@@ -556,7 +585,9 @@ class _MainScreenState extends State<MainScreen>
 
   void _closeSettingsInShell() {
     if (!_settingsOpen) return;
+    _settingsSearchController.clear();
     setState(() {
+      _settingsSearchQuery = '';
       _settingsOpen = false;
       _settingsLogout = null;
     });
@@ -646,8 +677,8 @@ class _MainScreenState extends State<MainScreen>
         onSearch: _settingsOpen ? null : _toggleMorphSearch,
         onMore: _settingsOpen ? null : _openMorphMore,
         onBack: _closeSettingsInShell,
-        filter: _chatsScreenKey.currentState?.morphFilter ?? 'all',
-        onFilterChanged: (value) => _chatsScreenKey.currentState?.setMorphFilter(value),
+        filter: _headerChatFilter,
+        onFilterChanged: _setMorphChatFilter,
         wins: _gamesScreenKey.currentState?.morphWins ?? '—',
         winRate: _gamesScreenKey.currentState?.morphWinRate ?? '—',
         bestStreak: _gamesScreenKey.currentState?.morphBestStreak ?? '—',
@@ -667,7 +698,8 @@ class _MainScreenState extends State<MainScreen>
         onProfileAvatarTap: () => _profileScreenKey.currentState?.scrollToMorphTop(),
         onProfileSettings: () => _profileScreenKey.currentState?.openMorphSettings(),
         settingsSearchController: _settingsSearchController,
-        onSettingsSearchChanged: (value) => _settingsScreenKey.currentState?.setExternalSearch(value),
+        settingsSearchQuery: _settingsSearchQuery,
+        onSettingsSearchChanged: _handleSettingsSearchChanged,
       ),
     );
   }
