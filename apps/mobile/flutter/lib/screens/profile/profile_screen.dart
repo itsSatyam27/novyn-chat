@@ -6452,9 +6452,9 @@ class ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 physics: const BouncingScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(
                   14,
-                  widget.shellHeader ? MediaQuery.paddingOf(context).top + 232 : 0,
+                  widget.shellHeader ? MediaQuery.paddingOf(context).top + 200 : 0,
                   14,
-                  18,
+                  widget.shellHeader ? 112 : 18,
                 ),
                 children: [
                   for (final section in groups)
