@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
 import '../../../widgets/novyn_alert.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class AlertCustomizationScreen extends StatelessWidget {
   const AlertCustomizationScreen({super.key});
@@ -57,7 +58,7 @@ class AlertCustomizationScreen extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => NovynAlert.preview(context, selected),
-            icon: const Icon(Icons.play_arrow_rounded),
+            icon: const NovynIcon(Icons.play_arrow_rounded),
             label: const Text('Preview selected style'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(46),
@@ -112,7 +113,7 @@ class AlertCustomizationScreen extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline_rounded,
+              NovynIcon(Icons.info_outline_rounded,
                   size: 17, color: colors.onSurfaceVariant),
               const SizedBox(width: 8),
               Expanded(
@@ -226,7 +227,7 @@ class _AlertStyleTile extends StatelessWidget {
                     ),
                   ),
                   if (selected)
-                    Icon(Icons.check_circle_rounded,
+                    NovynIcon(Icons.check_circle_rounded,
                         color: colors.primary, size: 19),
                 ],
               ),
@@ -286,7 +287,7 @@ class _AlertStyleArtwork extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.check_circle_rounded,
+              const NovynIcon(Icons.check_circle_rounded,
                   color: Colors.white, size: 18),
               const SizedBox(width: 8),
               const Expanded(
@@ -342,7 +343,7 @@ class _AlertStyleArtwork extends StatelessWidget {
                         color: _softGreen,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.check_rounded,
+                      child: const NovynIcon(Icons.check_rounded,
                           color: _green, size: 18),
                     ),
                     const SizedBox(width: 7),
@@ -402,7 +403,7 @@ class _AlertStyleArtwork extends StatelessWidget {
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.check_circle_rounded,
+              NovynIcon(Icons.check_circle_rounded,
                   color: Colors.white, size: 18),
               SizedBox(width: 8),
               Flexible(
@@ -440,7 +441,7 @@ class _AlertStyleArtwork extends StatelessWidget {
                   color: _softGreen,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.check_rounded,
+                child: const NovynIcon(Icons.check_rounded,
                     color: _green, size: 18),
               ),
               const SizedBox(width: 8),
@@ -496,7 +497,7 @@ class _AlertStyleArtwork extends StatelessWidget {
                   color: _softGreen,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(Icons.check_rounded,
+                child: NovynIcon(Icons.check_rounded,
                     color: _green, size: compact ? 19 : 24),
               ),
               const SizedBox(height: 5),
@@ -537,7 +538,7 @@ class _AlertStyleArtwork extends StatelessWidget {
                         color: _purple,
                       ),
                     ),
-                    const Icon(Icons.check_rounded,
+                    const NovynIcon(Icons.check_rounded,
                         color: _green, size: 17),
                   ],
                 ),

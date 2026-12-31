@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../services/game_history_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 enum _HistoryFilter { all, wins, losses, draws }
 
@@ -143,7 +144,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
                               child: SizedBox(
                                 width: 64,
                                 height: 64,
-                                child: Icon(Icons.arrow_back_rounded,
+                                child: NovynIcon(Icons.arrow_back_rounded,
                                   color: foreground, size: 30),
                               ),
                             ),
@@ -160,7 +161,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
                             child: IconButton(
                               tooltip: 'Refresh history',
                               onPressed: _refresh,
-                              icon: Icon(Icons.refresh_rounded, color: muted),
+                              icon: NovynIcon(Icons.refresh_rounded, color: muted),
                             ),
                           ),
                         ],
@@ -199,7 +200,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
                                         onPressed: () => setState(() {
                                           _month = DateTime(_month.year, _month.month - 1);
                                         }),
-                                        icon: Icon(Icons.chevron_left_rounded, color: muted),
+                                        icon: NovynIcon(Icons.chevron_left_rounded, color: muted),
                                       ),
                                       Text(_monthLabel(_month),
                                         style: TextStyle(color: muted,
@@ -212,7 +213,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
                                             : () => setState(() {
                                                 _month = DateTime(_month.year, _month.month + 1);
                                               }),
-                                        icon: Icon(Icons.chevron_right_rounded, color: muted),
+                                        icon: NovynIcon(Icons.chevron_right_rounded, color: muted),
                                       ),
                                     ],
                                   ),
@@ -264,7 +265,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.sports_esports_rounded, size: 44, color: muted),
+                              NovynIcon(Icons.sports_esports_rounded, size: 44, color: muted),
                               const SizedBox(height: 12),
                               Text(
                                 switch (_filter) {
@@ -376,7 +377,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
               color: dark ? iconColor.withValues(alpha: .18) : tileColor,
               borderRadius: BorderRadius.circular(22),
             ),
-            child: Icon(_gameIcon(match.gameType), color: iconColor, size: 30),
+            child: NovynIcon(_gameIcon(match.gameType), color: iconColor, size: 30),
           ),
           const SizedBox(width: 14),
           Expanded(

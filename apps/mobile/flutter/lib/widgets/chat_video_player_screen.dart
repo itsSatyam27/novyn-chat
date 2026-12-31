@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Full-screen player for chat videos after the message's authenticated media
 /// loader has resolved and, when needed, decrypted the local file.
@@ -101,7 +102,7 @@ class _ChatVideoPlayerScreenState extends State<ChatVideoPlayerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        const NovynIcon(
                           Icons.video_file_outlined,
                           color: Colors.white70,
                           size: 42,
@@ -177,7 +178,7 @@ class _ChatVideoPlayerScreenState extends State<ChatVideoPlayerScreen> {
                                           await controller.play();
                                         }
                                       },
-                                      icon: Icon(
+                                      icon: NovynIcon(
                                         value.isPlaying
                                             ? Icons.pause_rounded
                                             : Icons.play_arrow_rounded,

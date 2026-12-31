@@ -7,6 +7,7 @@ import 'backup_password_service.dart';
 import 'chat_backup_service.dart';
 import 'google_drive_backup_service.dart';
 import 'socket_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Checks for and restores a Drive backup before the sign-in screen navigates
 /// into the app. This keeps the prompt part of login, not a delayed MainScreen
@@ -165,7 +166,7 @@ class LoginBackupRestorePrompt {
                       color: colors.primary.withValues(alpha: .12),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Icon(
+                    child: NovynIcon(
                       Icons.cloud_download_outlined,
                       color: colors.primary,
                       size: 25,
@@ -225,7 +226,7 @@ class LoginBackupRestorePrompt {
                               borderRadius: BorderRadius.circular(15),
                             ),
                           ),
-                          icon: const Icon(Icons.restore_rounded, size: 18),
+                          icon: const NovynIcon(Icons.restore_rounded, size: 18),
                           label: const Text('Restore chats'),
                         ),
                       ),
@@ -425,7 +426,7 @@ class LoginBackupRestorePrompt {
                       tooltip: obscure ? 'Show password' : 'Hide password',
                       onPressed: () =>
                           setDialogState(() => obscure = !obscure),
-                      icon: Icon(
+                      icon: NovynIcon(
                         obscure
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
@@ -464,7 +465,7 @@ class LoginBackupRestorePrompt {
     final reconnect = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: Icon(
+        icon: NovynIcon(
           Icons.cloud_off_outlined,
           color: Theme.of(dialogContext).colorScheme.error,
         ),
