@@ -183,10 +183,20 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                   : widget.collapseProgress)
               .clamp(0.0, 1.0)
               .toDouble();
-          final expandedHeaderHeight =
-              widget.page == NovynMorphPage.chats ? 312.0 : 232.0;
-          final expandedBackgroundHeight =
-              widget.page == NovynMorphPage.chats ? 236.0 : 180.0;
+          final expandedHeaderHeight = switch (widget.page) {
+            NovynMorphPage.chats ||
+            NovynMorphPage.games ||
+            NovynMorphPage.calls => 312.0,
+            NovynMorphPage.profile => 346.0,
+            NovynMorphPage.settings => 232.0,
+          };
+          final expandedBackgroundHeight = switch (widget.page) {
+            NovynMorphPage.chats ||
+            NovynMorphPage.games ||
+            NovynMorphPage.calls => 236.0,
+            NovynMorphPage.profile => 268.0,
+            NovynMorphPage.settings => 180.0,
+          };
           final height = widget.topInset +
               _lerp(expandedHeaderHeight, 96, progress) * widget.verticalScale;
           final backgroundHeight = widget.topInset +
@@ -303,7 +313,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                 if (progress < .5)
                   Positioned(
                     left: 18,
-                    top: widget.topInset + 8 * widget.verticalScale,
+                    top: widget.topInset + 40 * widget.verticalScale,
                     child: _headerButton(
                       context,
                       icon: Icons.edit_outlined,
@@ -316,7 +326,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                 if (progress < .5)
                   Positioned(
                     right: 18,
-                    top: widget.topInset + 8 * widget.verticalScale,
+                    top: widget.topInset + 40 * widget.verticalScale,
                     child: _headerButton(
                       context,
                       icon: Icons.settings_outlined,
@@ -418,7 +428,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       right: widget.page == NovynMorphPage.settings ? 20 : 0,
       top: widget.topInset +
           _lerp(
-            widget.page == NovynMorphPage.chats ? 50 : 8,
+            widget.page == NovynMorphPage.settings ? 8 : 50,
             widget.page == NovynMorphPage.profile ? 31 : 8,
             compactOpacity,
           ) *
@@ -558,7 +568,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     Rect surfaceRect(_HeaderSpec value) {
       if (value.profileSurface) {
         final size = 116 * widget.verticalScale;
-        return Rect.fromLTWH((width - size) / 2, 122 * widget.verticalScale, size, size);
+        return Rect.fromLTWH((width - size) / 2, 190 * widget.verticalScale, size, size);
       }
       return Rect.fromLTWH(
         value.surfaceLeft,
@@ -829,7 +839,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     }
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2 * scale),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8 * scale),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
@@ -889,7 +899,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
           ),
           SizedBox(height: 1 * scale),
           SizedBox(
-            height: 34 * scale,
+            height: 56 * scale,
             child: Row(
               children: [
                 for (final slot in slots)
@@ -1104,16 +1114,16 @@ class _HeaderSpec {
           circleOne: firstCircle,
           circleTwo: secondCircle,
           surfaceLeft: 20,
-          surfaceTop: 136,
-          surfaceHeight: 88,
+          surfaceTop: 186,
+          surfaceHeight: 108,
           surfaceRadius: 24,
         ),
       NovynMorphPage.calls => const _HeaderSpec(
           circleOne: firstCircle,
           circleTwo: secondCircle,
           surfaceLeft: 20,
-          surfaceTop: 136,
-          surfaceHeight: 88,
+          surfaceTop: 186,
+          surfaceHeight: 128,
           surfaceRadius: 24,
         ),
       NovynMorphPage.profile => const _HeaderSpec(
