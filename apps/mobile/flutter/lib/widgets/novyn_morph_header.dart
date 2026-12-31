@@ -998,49 +998,56 @@ class _HeaderSpec {
   final double surfaceRadius;
   final bool profileSurface;
 
-  factory _HeaderSpec.forPage(NovynMorphPage page) => switch (page) {
-        NovynMorphPage.chats => const _HeaderSpec(
-            circleOne: Offset(.50, -140),
-            circleTwo: Offset(-.26, 80),
-            surfaceLeft: 20,
-            surfaceTop: 136,
-            surfaceHeight: 88,
-            surfaceRadius: 24,
-          ),
-        NovynMorphPage.games => const _HeaderSpec(
-            circleOne: Offset(-.20, -160),
-            circleTwo: Offset(.66, 55),
-            surfaceLeft: 20,
-            surfaceTop: 136,
-            surfaceHeight: 88,
-            surfaceRadius: 24,
-          ),
-        NovynMorphPage.calls => const _HeaderSpec(
-            circleOne: Offset(.72, 10),
-            circleTwo: Offset(.05, -120),
-            surfaceLeft: 20,
-            surfaceTop: 136,
-            surfaceHeight: 88,
-            surfaceRadius: 24,
-          ),
-        NovynMorphPage.profile => const _HeaderSpec(
-            circleOne: Offset(.45, -130),
-            circleTwo: Offset(-.24, 75),
-            surfaceLeft: 0,
-            surfaceTop: 122,
-            surfaceHeight: 116,
-            surfaceRadius: 58,
-            profileSurface: true,
-          ),
-        NovynMorphPage.settings => const _HeaderSpec(
-            circleOne: Offset(.20, 30),
-            circleTwo: Offset(-.18, -100),
-            surfaceLeft: 20,
-            surfaceTop: 136,
-            surfaceHeight: 56,
-            surfaceRadius: 28,
-          ),
-      };
+  factory _HeaderSpec.forPage(NovynMorphPage page) {
+    // Keep the same background composition on every destination. Only the
+    // morph surface changes; the purple header itself remains visually stable.
+    const firstCircle = Offset(.45, -130);
+    const secondCircle = Offset(-.24, 75);
+
+    return switch (page) {
+      NovynMorphPage.chats => const _HeaderSpec(
+          circleOne: firstCircle,
+          circleTwo: secondCircle,
+          surfaceLeft: 20,
+          surfaceTop: 136,
+          surfaceHeight: 88,
+          surfaceRadius: 24,
+        ),
+      NovynMorphPage.games => const _HeaderSpec(
+          circleOne: firstCircle,
+          circleTwo: secondCircle,
+          surfaceLeft: 20,
+          surfaceTop: 136,
+          surfaceHeight: 88,
+          surfaceRadius: 24,
+        ),
+      NovynMorphPage.calls => const _HeaderSpec(
+          circleOne: firstCircle,
+          circleTwo: secondCircle,
+          surfaceLeft: 20,
+          surfaceTop: 136,
+          surfaceHeight: 88,
+          surfaceRadius: 24,
+        ),
+      NovynMorphPage.profile => const _HeaderSpec(
+          circleOne: firstCircle,
+          circleTwo: secondCircle,
+          surfaceLeft: 0,
+          surfaceTop: 122,
+          surfaceHeight: 116,
+          surfaceRadius: 58,
+          profileSurface: true,
+        ),
+      NovynMorphPage.settings => const _HeaderSpec(
+          circleOne: firstCircle,
+          circleTwo: secondCircle,
+          surfaceLeft: 20,
+          surfaceTop: 136,
+          surfaceHeight: 56,
+          surfaceRadius: 28,
+        ),
+    };
+  }
 
   static _HeaderSpec lerp(
     _HeaderSpec a,
