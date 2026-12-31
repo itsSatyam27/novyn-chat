@@ -191,8 +191,8 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
               behavior: HitTestBehavior.opaque,
               onTap: _showQuickCallPicker,
               child: Container(
-                width: 30 * scale,
-                height: 30 * scale,
+                width: 42 * scale,
+                height: 42 * scale,
                 decoration: BoxDecoration(
                   color: colors.primary,
                   shape: BoxShape.circle,
