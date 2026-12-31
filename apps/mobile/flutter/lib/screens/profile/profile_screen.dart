@@ -317,7 +317,7 @@ class _SettingsProfileHeader extends StatelessWidget {
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.onOpenSettings});
 
-  final VoidCallback? onOpenSettings;
+  final ValueChanged<VoidCallback>? onOpenSettings;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -675,7 +675,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onSearch: () {
                       final openInShell = widget.onOpenSettings;
                       if (openInShell != null) {
-                        openInShell();
+                        openInShell(() => _confirmLogout(context, auth));
                         return;
                       }
                       Navigator.of(context).push(
