@@ -631,7 +631,7 @@ class _MainScreenState extends State<MainScreen>
             2 => NovynMorphPage.calls,
             _ => NovynMorphPage.profile,
           };
-    final user = context.watch<AuthService?>()?.user;
+    final user = context.watch<AuthService>().user;
     final profileName = user?.displayName.trim().isNotEmpty == true
         ? user!.displayName.trim()
         : (user?.username.trim().isNotEmpty == true ? user!.username : 'Profile');
@@ -663,6 +663,8 @@ class _MainScreenState extends State<MainScreen>
         profileName: profileName,
         profileUsername: profileUsername,
         onProfileEdit: () => _profileScreenKey.currentState?.beginMorphEdit(),
+        onProfileQr: () => _profileScreenKey.currentState?.showMorphQr(),
+        onProfileAvatarTap: () => _profileScreenKey.currentState?.scrollToMorphTop(),
         onProfileSettings: () => _profileScreenKey.currentState?.openMorphSettings(),
         settingsSearchController: _settingsSearchController,
         onSettingsSearchChanged: (value) => _settingsScreenKey.currentState?.setExternalSearch(value),
