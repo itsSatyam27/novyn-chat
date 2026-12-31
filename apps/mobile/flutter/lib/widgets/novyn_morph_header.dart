@@ -145,10 +145,11 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
   }
 
   _HeaderSpec _specAt(double geometryRaw, double circleRaw) {
-    final circleT = Curves.easeOutCubic.transform(circleRaw.clamp(0.0, 1.0));
+    final circleT = Curves.easeOutCubic.transform(circleRaw.clamp(0.0, 1.0).toDouble());
     final surfaceT = _geometryCurve
-        .transform(geometryRaw.clamp(0.0, 1.0))
-        .clamp(0.0, 1.0);
+        .transform(geometryRaw.clamp(0.0, 1.0).toDouble())
+        .clamp(0.0, 1.0)
+        .toDouble();
     return _HeaderSpec.lerp(_from, _to, surfaceT, circleT);
   }
 
@@ -179,11 +180,11 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
           final height = widget.topInset + _lerp(180, 64, progress);
           final backgroundHeight = height;
           final radius = _lerp(34, 22, progress);
-          final titleOpacity = (1 - (progress / .5)).clamp(0.0, 1.0);
-          final compactTitleOpacity = ((progress - .5) / .5).clamp(0.0, 1.0);
+          final titleOpacity = (1 - (progress / .5)).clamp(0.0, 1.0).toDouble();
+          final compactTitleOpacity = ((progress - .5) / .5).clamp(0.0, 1.0).toDouble();
           final actionScale = _lerp(1, .87, progress);
           final circleT = reduceMotion ? 1.0 : _circleController.value;
-          final titleT = (morphT / .82).clamp(0.0, 1.0);
+          final titleT = (morphT / .82).clamp(0.0, 1.0).toDouble();
           final spec = reduceMotion ? _to : _specAt(morphT, circleT);
           return SizedBox(
             height: height,
@@ -238,7 +239,6 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
               ),
               _buildTitle(
                 context,
-                spec,
                 titleOpacity: titleOpacity,
                 compactOpacity: compactTitleOpacity,
                 morphProgress: titleT,
@@ -325,8 +325,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
   }
 
   Widget _buildTitle(
-    BuildContext context,
-    _HeaderSpec spec, {
+    BuildContext context, {
     required double titleOpacity,
     required double compactOpacity,
     required double morphProgress,
@@ -337,10 +336,10 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final title = isProfile ? widget.profileName : _titleFor(widget.page);
     final changing = widget.page != previousPage;
     final oldOpacity = changing
-        ? (1 - morphProgress).clamp(0.0, 1.0)
+        ? (1 - morphProgress).clamp(0.0, 1.0).toDouble()
         : 0.0;
     final newOpacity = changing
-        ? ((morphProgress - .08) / .92).clamp(0.0, 1.0)
+        ? ((morphProgress - .08) / .92).clamp(0.0, 1.0).toDouble()
         : titleOpacity;
     final compactLeft = switch (widget.page) {
       NovynMorphPage.settings => 54.0,
@@ -467,7 +466,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
 
     final fromRect = surfaceRect(_from);
     final toRect = surfaceRect(_to);
-    final geometryProgress = _geometryCurve.transform(morphT).clamp(0.0, 1.0);
+    final geometryProgress = _geometryCurve.transform(morphT).clamp(0.0, 1.0).toDouble();
     final morphRect = Rect.lerp(fromRect, toRect, geometryProgress)!;
     final isProfile = widget.page == NovynMorphPage.profile;
     final left = _lerp(morphRect.left, isProfile ? 18 : morphRect.left + 12, collapse);
@@ -475,7 +474,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     final surfaceWidth = _lerp(morphRect.width, isProfile ? 46 : morphRect.width - 24, collapse);
     final height = _lerp(morphRect.height, isProfile ? 46 : 0, collapse);
     final borderRadius = _lerp(isProfile ? 58 : spec.surfaceRadius, isProfile ? 23 : 20, collapse);
-    final opacity = isProfile ? 1.0 : (1 - collapse * 1.08).clamp(0.0, 1.0);
+    final opacity = isProfile ? 1.0 : (1 - collapse * 1.08).clamp(0.0, 1.0).toDouble();
     final scale = isProfile ? 1.0 : _lerp(1, .85, collapse);
     Widget pageChild(NovynMorphPage page) => switch (page) {
       NovynMorphPage.chats => _buildChatFilters(context),
@@ -495,10 +494,10 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
         : child;
     final surfaceChanging = widget.page != _previousPage;
     final oldContentOpacity = surfaceChanging
-        ? (1 - (morphT / .38)).clamp(0.0, 1.0)
+        ? (1 - (morphT / .38)).clamp(0.0, 1.0).toDouble()
         : 0.0;
     final newContentOpacity = surfaceChanging
-        ? ((morphT - .16) / .84).clamp(0.0, 1.0)
+        ? ((morphT - .16) / .84).clamp(0.0, 1.0).toDouble()
         : 1.0;
 
     return Positioned(
