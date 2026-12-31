@@ -8464,9 +8464,9 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                       'Coming soon',
                       style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
-                        fontSize: 9.5,
-                        letterSpacing: .8,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        letterSpacing: 0,
+                        fontWeight: FontWeight.w700,
                         color: muted,
                       ),
                     ),
@@ -8476,7 +8476,7 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: soonItems.length,
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
+                          SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: _showMore ? 2 : 4,
                         crossAxisSpacing: 6,
                         mainAxisSpacing: 6,
