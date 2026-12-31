@@ -640,8 +640,8 @@ class _HeaderCircleButton extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Container(
-          width: 44,
-          height: 44,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: colors.outlineVariant.withValues(alpha: .75)),
@@ -1284,7 +1284,7 @@ class _YourDownloadsScreenState extends State<YourDownloadsScreen> {
                       child: Column(
                         children: [
                           NovynIcon(Icons.download_for_offline_outlined,
-                              size: 40, color: colors.onSurfaceVariant),
+                              size: 30, color: colors.onSurfaceVariant),
                           const SizedBox(height: 10),
                           Text('No downloads yet',
                               style: theme.textTheme.titleMedium?.copyWith(
