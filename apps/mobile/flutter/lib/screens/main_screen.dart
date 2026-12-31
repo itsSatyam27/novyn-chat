@@ -596,10 +596,11 @@ class _MainScreenState extends State<MainScreen>
 
   void _syncHeaderCollapseProgress() {
     final pageIndex = _settingsOpen ? 4 : _selectedIndex;
+    final verticalScale = (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble();
     final divisor = switch (pageIndex) {
-      4 => 100.0,
-      3 => 145.0,
-      _ => 132.0,
+      4 => 100.0 * verticalScale,
+      3 => 145.0 * verticalScale,
+      _ => 132.0 * verticalScale,
     };
     _headerCollapseProgress.value =
         ((_tabScrollOffsets[pageIndex] ?? 0) / divisor).clamp(0.0, 1.0).toDouble();
@@ -612,10 +613,11 @@ class _MainScreenState extends State<MainScreen>
     final pageIndex = _settingsOpen ? 4 : _selectedIndex;
     final offset = math.max(0.0, notification.metrics.pixels).toDouble();
     _tabScrollOffsets[pageIndex] = offset;
+    final verticalScale = (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble();
     final divisor = switch (pageIndex) {
-      4 => 100.0,
-      3 => 145.0,
-      _ => 132.0,
+      4 => 100.0 * verticalScale,
+      3 => 145.0 * verticalScale,
+      _ => 132.0 * verticalScale,
     };
     final progress = (offset / divisor).clamp(0.0, 1.0).toDouble();
     if ((_headerCollapseProgress.value - progress).abs() > .001) {
@@ -667,11 +669,13 @@ class _MainScreenState extends State<MainScreen>
         ? user!.displayName.trim()
         : (user?.username.trim().isNotEmpty == true ? user!.username : 'Profile');
     final profileUsername = user?.username.trim() ?? '';
+    final verticalScale = (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble();
     return ValueListenableBuilder<double>(
       valueListenable: _headerCollapseProgress,
       builder: (context, progress, _) => NovynMorphHeader(
         page: page,
         topInset: MediaQuery.paddingOf(context).top,
+        verticalScale: verticalScale,
         collapseProgress: progress,
         moreButtonKey: _morphMoreButtonKey,
         onSearch: _settingsOpen ? null : _toggleMorphSearch,
