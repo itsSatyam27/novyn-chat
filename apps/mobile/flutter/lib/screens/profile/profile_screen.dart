@@ -331,6 +331,7 @@ class ProfileScreen extends StatefulWidget {
 class ProfileScreenState extends State<ProfileScreen> {
   final GlobalKey<_NovynSettingsProfileCardState> _profileCardKey =
       GlobalKey<_NovynSettingsProfileCardState>();
+  final GlobalKey _morphScrollTopKey = GlobalKey();
   int _selectedProfileTab = 0;
   String _profileStatsUsername = '';
   int _profileStatsGeneration = 0;
@@ -354,6 +355,21 @@ class ProfileScreenState extends State<ProfileScreen> {
   void beginMorphEdit() {
     _profileCardKey.currentState?._beginEdit();
   }
+
+  void scrollToMorphTop() {
+    final target = _morphScrollTopKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      alignment: 0,
+    );
+  }
+
+  void showMorphQr() => _showQRCode(context);
 
   void openMorphSettings() {
     final auth = context.read<AuthService>();
@@ -693,7 +709,10 @@ class ProfileScreenState extends State<ProfileScreen> {
               slivers: [
                 if (widget.useSharedHeader) ...[
                   SliverToBoxAdapter(
-                    child: SizedBox(height: topInset + 246),
+                    child: SizedBox(
+                      key: _morphScrollTopKey,
+                      height: topInset + 246,
+                    ),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
