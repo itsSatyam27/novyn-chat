@@ -22,6 +22,7 @@ class NovynMorphHeader extends StatefulWidget {
     this.bestStreak = '—',
     this.quickCallCount = 0,
     this.onQuickCall,
+    this.moreButtonKey,
     this.settingsSearchController,
     this.settingsSearchQuery = '',
     this.onSettingsSearchChanged,
@@ -40,6 +41,7 @@ class NovynMorphHeader extends StatefulWidget {
   final String bestStreak;
   final int quickCallCount;
   final VoidCallback? onQuickCall;
+  final Key? moreButtonKey;
   final TextEditingController? settingsSearchController;
   final String settingsSearchQuery;
   final ValueChanged<String>? onSettingsSearchChanged;
@@ -54,7 +56,6 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
   late _HeaderSpec _from;
   late _HeaderSpec _to;
   late _HeaderSpec _lastRendered;
-  NovynMorphPage? _lastPage;
 
   static const _geometryCurve = Cubic(.32, 1.18, .4, 1);
 
@@ -63,8 +64,6 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     super.initState();
     _from = _HeaderSpec.forPage(widget.page);
     _to = _from;
-    _lastRendered = _from;
-    _lastPage = widget.page;
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
@@ -79,10 +78,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       final current = _specAt(_controller.value);
       _from = current;
       _to = _HeaderSpec.forPage(widget.page);
-      _lastPage = widget.page;
       if (MediaQuery.disableAnimationsOf(context)) {
         _controller.value = 1;
-        _lastRendered = _to;
       } else {
         _controller.duration = const Duration(milliseconds: 700);
         _controller.forward(from: 0);
@@ -125,7 +122,6 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
         animation: _controller,
         builder: (context, _) {
           final spec = reduceMotion ? _to : _specAt(_controller.value);
-          _lastRendered = spec;
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -202,12 +198,15 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                           scale: actionScale,
                         ),
                         const SizedBox(width: 8),
-                        _headerButton(
-                          context,
-                          icon: Icons.more_horiz_rounded,
-                          tooltip: 'More options',
-                          onTap: widget.onMore,
-                          scale: actionScale,
+                        KeyedSubtree(
+                          key: widget.moreButtonKey,
+                          child: _headerButton(
+                            context,
+                            icon: Icons.more_horiz_rounded,
+                            tooltip: 'More options',
+                            onTap: widget.onMore,
+                            scale: actionScale,
+                          ),
                         ),
                       ],
                     ),
@@ -298,8 +297,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     bool dark,
   ) {
     final width = MediaQuery.sizeOf(context).width;
-    final isSettings = widget.page == NovynMorphPage.settings;
-    final targetHeight = isSettings ? 56.0 : 88.0;
+    final targetHeight = spec.surfaceHeight;
     final top = widget.topInset + spec.surfaceTop;
     final height = _lerp(targetHeight, 0, collapse);
     final left = _lerp(spec.surfaceLeft, spec.surfaceLeft + 12, collapse);
@@ -319,7 +317,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       left: left,
       top: top,
       width: surfaceWidth,
-      height: math.max(0, height),
+      height: math.max(0.0, height),
       child: IgnorePointer(
         ignoring: collapse > .72,
         child: Opacity(
