@@ -693,67 +693,83 @@ class ProfileScreenState extends State<ProfileScreen> {
               slivers: [
                 if (widget.useSharedHeader) ...[
                   SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: topInset + 246,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: colors.onSurface,
-                                fontSize: 23,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -.55,
-                              ),
+                    child: SizedBox(height: topInset + 246),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.55,
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              '@$username',
-                              style: TextStyle(
-                                color: colors.onSurfaceVariant,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '@$username',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Container(
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              PopupMenuButton<String>(
+                                tooltip: 'Change presence',
+                                onSelected: (mode) => _updateStatus(context, auth, mode),
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(value: 'online', child: Text('Online')),
+                                  PopupMenuItem(value: 'away', child: Text('Away')),
+                                  PopupMenuItem(value: 'busy', child: Text('Busy')),
+                                  PopupMenuItem(value: 'invisible', child: Text('Invisible')),
+                                ],
+                                child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                   decoration: BoxDecoration(
                                     color: colors.primary.withValues(alpha: .10),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
-                                  child: Text(
-                                    (profile?.presenceMode ?? 'online').toUpperCase(),
-                                    style: TextStyle(
-                                      color: colors.primary,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: .5,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        (profile?.presenceMode ?? 'online').toUpperCase(),
+                                        style: TextStyle(
+                                          color: colors.primary,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: .5,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      NovynIcon(Icons.keyboard_arrow_down_rounded, size: 15, color: colors.primary),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                OutlinedButton.icon(
-                                  onPressed: () => _showQRCode(context),
-                                  icon: const NovynIcon(Icons.qr_code_2_rounded, size: 17),
-                                  label: const Text('My QR code'),
-                                  style: OutlinedButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: () => _showQRCode(context),
+                                icon: const NovynIcon(Icons.qr_code_2_rounded, size: 17),
+                                label: const Text('My QR code'),
+                                style: OutlinedButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 ),
-                              ],
-                            ),
-                          ],
-                        ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
