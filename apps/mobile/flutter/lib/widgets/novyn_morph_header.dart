@@ -373,7 +373,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     return Positioned(
       left: 20,
       right: widget.page == NovynMorphPage.settings ? 20 : 104,
-      top: widget.topInset + 8 * widget.verticalScale,
+      top: widget.topInset + _lerp(8, widget.page == NovynMorphPage.profile ? 31 : 8, compactOpacity) * widget.verticalScale,
       height: 46 * widget.verticalScale,
       child: Stack(
         alignment: Alignment.center,
@@ -830,8 +830,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Container(
-          width: 46 * widget.verticalScale,
-          height: 46 * widget.verticalScale,
+          width: 46,
+          height: 46,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
@@ -853,7 +853,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
             child: NovynIcon(
               icon,
               key: ValueKey<int>(icon.codePoint),
-              size: 22 * widget.verticalScale,
+              size: 22,
               color: colors.onPrimary,
             ),
           ),
