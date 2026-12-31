@@ -1038,9 +1038,11 @@ class _HeaderSpec {
           surfaceRadius: 58,
           profileSurface: true,
         ),
+      // Settings keeps its original background composition instead of
+      // inheriting the Profile circles.
       NovynMorphPage.settings => const _HeaderSpec(
-          circleOne: firstCircle,
-          circleTwo: secondCircle,
+          circleOne: Offset(.20, 30),
+          circleTwo: Offset(-.18, -100),
           surfaceLeft: 20,
           surfaceTop: 136,
           surfaceHeight: 56,
