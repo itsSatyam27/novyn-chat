@@ -176,8 +176,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                   : widget.collapseProgress)
               .clamp(0.0, 1.0)
               .toDouble();
-          final height = widget.topInset + _lerp(232, 96, progress);
-          final backgroundHeight = widget.topInset + _lerp(180, 64, progress);
+          final height = widget.topInset + _lerp(180, 64, progress);
+          final backgroundHeight = height;
           final radius = _lerp(34, 22, progress);
           final titleOpacity = (1 - (progress / .5)).clamp(0.0, 1.0);
           final compactTitleOpacity = ((progress - .5) / .5).clamp(0.0, 1.0);
@@ -505,7 +505,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       left: left,
       top: top,
       width: surfaceWidth,
-      height: math.max(0.0, height),
+      height: math.max(0.0, height).toDouble(),
       child: IgnorePointer(
         ignoring: collapse > .72,
         child: Opacity(
