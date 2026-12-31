@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../services/socket_service.dart';
 import '../../theme/novyn_theme.dart';
 import '../../widgets/user_avatar.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class MessageRequestsScreen extends StatefulWidget {
   const MessageRequestsScreen({super.key});
@@ -194,7 +195,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                                     ],
                                   ),
                                 ),
-                                if (_showSent) Icon(Icons.hourglass_top_rounded, size: 18, color: muted),
+                                if (_showSent) NovynIcon(Icons.hourglass_top_rounded, size: 18, color: muted),
                               ],
                             ),
                             const SizedBox(height: 12),
@@ -216,7 +217,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                             if (_showSent)
                               Row(
                                 children: [
-                                  Icon(Icons.schedule_rounded, size: 15, color: muted),
+                                  NovynIcon(Icons.schedule_rounded, size: 15, color: muted),
                                   const SizedBox(width: 6),
                                   Text('Waiting for them to accept',
                                     style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600)),
@@ -236,7 +237,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                                     icon: busy
                                         ? const SizedBox(width: 15, height: 15,
                                             child: CircularProgressIndicator(strokeWidth: 2))
-                                        : const Icon(Icons.check_rounded, size: 17),
+                                        : const NovynIcon(Icons.check_rounded, size: 17),
                                     label: const Text('Accept'),
                                     style: FilledButton.styleFrom(
                                       visualDensity: VisualDensity.compact,
@@ -249,7 +250,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                                       action: () => socket.deleteMessageRequest(username),
                                       successMessage: 'Message request deleted.',
                                     ),
-                                    icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                                    icon: const NovynIcon(Icons.delete_outline_rounded, size: 17),
                                     label: const Text('Delete'),
                                     style: OutlinedButton.styleFrom(
                                       visualDensity: VisualDensity.compact,
@@ -258,7 +259,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                                   ),
                                   TextButton.icon(
                                     onPressed: busy ? null : () => _confirmBlock(username, socket),
-                                    icon: const Icon(Icons.block_rounded, size: 16),
+                                    icon: const NovynIcon(Icons.block_rounded, size: 16),
                                     label: const Text('Block'),
                                     style: TextButton.styleFrom(
                                       visualDensity: VisualDensity.compact,
@@ -345,7 +346,7 @@ class _MessageRequestsScreenState extends State<MessageRequestsScreen> {
                 color: theme.colorScheme.primary.withValues(alpha: .09),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: NovynIcon(
                 sent ? Icons.outgoing_mail : Icons.mark_email_unread_outlined,
                 size: 32,
                 color: theme.colorScheme.primary,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class NovynEmptyState extends StatefulWidget {
   final IconData? icon;
@@ -81,7 +82,7 @@ class _NovynEmptyStateState extends State<NovynEmptyState>
                       ),
                     ],
                   ),
-                  child: Icon(
+                  child: NovynIcon(
                     widget.icon,
                     size: 48,
                     color: theme.colorScheme.primary,
@@ -136,7 +137,7 @@ class _NovynEmptyStateState extends State<NovynEmptyState>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (widget.buttonIcon != null) ...[
-                          Icon(
+                          NovynIcon(
                             widget.buttonIcon,
                             size: 19,
                             color: widget.isSecondaryButton ? primary : Colors.white,
@@ -201,7 +202,7 @@ class NovynEmptyIllustrations {
       builder: (context) => _SpeechBubblesBase(
         accent: accent ?? Theme.of(context).colorScheme.primary,
         isDark: isDark,
-        badge: const Icon(Icons.check_rounded, color: Colors.white, size: 36),
+        badge: const NovynIcon(Icons.check_rounded, color: Colors.white, size: 36),
       ),
     );
   }
@@ -211,7 +212,7 @@ class NovynEmptyIllustrations {
       builder: (context) => _SpeechBubblesBase(
         accent: accent ?? Theme.of(context).colorScheme.primary,
         isDark: isDark,
-        badge: const Icon(Icons.star_rounded, color: Colors.white, size: 38),
+        badge: const NovynIcon(Icons.star_rounded, color: Colors.white, size: 38),
       ),
     );
   }
@@ -237,7 +238,7 @@ class NovynEmptyIllustrations {
                 ),
               ],
             ),
-            child: Icon(Icons.add_rounded, color: primary, size: 22),
+            child: NovynIcon(Icons.add_rounded, color: primary, size: 22),
           ),
         );
       },
@@ -264,7 +265,7 @@ class NovynEmptyIllustrations {
             ],
           ),
           // The heart remains red because it communicates the favourite state.
-          child: const Icon(
+          child: const NovynIcon(
             Icons.favorite_rounded,
             color: Color(0xFFE53935),
             size: 19,

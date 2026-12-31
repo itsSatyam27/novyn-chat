@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../models/chat_models.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Full-screen, chat-scoped media viewer. The timeline is chronological so
 /// horizontal paging naturally moves between older and newer attachments.
@@ -299,7 +300,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
       return index == _currentIndex
           ? _buildVideo()
           : const Center(
-              child: Icon(
+              child: NovynIcon(
                 Icons.play_circle_outline_rounded,
                 color: Colors.white70,
                 size: 54,
@@ -440,7 +441,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
           _circleButton(
             tooltip: 'Back',
             onPressed: () => Navigator.of(context).pop(),
-            child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 29),
+            child: const NovynIcon(Icons.chevron_left_rounded, color: Colors.white, size: 29),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -479,13 +480,13 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                     height: 17,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Icon(Icons.download_rounded, color: Colors.white, size: 23),
+                : const NovynIcon(Icons.download_rounded, color: Colors.white, size: 23),
           ),
           const SizedBox(width: 10),
           PopupMenuButton<String>(
             tooltip: 'More options',
             color: _controlSurface,
-            icon: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 23),
+            icon: const NovynIcon(Icons.more_vert_rounded, color: Colors.white, size: 23),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             onSelected: (value) {
               if (value == 'save') unawaited(_downloadCurrent());
@@ -497,7 +498,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                 value: 'save',
                 child: Row(
                   children: [
-                    Icon(Icons.download_rounded, color: Colors.white70, size: 18),
+                    NovynIcon(Icons.download_rounded, color: Colors.white70, size: 18),
                     SizedBox(width: 10),
                     Text('Save media', style: TextStyle(color: Colors.white)),
                   ],
@@ -507,7 +508,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                 value: 'reply',
                 child: Row(
                   children: [
-                    Icon(Icons.reply_rounded, color: Colors.white70, size: 18),
+                    NovynIcon(Icons.reply_rounded, color: Colors.white70, size: 18),
                     SizedBox(width: 10),
                     Text('Reply', style: TextStyle(color: Colors.white)),
                   ],
@@ -517,7 +518,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                 value: 'forward',
                 child: Row(
                   children: [
-                    Icon(Icons.forward_rounded, color: Colors.white70, size: 18),
+                    NovynIcon(Icons.forward_rounded, color: Colors.white70, size: 18),
                     SizedBox(width: 10),
                     Text('Forward', style: TextStyle(color: Colors.white)),
                   ],
@@ -553,7 +554,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                     size: 58,
                     tooltip: 'Back 10 seconds',
                     onPressed: () => unawaited(_seekBy(-10)),
-                    child: const Icon(Icons.replay_10_rounded, color: Colors.white, size: 29),
+                    child: const NovynIcon(Icons.replay_10_rounded, color: Colors.white, size: 29),
                   ),
                   const SizedBox(width: 32),
                   Material(
@@ -565,7 +566,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                       child: SizedBox(
                         width: 86,
                         height: 86,
-                        child: Icon(
+                        child: NovynIcon(
                           value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                           color: Colors.white,
                           size: 38,
@@ -578,7 +579,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                     size: 58,
                     tooltip: 'Forward 10 seconds',
                     onPressed: () => unawaited(_seekBy(10)),
-                    child: const Icon(Icons.forward_10_rounded, color: Colors.white, size: 29),
+                    child: const NovynIcon(Icons.forward_10_rounded, color: Colors.white, size: 29),
                   ),
                 ],
               ),
@@ -629,7 +630,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                   _circleButton(
                     tooltip: _isMuted ? 'Unmute' : 'Mute',
                     onPressed: () => unawaited(_toggleMute()),
-                    child: Icon(
+                    child: NovynIcon(
                       _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
                       color: Colors.white,
                       size: 23,
@@ -651,7 +652,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                   _circleButton(
                     tooltip: _isFullscreen ? 'Exit full screen' : 'Full screen',
                     onPressed: () => setState(() => _isFullscreen = !_isFullscreen),
-                    child: Icon(
+                    child: NovynIcon(
                       _isFullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
                       color: Colors.white,
                       size: 24,
@@ -773,7 +774,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
             size: 48,
             tooltip: 'Like',
             onPressed: _favoriteCurrent,
-            child: const Icon(Icons.favorite_border_rounded, color: Colors.white, size: 24),
+            child: const NovynIcon(Icons.favorite_border_rounded, color: Colors.white, size: 24),
           ),
           const SizedBox(width: 10),
           Material(
@@ -785,7 +786,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
               child: const SizedBox(
                 width: 48,
                 height: 48,
-                child: Icon(Icons.forward_rounded, color: Colors.white, size: 24),
+                child: NovynIcon(Icons.forward_rounded, color: Colors.white, size: 24),
               ),
             ),
           ),
@@ -841,7 +842,7 @@ class _ChatMediaViewerScreenState extends State<ChatMediaViewerScreen> {
                 child: _circleButton(
                   tooltip: 'Exit full screen',
                   onPressed: () => setState(() => _isFullscreen = false),
-                  child: const Icon(Icons.fullscreen_exit_rounded, color: Colors.white),
+                  child: const NovynIcon(Icons.fullscreen_exit_rounded, color: Colors.white),
                 ),
               ),
             if (_loadingOlder)
@@ -882,7 +883,7 @@ class _MediaMessageState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white70, size: 38),
+          NovynIcon(icon, color: Colors.white70, size: 38),
           const SizedBox(height: 10),
           Text(
             label,
