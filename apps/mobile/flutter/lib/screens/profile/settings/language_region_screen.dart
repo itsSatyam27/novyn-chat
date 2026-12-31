@@ -5,6 +5,7 @@ import 'package:novyn/services/haptic_service.dart';
 
 import '../../../services/settings_service.dart';
 import '../../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class LanguageRegionScreen extends StatelessWidget {
   const LanguageRegionScreen({super.key});
@@ -73,7 +74,7 @@ class LanguageRegionScreen extends StatelessWidget {
                     color: dark ? tint.withValues(alpha: .2) : tint,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: ink, size: 18),
+                  child: NovynIcon(icon, color: ink, size: 18),
                 ),
                 const SizedBox(width: 13),
                 Expanded(
@@ -96,7 +97,7 @@ class LanguageRegionScreen extends StatelessWidget {
                             fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: 5),
-                      Icon(Icons.keyboard_arrow_down_rounded,
+                      NovynIcon(Icons.keyboard_arrow_down_rounded,
                         color: Theme.of(context).colorScheme.primary,
                         size: 18),
                     ],
@@ -517,7 +518,7 @@ class _ChoiceTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Icon(
+                NovynIcon(
                   selected
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
@@ -603,7 +604,7 @@ class _ScreenHeader extends StatelessWidget {
               child: SizedBox(
                 width: 48,
                 height: 48,
-                child: Icon(
+                child: NovynIcon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 18,
                   color: theme.colorScheme.onSurface,

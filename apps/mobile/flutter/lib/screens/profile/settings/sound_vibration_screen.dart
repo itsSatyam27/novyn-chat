@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import '../../../services/settings_service.dart';
 import '../../../services/haptic_service.dart';
 import '../../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class SoundVibrationScreen extends StatefulWidget {
   const SoundVibrationScreen({super.key});
@@ -245,7 +246,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                         child: Row(
                           children: [
-                            Icon(
+                            NovynIcon(
                               active
                                   ? Icons.radio_button_checked_rounded
                                   : Icons.radio_button_unchecked_rounded,
@@ -292,7 +293,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                     tooltip: 'Preview $value',
                     onPressed: () => _previewRingtoneChoice(
                       settings, value, customPath: path),
-                    icon: Icon(Icons.play_arrow_rounded,
+                    icon: NovynIcon(Icons.play_arrow_rounded,
                       color: dark ? const Color(0xFFB9A8FF) : Theme.of(sheetContext).colorScheme.primary,
                       size: 23),
                   ),
@@ -333,7 +334,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                           if (selected == 'Custom') selected = 'Default';
                         });
                       },
-                      icon: const Icon(Icons.delete_outline_rounded,
+                      icon: const NovynIcon(Icons.delete_outline_rounded,
                         color: Color(0xFFB45C55), size: 21),
                     ),
                 ],
@@ -371,7 +372,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                         ),
                         IconButton(
                           onPressed: () => Navigator.pop(sheetContext),
-                          icon: Icon(Icons.close_rounded, color: muted),
+                          icon: NovynIcon(Icons.close_rounded, color: muted),
                         ),
                       ],
                     ),
@@ -408,7 +409,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                           final path = await _importCustomRingtone(settings);
                           if (path != null) refresh(() => selected = 'Custom');
                         },
-                        icon: const Icon(Icons.audio_file_rounded, size: 17),
+                        icon: const NovynIcon(Icons.audio_file_rounded, size: 17),
                         label: const Text('Add from file',
                           style: TextStyle(fontWeight: FontWeight.w800)),
                         style: OutlinedButton.styleFrom(
@@ -662,7 +663,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                             child: IconButton(
                               tooltip: 'Close haptics',
                               onPressed: () => Navigator.pop(sheetContext),
-                              icon: Icon(Icons.close_rounded, color: ink, size: 20),
+                              icon: NovynIcon(Icons.close_rounded, color: ink, size: 20),
                             ),
                           ),
                         ],
@@ -727,7 +728,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                                       color: const Color(0xFFE4DFFF),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    child: const Icon(
+                                    child: const NovynIcon(
                                       Icons.tune_rounded,
                                       color: Color(0xFF211829),
                                       size: 20,
@@ -746,7 +747,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () => _testVibration(current),
-                                    icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                                    icon: const NovynIcon(Icons.play_arrow_rounded, size: 17),
                                     label: const Text('Test'),
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: Theme.of(sheetContext).colorScheme.primary,
@@ -851,7 +852,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
           ),
         ),
         const SizedBox(width: 2),
-        Icon(
+        NovynIcon(
           Icons.chevron_right_rounded,
           color: Theme.of(context).colorScheme.primary,
           size: 19,
@@ -863,7 +864,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 9),
       child: Row(
         children: [
-          Icon(Icons.volume_down_rounded,
+          NovynIcon(Icons.volume_down_rounded,
             color: Theme.of(context).colorScheme.primary, size: 22),
           const SizedBox(width: 4),
           Expanded(child: _NvSlider(value: value * 100, onChanged: onChanged)),
@@ -907,7 +908,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         child: Row(
                           children: [
-                            Icon(Icons.music_note_rounded,
+                            NovynIcon(Icons.music_note_rounded,
                               color: dark ? Colors.white70 : Theme.of(context).colorScheme.primary, size: 19),
                             const SizedBox(width: 8),
                             Expanded(
@@ -916,7 +917,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
                                 style: TextStyle(color: ink, fontSize: 13,
                                   fontWeight: FontWeight.w700)),
                             ),
-                            Icon(Icons.chevron_right_rounded, color: ink, size: 20),
+                            NovynIcon(Icons.chevron_right_rounded, color: ink, size: 20),
                           ],
                         ),
                       ),
@@ -1049,7 +1050,7 @@ class _SoundVibrationScreenState extends State<SoundVibrationScreen> {
     return SizedBox(
       width: 24,
       height: 24,
-      child: Icon(
+      child: NovynIcon(
         icon,
         color: Theme.of(context).colorScheme.primary,
         size: 23,
@@ -1132,7 +1133,7 @@ class _ScreenHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               ),
-              child: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 18),
+              child: NovynIcon(Icons.arrow_back_ios_new_rounded, color: ink, size: 18),
             ),
           ),
           const SizedBox(width: 14),
@@ -1237,7 +1238,7 @@ class _HapticCategoryRow extends StatelessWidget {
               color: dark ? iconBackground.withValues(alpha: .18) : iconBackground,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: ink, size: 19),
+            child: NovynIcon(icon, color: ink, size: 19),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -1287,7 +1288,7 @@ class _PlayCircle extends StatelessWidget {
           color: Theme.of(context).colorScheme.primary,
           shape: BoxShape.circle,
         ),
-        child: Icon(
+        child: NovynIcon(
           playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
           color: Colors.white,
           size: 24,
@@ -1459,7 +1460,7 @@ class _RhythmOptionCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(
+                  NovynIcon(
                     selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                     color: selected ? colors.onPrimary : colors.onSurfaceVariant,
                     size: 21,
