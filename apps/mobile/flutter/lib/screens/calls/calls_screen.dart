@@ -68,6 +68,8 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
 
   void openMorphQuickCall() => _showNewCallSheet();
 
+  void openMorphQuickCallPicker() => _showQuickCallPicker();
+
   void _notifyMorphMetricsChanged() {
     _cachedMorphQuickCallItems = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
