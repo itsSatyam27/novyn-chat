@@ -94,7 +94,16 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       vsync: this,
       duration: const Duration(milliseconds: 700),
       value: 1,
-    );
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() {
+            _previousPage = widget.page;
+            _collapseMorphActive = false;
+            _collapseFrom = widget.collapseProgress;
+            _collapseTo = widget.collapseProgress;
+          });
+        }
+      });
   }
 
   @override
@@ -454,7 +463,8 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
 
     final fromRect = surfaceRect(_from);
     final toRect = surfaceRect(_to);
-    final morphRect = Rect.lerp(fromRect, toRect, morphT)!;
+    final geometryProgress = _geometryCurve.transform(morphT).clamp(0.0, 1.0);
+    final morphRect = Rect.lerp(fromRect, toRect, geometryProgress)!;
     final isProfile = widget.page == NovynMorphPage.profile;
     final left = _lerp(morphRect.left, isProfile ? 18 : morphRect.left + 12, collapse);
     final top = widget.topInset + _lerp(morphRect.top, isProfile ? 31 : morphRect.top, collapse);
