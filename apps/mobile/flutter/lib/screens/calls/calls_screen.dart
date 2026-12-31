@@ -162,8 +162,8 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
             ),
             onLongPress: () => _toggleFavorite(peer),
             child: Container(
-              width: 30 * scale,
-              height: 30 * scale,
+              width: 42 * scale,
+              height: 42 * scale,
               padding: EdgeInsets.all(2 * scale),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
@@ -175,7 +175,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
               child: UserAvatar(
                 name: peer.name,
                 photoUrl: peer.photoUrl,
-                radius: 13 * scale,
+                radius: 19 * scale,
                 showOnlineIndicator: false,
               ),
             ),
@@ -200,7 +200,7 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
                 alignment: Alignment.center,
                 child: NovynIcon(
                   Icons.add_rounded,
-                  size: 18 * scale,
+                  size: 23 * scale,
                   color: colors.onPrimary,
                 ),
               ),
@@ -211,14 +211,14 @@ class CallsScreenState extends State<CallsScreen> with WidgetsBindingObserver {
     Widget emptySlot() => Semantics(
           label: 'Empty quick call slot',
           child: CustomPaint(
-            size: Size(30 * scale, 30 * scale),
+            size: Size(42 * scale, 42 * scale),
             painter: _QuickCallDashedCirclePainter(
               colors.primary.withValues(alpha: .55),
             ),
             child: Center(
               child: NovynIcon(
                 Icons.person_outline_rounded,
-                size: 17 * scale,
+                size: 22 * scale,
                 color: colors.primary.withValues(alpha: .72),
               ),
             ),
