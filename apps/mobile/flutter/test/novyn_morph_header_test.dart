@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:novyn/widgets/novyn_morph_header.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('renders Chats filters and forwards selection to the screen',
+      (tester) async {
+    String? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NovynMorphHeader(
+            page: NovynMorphPage.chats,
+            topInset: 24,
+            onFilterChanged: (value) => selected = value,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('CHATS'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Unread'), findsOneWidget);
+    expect(find.text('Groups'), findsOneWidget);
+
+    await tester.tap(find.text('Unread'));
+    expect(selected, 'unread');
+  });
+
+  testWidgets('morphs through Games, Calls, Profile and Settings',
+      (tester) async {
+    final searchController = TextEditingController();
+    var quickCallTapped = false;
+    var profileTapped = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NovynMorphHeader(
+            page: NovynMorphPage.games,
+            topInset: 24,
+            wins: '5',
+            winRate: '28%',
+            bestStreak: '4',
+          ),
+        ),
+      ),
+    );
+    expect(find.text('GAMES'), findsOneWidget);
+    expect(find.text('Wins'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NovynMorphHeader(
+            page: NovynMorphPage.calls,
+            topInset: 24,
+            quickCallCount: 2,
+            onQuickCall: () => quickCallTapped = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('CALLS'), findsOneWidget);
+    expect(find.textContaining('Quick call'), findsOneWidget);
+    await tester.tap(find.textContaining('Quick call'));
+    expect(quickCallTapped, isTrue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NovynMorphHeader(
+            page: NovynMorphPage.profile,
+            topInset: 24,
+            profileName: 'Harsh',
+            profileUsername: 'harsh',
+            profileAvatar: const ColoredBox(color: Colors.deepPurple),
+            onProfileAvatarTap: () => profileTapped = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('PROFILE'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NovynMorphHeader(
+            page: NovynMorphPage.settings,
+            topInset: 24,
+            settingsSearchController: searchController,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+
+    searchController.dispose();
+  });
+
+  testWidgets('collapsed Profile keeps a tap target for its avatar',
+      (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NovynMorphHeader(
+            page: NovynMorphPage.profile,
+            topInset: 24,
+            collapseProgress: 1,
+            profileName: 'Harsh',
+            profileUsername: 'harsh',
+            profileAvatar: const ColoredBox(color: Colors.deepPurple),
+            onProfileAvatarTap: () => tapped = true,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tapAt(const Offset(42, 70));
+    expect(tapped, isTrue);
+  });
+
+  testWidgets('reduced-motion mode renders without animation work',
+      (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(400, 800),
+          disableAnimations: true,
+        ),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: NovynMorphHeader(
+              page: NovynMorphPage.settings,
+              topInset: 24,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
