@@ -16,7 +16,7 @@ import '../services/notification_service.dart';
 import '../services/api_service.dart';
 import '../services/friend_service.dart';
 import '../widgets/novyn_dock.dart';
-import '../widgets/user_avatar.dart';
+import '../widgets/profile_avatar_with_orbit.dart';
 import '../widgets/novyn_morph_header.dart';
 import '../widgets/novyn_page_route.dart';
 import '../services/settings_service.dart';
@@ -690,12 +690,15 @@ class _MainScreenState extends State<MainScreen>
         quickCallItems: _callsScreenKey.currentState?.buildMorphQuickCallItems() ?? const <Widget>[],
         onQuickCall: () => _callsScreenKey.currentState?.openMorphQuickCall(),
         onQuickCallEdit: () => _callsScreenKey.currentState?.openMorphQuickCallPicker(),
-        profileAvatar: UserAvatar(
-          name: profileName,
+        profileAvatar: ProfileAvatarWithOrbit(
           photoUrl: user?.photoUrl ?? '',
-          radius: 56,
-          borderWidth: 2,
-          borderColor: Theme.of(context).colorScheme.surface,
+          displayName: profileName,
+          status: user?.presenceMode ?? 'online',
+          // Keep the previous 82dp portrait size. The surrounding orbit is
+          // rendered separately, so the photo itself stays compact.
+          avatarSize: 82 * verticalScale,
+          showGlow: false,
+          showCometGlow: false,
         ),
         profileName: profileName,
         profileUsername: profileUsername,
