@@ -282,6 +282,7 @@ class GamesScreenState extends State<GamesScreen> {
           _statsHasSnapshot = false;
         }
       });
+      _notifyMorphMetricsChanged();
     }
     if (username.isEmpty) {
       if (mounted && generation == _statsLoadGeneration) {
