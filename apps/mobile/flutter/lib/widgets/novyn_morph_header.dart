@@ -95,14 +95,18 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
       duration: const Duration(milliseconds: 700),
       value: 1,
     )..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted) {
+        if (status != AnimationStatus.completed || !mounted) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || _circleController.status != AnimationStatus.completed) {
+            return;
+          }
           setState(() {
             _previousPage = widget.page;
             _collapseMorphActive = false;
             _collapseFrom = widget.collapseProgress;
             _collapseTo = widget.collapseProgress;
           });
-        }
+        });
       });
   }
 
