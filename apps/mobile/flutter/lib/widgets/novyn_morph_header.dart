@@ -552,16 +552,24 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
         : child;
     Widget morphContent(NovynMorphPage page, Widget content) {
       if (page != NovynMorphPage.profile) return content;
-      final avatarSize = 116 * widget.verticalScale;
-      return ClipOval(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: avatarSize,
-            height: avatarSize,
-            child: content,
-          ),
-        ),
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final availableSize = math.min(
+            constraints.maxWidth,
+            constraints.maxHeight,
+          );
+          final avatarSize = math.min(
+            116 * widget.verticalScale,
+            availableSize,
+          );
+          return Center(
+            child: SizedBox(
+              width: avatarSize,
+              height: avatarSize,
+              child: ClipOval(child: content),
+            ),
+          );
+        },
       );
     }
     final currentSurfaceContent = morphContent(widget.page, visibleChild);
