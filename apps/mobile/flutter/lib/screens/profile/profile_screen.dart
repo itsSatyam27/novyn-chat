@@ -711,7 +711,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                   SliverToBoxAdapter(
                     child: SizedBox(
                       key: _morphScrollTopKey,
-                      height: topInset + 246,
+                      height: topInset + 246 * headerScale,
                     ),
                   ),
                   SliverToBoxAdapter(
@@ -6589,7 +6589,7 @@ class ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 physics: const BouncingScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(
                   14,
-                  widget.shellHeader ? MediaQuery.paddingOf(context).top + 200 : 0,
+                  widget.shellHeader ? MediaQuery.paddingOf(context).top + 200 * (MediaQuery.sizeOf(context).height / 800).clamp(.78, 1.0).toDouble() : 0,
                   14,
                   widget.shellHeader ? 112 : 18,
                 ),
