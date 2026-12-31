@@ -23,6 +23,7 @@ class NovynMorphHeader extends StatefulWidget {
     this.quickCallCount = 0,
     this.onQuickCall,
     this.profileAvatar,
+    this.onProfileAvatarTap,
     this.profileName = 'Profile',
     this.profileUsername = '',
     this.onProfileEdit,
@@ -48,6 +49,7 @@ class NovynMorphHeader extends StatefulWidget {
   final int quickCallCount;
   final VoidCallback? onQuickCall;
   final Widget? profileAvatar;
+  final VoidCallback? onProfileAvatarTap;
   final String profileName;
   final String profileUsername;
   final VoidCallback? onProfileEdit;
@@ -305,18 +307,31 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     required NovynMorphPage previousPage,
   }) {
     final colors = Theme.of(context).colorScheme;
-    final title = widget.page == NovynMorphPage.profile ? widget.profileName : _titleFor(widget.page);
-    final previousOpacity = widget.page == previousPage
-        ? 0.0
-        : (1 - (morphProgress / .42)).clamp(0.0, 1.0);
-    final incomingOpacity = widget.page == previousPage
-        ? 1.0
-        : ((morphProgress - .12) / .88).clamp(0.0, 1.0);
+    final isProfile = widget.page == NovynMorphPage.profile;
+    final title = isProfile ? widget.profileName : _titleFor(widget.page);
+    final changing = widget.page != previousPage;
+    final oldOpacity = changing
+        ? (1 - morphProgress).clamp(0.0, 1.0)
+        : titleOpacity;
+    final newOpacity = changing
+        ? ((morphProgress - .08) / .92).clamp(0.0, 1.0)
+        : titleOpacity;
     final compactLeft = switch (widget.page) {
       NovynMorphPage.settings => 54.0,
       NovynMorphPage.profile => 74.0,
       _ => 20.0,
     };
+    final compactTitle = Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: colors.onPrimary,
+        fontSize: isProfile ? 15 : 17,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -.25,
+      ),
+    );
     return Positioned(
       left: 20,
       right: widget.page == NovynMorphPage.settings ? 20 : 104,
@@ -327,11 +342,30 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
         children: [
           IgnorePointer(
             child: Opacity(
-              opacity: titleOpacity * previousOpacity,
+              opacity: oldOpacity,
               child: Transform.translate(
-                offset: Offset(0, -22 * (1 - titleOpacity * previousOpacity)),
+                offset: Offset(0, -22 * (1 - oldOpacity)),
                 child: Text(
                   _titleFor(previousPage).toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2.4,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IgnorePointer(
+            child: Opacity(
+              opacity: newOpacity,
+              child: Transform.translate(
+                offset: Offset(0, 22 * (1 - newOpacity)),
+                child: Text(
+                  _titleFor(widget.page).toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -349,56 +383,35 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
             child: Padding(
               padding: EdgeInsets.only(left: compactLeft),
               child: IgnorePointer(
-              ignoring: compactOpacity * incomingOpacity < .98,
-              child: Opacity(
-                opacity: compactOpacity * incomingOpacity,
-                child: Transform.translate(
-                  offset: Offset(0, 22 * (1 - compactOpacity * incomingOpacity)),
-                  child: widget.page == NovynMorphPage.profile
-                      ? Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -.2,
-                                height: 1.05,
-                              ),
-                            ),
-                            if (widget.profileUsername.isNotEmpty)
-                              Text(
-                                '@${widget.profileUsername}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: colors.onPrimary.withValues(alpha: .78),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
+                ignoring: compactOpacity < .98,
+                child: Opacity(
+                  opacity: compactOpacity,
+                  child: Transform.translate(
+                    offset: Offset(0, 22 * (1 - compactOpacity)),
+                    child: isProfile
+                        ? Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              compactTitle,
+                              if (widget.profileUsername.isNotEmpty)
+                                Text(
+                                  '@${widget.profileUsername}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.onPrimary.withValues(alpha: .78),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                          ],
-                        )
-                      : Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colors.onPrimary,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.25,
-                          ),
-                        ),
+                            ],
+                          )
+                        : compactTitle,
+                  ),
                 ),
               ),
-            ),
             ),
           ),
         ],
@@ -446,6 +459,13 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
     };
     final child = pageChild(widget.page);
     final oldChild = pageChild(_previousPage);
+    final visibleChild = isProfile
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onProfileAvatarTap,
+            child: child,
+          )
+        : child;
     final surfaceChanging = widget.page != _previousPage;
     final oldContentOpacity = surfaceChanging
         ? (1 - (morphT / .38)).clamp(0.0, 1.0)
@@ -487,7 +507,7 @@ class _NovynMorphHeaderState extends State<NovynMorphHeader>
                         child: SizedBox(
                           width: 116,
                           height: 116,
-                          child: child,
+                          child: visibleChild,
                         ),
                       ),
                     )
