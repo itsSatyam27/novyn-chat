@@ -357,7 +357,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
       ),
       child: Row(
         children: [
-          NovynIcon(Icons.search_rounded, color: colors.onSurfaceVariant, size: 20),
+          NovynIcon(Icons.search_rounded, color: colors.onSurfaceVariant, size: 18),
           const SizedBox(width: 9),
           Expanded(
             child: TextField(
