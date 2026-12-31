@@ -1252,7 +1252,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                         if (!expand) unawaited(_loadCommunities());
                       },
                       icon: NovynIcon(Icons.search_rounded,
-                          color: scheme.primary, size: 25),
+                          color: scheme.primary, size: 18),
                     ),
                     Container(
                       width: 1,
@@ -1309,7 +1309,7 @@ class _SocialDiscoverScreenState extends State<SocialDiscoverScreen> {
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
                             hintText: 'Search posts and communities',
-                            prefixIcon: NovynIcon(Icons.search_rounded, color: scheme.primary),
+                            prefixIcon: NovynIcon(Icons.search_rounded, color: scheme.primary, size: 18),
                             suffixIcon: IconButton(
                               tooltip: 'Close search',
                               onPressed: () {
