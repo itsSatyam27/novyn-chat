@@ -1688,7 +1688,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Close menu',
-      barrierColor: Colors.black.withValues(alpha: .14),
+      barrierColor: Colors.black.withValues(alpha: .30),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (dialogContext, _, __) => _ChatMenuPopover(
         anchor: anchor,
@@ -8299,9 +8299,9 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
 
   static const _comingSoon = <_MenuItem>[
     _MenuItem(icon: Icons.person_outline_rounded, label: 'Contact', action: 'contact', enabled: false),
-    _MenuItem(icon: Icons.timer_outlined, label: 'Disappearing', action: 'disappearing', enabled: false),
+    _MenuItem(icon: Icons.timer_outlined, label: 'Timer', action: 'disappearing', enabled: false),
     _MenuItem(icon: Icons.schedule_rounded, label: 'Schedule', action: 'schedule', enabled: false),
-    _MenuItem(icon: Icons.sports_esports_outlined, label: 'Game invite', action: 'games', enabled: false),
+    _MenuItem(icon: Icons.sports_esports_outlined, label: 'Game', action: 'games', enabled: false),
   ];
 
   static const _moreComingSoon = <_MenuItem>[
@@ -8315,47 +8315,27 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
   Widget _activeTile(BuildContext context, _MenuItem item, Color accent,
       Color foreground, {required double iconSize, required double tileHeight}) {
     return InkWell(
-      borderRadius: BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(20),
       onTap: () {
-        HapticService.vibrate(
-          NovynHapticType.selection,
-          category: HapticCategory.chat,
-        );
+        HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.chat);
         widget.onSelected(item.action);
       },
-      child: Container(
-        constraints: BoxConstraints(minHeight: tileHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: .085),
-          borderRadius: BorderRadius.circular(17),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+      child: SizedBox(
+        height: tileHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(children: [
             Container(
               width: iconSize,
               height: iconSize,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: .13),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(item.icon, size: 22, color: accent),
+              decoration: const BoxDecoration(color: Color(0xFF5B4BDB), shape: BoxShape.circle),
+              child: Icon(item.icon, size: 23, color: Colors.white),
             ),
-            const SizedBox(height: 6),
-            Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: foreground,
-              ),
-            ),
-          ],
+            const SizedBox(width: 14),
+            Expanded(child: Text(item.label, style: TextStyle(
+              fontFamily: 'PlusJakartaSans', fontSize: 15,
+              fontWeight: FontWeight.w700, color: foreground))),
+          ]),
         ),
       ),
     );
@@ -8363,51 +8343,18 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
 
   Widget _soonTile(BuildContext context, _MenuItem item, Color accent,
       Color foreground, Color muted) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest
-            .withValues(alpha: .48),
-        borderRadius: BorderRadius.circular(13),
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: const Color(0xFFF3F1FC), shape: BoxShape.circle),
+        child: Icon(item.icon, size: 25, color: muted),
       ),
-      child: Row(
-        children: [
-          Icon(item.icon, size: 17, color: muted),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: foreground,
-              ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(7),
-            ),
-            child: Text(
-              'Soon',
-              style: TextStyle(
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 9,
-                height: 1,
-                fontWeight: FontWeight.w700,
-                color: accent,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+      const SizedBox(height: 7),
+      Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11.5, color: muted)),
+    ]);
   }
 
   @override
@@ -8495,28 +8442,28 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                       itemCount: activeItems.length,
                       gridDelegate:
                           SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: _showMore ? 2 : 3,
+                        crossAxisCount: 1,
                         crossAxisSpacing: 7,
                         mainAxisSpacing: 7,
-                        mainAxisExtent: _showMore ? 76 : 82,
+                        mainAxisExtent: 54,
                       ),
                       itemBuilder: (context, index) => _activeTile(
                         context,
                         activeItems[index],
                         accent,
                         foreground,
-                        iconSize: 42,
-                        tileHeight: _showMore ? 76 : 82,
+                        iconSize: 40,
+                        tileHeight: 54,
                       ),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'COMING SOON',
+                      'Coming soon',
                       style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
-                        fontSize: 9.5,
-                        letterSpacing: .8,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        letterSpacing: 0,
+                        fontWeight: FontWeight.w700,
                         color: muted,
                       ),
                     ),
@@ -8526,11 +8473,11 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: soonItems.length,
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 7,
-                        mainAxisSpacing: 7,
-                        mainAxisExtent: 48,
+                          SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: _showMore ? 2 : 4,
+                        crossAxisSpacing: 6,
+                        mainAxisSpacing: 6,
+                        mainAxisExtent: 76,
                       ),
                       itemBuilder: (context, index) => _soonTile(
                         context,
@@ -8552,8 +8499,8 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                           setState(() => _showMore = true);
                         },
                         child: Container(
-                          height: 43,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          height: 46,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
                             color: accent.withValues(alpha: .075),
                             borderRadius: BorderRadius.circular(14),
@@ -9176,7 +9123,7 @@ class _ChatMenuPopover extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final media = MediaQuery.of(context);
-    final width = math.min(media.size.width - 24, 286.0).toDouble();
+    final width = math.min(media.size.width - 36, 340.0).toDouble();
     final top = anchor.bottom + 6;
     final maxHeight = math.max(
       150.0,
@@ -9201,13 +9148,13 @@ class _ChatMenuPopover extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: tint.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(11),
+                    color: Colors.white,
+                    shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 18, color: tint),
+                  child: Icon(icon, size: 23, color: const Color(0xFF5B4BDB)),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -9216,7 +9163,7 @@ class _ChatMenuPopover extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: scheme.onSurface,
                   ),
@@ -9234,19 +9181,16 @@ class _ChatMenuPopover extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: () => select(value),
           child: Container(
-            height: 38,
+            height: 48,
             decoration: BoxDecoration(
-              color: scheme.error.withValues(alpha: .055),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: scheme.error.withValues(alpha: .18),
-              ),
+              color: const Color(0xFFFFF0F2),
+              borderRadius: BorderRadius.circular(25),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 15, color: scheme.error),
-                const SizedBox(width: 5),
+                Icon(icon, size: 15, color: const Color(0xFFB7193B)),
+                const SizedBox(width: 7),
                 Flexible(
                   child: Text(
                     label,
@@ -9256,7 +9200,7 @@ class _ChatMenuPopover extends StatelessWidget {
                       fontFamily: 'PlusJakartaSans',
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: scheme.error,
+                      color: const Color(0xFFB7193B),
                     ),
                   ),
                 ),
@@ -9290,10 +9234,10 @@ class _ChatMenuPopover extends StatelessWidget {
               color: scheme.surface,
               elevation: 14,
               shadowColor: Colors.black.withValues(alpha: .24),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(30),
               clipBehavior: Clip.antiAlias,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -9308,7 +9252,7 @@ class _ChatMenuPopover extends StatelessWidget {
                             UserAvatar(
                               name: peerName,
                               photoUrl: photoUrl,
-                              radius: 20,
+                              radius: 28,
                             ),
                             const SizedBox(width: 9),
                             Expanded(
@@ -9321,7 +9265,7 @@ class _ChatMenuPopover extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontFamily: 'PlusJakartaSans',
-                                      fontSize: 13,
+                                      fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                       color: scheme.onSurface,
                                     ),
@@ -9331,7 +9275,7 @@ class _ChatMenuPopover extends StatelessWidget {
                                     isGroup ? 'Group info' : 'View profile',
                                     style: TextStyle(
                                       fontFamily: 'PlusJakartaSans',
-                                      fontSize: 10.5,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       color: scheme.onSurfaceVariant,
                                     ),
@@ -9380,12 +9324,11 @@ class _ChatMenuPopover extends StatelessWidget {
                         borderRadius: BorderRadius.circular(13),
                         onTap: () => select('mute'),
                         child: Container(
-                          height: 43,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          height: 60,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest
-                                .withValues(alpha: .48),
-                            borderRadius: BorderRadius.circular(13),
+                            color: const Color(0xFFF5F3FC),
+                            borderRadius: BorderRadius.circular(18),
                           ),
                           child: Row(
                             children: [
