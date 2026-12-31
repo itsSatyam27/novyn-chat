@@ -8,6 +8,7 @@ import '../../services/auth_service.dart';
 import '../../services/local_auth_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/novyn_theme.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class AppLockScreen extends StatefulWidget {
   final VoidCallback onUnlocked;
@@ -312,7 +313,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                 ),
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(
+                              child: NovynIcon(
                                 Icons.lock_reset_rounded,
                                 color: accent,
                                 size: 38,
@@ -345,7 +346,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                 child: SizedBox(
                                   width: 64,
                                   height: 64,
-                                  child: Icon(
+                                  child: NovynIcon(
                                     Icons.close_rounded,
                                     color: muted,
                                     size: 25,
@@ -670,7 +671,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded, color: color, size: 17),
+            NovynIcon(Icons.error_outline_rounded, color: color, size: 17),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -802,9 +803,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   : null,
             ),
             child: isBiometric
-                ? const Icon(Icons.fingerprint_rounded, color: Colors.white, size: 26)
+                ? const NovynIcon(Icons.fingerprint_rounded, color: Colors.white, size: 26)
                 : isBackspace
-                    ? Icon(Icons.backspace_outlined, color: ink, size: 24)
+                    ? NovynIcon(Icons.backspace_outlined, color: ink, size: 24)
                     : Text(
                         value,
                         style: TextStyle(

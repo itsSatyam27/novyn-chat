@@ -11,6 +11,7 @@ import '../../theme/novyn_theme.dart';
 import '../calls/calls_screen.dart';
 import '../profile/settings/active_sessions_screen.dart';
 import '../profile/settings/notification_settings_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 enum _InboxFilter { all, messages, calls, requests }
 
@@ -295,7 +296,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen>
                 height: 58,
                 child: OutlinedButton.icon(
                   onPressed: _inbox.items.isEmpty ? null : _clearAll,
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const NovynIcon(Icons.delete_outline_rounded),
                   label: const Text('Clear all'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: colors.primary,
@@ -331,7 +332,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen>
           message: tooltip,
           child: SizedBox(
             width: 46, height: 46,
-            child: Icon(icon, color: colors.primary, size: 22),
+            child: NovynIcon(icon, color: colors.primary, size: 22),
           ),
         ),
       ),
@@ -388,7 +389,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen>
         child: const Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.delete_outline_rounded, color: Colors.white, size: 24),
+            NovynIcon(Icons.delete_outline_rounded, color: Colors.white, size: 24),
             SizedBox(height: 3),
             Text('Clear', style: TextStyle(
               color: Colors.white, fontWeight: FontWeight.w700)),
@@ -461,7 +462,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen>
   Widget _iconAvatar(IconData icon, Color color) => CircleAvatar(
         radius: 27,
         backgroundColor: color.withValues(alpha: .12),
-        child: Icon(icon, color: color, size: 25),
+        child: NovynIcon(icon, color: color, size: 25),
       );
 
   Widget _messageContent(InboxNotification item) => Column(
@@ -578,7 +579,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen>
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.notifications_none_rounded, size: 54,
+          NovynIcon(Icons.notifications_none_rounded, size: 54,
               color: colors.onSurfaceVariant.withValues(alpha: .65)),
           const SizedBox(height: 14),
           Text(label, style: TextStyle(

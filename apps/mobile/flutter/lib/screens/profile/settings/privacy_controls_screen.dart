@@ -6,6 +6,7 @@ import '../../../services/settings_service.dart';
 import '../../../services/socket_service.dart';
 import '../../../widgets/novyn_alert.dart';
 import 'package:novyn/services/haptic_service.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class PrivacyControlsScreen extends StatefulWidget {
   const PrivacyControlsScreen({super.key});
@@ -282,7 +283,7 @@ class _PrivacyControlsScreenState extends State<PrivacyControlsScreen> {
                     tileColor: option == current
                         ? _purple.withValues(alpha: .10)
                         : Colors.transparent,
-                    leading: Icon(
+                    leading: NovynIcon(
                       option == current
                           ? Icons.radio_button_checked_rounded
                           : Icons.radio_button_off_rounded,
@@ -296,7 +297,7 @@ class _PrivacyControlsScreenState extends State<PrivacyControlsScreen> {
                       ),
                     ),
                     trailing: option == current
-                        ? const Icon(Icons.check_rounded, color: _purple)
+                        ? const NovynIcon(Icons.check_rounded, color: _purple)
                         : null,
                     onTap: () => Navigator.pop(sheetContext, option),
                   ),
@@ -353,7 +354,7 @@ class _PrivacyControlsScreenState extends State<PrivacyControlsScreen> {
         children: [
           SizedBox(
             width: 34,
-            child: Icon(icon, color: purple, size: 22),
+            child: NovynIcon(icon, color: purple, size: 22),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -390,7 +391,7 @@ class _PrivacyControlsScreenState extends State<PrivacyControlsScreen> {
                       ),
                     ),
                     const SizedBox(width: 3),
-                    const Icon(
+                    const NovynIcon(
                       Icons.keyboard_arrow_down_rounded,
                       color: _purple,
                       size: 19,
@@ -432,7 +433,7 @@ class _PrivacyControlsScreenState extends State<PrivacyControlsScreen> {
       height: 58,
       child: Row(
         children: [
-          SizedBox(width: 34, child: Icon(icon, color: purple, size: 22)),
+          SizedBox(width: 34, child: NovynIcon(icon, color: purple, size: 22)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -480,7 +481,7 @@ class _PrivacyControlsScreenState extends State<PrivacyControlsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: foreground, size: 27),
+                  NovynIcon(icon, color: foreground, size: 27),
                   const SizedBox(height: 7),
                   Text(
                     title,
@@ -551,7 +552,7 @@ class _PrivacyControlsScreenState extends State<PrivacyControlsScreen> {
                     child: SizedBox(
                       width: 44,
                       height: 44,
-                      child: Icon(Icons.arrow_back_rounded, color: ink, size: 23),
+                      child: NovynIcon(Icons.arrow_back_rounded, color: ink, size: 23),
                     ),
                   ),
                 ),

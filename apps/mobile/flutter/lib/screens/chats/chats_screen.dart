@@ -34,6 +34,7 @@ import '../../widgets/message_status_indicator.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:novyn/services/haptic_service.dart';
 import '../../utils/presence_utils.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class ChatsScreen extends StatefulWidget {
   const ChatsScreen({
@@ -1570,7 +1571,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
               clipBehavior: Clip.none,
               children: [
                 Center(
-                  child: Icon(
+                  child: NovynIcon(
                     icon,
                     size: 22,
                     color: colors.primary,
@@ -1656,7 +1657,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                   color: theme.colorScheme.primary,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: theme.colorScheme.onPrimary, size: 20),
+                child: NovynIcon(icon, color: theme.colorScheme.onPrimary, size: 20),
               ),
             ],
           ),
@@ -1747,14 +1748,14 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                       onPressed: _selectionMode
                           ? _toggleSelectionMode
                           : _returnToAllChats,
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      icon: const NovynIcon(Icons.arrow_back_rounded),
                     )
                   : null,
               actions: _selectionMode
                   ? IconButton(
                       tooltip: 'Select all',
                       onPressed: _selectAllVisibleChats,
-                      icon: const Icon(Icons.select_all_rounded),
+                      icon: const NovynIcon(Icons.select_all_rounded),
                     )
                   : NovynHeaderActions(
                       searchVisible: _isSearchVisible,
@@ -1785,7 +1786,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                               key: _headerMoreButtonKey,
                               width: 48,
                               height: 46,
-                              child: Icon(
+                              child: NovynIcon(
                                 Icons.more_horiz_rounded,
                                 size: 25,
                                 color: Theme.of(context).colorScheme.primary,
@@ -2030,7 +2031,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         ),
         child: Row(
           children: [
-            Icon(Icons.search_rounded, size: 21, color: textColor),
+            NovynIcon(Icons.search_rounded, size: 21, color: textColor),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
@@ -2075,7 +2076,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                     _onSearch('');
                     _searchFocusNode.requestFocus();
                   },
-                  icon: Icon(Icons.close_rounded, size: 18, color: textColor),
+                  icon: NovynIcon(Icons.close_rounded, size: 18, color: textColor),
                 );
               },
             ),
@@ -2300,7 +2301,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                                   padding: const EdgeInsets.symmetric(horizontal: 12),
                                   child: Row(
                                     children: [
-                                      Icon(
+                                      NovynIcon(
                                         entry.icon,
                                         size: 19,
                                         color: entry.destructive
@@ -2345,7 +2346,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
                                           ),
                                         ),
                                       if (entry.chevron)
-                                        Icon(
+                                        NovynIcon(
                                           Icons.chevron_right_rounded,
                                           size: 17,
                                           color: colors.onSurfaceVariant,
@@ -3015,7 +3016,7 @@ class _ChatSummaryTile extends StatelessWidget {
                 color: tint.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: tint, size: 17),
+              child: NovynIcon(icon, color: tint, size: 17),
             ),
             const SizedBox(width: 9),
             Expanded(
@@ -3030,7 +3031,7 @@ class _ChatSummaryTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (selected) Icon(Icons.check_circle_rounded, color: tint, size: 15),
+            if (selected) NovynIcon(Icons.check_circle_rounded, color: tint, size: 15),
           ]),
         ),
       ),
@@ -3104,7 +3105,7 @@ class _ChatCard extends StatelessWidget {
           color: color,
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.groups_rounded, color: Colors.white, size: 27),
+        child: const NovynIcon(Icons.groups_rounded, color: Colors.white, size: 27),
       );
     }
 
@@ -3202,7 +3203,7 @@ class _ChatCard extends StatelessWidget {
                   ),
                 ),
                 child: isSelected
-                    ? Icon(Icons.check_rounded, color: colors.onPrimary, size: 17)
+                    ? NovynIcon(Icons.check_rounded, color: colors.onPrimary, size: 17)
                     : null,
               ),
             ],
@@ -3241,7 +3242,7 @@ class _ChatCard extends StatelessWidget {
                       ),
                       if (preview.isPinned) ...[
                         const SizedBox(width: 5),
-                        Icon(
+                        NovynIcon(
                           Icons.push_pin_rounded,
                           size: 14,
                           color: colors.primary,
@@ -3249,7 +3250,7 @@ class _ChatCard extends StatelessWidget {
                       ],
                       if (isFavorite) ...[
                         const SizedBox(width: 5),
-                        const Icon(
+                        const NovynIcon(
                           Icons.star_rounded,
                           size: 14,
                           color: Color(0xFFFFB300),
@@ -3382,7 +3383,7 @@ class _HeaderAction extends StatelessWidget {
                 : onSurface.withValues(alpha: isDark ? 0.08 : 0.06),
           ),
         ),
-        child: Icon(
+        child: NovynIcon(
           icon,
           size: 18,
           color: active

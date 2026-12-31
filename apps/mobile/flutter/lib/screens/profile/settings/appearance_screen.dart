@@ -7,6 +7,7 @@ import '../../../theme/novyn_theme.dart';
 import '../../../utils/appearance_color_utils.dart';
 import '../../../widgets/novyn_alert.dart';
 import 'appearance_customization_sheets.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key});
@@ -244,7 +245,7 @@ class AppearanceScreen extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(13),
       ),
-      child: Icon(icon, color: color, size: 21),
+      child: NovynIcon(icon, color: color, size: 21),
     );
   }
 
@@ -299,7 +300,7 @@ class _ScreenHeader extends StatelessWidget {
                   color: dark ? const Color(0xFF393449) : const Color(0xFFF0E7DE),
                 ),
               ),
-              child: Icon(
+              child: NovynIcon(
                 Icons.arrow_back_ios_new_rounded,
                 color: ink,
                 size: 18,
@@ -417,7 +418,7 @@ class _AppearanceChoiceRow extends StatelessWidget {
                   color: dark ? iconBackground.withValues(alpha: .18) : iconBackground,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: ink, size: 18),
+                child: NovynIcon(icon, color: ink, size: 18),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -449,7 +450,7 @@ class _AppearanceChoiceRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 5),
-              Icon(Icons.chevron_right_rounded, color: ink.withValues(alpha: .65), size: 18),
+              NovynIcon(Icons.chevron_right_rounded, color: ink.withValues(alpha: .65), size: 18),
             ],
           ),
         ),
@@ -600,7 +601,7 @@ class _ThemeChoiceCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (selected) ...[
-                    Icon(
+                    NovynIcon(
                       Icons.check_rounded,
                       size: 15,
                       color: selected ? selectionInk : Theme.of(context).colorScheme.onSurface,
@@ -689,9 +690,9 @@ class _AccentItem extends StatelessWidget {
               ),
               child: Center(
                 child: selected
-                    ? Icon(Icons.check_rounded, color: markerColor, size: 20)
+                    ? NovynIcon(Icons.check_rounded, color: markerColor, size: 20)
                     : (custom
-                        ? Icon(
+                        ? NovynIcon(
                             Icons.edit_outlined,
                             color: markerColor,
                             size: 18,

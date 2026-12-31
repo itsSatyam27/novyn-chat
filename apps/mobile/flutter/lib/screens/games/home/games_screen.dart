@@ -15,6 +15,7 @@ import '../../../widgets/user_avatar.dart';
 import '../shared/lobby/game_lobby_screen.dart';
 import '../raja_mantri/raja_mantri_lobby_screen.dart';
 import '../invitations/game_invitations_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 class GamesScreen extends StatefulWidget {
   const GamesScreen({super.key, this.onOpenSettings});
@@ -495,7 +496,7 @@ class _GamesScreenState extends State<GamesScreen> {
                           isDense: true,
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                          prefixIcon: Icon(
+                          prefixIcon: NovynIcon(
                             Icons.search_rounded,
                             size: 22,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -612,7 +613,7 @@ class _GamesOverflowMenu extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 19, color: accent),
+              child: NovynIcon(icon, size: 19, color: accent),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -682,7 +683,7 @@ class _GamesOverflowMenu extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Center(
-              child: Icon(
+              child: NovynIcon(
                 Icons.more_horiz_rounded,
                 size: 24,
                 color: accent,
@@ -1143,7 +1144,7 @@ class _GameBreakdownTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, size: 20, color: Colors.white),
+            child: NovynIcon(icon, size: 20, color: Colors.white),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1350,7 +1351,7 @@ class _GameGridCardState extends State<_GameGridCard> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 )
-                              : Icon(game.icon, color: Colors.white, size: 22),
+                              : NovynIcon(game.icon, color: Colors.white, size: 22),
                         ),
                         if (widget.isLastPlayed) ...[
                           Tooltip(
@@ -1389,7 +1390,7 @@ class _GameGridCardState extends State<_GameGridCard> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.local_fire_department_rounded,
+                              const NovynIcon(Icons.local_fire_department_rounded,
                                   color: Color(0xFFFFD166), size: 15),
                               const SizedBox(width: 3),
                               Text(
@@ -1443,7 +1444,7 @@ class _GameGridCardState extends State<_GameGridCard> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
+                              NovynIcon(
                                 Icons.play_arrow_rounded,
                                 color: accent,
                                 size: 19,
@@ -1506,7 +1507,7 @@ class _GameComingSoonGridCard extends StatelessWidget {
                 color: accent.withValues(alpha: .12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: NovynIcon(
                 Icons.add_rounded,
                 color: accent,
                 size: 24,
@@ -1632,7 +1633,7 @@ class _GameInfoSheet extends StatelessWidget {
                                       height: 1,
                                     ),
                                   )
-                                : Icon(game.icon, color: Colors.white, size: 27),
+                                : NovynIcon(game.icon, color: Colors.white, size: 27),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -1803,7 +1804,7 @@ class _GameInfoSheet extends StatelessWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.play_arrow_rounded,
+                            const NovynIcon(Icons.play_arrow_rounded,
                                 color: Colors.white, size: 24),
                             const SizedBox(width: 6),
                             Text(
@@ -1848,7 +1849,7 @@ class _InfoTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: colors.primary),
+          NovynIcon(icon, size: 14, color: colors.primary),
           const SizedBox(width: 5),
           Text(
             label,

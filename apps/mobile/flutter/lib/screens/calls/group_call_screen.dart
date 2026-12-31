@@ -17,6 +17,7 @@ import '../../services/webrtc_service.dart';
 import '../../widgets/user_avatar.dart';
 import 'group_call_layout.dart';
 import '../main_screen.dart';
+import 'package:novyn/widgets/novyn_icon.dart';
 
 /// Four-person mesh call UI. One local media stream is shared by the
 /// participant-specific WebRTC services; signaling stays peer-to-peer.
@@ -1023,7 +1024,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                       ),
                       title: Text(friend.name),
                       subtitle: Text('@' + friend.username),
-                      trailing: const Icon(Icons.add_circle_outline_rounded),
+                      trailing: const NovynIcon(Icons.add_circle_outline_rounded),
                       onTap: () async {
                         Navigator.pop(sheetContext);
                         final result = await _socket.inviteToGroupCall(
@@ -1333,7 +1334,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                       ),
                     ),
                     if (audioMuted)
-                      Icon(Icons.mic_off_rounded, color: Colors.white, size: compact ? 13 : 16),
+                      NovynIcon(Icons.mic_off_rounded, color: Colors.white, size: compact ? 13 : 16),
                   ],
                 ),
               ),
@@ -1469,7 +1470,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                     child: IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() => _showScreenFirst = false),
-                      icon: const Icon(Icons.swap_horiz_rounded, color: Colors.white),
+                      icon: const NovynIcon(Icons.swap_horiz_rounded, color: Colors.white),
                       tooltip: 'Show participants',
                     ),
                   ),
@@ -1811,7 +1812,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                       const Positioned(
                         right: 9,
                         top: 8,
-                        child: Icon(
+                        child: NovynIcon(
                           Icons.open_in_full_rounded,
                           color: Colors.white,
                           size: 17,
@@ -2007,7 +2008,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                         children: [
                           IconButton(
                             onPressed: _minimizeCall,
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 28),
+                            icon: const NovynIcon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 28),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -2111,7 +2112,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> {
                           ? invite['displayName'].toString()
                           : invite['username']?.toString() ?? 'Contact';
                       return Chip(
-                        avatar: const Icon(Icons.ring_volume_rounded, size: 15),
+                        avatar: const NovynIcon(Icons.ring_volume_rounded, size: 15),
                         label: Text('Ringing ' + name, maxLines: 1, overflow: TextOverflow.ellipsis),
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -2216,7 +2217,7 @@ class _GroupTrayActionTile extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: Colors.white, size: 24),
+                NovynIcon(icon, color: Colors.white, size: 24),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -2284,7 +2285,7 @@ class _GroupDockButton extends StatelessWidget {
                 child: SizedBox(
                   width: 50,
                   height: 50,
-                  child: Icon(icon, color: foreground, size: 23),
+                  child: NovynIcon(icon, color: foreground, size: 23),
                 ),
               ),
             ),
@@ -2311,7 +2312,7 @@ class _GroupTag extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: Colors.white, size: 14),
+              NovynIcon(icon, color: Colors.white, size: 14),
               const SizedBox(width: 6),
               Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
             ],
@@ -2330,6 +2331,6 @@ class _MiniAction extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
         visualDensity: VisualDensity.compact,
         onPressed: onTap,
-        icon: Icon(icon, color: color, size: 20),
+        icon: NovynIcon(icon, color: color, size: 20),
       );
 }
