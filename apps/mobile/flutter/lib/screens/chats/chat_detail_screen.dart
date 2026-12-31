@@ -8315,31 +8315,28 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
   Widget _activeTile(BuildContext context, _MenuItem item, Color accent,
       Color foreground, {required double iconSize, required double tileHeight}) {
     return InkWell(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(20),
       onTap: () {
         HapticService.vibrate(NovynHapticType.selection, category: HapticCategory.chat);
         widget.onSelected(item.action);
       },
-      child: Container(
-        constraints: BoxConstraints(minHeight: tileHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF6F4FD),
-          borderRadius: BorderRadius.circular(22),
+      child: SizedBox(
+        height: tileHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(children: [
+            Container(
+              width: iconSize,
+              height: iconSize,
+              decoration: const BoxDecoration(color: Color(0xFF5B4BDB), shape: BoxShape.circle),
+              child: Icon(item.icon, size: 23, color: Colors.white),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Text(item.label, style: TextStyle(
+              fontFamily: 'PlusJakartaSans', fontSize: 15,
+              fontWeight: FontWeight.w700, color: foreground))),
+          ]),
         ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(
-            width: iconSize,
-            height: iconSize,
-            decoration: const BoxDecoration(color: Color(0xFF5B4BDB), shape: BoxShape.circle),
-            child: Icon(item.icon, size: 29, color: Colors.white),
-          ),
-          const SizedBox(height: 9),
-          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 12,
-              fontWeight: FontWeight.w800, color: foreground)),
-        ]),
       ),
     );
   }
@@ -8348,8 +8345,8 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
       Color foreground, Color muted) {
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       Container(
-        width: 54,
-        height: 54,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(color: const Color(0xFFF3F1FC), shape: BoxShape.circle),
         child: Icon(item.icon, size: 25, color: muted),
       ),
@@ -8445,18 +8442,18 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                       itemCount: activeItems.length,
                       gridDelegate:
                           SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: _showMore ? 2 : 3,
+                        crossAxisCount: 1,
                         crossAxisSpacing: 7,
                         mainAxisSpacing: 7,
-                        mainAxisExtent: _showMore ? 90 : 116,
+                        mainAxisExtent: 54,
                       ),
                       itemBuilder: (context, index) => _activeTile(
                         context,
                         activeItems[index],
                         accent,
                         foreground,
-                        iconSize: _showMore ? 42 : 58,
-                        tileHeight: _showMore ? 90 : 116,
+                        iconSize: 40,
+                        tileHeight: 54,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -8480,7 +8477,7 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                         crossAxisCount: _showMore ? 2 : 4,
                         crossAxisSpacing: 6,
                         mainAxisSpacing: 6,
-                        mainAxisExtent: _showMore ? 48 : 88,
+                        mainAxisExtent: 76,
                       ),
                       itemBuilder: (context, index) => _soonTile(
                         context,
@@ -8502,7 +8499,7 @@ class _AttachmentPopoverState extends State<_AttachmentPopover> {
                           setState(() => _showMore = true);
                         },
                         child: Container(
-                          height: 60,
+                          height: 46,
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
                             color: accent.withValues(alpha: .075),
