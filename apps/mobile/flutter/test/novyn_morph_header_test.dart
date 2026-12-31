@@ -33,7 +33,6 @@ void main() {
       (tester) async {
     final searchController = TextEditingController();
     var quickCallTapped = false;
-    var profileTapped = false;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -78,7 +77,6 @@ void main() {
             profileName: 'Harsh',
             profileUsername: 'harsh',
             profileAvatar: const ColoredBox(color: Colors.deepPurple),
-            onProfileAvatarTap: () => profileTapped = true,
           ),
         ),
       ),
@@ -101,6 +99,7 @@ void main() {
     expect(find.text('SETTINGS'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox.shrink());
     searchController.dispose();
   });
 
