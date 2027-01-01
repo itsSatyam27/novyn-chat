@@ -49,8 +49,22 @@ void main() {
 
       final glyphs = tester.widgetList<HugeIcon>(find.byType(HugeIcon)).toList();
       expect(glyphs, hasLength(2));
-      expect(glyphs[0].size, closeTo(20.4, 0.001));
-      expect(glyphs[1].size, closeTo(15.3, 0.001));
+      expect(glyphs[0].size, closeTo(19.2, 0.001));
+      expect(glyphs[1].size, closeTo(14.4, 0.001));
+    });
+
+    testWidgets('compacts icons that use the default Material size',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: NovynIcon(Icons.settings_outlined),
+          ),
+        ),
+      );
+
+      final glyph = tester.widget<HugeIcon>(find.byType(HugeIcon));
+      expect(glyph.size, closeTo(19.2, 0.001));
     });
 
     testWidgets('uses a Hugeicons fallback for unmapped IconData',
