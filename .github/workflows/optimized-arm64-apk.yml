@@ -2,9 +2,12 @@ name: Novyn Optimized ARM64 APK
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Novyn Shorebird Auto Patch"]
-    types: [completed]
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/mobile/flutter/**"
+      - ".github/workflows/optimized-arm64-apk.yml"
 
 permissions:
   contents: write
@@ -17,11 +20,7 @@ concurrency:
 jobs:
   build-arm64:
     name: Build optimized ARM64 Shorebird release APK
-    if: >-
-      ${{ github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'workflow_run' &&
-           github.event.workflow_run.conclusion != 'success' &&
-           github.event.workflow_run.head_branch == 'main') }}
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     env:
       SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
