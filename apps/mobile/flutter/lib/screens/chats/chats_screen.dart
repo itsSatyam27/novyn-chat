@@ -2031,7 +2031,7 @@ class _ChatsScreenState extends State<ChatsScreen> with WidgetsBindingObserver {
         ),
         child: Row(
           children: [
-            NovynIcon(Icons.search_rounded, size: 18, color: textColor),
+            NovynIcon(Icons.search_rounded, size: 16, color: textColor),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
