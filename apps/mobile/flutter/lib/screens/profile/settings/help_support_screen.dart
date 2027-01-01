@@ -179,7 +179,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         decoration: InputDecoration(
           hintText: 'Hi! What do you need help with?',
           hintStyle: TextStyle(color: muted, fontSize: 14.5),
-          prefixIcon: NovynIcon(Icons.search_rounded, color: muted, size: 18),
+          prefixIcon: NovynIcon(Icons.search_rounded, color: muted, size: 16),
           suffixIcon: _query.isEmpty ? null : IconButton(
             tooltip: 'Clear search',
             onPressed: () { _searchController.clear(); setState(() => _query = ''); },
