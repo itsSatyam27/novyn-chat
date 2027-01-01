@@ -463,7 +463,7 @@ class _ProfileSavedTabState extends State<ProfileSavedTab> {
                         alignment: Alignment.center,
                         child: HugeIcon(
                           icon: item.icon,
-                          size: 16,
+                          size: 19,
                           color: _filter == item.filter
                               ? colors.onPrimary
                               : colors.primary,
