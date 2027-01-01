@@ -54,7 +54,7 @@ class NovynHeaderActions extends StatelessWidget {
                     child: NovynIcon(
                       searchVisible ? Icons.close_rounded : Icons.search_rounded,
                       color: accent,
-                      size: 19,
+                      size: 17,
                     ),
                   ),
                 ),

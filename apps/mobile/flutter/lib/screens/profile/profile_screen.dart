@@ -183,7 +183,7 @@ class _SettingsProfileHeader extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: content.withValues(alpha: .34)),
             ),
-            child: NovynIcon(icon, color: content, size: size * .4),
+            child: NovynIcon(icon, color: content, size: size * .36),
           ),
         ),
       ),
