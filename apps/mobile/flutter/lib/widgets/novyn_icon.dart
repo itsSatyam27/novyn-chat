@@ -16,8 +16,9 @@ class NovynIcon extends Icon {
 
   static const double strokeWidth = 1.7;
   // Hugeicons has a visually larger footprint than the legacy Material glyphs.
-  // Keep small inline icons untouched and slightly compact larger UI icons.
-  static const double largeIconScale = 0.9;
+  // Compact standard UI glyphs (including the 24dp default); preserve tiny markers.
+  static const double largeIconScale = 0.8;
+  static const double defaultIconSize = 24;
   static final Map<IconData, List<List<dynamic>>> _hugeIcons = {
   Icons.arrow_back_rounded: HugeIcons.strokeRoundedArrowLeft01,
   Icons.arrow_back_ios_new_rounded: HugeIcons.strokeRoundedArrowLeft01,
@@ -365,12 +366,10 @@ class NovynIcon extends Icon {
   Widget build(BuildContext context) {
     final source = icon;
     if (source == null) return const SizedBox.shrink();
-    final requestedSize = size;
-    final renderedSize = requestedSize == null
-        ? null
-        : requestedSize >= 20
-            ? requestedSize * largeIconScale
-            : requestedSize;
+    final requestedSize = size ?? defaultIconSize;
+    final renderedSize = requestedSize >= 16
+        ? requestedSize * largeIconScale
+        : requestedSize;
     final hugeIcon = HugeIcon(
       icon: _hugeIcons[source] ?? HugeIcons.strokeRoundedHelpCircle,
       color: color,

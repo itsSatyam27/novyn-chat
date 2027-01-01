@@ -32,7 +32,7 @@ void main() {
       expect(find.byIcon(Icons.search_rounded), findsOneWidget);
     });
 
-    testWidgets('compacts larger glyphs and preserves small inline icons',
+    testWidgets('compacts navigation glyphs and preserves tiny inline icons',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -41,6 +41,7 @@ void main() {
               children: [
                 NovynIcon(Icons.search_rounded, size: 24),
                 NovynIcon(Icons.close_rounded, size: 18),
+                NovynIcon(Icons.info_outline_rounded, size: 15),
               ],
             ),
           ),
@@ -48,9 +49,24 @@ void main() {
       );
 
       final glyphs = tester.widgetList<HugeIcon>(find.byType(HugeIcon)).toList();
-      expect(glyphs, hasLength(2));
-      expect(glyphs[0].size, closeTo(21.6, 0.001));
-      expect(glyphs[1].size, 18);
+      expect(glyphs, hasLength(3));
+      expect(glyphs[0].size, closeTo(19.2, 0.001));
+      expect(glyphs[1].size, closeTo(14.4, 0.001));
+      expect(glyphs[2].size, 15);
+    });
+
+    testWidgets('compacts icons that use the default Material size',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: NovynIcon(Icons.settings_outlined),
+          ),
+        ),
+      );
+
+      final glyph = tester.widget<HugeIcon>(find.byType(HugeIcon));
+      expect(glyph.size, closeTo(19.2, 0.001));
     });
 
     testWidgets('uses a Hugeicons fallback for unmapped IconData',
