@@ -348,7 +348,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       ),
       child: Row(
         children: [
-          NovynIcon(Icons.search_rounded, size: 18, color: colors.onSurfaceVariant),
+          NovynIcon(Icons.search_rounded, size: 16, color: colors.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
